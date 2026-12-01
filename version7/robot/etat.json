@@ -1,59 +1,80 @@
 {
  "debut": "2026-09-28",
- "derniere_date": "2026-11-27",
- "solde": 41528.64849402592,
+ "derniere_date": "2026-11-30",
+ "solde": 41889.942986620765,
  "plus_haut": 51007.18833984882,
  "montants": {
-  "AMAT": 3778.2676172599627,
-  "AMD": 3843.2014129645104,
-  "LRCX": 3682.6063567908095,
-  "MU": 3341.557390165444,
-  "NOW": 4034.191256227566
+  "AAPL": 4188.994298662077,
+  "ACN": 4188.994298662077,
+  "AMD": 4188.994298662077,
+  "CRM": 4188.994298662077,
+  "MSFT": 4188.994298662077
  },
- "liquidites": 22848.824460617627,
- "dernier_reequilibrage": "2026-10-30",
+ "liquidites": 20944.97149331038,
+ "dernier_reequilibrage": "2026-11-30",
  "ordres": [
   {
-   "ticker": "AMAT",
+   "ticker": "AAPL",
    "sens": "Achat",
-   "montant": 4570.36,
-   "actions": 11.72,
-   "prix": 390.09
+   "montant": 4190.61,
+   "actions": 11.84,
+   "prix": 354.0
+  },
+  {
+   "ticker": "ACN",
+   "sens": "Achat",
+   "montant": 4190.61,
+   "actions": 17.58,
+   "prix": 238.35
+  },
+  {
+   "ticker": "AMAT",
+   "sens": "Vente",
+   "montant": 3890.78,
+   "actions": 11.73,
+   "prix": 331.63
   },
   {
    "ticker": "AMD",
    "sens": "Achat",
-   "montant": 445.59,
-   "actions": 0.88,
-   "prix": 504.8
+   "montant": 318.08,
+   "actions": 0.74,
+   "prix": 427.78
   },
   {
-   "ticker": "CSCO",
-   "sens": "Vente",
-   "montant": 4872.66,
-   "actions": 46.62,
-   "prix": 104.51
+   "ticker": "CRM",
+   "sens": "Achat",
+   "montant": 4190.61,
+   "actions": 21.65,
+   "prix": 193.56
   },
   {
    "ticker": "LRCX",
+   "sens": "Vente",
+   "montant": 3785.62,
+   "actions": 19.11,
+   "prix": 198.08
+  },
+  {
+   "ticker": "MSFT",
    "sens": "Achat",
-   "montant": 931.96,
-   "actions": 3.9,
-   "prix": 239.11
+   "montant": 4190.61,
+   "actions": 8.6,
+   "prix": 487.2
   },
   {
    "ticker": "MU",
-   "sens": "Achat",
-   "montant": 417.46,
-   "actions": 0.47,
-   "prix": 884.74
+   "sens": "Vente",
+   "montant": 3566.29,
+   "actions": 5.17,
+   "prix": 690.46
   },
   {
    "ticker": "NOW",
-   "sens": "Achat",
-   "montant": 649.24,
-   "actions": 6.18,
-   "prix": 105.12
+   "sens": "Vente",
+   "montant": 3942.03,
+   "actions": 43.47,
+   "prix": 90.68
   }
  ],
  "challenge": {
@@ -61,5 +82,5 @@
   "date": "2026-11-02",
   "depart": 49987.5
  },
- "frais_dernier_reequilibrage": 5.94
+ "frais_dernier_reequilibrage": 16.13
 }
