@@ -18,18 +18,18 @@ Voyant VERT (fourchette normale) : +2,040 $ pour 1 MNQ apres 46 seance(s) ; le b
 
 ## Pour la seance du 2026-12-02 (a utiliser en direct)
 
-Cloture de la veille (16 h New York) : **27,571.75**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
+Cloture de la veille (16 h New York) : **27,572.25**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
 
 | Controle (New York) | Heure de Paris | Mouvement moyen | Haut = x | Bas = x |
 |---|---|---|---|---|
-| 10h00 | 16h00 | 0.448% | 1.00448 | 0.99552 |
+| 10h00 | 16h00 | 0.447% | 1.00447 | 0.99553 |
 | 10h30 | 16h30 | 0.754% | 1.00754 | 0.99246 |
 | 11h00 | 17h00 | 0.921% | 1.00921 | 0.99079 |
 | 11h30 | 17h30 | 0.983% | 1.00983 | 0.99017 |
 | 12h00 | 18h00 | 1.092% | 1.01092 | 0.98908 |
 | 12h30 | 18h30 | 0.955% | 1.00955 | 0.99045 |
 | 13h00 | 19h00 | 1.171% | 1.01171 | 0.98829 |
-| 13h30 | 19h30 | 1.185% | 1.01185 | 0.98815 |
+| 13h30 | 19h30 | 1.184% | 1.01184 | 0.98816 |
 | 14h00 | 20h00 | 1.240% | 1.01240 | 0.98760 |
 | 14h30 | 20h30 | 1.276% | 1.01276 | 0.98724 |
 | 15h00 | 21h00 | 1.365% | 1.01365 | 0.98635 |
