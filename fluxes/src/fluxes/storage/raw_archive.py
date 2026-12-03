@@ -1,0 +1,295 @@
+"""Append-only archive of the EXACT bytes received from a source, with receipt metadata.
+
+* One JSON line per received payload; the body is stored verbatim (UTF-8 text, or base64
+  when it is not valid UTF-8) together with its SHA-256, so the original is always recoverable.
+* Files are written in binary mode: bytes and hashes are identical on Windows and Linux.
+* Active segments (``.jsonl``) rotate by UTC hour/day or size, then are SEALED: compressed,
+  hashed and described by a manifest. Segments left open by a crash are sealed at the next
+  start; a truncated last line is moved to ``.corrupt-tail`` (never silently dropped).
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import time
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import MappingProxyType
+from typing import IO, Any, Final
+
+from fluxes.core.canonical import canonical_json, sha256_hex, to_jsonable
+from fluxes.core.enums import DataMode, Source
+from fluxes.core.errors import ContractViolationError, IntegrityError, StorageError
+from fluxes.core.time import NS_PER_S, ns_to_datetime
+from fluxes.storage.compression import SUFFIX, Codec, compress_file, open_read, require_codec, sha256_file
+from fluxes.storage.layout import raw_stream_dir, safe_component
+
+SCHEMA_VERSION: Final = 1
+MANIFEST_SUFFIX: Final = ".manifest.json"
+
+
+@dataclass(frozen=True, slots=True)
+class RawRecord:
+    record_id: str
+    source: Source
+    stream: str
+    data_mode: DataMode
+    ts_recv_ns: int
+    ts_recv_mono_ns: int
+    body: bytes
+    meta: Mapping[str, Any] = field(default_factory=dict)
+    """Transport metadata (status, latency, attempt, REDACTED url...). Never secrets."""
+
+    def __post_init__(self) -> None:
+        if not self.record_id:
+            raise ContractViolationError("record_id is mandatory")
+        safe_component(self.stream)
+        if self.ts_recv_ns <= 0:
+            raise ContractViolationError("ts_recv_ns must be positive")
+        object.__setattr__(self, "meta", MappingProxyType(dict(self.meta)))
+
+    @property
+    def body_sha256(self) -> str:
+        return sha256_hex(self.body)
+
+    def to_line(self) -> bytes:
+        try:
+            body_text, encoding = self.body.decode("utf-8"), "utf-8"
+        except UnicodeDecodeError:
+            body_text, encoding = base64.b64encode(self.body).decode("ascii"), "base64"
+        payload = {
+            "v": SCHEMA_VERSION,
+            "record_id": self.record_id,
+            "source": self.source,
+            "stream": self.stream,
+            "data_mode": self.data_mode,
+            "ts_recv_ns": self.ts_recv_ns,
+            "ts_recv_mono_ns": self.ts_recv_mono_ns,
+            "meta": to_jsonable(dict(self.meta)),
+            "body_encoding": encoding,
+            "body": body_text,
+            "body_sha256": self.body_sha256,
+        }
+        return (canonical_json(payload) + "\n").encode("utf-8")
+
+    @classmethod
+    def from_line(cls, line: bytes | str) -> RawRecord:
+        text = line.decode("utf-8") if isinstance(line, bytes) else line
+        try:
+            data = json.loads(text)
+            encoding = data["body_encoding"]
+            body = data["body"].encode("utf-8") if encoding == "utf-8" else base64.b64decode(data["body"])
+            record = cls(
+                record_id=data["record_id"],
+                source=Source(data["source"]),
+                stream=data["stream"],
+                data_mode=DataMode(data["data_mode"]),
+                ts_recv_ns=int(data["ts_recv_ns"]),
+                ts_recv_mono_ns=int(data["ts_recv_mono_ns"]),
+                body=body,
+                meta=data.get("meta", {}),
+            )
+        except (KeyError, ValueError, TypeError) as exc:
+            raise IntegrityError(f"unreadable raw record: {exc}") from exc
+        if record.body_sha256 != data["body_sha256"]:
+            raise IntegrityError(f"{record.record_id}: body hash mismatch (record altered or corrupted)")
+        return record
+
+
+@dataclass(slots=True)
+class _Segment:
+    path: Path
+    handle: IO[bytes]
+    period: str
+    part: int
+    records: int = 0
+    bytes_written: int = 0
+    unsynced: int = 0
+    last_sync_mono: int = 0
+
+
+def _period(ts_ns: int, rotation: str) -> tuple[str, str]:
+    dt = ns_to_datetime(ts_ns)
+    day = dt.strftime("%Y-%m-%d")
+    return day, (dt.strftime("%Y%m%dT%H") if rotation == "hourly" else dt.strftime("%Y%m%d"))
+
+
+class RawArchiveWriter:
+    """Writes RawRecords of ONE data mode. Use as a context manager so segments get sealed."""
+
+    def __init__(
+        self,
+        data_dir: Path,
+        *,
+        data_mode: DataMode,
+        run_id: str,
+        rotation: str = "hourly",
+        max_segment_bytes: int = 256 * 1024 * 1024,
+        fsync_every_records: int = 50,
+        fsync_every_seconds: float = 2.0,
+        compression: str = "zstd",
+        monotonic_ns: Callable[[], int] = time.monotonic_ns,
+    ) -> None:
+        if rotation not in ("hourly", "daily"):
+            raise ContractViolationError(f"unknown rotation {rotation!r}")
+        self._data_dir = data_dir
+        self._mode = DataMode(data_mode)
+        self._run_id = safe_component(run_id)
+        self._rotation = rotation
+        self._max_bytes = max_segment_bytes
+        self._fsync_records = fsync_every_records
+        self._fsync_ns = int(fsync_every_seconds * NS_PER_S)
+        self._codec: Codec = require_codec(compression)
+        self._mono = monotonic_ns
+        self._open: dict[tuple[Source, str], _Segment] = {}
+        self._sealed: list[Path] = []
+
+    def __enter__(self) -> RawArchiveWriter:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def append(self, record: RawRecord) -> str:
+        """Persist one record; returns its reference ``<relative segment path>#<line number>``."""
+        if record.data_mode is not self._mode:
+            raise ContractViolationError(
+                f"writer for {self._mode} refuses a {record.data_mode} record (modes never mix)"
+            )
+        key = (record.source, record.stream)
+        day, period = _period(record.ts_recv_ns, self._rotation)
+        line = record.to_line()
+        segment = self._open.get(key)
+        if segment is not None and (
+            segment.period != period or segment.bytes_written + len(line) > self._max_bytes
+        ):
+            next_part = segment.part + 1 if segment.period == period else 1
+            self._seal(key)
+            segment = None
+        else:
+            next_part = 1
+        if segment is None:
+            segment = self._open_segment(record, day, period, next_part)
+            self._open[key] = segment
+        segment.handle.write(line)
+        segment.records += 1
+        segment.bytes_written += len(line)
+        segment.unsynced += 1
+        self._maybe_sync(segment)
+        return f"{segment.path.relative_to(self._data_dir).as_posix()}#{segment.records}"
+
+    def _open_segment(self, record: RawRecord, day: str, period: str, part: int) -> _Segment:
+        directory = raw_stream_dir(self._data_dir, self._mode, record.source, record.stream) / day
+        directory.mkdir(parents=True, exist_ok=True)
+        # A sealed segment is never reopened. If the wall clock stepped back into an already
+        # sealed period (NTP correction), continue with the next free part number; the clock
+        # anomaly itself is reported by the data-quality monitors, not hidden here.
+        for candidate in range(part, part + 10_000):
+            path = directory / f"{record.stream}_{period}_{self._run_id}_p{candidate:04d}.jsonl"
+            if not path.exists() and not Path(str(path) + MANIFEST_SUFFIX).exists():
+                handle = path.open("ab")
+                return _Segment(path, handle, period, candidate, last_sync_mono=self._mono())
+        raise StorageError(f"no free segment name left in {directory}")
+
+    def _maybe_sync(self, segment: _Segment) -> None:
+        now = self._mono()
+        if segment.unsynced >= self._fsync_records or now - segment.last_sync_mono >= self._fsync_ns:
+            segment.handle.flush()
+            os.fsync(segment.handle.fileno())
+            segment.unsynced = 0
+            segment.last_sync_mono = now
+
+    def _seal(self, key: tuple[Source, str]) -> None:
+        segment = self._open.pop(key)
+        segment.handle.flush()
+        os.fsync(segment.handle.fileno())
+        segment.handle.close()
+        self._sealed.append(seal_segment(segment.path, self._codec))
+
+    def close(self) -> list[Path]:
+        for key in list(self._open):
+            self._seal(key)
+        return list(self._sealed)
+
+
+def seal_segment(path: Path, codec: Codec) -> Path:
+    """Validate, compress and describe an active segment. Returns the manifest path."""
+    data = path.read_bytes()
+    lines = data.split(b"\n")
+    tail = lines.pop()  # bytes after the last newline: b"" when the file ends cleanly
+    good: list[bytes] = []
+    first_ts = last_ts = None
+    for number, raw_line in enumerate(lines, start=1):
+        try:
+            record = RawRecord.from_line(raw_line)
+        except IntegrityError as exc:
+            raise IntegrityError(f"{path} line {number}: {exc}") from exc
+        first_ts = record.ts_recv_ns if first_ts is None else first_ts
+        last_ts = record.ts_recv_ns
+        good.append(raw_line)
+    if tail:
+        try:  # a complete record whose newline was not written is still a valid record
+            record = RawRecord.from_line(tail)
+        except IntegrityError:
+            Path(str(path) + ".corrupt-tail").write_bytes(tail)
+        else:
+            first_ts = record.ts_recv_ns if first_ts is None else first_ts
+            last_ts = record.ts_recv_ns
+            good.append(tail)
+            tail = b""
+        path.write_bytes(b"".join(line + b"\n" for line in good))
+    final = Path(str(path) + SUFFIX[codec])
+    if codec != "none":
+        compress_file(path, final, codec)
+    manifest = {
+        "schema_version": SCHEMA_VERSION,
+        "segment": final.name,
+        "codec": codec,
+        "records": len(good),
+        "first_ts_recv_ns": first_ts,
+        "last_ts_recv_ns": last_ts,
+        "sha256_uncompressed": sha256_hex(b"".join(line + b"\n" for line in good)),
+        "sha256_file": sha256_file(final),
+        "corrupt_tail_bytes": len(tail),
+        "sealed_at_ns": time.time_ns(),
+    }
+    manifest_path = Path(str(path) + MANIFEST_SUFFIX)
+    tmp = Path(str(manifest_path) + ".tmp")
+    tmp.write_bytes((canonical_json(manifest) + "\n").encode("utf-8"))
+    tmp.replace(manifest_path)
+    if codec != "none":
+        path.unlink()
+    return manifest_path
+
+
+def recover_unsealed(stream_root: Path, codec: str = "zstd") -> list[Path]:
+    """Seal every active segment left by an interrupted run (no manifest next to it)."""
+    resolved = require_codec(codec)
+    manifests = []
+    for active in sorted(stream_root.rglob("*.jsonl")):
+        if not Path(str(active) + MANIFEST_SUFFIX).exists():
+            manifests.append(seal_segment(active, resolved))
+    return manifests
+
+
+def verify_sealed(manifest_path: Path) -> dict[str, Any]:
+    """Recompute hashes and counts of a sealed segment; raises IntegrityError on any mismatch."""
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    segment = manifest_path.with_name(manifest["segment"])
+    if sha256_file(segment) != manifest["sha256_file"]:
+        raise IntegrityError(f"{segment}: file hash differs from its manifest")
+    count = sum(1 for _ in iter_records(segment))
+    if count != manifest["records"]:
+        raise IntegrityError(f"{segment}: {count} records found, manifest says {manifest['records']}")
+    return dict(manifest)
+
+
+def iter_records(segment: Path) -> Iterator[RawRecord]:
+    """Read records back (any codec), verifying every body hash."""
+    with open_read(segment) as handle:
+        for raw_line in handle:
+            if raw_line.strip():
+                yield RawRecord.from_line(raw_line.rstrip(b"\n"))

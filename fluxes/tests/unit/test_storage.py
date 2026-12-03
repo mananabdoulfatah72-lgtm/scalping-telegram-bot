@@ -1,0 +1,199 @@
+from __future__ import annotations
+
+import json
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from fluxes.core.enums import DataMode, Source
+from fluxes.core.errors import ConfigurationError, ContractViolationError, DataModeError, IntegrityError
+from fluxes.storage import compression
+from fluxes.storage.audit_log import AuditKind, AuditLog, verify_chain, verify_directory
+from fluxes.storage.layout import raw_stream_dir, safe_component
+from fluxes.storage.raw_archive import (
+    MANIFEST_SUFFIX,
+    RawArchiveWriter,
+    RawRecord,
+    iter_records,
+    recover_unsealed,
+    verify_sealed,
+)
+from fluxes_testkit import NS, T0
+
+pytestmark = pytest.mark.unit
+RUN = "SYNTHETIC_TEST-20261203T143000Z-0000abcd"
+
+
+def rec(
+    n: int,
+    *,
+    ts: int = T0,
+    body: bytes = b'{"synthetic": true}',
+    mode: DataMode = DataMode.SYNTHETIC_TEST,
+    stream: str = "SPX",
+) -> RawRecord:
+    return RawRecord(f"raw-{n}", Source.FEDERGEX, stream, mode, ts, n, body, {"status": 200, "attempt": 1})
+
+
+def writer(tmp_path: Path, **kwargs: object) -> RawArchiveWriter:
+    params: dict[str, object] = {"data_mode": DataMode.SYNTHETIC_TEST, "run_id": RUN, "compression": "zstd"}
+    params.update(kwargs)
+    return RawArchiveWriter(tmp_path, **params)  # type: ignore[arg-type]
+
+
+# ===================================================================== raw archive
+def test_roundtrip_preserves_exact_bytes(tmp_path: Path) -> None:
+    bodies = [b'{"a": 1,  "spaces kept": "\\u00e9"}', "é ü 中".encode(), b"\xff\xfe\x00binary"]
+    with writer(tmp_path) as w:
+        refs = [w.append(rec(i, ts=T0 + i, body=b)) for i, b in enumerate(bodies, start=1)]
+    assert refs[0].endswith("#1") and refs[2].endswith("#3")
+    manifests = list(tmp_path.rglob("*" + MANIFEST_SUFFIX))
+    assert len(manifests) == 1
+    manifest = verify_sealed(manifests[0])
+    assert manifest["records"] == 3 and manifest["codec"] == "zstd"
+    segment = manifests[0].with_name(manifest["segment"])
+    assert [r.body for r in iter_records(segment)] == bodies
+    assert not list(tmp_path.rglob("*.jsonl"))  # active file removed after sealing
+
+
+def test_hourly_rotation_and_size_rotation(tmp_path: Path) -> None:
+    with writer(tmp_path) as w:
+        w.append(rec(1, ts=T0 + 29 * 60 * NS))  # 14:59
+        w.append(rec(2, ts=T0 + 30 * 60 * NS))  # 15:00 -> new hour, new segment
+    assert len(list(tmp_path.rglob("*" + MANIFEST_SUFFIX))) == 2
+    small = tmp_path / "small"
+    with writer(small, max_segment_bytes=400) as w:
+        for i in range(5):
+            w.append(rec(i + 1, ts=T0 + i))
+    names = sorted(p.name for p in small.rglob("*" + MANIFEST_SUFFIX))
+    assert len(names) >= 2 and "_p0002" in names[1]
+
+
+def test_modes_never_mix(tmp_path: Path) -> None:
+    with writer(tmp_path) as w, pytest.raises(ContractViolationError):
+        w.append(rec(1, mode=DataMode.LIVE))
+    for mode in (DataMode.REPLAY, DataMode.SIMULATED):
+        with pytest.raises(DataModeError):
+            raw_stream_dir(tmp_path, mode, Source.FEDERGEX, "SPX")
+
+
+def test_tampering_is_detected(tmp_path: Path) -> None:
+    with writer(tmp_path, compression="none") as w:
+        w.append(rec(1))
+    manifest = next(tmp_path.rglob("*" + MANIFEST_SUFFIX))
+    segment = manifest.with_name(json.loads(manifest.read_text())["segment"])
+    segment.write_bytes(segment.read_bytes().replace(b"synthetic", b"SYNTHETIC"))
+    with pytest.raises(IntegrityError):
+        verify_sealed(manifest)
+    line = rec(1).to_line().replace(b"synthetic", b"modified!")
+    with pytest.raises(IntegrityError, match="hash mismatch"):
+        RawRecord.from_line(line)
+
+
+def test_crash_recovery_keeps_valid_records_and_isolates_partial_tail(tmp_path: Path) -> None:
+    directory = raw_stream_dir(tmp_path, DataMode.SYNTHETIC_TEST, Source.FEDERGEX, "SPX") / "2026-12-03"
+    directory.mkdir(parents=True)
+    active = directory / f"SPX_20261203T14_{RUN}_p0001.jsonl"
+    full, partial = rec(1).to_line(), rec(2).to_line()[:25]
+    active.write_bytes(full + partial)
+    manifests = recover_unsealed(directory, "gzip")
+    assert len(manifests) == 1
+    assert verify_sealed(manifests[0])["records"] == 1
+    assert Path(str(active) + ".corrupt-tail").read_bytes() == partial
+
+
+def test_complete_last_record_without_newline_is_kept(tmp_path: Path) -> None:
+    directory = tmp_path / "s"
+    directory.mkdir()
+    active = directory / "SPX_x_p0001.jsonl"
+    active.write_bytes(rec(1).to_line() + rec(2).to_line().rstrip(b"\n"))
+    manifest = recover_unsealed(directory, "none")[0]
+    assert verify_sealed(manifest)["records"] == 2
+
+
+def test_clock_stepping_back_never_reopens_a_sealed_segment(tmp_path: Path) -> None:
+    with writer(tmp_path) as w:
+        w.append(rec(1, ts=T0 + 29 * 60 * NS))  # 14:59
+        w.append(rec(2, ts=T0 + 30 * 60 * NS))  # 15:00 seals 14h
+        w.append(rec(3, ts=T0 + 29 * 60 * NS + 1))  # clock stepped back into 14h
+    names = sorted(p.name for p in tmp_path.rglob("*" + MANIFEST_SUFFIX))
+    assert any("T14_" in n and "_p0002" in n for n in names)
+
+
+def test_missing_zstd_is_an_explicit_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(compression, "zstd_available", lambda: False)
+    with pytest.raises(ConfigurationError, match="gzip"):
+        compression.require_codec("zstd")
+    with pytest.raises(ConfigurationError):
+        compression.require_codec("lz4")
+
+
+def test_unsafe_path_components_are_refused() -> None:
+    for bad in ("../etc", "a:b", "x/y", "", "dot."):
+        with pytest.raises(ContractViolationError):
+            safe_component(bad)
+
+
+def test_bytes_written_are_platform_independent(tmp_path: Path) -> None:
+    with writer(tmp_path, compression="none") as w:
+        w.append(rec(1))
+    segment = next(p for p in tmp_path.rglob("*.jsonl") if not p.name.endswith(MANIFEST_SUFFIX))
+    assert b"\r\n" not in segment.read_bytes()
+
+
+# ===================================================================== audit chain
+def _log(tmp_path: Path, name: str = "2026-12-03.audit.jsonl") -> AuditLog:
+    return AuditLog(tmp_path / name, data_mode=DataMode.SYNTHETIC_TEST, fsync=False)
+
+
+def test_chain_append_verify_and_reopen(tmp_path: Path) -> None:
+    log = _log(tmp_path)
+    log.start_chain(T0, previous_head=None)
+    log.append(AuditKind.SCENARIO, {"scenario_id": "sc-1", "risk_usd": Decimal("100.00")}, T0 + 1)
+    log.append(AuditKind.REJECTION, {"scenario_id": "sc-2", "reason": "stale options snapshot"}, T0 + 2)
+    report = verify_chain(tmp_path / "2026-12-03.audit.jsonl")
+    assert report.ok and report.entries == 3 and report.head_hash == log.head[1]
+    reopened = _log(tmp_path)
+    assert reopened.head == log.head
+    assert reopened.append(AuditKind.NOTE, {"text": "continues"}, T0 + 3).seq == 4
+    with pytest.raises(ContractViolationError):
+        reopened.start_chain(T0, None)
+
+
+def _lines(path: Path) -> list[bytes]:
+    return path.read_bytes().splitlines(keepends=True)
+
+
+@pytest.mark.parametrize(
+    ("mutate", "reason"),
+    [
+        (lambda ls: [ls[0], ls[1].replace(b"sc-1", b"sc-9"), *ls[2:]], "altered"),
+        (lambda ls: [ls[0], *ls[2:]], "sequence"),
+        (lambda ls: [ls[0], ls[2], ls[1], *ls[3:]], "sequence"),
+        (lambda ls: [*ls[:-1], ls[-1][:-10]], "truncated"),
+    ],
+)
+def test_any_retroactive_change_is_detected(tmp_path: Path, mutate: object, reason: str) -> None:
+    log = _log(tmp_path)
+    for i in range(4):
+        log.append(AuditKind.SCENARIO, {"scenario_id": f"sc-{i}"}, T0 + i)
+    path = tmp_path / "2026-12-03.audit.jsonl"
+    path.write_bytes(b"".join(mutate(_lines(path))))  # type: ignore[operator]
+    report = verify_chain(path)
+    assert not report.ok and reason in (report.reason or "")
+    with pytest.raises(IntegrityError):
+        _log(tmp_path)
+
+
+def test_daily_files_are_linked(tmp_path: Path) -> None:
+    day1 = _log(tmp_path, "2026-12-02.audit.jsonl")
+    day1.start_chain(T0, None)
+    day1.append(AuditKind.NOTE, {"n": 1}, T0)
+    day2 = _log(tmp_path, "2026-12-03.audit.jsonl")
+    day2.start_chain(T0 + NS, previous_head=day1.head[1])
+    assert all(r.ok for r in verify_directory(tmp_path))
+    forged = _log(tmp_path, "2026-12-04.audit.jsonl")
+    forged.start_chain(T0 + 2 * NS, previous_head="f" * 64)
+    reports = verify_directory(tmp_path)
+    assert not reports[-1].ok and "CHAIN_START" in (reports[-1].reason or "")
