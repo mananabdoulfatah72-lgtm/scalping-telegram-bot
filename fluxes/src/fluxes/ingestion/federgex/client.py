@@ -8,8 +8,9 @@ Key handling (spec 3.1):
 
 * ``client`` injection (default, user's PC): the key comes from FLUXES_FEDERGEX_API_KEY
   (git-ignored .env) and is added to each request as configured;
-* ``proxy`` injection: an egress proxy adds the key to requests for the FederGEX host, so the
-  key never enters this process (header authentication only).
+* ``proxy`` injection: an egress proxy overwrites the auth header of requests to the FederGEX
+  host with the real key, so the key never enters this process (header authentication only).
+  The client sends the placeholder ``proxy-injected`` in that header.
 
 The key is never logged, archived, or written into an exception message. Redirects are not
 followed (a redirect could carry the key to another host). Every HTTP response received -
@@ -53,6 +54,7 @@ from fluxes.ingestion.federgex.throttle import (
 KeyInjection = Literal["client", "proxy"]
 KEY_INJECTION_ENV: Final = "FLUXES_FEDERGEX_KEY_INJECTION"
 USER_AGENT: Final = f"FLUXES/{__version__}"
+PROXY_PLACEHOLDER: Final = "proxy-injected"
 _TICKER_RE: Final = re.compile(r"^[A-Z0-9][A-Z0-9._-]{0,15}$")
 SAFE_RESPONSE_HEADERS: Final = frozenset(
     {
@@ -206,11 +208,14 @@ class FederGexClient:
         headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
         params: dict[str, str] = {}
         auth = self._settings.api.auth
-        if self._injection == "client" and self._key is not None and auth.name is not None:
-            if auth.method == "header":
-                headers[auth.name] = f"{auth.scheme} {self._key}" if auth.scheme else self._key
-            else:
-                params[auth.name] = self._key
+        if auth.name is not None:
+            if self._injection == "proxy":
+                headers[auth.name] = PROXY_PLACEHOLDER  # overwritten by the egress proxy
+            elif self._key is not None:
+                if auth.method == "header":
+                    headers[auth.name] = f"{auth.scheme} {self._key}" if auth.scheme else self._key
+                else:
+                    params[auth.name] = self._key
         return self._http.build_request("GET", self.url_for(ticker), headers=headers, params=params or None)
 
     # ------------------------------------------------------------------------------- fetching

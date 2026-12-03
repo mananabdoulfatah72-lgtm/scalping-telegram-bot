@@ -35,6 +35,7 @@ from fluxes.core.time import NS_PER_S
 from fluxes.ingestion.federgex.capture import Classification, SnapshotCapture, stream_name
 from fluxes.ingestion.federgex.client import (
     KEY_INJECTION_ENV,
+    PROXY_PLACEHOLDER,
     FederGexClient,
     FetchResult,
     key_injection_from_env,
@@ -204,7 +205,7 @@ def test_scheme_prefix_and_query_auth() -> None:
     assert seen[-1].url.params["k"] == SYNTHETIC_KEY
 
 
-def test_proxy_mode_sends_no_key() -> None:
+def test_proxy_mode_sends_only_a_placeholder() -> None:
     seen: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -212,7 +213,7 @@ def test_proxy_mode_sends_no_key() -> None:
         return httpx.Response(200, json={})
 
     run_client(handler, lambda c: c.fetch("SPX"), api_key=None, key_injection="proxy")
-    assert "X-Test-Key" not in seen[0].headers
+    assert seen[0].headers["X-Test-Key"] == PROXY_PLACEHOLDER  # the egress proxy overwrites it
     assert SYNTHETIC_KEY not in str(seen[0].url)
 
 
