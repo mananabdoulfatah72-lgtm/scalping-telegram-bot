@@ -23,13 +23,13 @@ Cloture de la veille (16 h New York) : **27,414.75**. Apres l'ouverture de 9 h 3
 | Controle (New York) | Heure de Paris | Mouvement moyen | Haut = x | Bas = x |
 |---|---|---|---|---|
 | 10h00 | 16h00 | 0.376% | 1.00376 | 0.99624 |
-| 10h30 | 16h30 | 0.730% | 1.00730 | 0.99270 |
+| 10h30 | 16h30 | 0.729% | 1.00729 | 0.99271 |
 | 11h00 | 17h00 | 0.905% | 1.00905 | 0.99095 |
-| 11h30 | 17h30 | 0.987% | 1.00987 | 0.99013 |
+| 11h30 | 17h30 | 0.986% | 1.00986 | 0.99014 |
 | 12h00 | 18h00 | 1.075% | 1.01075 | 0.98925 |
 | 12h30 | 18h30 | 0.952% | 1.00952 | 0.99048 |
 | 13h00 | 19h00 | 1.168% | 1.01168 | 0.98832 |
-| 13h30 | 19h30 | 1.180% | 1.01180 | 0.98820 |
+| 13h30 | 19h30 | 1.181% | 1.01181 | 0.98819 |
 | 14h00 | 20h00 | 1.252% | 1.01252 | 0.98748 |
 | 14h30 | 20h30 | 1.296% | 1.01296 | 0.98704 |
 | 15h00 | 21h00 | 1.397% | 1.01397 | 0.98603 |
@@ -63,7 +63,7 @@ Pas encore de trade de zone mesure depuis le 2026-10-01.
 
 ## Second moteur : rebond apres forte baisse (suivi a part, hors compte)
 
-Pas d'achat le 2026-12-03. Derniere seance complete : +0.11% (ouverture -> cloture) ; seuil des 10 % les plus bas : -1.25%. Ajoute le 1er octobre 2026 a la demande de l'utilisateur. Non valide statistiquement : ses gains passes viennent surtout de deux krachs (2020 et 2025) ; voir zone/README.md.
+Pas d'achat le 2026-12-03. Derniere seance complete : +0.12% (ouverture -> cloture) ; seuil des 10 % les plus bas : -1.25%. Ajoute le 1er octobre 2026 a la demande de l'utilisateur. Non valide statistiquement : ses gains passes viennent surtout de deux krachs (2020 et 2025) ; voir zone/README.md.
 
 ## Derniers jours
 
