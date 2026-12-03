@@ -27,7 +27,15 @@ _PATTERNS: Final = (
     ),
     # ?key=xxx&... in URLs
     re.compile(r"(?i)([?&](?:key|api[_-]?key|apikey|token|access_token|auth)=)([^&\s\"']+)"),
+    # Token shapes that are secret wherever they appear (e.g. FederGEX keys "fgx_<plan>_<random>")
+    re.compile(r"()(\bfgx_[a-z]{2,8}_[A-Za-z0-9]{16,})"),
 )
+
+SECRET_TOKEN_SHAPES: Final = (
+    re.compile(r"\bfgx_[a-z]{2,8}_[A-Za-z0-9]{16,}"),
+    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+)
+"""Shapes that must never appear in a committed file (tests/safety/test_repository_hygiene.py)."""
 
 
 def register_secret(value: str) -> None:
