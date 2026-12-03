@@ -1,0 +1,234 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '5'
+titre: Moteur multi-horizons
+sections:
+- id: '5'
+  titre: Moteur multi-horizons
+  debut: '5. MOTEUR MULTI-HORIZONS : SCALPING, INTRADAY ET DAY TRADING'
+  structure:
+  - Cette partie est fondamentale.
+  defaut:
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+  exigences:
+  - texte: FLUXES ne doit pas être conçu exclusivement pour le scalping.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/enums.py
+    - config/costs.yaml
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    reste: modèles de recherche par horizon (phases 5 et 6)
+    note: Les trois horizons (SCALP, INTRADAY, DAY) existent dans les contrats ; un seul modèle de coûts pour les
+      trois.
+  - Le moteur doit rechercher et évaluer les opportunités sur plusieurs horizons de détention, sans décider à l'avance
+    lequel est supérieur.
+  - Trois familles doivent être étudiées.
+- id: '5.1'
+  titre: Horizon A — Scalping
+  debut: 5.1 Horizon A — Scalping
+  structure:
+  - 'Exploiter particulièrement :'
+  defaut:
+    statut: A_FAIRE
+    phase: 5
+    depend_de: &id001
+    - rithmic
+  exigences:
+  - texte: Étudier les configurations de très court terme, de quelques secondes à quelques minutes.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - rithmic
+    - historique
+  - MBP-10.
+  - Time & Sales.
+  - Delta et CVD.
+  - Imbalances.
+  - Absorption potentielle.
+  - Pulling/Stacking.
+  - Liquidité.
+  - Réactions immédiates aux niveaux.
+  - Microstructure et vitesse d'exécution.
+  - texte: Évaluer les coûts de transaction et le slippage avec une exigence particulière, car ils peuvent fortement
+      réduire l'avantage d'une stratégie de scalping.
+    statut: PARTIEL
+    preuves:
+    - config/costs.yaml
+    - src/fluxes/contracts/scenario.py
+    - tests/unit/test_contracts.py::test_costs_are_non_negative
+    reste: saisir vos commissions réelles et calibrer le glissement en mode ombre
+    depend_de:
+    - commissions
+- id: '5.2'
+  titre: Horizon B — Intraday court et moyen
+  debut: 5.2 Horizon B — Intraday court et moyen
+  structure:
+  - 'Exploiter :'
+  defaut:
+    statut: A_FAIRE
+    phase: 5
+    depend_de: *id001
+  exigences:
+  - texte: Étudier les configurations pouvant durer plusieurs minutes à plusieurs heures.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - rithmic
+    - historique
+  - Order Flow.
+  - Structure de marché.
+  - VWAP.
+  - Zones de liquidité.
+  - Contextes Gamma.
+  - Réactions aux niveaux options.
+  - Volatilité.
+  - Breakouts confirmés.
+  - Retests.
+  - Continuations.
+  - Retournements.
+  - Confluences multi-couches.
+  - Le moteur doit pouvoir identifier une opportunité dont l'entrée repose sur un déclencheur précis, mais dont
+    le potentiel nécessite davantage de temps pour se développer.
+- id: '5.3'
+  titre: Horizon C — Day Trading
+  debut: 5.3 Horizon C — Day Trading
+  structure:
+  - 'Exploiter notamment :'
+  defaut:
+    statut: A_FAIRE
+    phase: 5
+    depend_de: *id001
+  exigences:
+  - texte: Étudier les positions pouvant être conservées pendant une grande partie de la séance américaine.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - rithmic
+    - historique
+  - texte: Contexte options global.
+    statut: A_FAIRE
+    phase: 5
+    note: Réalisable avec FederGEX seul.
+  - Régime de volatilité.
+  - Structure de la séance.
+  - Niveaux importants.
+  - Direction et qualité de la tendance.
+  - Développement du volume.
+  - VWAP et écarts.
+  - Comportement des flux agressifs.
+  - Zones d'acceptation et de rejet.
+  - Expansion directionnelle.
+  - Relations entre options et futures.
+  - Le moteur doit pouvoir distinguer une configuration de continuation intraday d'un simple mouvement de quelques
+    minutes.
+  - texte: Les positions overnight ne font pas partie de la mission initiale.
+    statut: FAIT
+    preuves:
+    - config/risk/apex_50k.yaml
+    controle: aucun module ne traite de position overnight ; la politique de risque prévoit une heure de sortie
+      (session.flat_by)
+- id: '5.4'
+  titre: Comparaison quantitative des horizons
+  debut: 5.4 Comparaison quantitative des horizons
+  structure:
+  - 'Comparer :'
+  defaut:
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+  exigences:
+  - texte: Ne jamais supposer que le scalping est la meilleure approche.
+    statut: A_FAIRE
+    phase: 6
+    note: Aucun horizon n'est privilégié dans le code.
+  - Construire des modèles de recherche indépendants pour chaque horizon.
+  - Espérance mathématique nette.
+  - Profit factor.
+  - Taux de réussite.
+  - Gains et pertes moyens.
+  - Drawdown.
+  - MAE.
+  - MFE.
+  - Durée moyenne des positions.
+  - Nombre d'opportunités.
+  - texte: Frais et slippage.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+    - commissions
+  - Stabilité des résultats.
+  - Performance par régime.
+  - Performance par session.
+  - Robustesse hors échantillon.
+  - texte: Les résultats doivent être comparés sur des bases cohérentes et avec des coûts réalistes.
+    statut: PARTIEL
+    preuves:
+    - config/costs.yaml
+    - tests/unit/test_contracts.py::test_costs_are_non_negative
+    reste: commissions réelles et moteur de validation (phase 6)
+    depend_de:
+    - commissions
+  - texte: Ne pas comparer directement des résultats calculés avec des hypothèses de frais ou d'exécution différentes.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/contracts/scenario.py
+    - tests/unit/test_contracts.py::test_costs_are_non_negative
+    reste: le moteur de validation refusera de comparer des résultats issus de modèles de coûts différents (phase
+      6)
+    note: Chaque hypothèse de coûts porte l'identifiant de son modèle (cost_model_id).
+- id: '5.5'
+  titre: Sélection de l'horizon adapté
+  debut: 5.5 Sélection de l'horizon adapté
+  structure:
+  - 'Exemple :'
+  defaut:
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+  exigences:
+  - Pour chaque configuration, FLUXES doit déterminer quel horizon est le plus pertinent parmi ceux qui ont été
+    testés et validés.
+  - texte: Un événement Order Flow très rapide peut soutenir un scénario de scalping.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - rithmic
+    - historique
+    note: Hypothèse de recherche à valider statistiquement.
+  - texte: Une réaction à un niveau Gamma accompagnée d'une acceptation de prix peut soutenir une configuration
+      intraday.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - rithmic
+    - historique
+    note: Hypothèse de recherche à valider statistiquement.
+  - texte: Un contexte options cohérent, une structure directionnelle et une expansion de volatilité peuvent soutenir
+      un scénario de day trading.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - rithmic
+    - historique
+    note: Hypothèse de recherche à valider statistiquement.
+  - 'Ce ne sont que des hypothèses de recherche : elles doivent être validées statistiquement.'
+  - texte: Si aucune approche ne possède d'avantage démontré, le moteur doit afficher NO TRADE ou RESEARCH ONLY.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_contracts.py::test_unvalidated_idea_is_research_only
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    reste: moteur de sélection d'horizon (phases 5 et 6)
+  - Si le scalping possède le meilleur avantage net, le moteur peut le privilégier.
+  - Si le day trading présente une meilleure espérance ajustée du risque, il doit pouvoir le privilégier.
+  - Si les résultats dépendent du régime de marché, l'horizon recommandé doit changer selon ce régime.
+  - Ne jamais choisir un horizon uniquement sur la base d'un petit échantillon.

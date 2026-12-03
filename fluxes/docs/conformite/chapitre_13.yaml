@@ -1,0 +1,135 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '13'
+titre: Interface du terminal
+sections:
+- id: '13'
+  titre: 'Interface : vue principale'
+  debut: 13. INTERFACE DU TERMINAL
+  structure:
+  - Vue principale
+  defaut:
+    statut: A_FAIRE
+    phase: 7
+  exigences:
+  - texte: Construire l'interface seulement lorsque les moteurs de données et d'analyse fonctionnent correctement.
+    statut: FAIT
+    preuves:
+    - docs/08_feuille_de_route.md
+    controle: 'respecté à ce jour : aucune interface n''est construite avant les moteurs'
+  - texte: Prix ES/MES en direct.
+    statut: A_FAIRE
+    phase: 7
+    depend_de: &id001
+    - rithmic
+  - Session.
+  - Régime de marché.
+  - VWAP.
+  - Niveaux importants.
+  - Contexte options.
+  - Fraîcheur des données.
+  - Horizon de trading envisagé.
+- id: 13-options
+  titre: 'Interface : Options Intelligence'
+  debut: Options Intelligence
+  defaut:
+    statut: A_FAIRE
+    phase: 7
+  exigences:
+  - GEX par strike.
+  - Zero Gamma.
+  - Gamma positif/négatif majeur.
+  - Flow.
+  - Build.
+  - texte: Greeks validés.
+    statut: A_FAIRE
+    phase: 7
+    depend_de:
+    - support_federgex
+  - Historique des snapshots.
+- id: 13-orderflow
+  titre: 'Interface : Order Flow Intelligence'
+  debut: Order Flow Intelligence
+  defaut:
+    statut: A_FAIRE
+    phase: 7
+    depend_de: *id001
+  exigences:
+  - DOM MBP-10.
+  - Time & Sales.
+  - Volume Bid/Ask.
+  - Delta.
+  - CVD.
+  - Analyses Footprint.
+  - Changements de liquidité.
+  - Absorptions potentielles.
+  - Sweeps potentiels.
+- id: 13-directional
+  titre: 'Interface : Directional Intelligence'
+  debut: Directional Intelligence
+  defaut:
+    statut: A_FAIRE
+    phase: 7
+  exigences:
+  - Scénario courant.
+  - Éléments haussiers.
+  - Éléments baissiers.
+  - Contradictions.
+  - Déclencheur.
+  - Invalidation.
+  - Risque.
+  - Horizon envisagé.
+  - Qualité des données.
+- id: 13-research
+  titre: 'Interface : Quantitative Research'
+  debut: Quantitative Research
+  defaut:
+    statut: A_FAIRE
+    phase: 7
+    depend_de:
+    - historique
+  exigences:
+  - Comparaison des configurations.
+  - Comparaison des horizons.
+  - Performances historiques.
+  - Espérance.
+  - Profit factor.
+  - Drawdown.
+  - MAE/MFE.
+  - Résultats out-of-sample.
+  - Ablation studies.
+- id: 13-health
+  titre: 'Interface : System Health'
+  debut: System Health
+  defaut:
+    statut: A_FAIRE
+    phase: 7
+  exigences:
+  - texte: Connexion FederGEX.
+    statut: A_FAIRE
+    phase: 7
+    note: La commande « fluxes federgex probe » vérifie déjà la connexion réelle.
+  - texte: Connexion Rithmic.
+    statut: A_FAIRE
+    phase: 7
+    depend_de: *id001
+  - Ancienneté des données.
+  - Événements manquants.
+  - texte: Limites API.
+    statut: A_FAIRE
+    phase: 7
+    note: Le budget de requêtes est déjà calculé (« fluxes federgex status »).
+  - Latence de traitement.
+  - État du stockage.
+  - Erreurs et alertes.
+  - texte: L'interface doit différencier visuellement les données live, replay et simulées.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_storage.py::test_modes_never_mix
+    - tests/safety/test_no_order_capability.py::test_live_and_test_data_never_share_a_mode
+    reste: affichage distinct dans l'interface (phase 7)
+    note: Chaque donnée porte déjà son mode (LIVE, REPLAY, SIMULATED, SYNTHETIC_TEST).

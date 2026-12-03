@@ -1,0 +1,700 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '3'
+titre: Sources et intégration des données
+sections:
+- id: '3.1'
+  titre: API FederGEX Elite
+  debut: 3. SOURCES ET INTÉGRATION DES DONNÉES
+  structure:
+  - 3.1 API FederGEX Elite
+  - 'Canaux à examiner :'
+  - 'Développer :'
+  defaut:
+    statut: FAIT
+    phase: 2
+  exigences:
+  - texte: Intégrer l'API personnelle officielle FederGEX.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - src/fluxes/ingestion/federgex/client.py
+    - config/sources/federgex.yaml
+    - tests/unit/test_federgex_ingestion.py::test_header_auth_and_url
+    - tests/unit/test_config.py::test_provider_facts_come_from_documentation
+    essai_reel: '2026-12-03 : 54 requêtes réelles, 54 réponses HTTP 200 (SPX et SPY pendant la séance et à la clôture
+      ; NDX, QQQ, GLD et USO après la clôture), conservées octet pour octet'
+  - texte: SPX
+    statut: FAIT
+    phase: 2
+    preuves:
+    - config/sources/federgex.yaml
+    - tests/unit/test_config.py::test_federgex_channels_follow_the_specification
+    essai_reel: '2026-12-03, 15 h 51 à 16 h 03 (New York) : 23 réponses valides par canal, structure inventoriée
+      (docs/02)'
+  - texte: SPY
+    statut: FAIT
+    phase: 2
+    preuves:
+    - config/sources/federgex.yaml
+    - tests/unit/test_config.py::test_federgex_channels_follow_the_specification
+    essai_reel: '2026-12-03, 15 h 51 à 16 h 03 (New York) : 23 réponses valides par canal, structure inventoriée
+      (docs/02)'
+  - texte: NDX
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - config/sources/federgex.yaml
+    essai_reel: '2026-12-03 à 16 h 03 (New York, après la clôture) : 2 réponses HTTP 200 ; même structure que SPX
+      et SPY, sauf le groupe « state » (Greeks), absent'
+    reste: 'réexaminer pendant la séance ; collecte continue non activée : la limite de 30 requêtes par minute ne
+      permet pas six canaux toutes les 5 secondes (il en faudrait 72)'
+  - texte: QQQ
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - config/sources/federgex.yaml
+    essai_reel: '2026-12-03 à 16 h 03 (New York, après la clôture) : 2 réponses HTTP 200 ; même structure que SPX
+      et SPY, sauf le groupe « state » (Greeks), absent'
+    reste: 'réexaminer pendant la séance ; collecte continue non activée : la limite de 30 requêtes par minute ne
+      permet pas six canaux toutes les 5 secondes (il en faudrait 72)'
+  - texte: GLD
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - config/sources/federgex.yaml
+    essai_reel: '2026-12-03 à 16 h 03 (New York, après la clôture) : 2 réponses HTTP 200 ; même structure que SPX
+      et SPY, sauf le groupe « state » (Greeks), absent'
+    reste: 'réexaminer pendant la séance ; collecte continue non activée : la limite de 30 requêtes par minute ne
+      permet pas six canaux toutes les 5 secondes (il en faudrait 72)'
+  - texte: USO
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - config/sources/federgex.yaml
+    essai_reel: '2026-12-03 à 16 h 03 (New York, après la clôture) : 2 réponses HTTP 200 ; même structure que SPX
+      et SPY, sauf le groupe « state » (Greeks), absent'
+    reste: 'réexaminer pendant la séance ; collecte continue non activée : la limite de 30 requêtes par minute ne
+      permet pas six canaux toutes les 5 secondes (il en faudrait 72)'
+  - texte: 'Priorité : SPX et SPY pour le contexte options du marché ES/MES.'
+    statut: FAIT
+    phase: 2
+    preuves:
+    - config/sources/federgex.yaml
+    - tests/unit/test_config.py::test_federgex_channels_follow_the_specification
+  - texte: Gestion sécurisée de la clé API via variables d'environnement.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - src/fluxes/config/secrets.py
+    - tests/unit/test_config.py::test_loaded_secrets_are_registered_for_redaction
+    - tests/unit/test_config.py::test_secrets_are_never_displayed
+    - tests/unit/test_federgex_ingestion.py::test_client_mode_requires_key
+    - tests/unit/test_federgex_ingestion.py::test_proxy_mode_rules
+  - texte: Aucun identifiant inscrit en dur dans le code.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - tests/safety/test_repository_hygiene.py::test_no_secret_shapes_in_committable_files
+    - tests/safety/test_repository_hygiene.py::test_federgex_key_shape_is_redacted_even_unregistered
+  - texte: Aucun secret dans les journaux ou dépôts Git.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - tests/unit/test_logging_redaction.py::test_log_files_never_contain_secrets
+    - tests/unit/test_logging_redaction.py::test_registered_secret_redacted_anywhere
+    - tests/safety/test_repository_hygiene.py::test_sensitive_paths_are_ignored
+    - tests/safety/test_repository_hygiene.py::test_critical_ignore_rules_present
+    - tests/unit/test_federgex_ingestion.py::test_auth_failure_is_not_retried_and_hides_key
+  - texte: Intervalle de récupération configurable.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - config/sources/federgex.yaml
+    - tests/unit/test_federgex_ingestion.py::test_min_interval_between_requests_of_same_channel
+    - tests/unit/test_federgex_ingestion.py::test_probe_rounds_interval_and_auth_stop
+  - texte: Respect strict des limites de requêtes.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - src/fluxes/ingestion/federgex/throttle.py
+    - tests/unit/test_federgex_ingestion.py::test_rate_limiter_global_window
+    - tests/unit/test_federgex_ingestion.py::test_min_interval_between_requests_of_same_channel
+    - tests/unit/test_federgex_ingestion.py::test_429_cooldown_blocks_other_channels
+    - tests/unit/test_config.py::test_documented_limits_need_a_source
+    essai_reel: '2026-12-03 : 54 requêtes réelles, aucune réponse 429'
+    note: 'Les 30 requêtes par minute de la clé sont partagées avec les indicateurs NinjaTrader qui utilisent la
+      même clé : FLUXES s''en réserve au plus 24.'
+  - texte: Tentatives de reconnexion avec temporisation progressive.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_retry_policy_and_jitter_bounds
+    - tests/unit/test_federgex_ingestion.py::test_server_error_retried_then_success
+    - tests/unit/test_federgex_ingestion.py::test_network_error_retried_then_unavailable
+    - tests/unit/test_federgex_ingestion.py::test_server_error_exhausts_attempts
+  - texte: Gestion HTTP 429 et Retry-After.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_429_with_retry_after_waits_then_succeeds
+    - tests/unit/test_federgex_ingestion.py::test_429_beyond_max_delay_raises_with_retry_after
+    - tests/unit/test_federgex_ingestion.py::test_429_cooldown_blocks_other_channels
+    - tests/unit/test_federgex_ingestion.py::test_parse_retry_after
+    - tests/unit/test_federgex_ingestion.py::test_unreadable_retry_after_uses_most_conservative_delay
+  - texte: Détection des interruptions.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_data_quality.py::test_receipt_reference_detects_silent_feed
+    - tests/unit/test_federgex_ingestion.py::test_network_error_retried_then_unavailable
+    reste: boucle de collecte continue (phase 2) qui publie l'état de chaque canal et détecte le contenu figé
+  - texte: Validation du schéma JSON.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - src/fluxes/ingestion/federgex/discovery.py
+    - tests/unit/test_federgex_ingestion.py::test_parse_payload_reports_anomalies
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    essai_reel: structure réelle des 6 canaux inventoriée le 2026-12-03 (docs/02)
+    reste: schéma versionné (correspondance v1) appliqué à chaque snapshot, avec alerte en cas de changement (phase
+      2)
+  - texte: Conservation de la réponse brute originale.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - src/fluxes/storage/raw_archive.py
+    - tests/unit/test_storage.py::test_roundtrip_preserves_exact_bytes
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    essai_reel: 54 réponses réelles conservées octet pour octet ; segments scellés et vérifiés par empreinte SHA-256
+  - texte: Conservation des horodatages source et récupération.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - src/fluxes/ingestion/federgex/capture.py
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    reste: extraire et normaliser les horodatages source (timestamp, fetchedAt, state.*.sourceTimestamp) dans la
+      correspondance v1 (phase 2)
+    note: L'heure de réception (en nanosecondes) est enregistrée pour chaque réponse ; les horodatages source restent
+      intacts dans la réponse brute.
+  - texte: Enregistrement des snapshots valides.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    essai_reel: 54 snapshots valides enregistrés le 2026-12-03
+  - texte: Enregistrement séparé des snapshots incomplets ou invalides.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    - tests/unit/test_federgex_ingestion.py::test_stream_names_are_path_safe
+    reste: « incomplet » (champ attendu absent) ne pourra être jugé qu'avec la correspondance v1 (phase 2)
+    note: Les réponses illisibles et les erreurs HTTP sont déjà rangées dans des flux séparés.
+  - texte: 'Fréquence initiale envisagée : une requête toutes les 3 à 5 secondes, sous réserve des limites API et
+      de la fréquence réelle de mise à jour.'
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - config/sources/federgex.yaml
+    essai_reel: '2026-12-03 : contenu nouveau à chaque requête espacée de 5 s (3 sur 3), puis de 30 s (19 sur 19)
+      pendant la séance'
+    reste: mesurer la cadence réelle fine sur une séance complète avant de fixer l'intervalle définitif
+  - texte: Ne jamais supposer que chaque requête fournit une nouvelle information de marché.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    essai_reel: '2026-12-03 : après 16 h 00 (New York), statut « live » et horodatage récent pendant 2 minutes alors
+      que le contenu ne changeait plus'
+    reste: détecteur de contenu figé dans la qualité des données (phase 2)
+- id: 3.1-principales
+  titre: 'Champs FederGEX à détecter : informations principales'
+  debut: Champs FederGEX à détecter
+  structure:
+  - 'Informations principales :'
+  defaut:
+    statut: FAIT
+    phase: 2
+    preuves: &id001
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - docs/02_contrats_de_donnees.md
+    essai_reel: trouvé au premier niveau de la réponse réelle, sur les 6 canaux (2026-12-03)
+  exigences:
+  - ticker
+  - texte: status
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé au premier niveau de la réponse réelle, sur les 6 canaux (2026-12-03)
+    note: 'Valeurs observées : « live », puis « stale » à 16 h 02 (New York). « live » ne garantit pas un contenu
+      nouveau.'
+  - texte: session_id
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé au premier niveau de la réponse réelle, sur les 6 canaux (2026-12-03)
+    note: Date de la séance (AAAA-MM-JJ).
+  - texte: timestamp
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé au premier niveau de la réponse réelle, sur les 6 canaux (2026-12-03)
+    note: Millisecondes depuis l'époque Unix.
+  - spot
+  - texte: fetchedAt
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé au premier niveau de la réponse réelle, sur les 6 canaux (2026-12-03)
+    note: Millisecondes depuis l'époque Unix.
+  - texte: age_ms
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé au premier niveau de la réponse réelle, sur les 6 canaux (2026-12-03)
+    note: Millisecondes ; 1 à 4 secondes observées pendant la séance.
+- id: 3.1-gamma
+  titre: 'Champs FederGEX à détecter : informations Gamma'
+  debut: 'Informations Gamma :'
+  defaut:
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé au premier niveau de la réponse réelle, sur les 6 canaux (2026-12-03)
+    note: Unité à confirmer par le support (voir les champs avancés).
+  exigences:
+  - zeroGamma
+  - majorPosVol
+  - majorNegVol
+  - netGexVol
+  - netGexOi
+  - texte: gammaVol par strike
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé dans strikes[] sur les 6 canaux ; le prix d'exercice y est nommé « spx », même pour SPY (2026-12-03)
+    note: Unité à confirmer par le support (voir les champs avancés).
+  - texte: gammaOi par strike
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé dans strikes[] sur les 6 canaux ; le prix d'exercice y est nommé « spx », même pour SPY (2026-12-03)
+    note: Unité à confirmer par le support (voir les champs avancés).
+- id: 3.1-flow
+  titre: 'Champs FederGEX à détecter : Gamma Flow'
+  debut: 'Gamma Flow :'
+  defaut:
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé dans flow[] sur les 6 canaux (2026-12-03)
+  exigences:
+  - texte: price
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé dans flow[] sur les 6 canaux (2026-12-03)
+    note: 'La valeur 0 apparaît sur certaines lignes : signification à confirmer.'
+  - net
+  - maxPos
+  - maxNeg
+  - addCount
+  - removeCount
+  - lastPulseAmt
+  - texte: lastPulseTime
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé dans flow[] sur les 6 canaux (2026-12-03)
+    note: Millisecondes depuis l'époque Unix, ou 0.
+  - lastPulseIsAdd
+- id: 3.1-build
+  titre: 'Champs FederGEX à détecter : Gamma Build'
+  debut: 'Gamma Build :'
+  defaut:
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé dans build[] sur les 6 canaux (2026-12-03)
+  exigences:
+  - price
+  - net
+  - maxPos
+  - maxNeg
+  - addCount
+  - removeCount
+  - lastPulseAmt
+  - texte: lastPulseTime
+    statut: FAIT
+    phase: 2
+    preuves: *id001
+    essai_reel: trouvé dans build[] sur les 6 canaux (2026-12-03)
+    note: Millisecondes depuis l'époque Unix, ou 0.
+  - lastPulseIsAdd
+- id: 3.1-avances
+  titre: Champs avancés à détecter et valider
+  debut: 'Champs avancés à détecter et valider s''ils sont réellement présents :'
+  structure:
+  - 'Par conséquent :'
+  defaut:
+    statut: PARTIEL
+    phase: 2
+    preuves: &id002
+    - docs/02_contrats_de_donnees.md
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+  exigences:
+  - texte: DEX
+    statut: PARTIEL
+    phase: 2
+    preuves: *id002
+    essai_reel: 'aucun champ nommé DEX ; candidat : state.delta (SPX et SPY seulement)'
+    reste: faire confirmer par le support que state.delta est bien le DEX, et son unité
+    depend_de: &id003
+    - support_federgex
+  - texte: Vanna
+    statut: PARTIEL
+    phase: 2
+    preuves: *id002
+    essai_reel: 'trouvé : state.vanna (SPX et SPY seulement) ; unité déclarée « provider_native_unverified »'
+    reste: unité et définition à confirmer
+    depend_de: *id003
+  - texte: Charm
+    statut: PARTIEL
+    phase: 2
+    preuves: *id002
+    essai_reel: 'trouvé : state.charm (SPX et SPY seulement) ; unité déclarée « provider_native_unverified »'
+    reste: unité et définition à confirmer
+    depend_de: *id003
+  - texte: IV Calls
+    statut: PARTIEL
+    phase: 2
+    preuves: *id002
+    essai_reel: 'candidat : callIv dans state.*.strikes[] (SPX et SPY seulement)'
+    reste: confirmer qu'il s'agit de la volatilité implicite des calls, son unité et son échéance
+    depend_de: *id003
+  - texte: IV Puts
+    statut: PARTIEL
+    phase: 2
+    preuves: *id002
+    essai_reel: 'candidat : putIv dans state.*.strikes[] (SPX et SPY seulement)'
+    reste: confirmer qu'il s'agit de la volatilité implicite des puts, son unité et son échéance
+    depend_de: *id003
+  - texte: autres Greeks ou métriques de volatilité documentés.
+    statut: PARTIEL
+    phase: 2
+    preuves: *id002
+    essai_reel: 'autres champs inventoriés : summary, providerLevels, priors, minDte, nextMinDte, category, label,
+      schemaVersion, units'
+    reste: faire documenter ces champs par le support
+    depend_de: *id003
+  - texte: Le support FederGEX a indiqué que DEX, Vanna et Charm étaient disponibles pour SPX/SPY. Cependant, la
+      documentation API publique ne les énumère pas tous explicitement.
+    statut: FAIT
+    phase: 2
+    preuves: *id002
+    essai_reel: '2026-12-03 : groupe state (delta, vanna, charm) présent pour SPX et SPY, absent pour NDX, QQQ,
+      GLD et USO (observé après la clôture)'
+  - texte: Inspecter le vrai JSON.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - src/fluxes/ingestion/federgex/discovery.py
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    essai_reel: 54 réponses réelles inspectées sur les 6 canaux
+  - texte: Identifier les noms exacts des champs.
+    statut: FAIT
+    phase: 2
+    preuves: *id002
+    essai_reel: 149 chemins JSON pour SPX et SPY, 41 pour NDX, QQQ, GLD et USO (docs/02)
+  - texte: Identifier leurs unités.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - docs/02_contrats_de_donnees.md
+    essai_reel: horodatages en millisecondes ; les Greeks se déclarent eux-mêmes « provider_native_unverified »
+    reste: unités du GEX, des Greeks et des IV à confirmer
+    depend_de: *id003
+  - texte: Identifier leurs horodatages.
+    statut: FAIT
+    phase: 2
+    preuves: *id002
+    essai_reel: timestamp, fetchedAt, age_ms, session_id, state.*.sourceTimestamp (à la seconde), state.*.receivedAt,
+      lastPulseTime (millisecondes ou 0)
+  - texte: Vérifier leur disponibilité réelle.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - docs/02_contrats_de_donnees.md
+    essai_reel: 6 canaux interrogés le 2026-12-03
+    reste: suivre la disponibilité en continu (qualité, phase 2) et revérifier NDX, QQQ, GLD et USO pendant la séance
+  - texte: Ne jamais créer une valeur de remplacement et la présenter comme une donnée FederGEX.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_core_metrics_canonical_ids.py::test_unavailable_metric_carries_reason_and_no_value
+    - tests/unit/test_core_metrics_canonical_ids.py::test_computed_metric_needs_formula_and_fluxes_source
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    reste: normalisation FederGEX (phase 2)
+  - texte: Si un champ est absent, le signaler comme UNAVAILABLE.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_contracts.py::test_unavailable_metrics_are_listed
+    - tests/unit/test_core_metrics_canonical_ids.py::test_unavailable_metric_carries_reason_and_no_value
+    reste: appliquer dans la correspondance v1 (phase 2)
+- id: 3.1-limites
+  titre: Limites analytiques FederGEX
+  debut: Limites analytiques FederGEX
+  structure:
+  - 'Le moteur doit intégrer les limites suivantes :'
+  defaut:
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    reste: les afficher dans les explications du moteur (phase 5) et dans l'interface (phase 7)
+    note: Les 8 limites sont enregistrées ; tout snapshot options normalisé doit les porter (contrat testé).
+  exigences:
+  - Le GEX est agrégé sur les échéances incluses dans le modèle du fournisseur.
+  - Aucune séparation complète par échéance n'a été confirmée.
+  - Aucune contribution Calls/Puts séparée par strike n'a été confirmée.
+  - La méthodologie propriétaire n'est pas entièrement divulguée.
+  - Add/Remove dans Flow et Build ne sont pas des relevés directs de contrats achetés ou vendus.
+  - Volume et Open Interest ne sont pas interchangeables.
+  - Une variation d'OI ne prouve pas automatiquement l'ouverture de nouvelles positions intraday.
+  - Le GEX est une exposition modélisée, pas un relevé vérifié des portefeuilles des dealers.
+  - Ces limites doivent être visibles dans les données et les explications du moteur.
+- id: '3.2'
+  titre: Intégration futures Rithmic
+  debut: 3.2 Intégration futures Rithmic
+  structure:
+  - 'Instruments prioritaires :'
+  defaut:
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - config/instruments.yaml
+    - tests/unit/test_core_instruments.py::test_project_instrument_file_is_consistent
+    - tests/unit/test_core_instruments.py::test_dollar_value
+    reste: flux réel (Rithmic)
+    depend_de: &id004
+    - rithmic
+  exigences:
+  - ES
+  - MES
+  - texte: Utiliser une intégration Rithmic autorisée.
+    statut: BLOQUE
+    phase: 3
+    preuves:
+    - config/sources/rithmic.yaml
+    - tests/unit/test_config.py::test_rithmic_blockers_clear_only_when_everything_is_documented
+    depend_de: *id004
+  - texte: Avant toute connexion, identifier la méthode officiellement permise et vérifier les conditions Apex et
+      Rithmic.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - docs/07_blocages_et_dependances.md
+    - tests/unit/test_config.py::test_rithmic_blockers_clear_only_when_everything_is_documented
+    reste: obtenir le kit et les identifiants de test Rithmic, la conformité, et une confirmation écrite d'Apex
+    depend_de: *id004
+    note: 'Méthode officielle identifiée : R | Protocol API. Apex vous a indiqué que la connexion à Rithmic est
+      possible ; une référence écrite reste à conserver.'
+  - texte: Ne pas contourner les restrictions d'une plateforme et ne pas supposer que des données visibles dans
+      un logiciel de trading peuvent automatiquement être transmises à une application Python tierce.
+    statut: FAIT
+    phase: 3
+    preuves:
+    - tests/unit/test_config.py::test_rithmic_blockers_clear_only_when_everything_is_documented
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+    - tests/safety/test_no_order_capability.py::test_capabilities_refuse_order_plants
+    controle: aucune connexion Rithmic n'a été tentée ; aucune donnée n'est extraite d'un logiciel de trading
+- id: 3.2A
+  titre: Profondeur du carnet
+  debut: A. Profondeur du carnet
+  structure:
+  - 'Exploiter les données réellement disponibles :'
+  defaut:
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - src/fluxes/contracts/market_data.py
+    - tests/unit/test_contracts.py::test_book_snapshot_declares_real_depth
+    - tests/unit/test_contracts.py::test_depth_update_actions
+    reste: flux réel Rithmic (phase 3)
+    depend_de: *id004
+  exigences:
+  - Jusqu'à dix niveaux Bid.
+  - Jusqu'à dix niveaux Ask.
+  - Prix par niveau.
+  - Quantité par niveau.
+  - Modifications des niveaux.
+  - Ajouts et retraits.
+  - texte: Meilleur Bid et meilleur Ask.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - src/fluxes/contracts/market_data.py
+    - tests/unit/test_contracts.py::test_bbo_price_and_size_pairing
+    reste: flux réel Rithmic (phase 3)
+    depend_de: *id004
+  - texte: Spread.
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id004
+  - texte: Déséquilibre de profondeur.
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id004
+  - texte: Évolution de la liquidité affichée.
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id004
+  - texte: Ne jamais prétendre disposer du MBP-10 si seul le L1 ou une profondeur réduite est accessible.
+    statut: FAIT
+    phase: 3
+    preuves:
+    - src/fluxes/contracts/market_data.py
+    - tests/unit/test_contracts.py::test_book_snapshot_declares_real_depth
+- id: 3.2B
+  titre: Time & Sales
+  debut: B. Time & Sales
+  structure:
+  - 'Récupérer les champs réellement fournis :'
+  defaut:
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - src/fluxes/contracts/market_data.py
+    - tests/unit/test_contracts.py::test_trade_aggressor_and_provenance_are_coupled
+    - tests/unit/test_contracts.py::test_header_rejects_bad_timestamps
+    reste: flux réel Rithmic (phase 3)
+    depend_de: *id004
+  exigences:
+  - Horodatage d'exécution.
+  - Prix.
+  - Volume.
+  - Direction/agresseur si disponible.
+  - Identifiant de transaction si disponible.
+  - texte: Informations de marché si disponibles.
+    statut: A_FAIRE
+    phase: 3
+    depend_de: *id004
+    note: Champs à définir d'après les messages Rithmic réels.
+  - texte: Si le côté agressif n'est pas fourni, documenter la méthode d'estimation utilisée. Ne jamais présenter
+      une estimation comme une information confirmée par la bourse.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - tests/unit/test_contracts.py::test_trade_aggressor_and_provenance_are_coupled
+    reste: documenter la méthode d'estimation si Rithmic ne fournit pas le côté agresseur
+    depend_de: *id004
+    note: Une estimation est obligatoirement marquée MODEL_ESTIMATED.
+- id: 3.2C
+  titre: Intégrité des données
+  debut: C. Intégrité des données
+  structure:
+  - 'Détecter :'
+  defaut:
+    statut: PARTIEL
+    phase: 3
+    reste: branchement sur le flux Rithmic réel (phase 3)
+    depend_de: *id004
+  exigences:
+  - texte: Événements manquants.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - src/fluxes/data_quality/sequence.py
+    - tests/unit/test_data_quality.py::test_sequence_events
+    - tests/unit/test_data_quality.py::test_missing_count_matches_holes
+    reste: branchement sur le flux Rithmic réel (phase 3)
+    depend_de: *id004
+  - texte: Événements dupliqués.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - tests/unit/test_data_quality.py::test_sequence_events
+    - tests/unit/test_data_quality.py::test_sequence_assessment_statuses
+    reste: branchement sur le flux Rithmic réel (phase 3)
+    depend_de: *id004
+  - texte: Événements désordonnés.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - tests/unit/test_data_quality.py::test_sequence_events
+    - tests/unit/test_data_quality.py::test_timestamp_regression_monitor
+    reste: branchement sur le flux Rithmic réel (phase 3)
+    depend_de: *id004
+  - texte: Déconnexions.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - src/fluxes/contracts/market_data.py
+    - tests/unit/test_contracts.py::test_feed_status_must_explain
+    reste: branchement sur le flux Rithmic réel (phase 3)
+    depend_de: *id004
+  - texte: Reconnexions.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - tests/unit/test_data_quality.py::test_sequence_reset_after_resubscription
+    reste: branchement sur le flux Rithmic réel (phase 3)
+    depend_de: *id004
+  - texte: Latence du flux.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - src/fluxes/data_quality/clock.py
+    - tests/unit/test_data_quality.py::test_clock_skew_statuses
+    reste: branchement sur le flux Rithmic réel (phase 3)
+    depend_de: *id004
+  - texte: Incohérences d'horodatage.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - tests/unit/test_data_quality.py::test_future_timestamp_tolerance
+    - tests/unit/test_data_quality.py::test_timestamp_regression_monitor
+    - tests/unit/test_contracts.py::test_header_rejects_bad_timestamps
+    reste: branchement sur le flux Rithmic réel (phase 3)
+    depend_de: *id004
+  - texte: Carnet périmé.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - src/fluxes/data_quality/freshness.py
+    - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
+    - tests/unit/test_data_quality.py::test_receipt_reference_detects_silent_feed
+    reste: branchement sur le flux Rithmic réel (phase 3)
+    depend_de: *id004
+  - texte: Carnet croisé ou invalide.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - src/fluxes/data_quality/book.py
+    - tests/unit/test_data_quality.py::test_book_validation
+    reste: branchement sur le flux Rithmic réel (phase 3)
+    depend_de: *id004
+  - texte: Incomplétude des données.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - tests/unit/test_data_quality.py::test_gate_fails_closed_on_missing_feed
+    - tests/unit/test_contracts.py::test_unavailable_metrics_are_listed
+    reste: branchement sur le flux Rithmic réel (phase 3)
+    depend_de: *id004
+  - texte: Aucun scénario dépendant d'un flux critique défaillant ne doit être généré.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - tests/unit/test_data_quality.py::test_gate_blocks_unusable_status
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    reste: moteur de scénarios (phase 5) et flux Rithmic réel
+    depend_de: *id004

@@ -1,0 +1,101 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: DF
+titre: Directive finale
+sections:
+- id: DF
+  titre: Directive finale
+  debut: DIRECTIVE FINALE
+  structure:
+  - 'Sa caractéristique fondamentale doit être la rigueur analytique :'
+  defaut:
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+  exigences:
+  - texte: Construire FLUXES comme une véritable plateforme quantitative de recherche et d'aide à la décision.
+    statut: PARTIEL
+    preuves:
+    - docs/01_architecture.md
+    reste: moteurs, validation et interface (phases 4 à 8)
+  - texte: Le moteur doit exploiter toutes les informations utiles et autorisées de FederGEX et Rithmic sans confondre
+      quantité de données et valeur prédictive.
+    statut: PARTIEL
+    preuves:
+    - config/sources/federgex.yaml
+    essai_reel: les 6 canaux de l'abonnement FederGEX Elite répondent ; chaque réponse est conservée en entier
+    reste: exploitation analytique (phases 4 et 5) ; Rithmic bloqué
+    depend_de:
+    - rithmic
+  - texte: Il doit étudier plusieurs horizons et déterminer, à partir de résultats validés, si le scalping, l'intraday
+      ou le day trading possède le meilleur avantage dans chaque régime de marché.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - rithmic
+    - historique
+  - texte: Chaque donnée est traçable.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/storage/raw_archive.py
+    - tests/unit/test_storage.py::test_any_retroactive_change_is_detected
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    reste: référence brute obligatoire dans chaque donnée normalisée (phase 2)
+  - texte: Chaque calcul est documenté.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_core_metrics_canonical_ids.py::test_computed_metric_needs_formula_and_fluxes_source
+    reste: registre des formules (phase 4)
+  - texte: Chaque hypothèse est testable.
+    statut: A_FAIRE
+    phase: 5
+  - texte: Chaque scénario possède des preuves.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    reste: moteur de scénarios (phase 5)
+  - texte: Chaque contradiction est visible.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_contracts.py::test_contradictory_and_insufficient
+    reste: moteur de contradictions et interface (phases 5 et 7)
+  - texte: Chaque rejet possède une raison.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    - tests/unit/test_contracts.py::test_quality_non_ok_needs_reason
+    reste: moteur de scénarios (phase 5)
+  - Chaque affirmation de performance est évaluée statistiquement.
+  - texte: Chaque donnée manquante ou peu fiable est explicitement identifiée.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_core_metrics_canonical_ids.py::test_unavailable_metric_carries_reason_and_no_value
+    - tests/unit/test_data_quality.py::test_nothing_received_is_unknown_not_ok
+    reste: normalisation et moteurs (phases 2 à 5)
+  - Chaque horizon de trading est évalué indépendamment.
+  - texte: Le système doit m'aider à comprendre le comportement du marché, pourquoi un scénario est envisagé, ce
+      qui l'invaliderait, quel horizon est approprié et si cette configuration a démontré un avantage statistique
+      mesurable.
+    statut: A_FAIRE
+    phase: 7
+    note: Les contrats prévoient déjà la raison, l'invalidation, l'horizon et la référence de validation.
+  - texte: Construire l'architecture complète, pas un tableau de bord superficiel. Développer les moteurs quantitatifs
+      avant l'interface. Privilégier la justesse, l'intégrité des données, l'explicabilité, la reproductibilité
+      et les performances validées plutôt que le nombre de signaux.
+    statut: PARTIEL
+    preuves:
+    - docs/01_architecture.md
+    - docs/08_feuille_de_route.md
+    reste: moteurs avant l'interface (phases 4 à 7)
+  - texte: L'exécution reste entièrement manuelle.
+    statut: FAIT
+    preuves:
+    - tests/safety/test_no_order_capability.py::test_no_order_function_defined_or_called
+    - tests/safety/test_no_order_capability.py::test_order_message_names_appear_only_where_forbidden
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+    - tests/safety/test_no_order_capability.py::test_order_messages_refused_even_if_allowlisted
+    - tests/safety/test_no_order_capability.py::test_source_tree_is_scanned

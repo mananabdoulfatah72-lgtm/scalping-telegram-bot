@@ -1,0 +1,278 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '16'
+titre: Méthode de développement
+sections:
+- id: '16'
+  titre: Méthode de développement et phase 0
+  debut: 16. MÉTHODE DE DÉVELOPPEMENT
+  structure:
+  - PHASE 0 — Audit de l'environnement
+  defaut:
+    statut: PARTIEL
+    phase: 0
+    preuves: &id002
+    - scripts/audit_windows.ps1
+    reste: exécuter scripts/audit_windows.ps1 sur votre PC
+    depend_de: &id001
+    - pc_windows
+  exigences:
+  - texte: Ne pas générer tout le programme dans un seul bloc de code.
+    statut: FAIT
+    phase: 0
+    preuves:
+    - CHANGELOG.md
+    controle: développement module par module, un commit par étape
+  - texte: Travailler par phases contrôlées.
+    statut: FAIT
+    phase: 0
+    preuves:
+    - docs/08_feuille_de_route.md
+    controle: phases et état tenus dans docs/08
+  - Examiner Windows.
+  - texte: Vérifier Python.
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - docs/06_environnement_windows.md
+    - scripts/audit_windows.ps1
+    essai_reel: 'Python 3.14.6 : suite de tests complète réussie (Linux)'
+    reste: vérification sur votre PC
+    depend_de: *id001
+  - texte: Vérifier les dépendances.
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - uv.lock
+    - docs/06_environnement_windows.md
+    essai_reel: 'résolution pour Windows : 37 paquets, tous en roues binaires Python 3.14'
+    reste: installation réelle sur votre PC
+    depend_de: *id001
+  - Examiner l'espace disque.
+  - texte: Vérifier la connectivité.
+    statut: PARTIEL
+    phase: 0
+    preuves: *id002
+    essai_reel: app.federgex.com joignable depuis la session de développement (54 réponses HTTP 200)
+    reste: test depuis votre PC (inclus dans l'audit)
+    depend_de: *id001
+  - texte: Créer le dossier.
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - scripts/bootstrap.ps1
+    reste: lancer bootstrap.ps1 sur votre PC
+    depend_de: *id001
+  - texte: Vérifier les compatibilités.
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - docs/06_environnement_windows.md
+    reste: exécution réelle sous Windows
+    depend_de: *id001
+  - texte: Documenter les hypothèses.
+    statut: FAIT
+    phase: 0
+    preuves:
+    - docs/06_environnement_windows.md
+    - docs/01_architecture.md
+    controle: hypothèses d'environnement documentées (docs/06)
+- id: 16-P1
+  titre: Phase 1 — Architecture et contrats de données
+  debut: PHASE 1 — Architecture et contrats de données
+  defaut:
+    statut: FAIT
+    phase: 1
+  exigences:
+  - texte: Définir les modules.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/01_architecture.md
+    - tests/safety/test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock
+  - texte: Définir les schémas.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/contracts/scenario.py
+    - tests/unit/test_contracts.py::test_valid_candidate
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+  - texte: Définir les conventions temporelles.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/core/time.py
+    - tests/unit/test_core_time.py::test_epoch_to_ns_is_exact
+    - tests/unit/test_core_time.py::test_naive_datetime_is_refused
+  - texte: Définir les unités.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/core/units.py
+    - tests/unit/test_core_instruments.py::test_price_to_ticks
+    - tests/unit/test_core_metrics_canonical_ids.py::test_unknown_unit_is_not_usable
+  - texte: Définir les erreurs.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/core/errors.py
+    - tests/unit/test_federgex_ingestion.py::test_auth_failure_is_not_retried_and_hides_key
+  - texte: Définir le stockage.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/03_stockage_journalisation.md
+    - tests/unit/test_storage.py::test_roundtrip_preserves_exact_bytes
+  - texte: Définir la configuration.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/config/models.py
+    - tests/unit/test_config.py::test_invalid_configuration_is_refused
+    - tests/unit/test_config.py::test_duplicate_yaml_keys_are_refused
+  - texte: Créer la documentation d'architecture.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/01_architecture.md
+    controle: docs/01 à 09
+- id: 16-P2
+  titre: Phase 2 — Intégration FederGEX
+  debut: PHASE 2 — Intégration FederGEX
+  defaut:
+    statut: FAIT
+    phase: 2
+  exigences:
+  - texte: Connecter l'API.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_header_auth_and_url
+    essai_reel: '2026-12-03 : 54 requêtes réelles, 54 réponses HTTP 200 (SPX et SPY pendant la séance et à la clôture
+      ; NDX, QQQ, GLD et USO après la clôture), conservées octet pour octet'
+  - texte: Récupérer les vrais JSON SPX/SPY.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - src/fluxes/ingestion/federgex/probe.py
+    - tests/unit/test_federgex_ingestion.py::test_probe_rounds_interval_and_auth_stop
+    essai_reel: '2026-12-03, 15 h 51 à 16 h 03 (New York) : 23 réponses valides par canal, structure inventoriée
+      (docs/02)'
+  - texte: Valider les schémas.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_parse_payload_reports_anomalies
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    reste: correspondance v1 versionnée et validation de chaque snapshot (prochaine étape)
+  - texte: Identifier les champs réellement disponibles.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - docs/02_contrats_de_donnees.md
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    essai_reel: inventaire réel des 6 canaux le 2026-12-03
+  - texte: Vérifier timestamps et unités.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - docs/02_contrats_de_donnees.md
+    essai_reel: horodatages identifiés (millisecondes) ; unités des expositions non confirmées
+    reste: confirmation des unités par le support
+    depend_de:
+    - support_federgex
+  - texte: Stocker les snapshots bruts.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - tests/unit/test_storage.py::test_roundtrip_preserves_exact_bytes
+    essai_reel: 54 réponses archivées le 2026-12-03
+  - texte: Implémenter les limites API.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_rate_limiter_global_window
+    - tests/unit/test_federgex_ingestion.py::test_429_cooldown_blocks_other_channels
+  - texte: Créer les tests.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    controle: tests FederGEX automatisés (tests/unit/test_federgex_ingestion.py)
+  - texte: Ne jamais inventer la structure du JSON manquant.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    controle: la structure documentée provient uniquement des réponses réelles
+- id: 16-P3
+  titre: Phase 3 — Intégration Rithmic
+  debut: PHASE 3 — Intégration Rithmic
+  defaut:
+    statut: BLOQUE
+    phase: 3
+    depend_de: &id003
+    - rithmic
+  exigences:
+  - texte: Vérifier l'intégration autorisée.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - docs/07_blocages_et_dependances.md
+    reste: kit, identifiants de test et conformité Rithmic ; confirmation écrite d'Apex
+    depend_de: *id003
+  - Connecter le flux réel.
+  - Confirmer les symboles ES/MES.
+  - Confirmer le MBP-10.
+  - Confirmer Time & Sales.
+  - Examiner les champs réels.
+  - Vérifier les timestamps.
+  - texte: Stocker et rejouer les événements lorsque les droits le permettent.
+    statut: BLOQUE
+    phase: 3
+    preuves:
+    - src/fluxes/storage/raw_archive.py
+    depend_de: *id003
+    note: L'archive brute est prête.
+  - texte: Si aucune intégration Python autorisée n'est disponible, créer une interface d'adaptation et documenter
+      la dépendance manquante. Ne pas contourner les restrictions.
+    statut: FAIT
+    phase: 3
+    preuves:
+    - src/fluxes/ingestion/rithmic/gateway.py
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+    - tests/safety/test_no_order_capability.py::test_capabilities_refuse_order_plants
+    controle: interface d'adaptation créée et dépendance manquante documentée (docs/07)
+- id: 16-P4
+  titre: Phases 4 à 8
+  debut: PHASE 4 — Moteurs analytiques
+  structure:
+  - PHASE 5 — Intelligence multi-couches et multi-horizons
+  - PHASE 6 — Validation quantitative
+  - PHASE 7 — Interface
+  - PHASE 8 — Shadow Mode en direct
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+  exigences:
+  - Construire et tester chaque moteur séparément.
+  - texte: Construire les correspondances, hypothèses, confluences, contradictions et modèles par horizon.
+    statut: A_FAIRE
+    phase: 5
+  - texte: Développer Replay, Shadow Mode, métriques et tests de robustesse.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+  - texte: Construire l'interface une fois les calculs validés.
+    statut: A_FAIRE
+    phase: 7
+  - texte: Faire fonctionner le moteur sans ordres et recueillir suffisamment d'observations pour évaluer les avantages
+      statistiques.
+    statut: A_FAIRE
+    phase: 8
+    depend_de: *id003

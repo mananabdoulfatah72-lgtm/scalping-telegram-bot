@@ -1,0 +1,145 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '18'
+titre: Première mission
+sections:
+- id: '18'
+  titre: Première mission
+  debut: 18. PREMIÈRE MISSION DE CLAUDE CODE
+  structure:
+  - 'Commence par :'
+  - 'À la fin de chaque phase, fournir :'
+  defaut:
+    statut: FAIT
+    phase: 1
+  exigences:
+  - texte: Ne commence pas par générer des signaux de trading.
+    statut: FAIT
+    phase: 1
+    controle: 'aucun signal de trading n''est généré : le moteur directionnel n''existe pas encore (phase 5)'
+  - texte: 1. Auditer mon environnement Windows 11.
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - scripts/audit_windows.ps1
+    reste: exécuter l'audit sur votre PC
+    depend_de: &id001
+    - pc_windows
+  - texte: 2. Examiner Python et les dépendances.
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - docs/06_environnement_windows.md
+    essai_reel: compatibilité vérifiée depuis Linux (Python 3.14.6, roues Windows)
+    reste: vérification sur votre PC
+    depend_de: *id001
+  - texte: 3. Créer `C:\FLUXES`.
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - scripts/bootstrap.ps1
+    reste: lancer bootstrap.ps1 sur votre PC
+    depend_de: *id001
+  - texte: 4. Proposer l'architecture détaillée.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/01_architecture.md
+    controle: docs/01
+  - texte: 5. Identifier les blocages techniques.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/07_blocages_et_dependances.md
+    controle: docs/07 et la présente matrice
+  - texte: 6. Définir les contrats de données.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/02_contrats_de_donnees.md
+    - tests/unit/test_contracts.py::test_valid_candidate
+  - texte: 7. Créer la structure initiale du projet.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - pyproject.toml
+    - tests/unit/test_config.py::test_repository_configuration_loads
+  - texte: 8. Construire une feuille de route.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/08_feuille_de_route.md
+    controle: docs/08
+  - texte: 9. Expliquer quels composants peuvent être développés immédiatement et lesquels nécessitent les identifiants
+      FederGEX/Rithmic.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/07_blocages_et_dependances.md
+    controle: docs/07 ; dépendances externes listées dans cette matrice
+  - texte: 10. Commencer l'implémentation après avoir présenté l'architecture et identifié les blocages critiques.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - CHANGELOG.md
+    controle: implémentation commencée après la présentation de l'architecture et des blocages
+  - texte: Travailler progressivement et préserver les modules déjà fonctionnels.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - CHANGELOG.md
+    controle: suite de tests complète relancée à chaque étape
+  - texte: Fichiers créés ou modifiés.
+    statut: FAIT
+    phase: 1
+    preuves: &id002
+    - CHANGELOG.md
+    controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
+  - texte: Fonctionnalités développées.
+    statut: FAIT
+    phase: 1
+    preuves: *id002
+    controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
+  - texte: Tests effectués.
+    statut: FAIT
+    phase: 1
+    preuves: *id002
+    controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
+  - texte: Résultats des tests.
+    statut: FAIT
+    phase: 1
+    preuves: *id002
+    controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
+  - texte: Limites connues.
+    statut: FAIT
+    phase: 1
+    preuves: *id002
+    controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
+  - texte: Tâches restantes.
+    statut: FAIT
+    phase: 1
+    preuves: *id002
+    controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
+  - texte: Commande PowerShell exacte pour continuer.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/06_environnement_windows.md
+    controle: commandes données à chaque rapport et dans docs/06
+  - texte: Éviter de me demander de modifier manuellement des dizaines de fichiers lorsque tu peux les créer et
+      les configurer directement dans l'environnement de développement.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - scripts/bootstrap.ps1
+    controle: 'le script crée dossiers, environnement et .env ; seule action manuelle : coller la clé FederGEX dans
+      .env'
+  - texte: Ne jamais déclarer une fonctionnalité terminée sans l'avoir testée.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/unit/test_conformite.py::test_chaque_exigence_faite_est_prouvee
+    controle: vérifié automatiquement par la matrice de conformité

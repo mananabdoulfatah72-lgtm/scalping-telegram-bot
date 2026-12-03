@@ -1,0 +1,236 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '11'
+titre: Gestion du risque
+sections:
+- id: '11'
+  titre: Protections obligatoires
+  debut: 11. MOTEUR DE GESTION DU RISQUE ; Les protections obligatoires à intégrer dans FLUXES
+  structure:
+  - 'Je veux que nous intégrions ces protections :'
+  - Protection
+  - Fonction
+  defaut:
+    statut: PARTIEL
+    phase: 5
+    preuves: &id001
+    - src/fluxes/contracts/risk.py
+    - src/fluxes/config/risk_policy.py
+    - tests/unit/test_contracts.py::test_assessment_requires_all_mandatory_checks
+    - tests/unit/test_config.py::test_apex_policy_is_incomplete_and_unverified
+    reste: calcul en direct par le contrôleur de risque (phase 5)
+    depend_de: &id002
+    - apex
+  exigences:
+  - texte: Trailing drawdown tracker
+    lignes_associees:
+    - Suit le plus haut PnL latent et le seuil de liquidation
+    statut: PARTIEL
+    phase: 5
+    preuves: *id001
+    reste: calcul en direct par le contrôleur de risque (phase 5)
+    depend_de: *id002
+  - texte: Daily risk controller
+    lignes_associees:
+    - Définit une limite de perte quotidienne interne
+    statut: PARTIEL
+    phase: 5
+    preuves: *id001
+    reste: calcul en direct par le contrôleur de risque (phase 5)
+    depend_de: *id002
+  - texte: Max risk per trade
+    lignes_associees:
+    - Limite le risque de chaque position
+    statut: PARTIEL
+    phase: 5
+    preuves: *id001
+    reste: calcul en direct par le contrôleur de risque (phase 5)
+    depend_de: *id002
+  - texte: Contract size controller
+    lignes_associees:
+    - Empêche de dépasser la taille autorisée
+    statut: PARTIEL
+    phase: 5
+    preuves: *id001
+    reste: calcul en direct par le contrôleur de risque (phase 5)
+    depend_de: *id002
+  - texte: Session controller
+    lignes_associees:
+    - Bloque les nouvelles opérations après l'heure limite
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/contracts/risk.py
+    - src/fluxes/config/risk_policy.py
+    - config/sessions.yaml
+    - tests/unit/test_contracts.py::test_assessment_requires_all_mandatory_checks
+    reste: calcul en direct par le contrôleur de risque (phase 5)
+    depend_de: *id002
+  - texte: Data integrity monitor
+    lignes_associees:
+    - Rejette les données périmées ou incohérentes
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/data_quality/gate.py
+    - tests/unit/test_data_quality.py::test_gate_fails_closed_on_missing_feed
+    - tests/unit/test_contracts.py::test_assessment_requires_all_mandatory_checks
+    reste: branchement au contrôleur de risque (phase 5)
+  - texte: Trade audit
+    lignes_associees:
+    - Enregistre chaque décision et sa justification
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/storage/audit_log.py
+    - tests/unit/test_storage.py::test_chain_append_verify_and_reopen
+    - tests/unit/test_storage.py::test_tampering_is_detected
+    reste: journaliser chaque décision et sa justification (phase 5)
+  - texte: Emergency warning
+    lignes_associees:
+    - Alerte lorsque la marge de sécurité devient faible
+    statut: PARTIEL
+    phase: 5
+    preuves: *id001
+    reste: calcul en direct par le contrôleur de risque (phase 5)
+    depend_de: *id002
+  - texte: 'Le contrôleur de risque doit être indépendant du moteur de détection : même si une configuration produit
+      un signal excellent, elle ne doit jamais pouvoir contourner les limites de risque. FLUXES ne passe aucun ordre.'
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - tests/unit/test_contracts.py::test_risk_rejection_overrides_candidates
+    - tests/unit/test_contracts.py::test_verdict_precedence
+    - tests/safety/test_no_order_capability.py::test_no_order_function_defined_or_called
+    reste: contrôleur de risque indépendant (phase 5)
+- id: 11-calculs
+  titre: Calculs et sorties du contrôleur de risque
+  debut: 'Il doit néanmoins calculer et afficher :'
+  structure:
+  - 'Sorties :'
+  defaut:
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/contracts/scenario.py
+    - src/fluxes/contracts/risk.py
+    - tests/unit/test_contracts.py::test_valid_candidate
+    reste: calcul par le contrôleur de risque (phase 5) et affichage (phase 7)
+  exigences:
+  - Invalidation suggérée.
+  - Méthode de stop.
+  - Méthode d'objectif.
+  - Risque en ticks.
+  - texte: Risque en dollars.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/core/instruments.py
+    - tests/unit/test_core_instruments.py::test_dollar_value
+    reste: calcul par le contrôleur de risque (phase 5) et affichage (phase 7)
+  - Rapport rendement/risque.
+  - texte: Commissions estimées.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - config/costs.yaml
+    - tests/unit/test_contracts.py::test_costs_are_non_negative
+    reste: calcul par le contrôleur de risque (phase 5) et affichage (phase 7)
+    depend_de:
+    - commissions
+  - texte: Slippage estimé.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - config/costs.yaml
+    - tests/unit/test_contracts.py::test_costs_are_non_negative
+    reste: calcul par le contrôleur de risque (phase 5) et affichage (phase 7)
+  - texte: Risque maximal configuré.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - config/risk/apex_50k.yaml
+    - tests/unit/test_config.py::test_apex_policy_is_incomplete_and_unverified
+    reste: saisir votre limite de risque par position
+    depend_de:
+    - apex
+  - texte: Limite de perte journalière configurée.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - config/risk/apex_50k.yaml
+    - tests/unit/test_config.py::test_apex_policy_is_incomplete_and_unverified
+    reste: saisir votre limite de perte journalière
+    depend_de:
+    - apex
+  - texte: Nombre de pertes consécutives.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/contracts/risk.py
+    - config/risk/apex_50k.yaml
+    reste: calcul par le contrôleur de risque (phase 5) et affichage (phase 7)
+    depend_de:
+    - apex
+  - texte: Alertes d'exposition.
+    statut: A_FAIRE
+    phase: 5
+  - texte: Créer une politique de risque configurable pour une évaluation Apex 50K.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - config/risk/apex_50k.yaml
+    - src/fluxes/config/risk_policy.py
+    - tests/unit/test_config.py::test_apex_policy_is_incomplete_and_unverified
+    - tests/unit/test_config.py::test_complete_verified_policy
+    reste: renseigner les valeurs officielles de votre produit Apex
+    depend_de:
+    - apex
+  - texte: Ne jamais coder définitivement les règles Apex dans le programme.
+    statut: FAIT
+    phase: 5
+    preuves:
+    - tests/unit/test_config.py::test_apex_policy_is_incomplete_and_unverified
+    - tests/unit/test_config.py::test_complete_verified_policy
+    note: Les règles vivent uniquement dans config/risk/apex_50k.yaml ; elles restent vides tant qu'elles ne sont
+      pas vérifiées.
+  - texte: Les règles du compte sélectionné doivent être configurables et vérifiées par rapport au produit exact.
+    statut: BLOQUE
+    phase: 5
+    preuves:
+    - tests/unit/test_config.py::test_complete_verified_policy
+    depend_de:
+    - apex
+  - texte: RISK ACCEPTABLE
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_contracts.py::test_verdict_precedence
+    reste: contrôleur de risque (phase 5)
+  - texte: RISK WARNING
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_contracts.py::test_verdict_precedence
+    reste: contrôleur de risque (phase 5)
+  - texte: RISK REJECTED
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_contracts.py::test_verdict_precedence
+    reste: contrôleur de risque (phase 5)
+  - texte: Un rejet de risque doit toujours primer sur un scénario haussier ou baissier.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - tests/unit/test_contracts.py::test_risk_rejection_overrides_candidates
+    reste: appliqué par le contrôleur de risque (phase 5)
+  - texte: Le risque doit être évalué en fonction de l'horizon et du temps de détention envisagés.
+    statut: A_FAIRE
+    phase: 5

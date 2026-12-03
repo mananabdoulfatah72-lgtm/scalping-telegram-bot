@@ -1,0 +1,243 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '15'
+titre: Structure du projet
+sections:
+- id: '15'
+  titre: Structure du projet
+  debut: 15. STRUCTURE DU PROJET
+  structure:
+  - 'Dossier principal :'
+  - 'Architecture proposée :'
+  defaut:
+    statut: FAIT
+    phase: 1
+  exigences:
+  - texte: '`C:\FLUXES\`'
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - scripts/bootstrap.ps1
+    reste: lancer bootstrap.ps1 sur votre PC
+    depend_de: &id001
+    - pc_windows
+  - texte: config
+    statut: FAIT
+    phase: 1
+    preuves:
+    - config/fluxes.yaml
+    - tests/unit/test_config.py::test_repository_configuration_loads
+  - texte: data\raw
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/storage/layout.py
+    - tests/unit/test_storage.py::test_roundtrip_preserves_exact_bytes
+    essai_reel: data/raw/live/FEDERGEX/<canal>/ créé par la collecte réelle du 2026-12-03
+  - texte: data\normalized
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/storage/layout.py
+    reste: rempli par la normalisation (phase 2)
+  - texte: data\historical
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/storage/layout.py
+    reste: imports historiques (phase 6)
+  - texte: logs
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/observability/logging_setup.py
+    - tests/unit/test_logging_redaction.py::test_log_files_never_contain_secrets
+  - texte: reports
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/cli.py
+    essai_reel: rapports de découverte FederGEX écrits dans reports/federgex/ le 2026-12-03
+  - texte: research
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - research/README.md
+    reste: fiches de recherche versionnées (phase 5)
+  - texte: tests
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/conftest.py
+    - tests/safety/test_no_order_capability.py::test_source_tree_is_scanned
+  - texte: docs
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/01_architecture.md
+    controle: documentation française, fichiers 01 à 09
+  - texte: src\ingestion\federgex
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/ingestion/federgex/client.py
+    - tests/unit/test_federgex_ingestion.py::test_header_auth_and_url
+  - texte: src\ingestion\rithmic
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/ingestion/rithmic/gateway.py
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+    note: Interface prête ; connexion bloquée (voir 3.2).
+  - texte: src\data_quality
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/data_quality/gate.py
+    - tests/unit/test_data_quality.py::test_gate_opens_when_all_ok
+  - texte: src\normalization
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/normalization/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 2)
+  - texte: src\options
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/options/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+  - texte: src\gamma
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/gamma/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+  - texte: src\greeks
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/greeks/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+  - texte: src\orderflow
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/orderflow/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+  - texte: src\market_structure
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/market_structure/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+  - texte: src\volatility
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/volatility/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+  - texte: src\cross_market
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/cross_market/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+  - texte: src\intelligence
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/intelligence/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 5)
+  - texte: src\contradictions
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/contradictions/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 5)
+  - texte: src\multi_horizon
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/multi_horizon/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 5)
+  - texte: src\risk
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/risk/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 5)
+  - texte: src\validation
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/validation/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 6)
+  - texte: src\replay
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/replay/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 6)
+  - texte: src\shadow_mode
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/shadow_mode/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 8)
+  - texte: src\storage
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/storage/raw_archive.py
+    - tests/unit/test_storage.py::test_roundtrip_preserves_exact_bytes
+  - texte: src\dashboard
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/dashboard/__init__.py
+    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 7)
+  - texte: scripts
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - scripts/audit_windows.ps1
+    - scripts/bootstrap.ps1
+    reste: première exécution sur votre PC
+    depend_de: *id001
+  - texte: .env.example
+    statut: FAIT
+    phase: 1
+    preuves:
+    - .env.example
+    - tests/safety/test_repository_hygiene.py::test_env_example_has_no_values
+  - texte: .gitignore
+    statut: FAIT
+    phase: 1
+    preuves:
+    - .gitignore
+    - tests/safety/test_repository_hygiene.py::test_critical_ignore_rules_present
+  - texte: README.md
+    statut: FAIT
+    phase: 1
+    preuves:
+    - README.md
+    controle: présent, en français
+  - texte: pyproject.toml
+    statut: FAIT
+    phase: 1
+    preuves:
+    - pyproject.toml
+    - uv.lock
+    controle: dépendances figées (uv lock --check)
+  - texte: Adapter la structure si nécessaire, sans mélanger les responsabilités.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/01_architecture.md
+    - tests/safety/test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock
+    controle: 'un paquet par responsabilité sous src/fluxes/ ; paquets ajoutés : core, contracts, config, observability,
+      runtime, tools (docs/01)'

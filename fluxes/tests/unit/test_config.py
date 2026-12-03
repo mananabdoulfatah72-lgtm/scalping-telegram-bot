@@ -132,6 +132,18 @@ def test_duplicate_yaml_keys_are_refused() -> None:
         load_yaml_text("trailing_drawdown_usd: 2500\ntrailing_drawdown_usd: 3000\n")
 
 
+def test_federgex_channels_follow_the_specification(project_root: Path) -> None:
+    # Spec 3.1: SPX and SPY first, NDX/QQQ/GLD/USO as context, polling every 3 to 5 s within the
+    # documented limits. The enabled channels at the configured interval must fit the local cap.
+    fgx = load_config(project_root, environ={}).federgex
+    assert fgx.channels.priority == ["SPX", "SPY"]
+    assert fgx.channels.context == ["NDX", "QQQ", "GLD", "USO"]
+    assert fgx.channels.enabled == ["SPX", "SPY"]
+    assert 3.0 <= fgx.polling.interval_seconds <= 5.0
+    per_minute = len(fgx.channels.enabled) * 60.0 / fgx.polling.interval_seconds
+    assert per_minute <= fgx.effective_max_requests_per_minute == 24
+
+
 def test_configured_federgex_api(project_root: Path) -> None:
     data = yaml.safe_load((project_root / "config/sources/federgex.yaml").read_text(encoding="utf-8"))
     data["api"].update(base_url="https://api.example.test/", snapshot_path_template="/v1/{ticker}")

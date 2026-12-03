@@ -1,0 +1,164 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '9'
+titre: Historique, replay et mode ombre
+sections:
+- id: '9'
+  titre: Conservation des données
+  debut: 9. HISTORIQUE, REPLAY ET SHADOW MODE
+  structure:
+  - 'Enregistrer :'
+  defaut:
+    statut: A_FAIRE
+    phase: 2
+  exigences:
+  - texte: Créer un système fiable de conservation des données.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/storage/raw_archive.py
+    - tests/unit/test_storage.py::test_crash_recovery_keeps_valid_records_and_isolates_partial_tail
+    - tests/unit/test_storage.py::test_tampering_is_detected
+    - tests/unit/test_storage.py::test_any_retroactive_change_is_detected
+    essai_reel: '2026-12-03 : 54 réponses réelles archivées et vérifiées'
+    reste: stockage des données normalisées et analytiques (phases 2 à 5)
+  - texte: JSON FederGEX bruts.
+    statut: FAIT
+    preuves:
+    - tests/unit/test_storage.py::test_roundtrip_preserves_exact_bytes
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    essai_reel: 54 réponses archivées le 2026-12-03
+  - texte: Événements Rithmic, sous réserve des droits de stockage.
+    statut: BLOQUE
+    preuves:
+    - config/sources/rithmic.yaml
+    depend_de: &id001
+    - rithmic
+    note: L'archive brute est prête ; les droits de stockage Rithmic sont à confirmer.
+  - Données normalisées.
+  - texte: Métriques calculées.
+    statut: A_FAIRE
+    phase: 4
+  - texte: Événements analytiques.
+    statut: A_FAIRE
+    phase: 4
+  - texte: Scénarios proposés.
+    statut: A_FAIRE
+    phase: 5
+  - texte: Rejets.
+    statut: A_FAIRE
+    phase: 5
+  - Événements de qualité.
+  - texte: Versions des modèles.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_config.py::test_config_hash_is_stable
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    reste: registre des versions de modèles et de configurations (phases 5 et 6)
+  - texte: Utiliser une architecture de stockage adaptée aux volumes temporels.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/storage/raw_archive.py
+    - tests/unit/test_storage.py::test_hourly_rotation_and_size_rotation
+    reste: format en colonnes (Parquet / DuckDB) pour les données normalisées (phase 2)
+  - texte: Séparer données brutes, données normalisées et données analytiques.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/storage/layout.py
+    - docs/03_stockage_journalisation.md
+    reste: produire les données normalisées et analytiques (phases 2 à 5)
+    note: 'Dossiers distincts déjà définis : raw, normalized, analytics, historical.'
+- id: 9-replay
+  titre: Replay historique
+  debut: Replay historique
+  structure:
+  - 'Exigences :'
+  defaut:
+    statut: A_FAIRE
+    phase: 6
+  exigences:
+  - Respect de l'ordre chronologique.
+  - texte: Aucun biais d'anticipation.
+    statut: PARTIEL
+    preuves:
+    - tests/safety/test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock
+    - tests/unit/test_data_quality.py::test_gate_refuses_future_assessment
+    reste: moteur de replay (phase 6)
+  - texte: Aucun accès à une information future.
+    statut: PARTIEL
+    preuves:
+    - tests/safety/test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock
+    - tests/unit/test_data_quality.py::test_gate_refuses_future_assessment
+    reste: moteur de replay (phase 6)
+  - Gestion explicite des données manquantes.
+  - Frais et slippage.
+  - Prise en compte des sessions.
+  - texte: Résultats reproductibles.
+    statut: PARTIEL
+    preuves:
+    - uv.lock
+    - tests/unit/test_core_metrics_canonical_ids.py::test_replay_run_id_is_reproducible
+    - tests/unit/test_core_metrics_canonical_ids.py::test_canonical_hash_is_deterministic
+    - tests/unit/test_storage.py::test_bytes_written_are_platform_independent
+    reste: moteur de replay (phase 6)
+  - texte: Ne jamais supposer que l'historique MBP-10 existe si le fournisseur ne le fournit pas.
+    statut: A_FAIRE
+    phase: 3
+    depend_de: *id001
+    note: L'interface Rithmic déclare la profondeur réellement disponible.
+- id: 9-shadow
+  titre: Mode ombre (Shadow Mode)
+  debut: Shadow Mode
+  structure:
+  - 'Comparer :'
+  - 'Enregistrer :'
+  defaut:
+    statut: A_FAIRE
+    phase: 8
+    depend_de: *id001
+  exigences:
+  - texte: Faire fonctionner FLUXES en direct sans envoyer d'ordres.
+    statut: PARTIEL
+    preuves:
+    - tests/safety/test_no_order_capability.py::test_no_order_function_defined_or_called
+    - tests/safety/test_no_order_capability.py::test_order_message_names_appear_only_where_forbidden
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+    reste: mode ombre (phase 8)
+    depend_de: *id001
+    note: La garantie « aucun ordre » est déjà vérifiée sur tout le code.
+  - 1. Order Flow seul.
+  - 2. Order Flow + Market Structure.
+  - 3. FederGEX + Market Structure.
+  - 4. FLUXES complet.
+  - Effectuer ces comparaisons par horizon lorsque cela est possible.
+  - Horodatage du scénario.
+  - Horizon envisagé.
+  - Déclencheur.
+  - Invalidation.
+  - Excursion favorable maximale.
+  - Excursion adverse maximale.
+  - Résultat théorique.
+  - texte: PnL théorique net.
+    statut: A_FAIRE
+    phase: 8
+    depend_de:
+    - rithmic
+    - commissions
+  - texte: Commissions.
+    statut: A_FAIRE
+    phase: 8
+    depend_de:
+    - rithmic
+    - commissions
+  - Slippage.
+  - Motif du rejet.
+  - Apport mesurable des données options.
+  - texte: Ne jamais modifier rétroactivement un déclencheur après observation du résultat.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/storage/audit_log.py
+    - tests/unit/test_storage.py::test_any_retroactive_change_is_detected
+    - tests/unit/test_storage.py::test_tampering_is_detected
+    reste: enregistrer chaque déclencheur au moment du scénario, avant le résultat (phase 8)

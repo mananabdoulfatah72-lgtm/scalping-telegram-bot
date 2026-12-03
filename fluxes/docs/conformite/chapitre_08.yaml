@@ -1,0 +1,176 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '8'
+titre: Qualité et synchronisation des données
+sections:
+- id: '8'
+  titre: Moteur de qualité et synchronisation
+  debut: 8. MOTEUR DE QUALITÉ ET SYNCHRONISATION DES DONNÉES
+  structure:
+  - 'Surveiller :'
+  - 'Si une donnée critique devient invalide :'
+  defaut:
+    statut: PARTIEL
+    phase: 2
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+  exigences:
+  - texte: Ce moteur doit pouvoir désactiver toute analyse qui dépend de données invalides.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - src/fluxes/data_quality/gate.py
+    - tests/unit/test_data_quality.py::test_gate_fails_closed_on_missing_feed
+    - tests/unit/test_data_quality.py::test_gate_blocks_unusable_status
+    - tests/unit/test_data_quality.py::test_gate_without_dependencies_is_closed
+    reste: brancher chaque moteur sur le contrôle de qualité (phases 4 et 5)
+  - texte: Horodatages source.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_data_quality.py::test_source_age_not_hidden_by_recent_receipt
+    - tests/unit/test_data_quality.py::test_missing_source_timestamp_cannot_be_called_fresh
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+  - texte: Horodatages de réception.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_data_quality.py::test_receipt_reference_detects_silent_feed
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+  - texte: Horodatages de traitement.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - src/fluxes/core/metrics.py
+    - tests/unit/test_core_metrics_canonical_ids.py::test_metric_invariants
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+  - texte: Ancienneté des snapshots.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+  - texte: Décalage des horloges.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_data_quality.py::test_clock_skew_statuses
+    - tests/unit/test_data_quality.py::test_clock_skew_needs_samples
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+  - texte: Champs manquants.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    - tests/unit/test_contracts.py::test_unavailable_metrics_are_listed
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+  - texte: Événements manquants.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_data_quality.py::test_missing_count_matches_holes
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+    depend_de: &id001
+    - rithmic
+  - texte: Doublons.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_data_quality.py::test_sequence_events
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+  - texte: Événements désordonnés.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_data_quality.py::test_sequence_events
+    - tests/unit/test_data_quality.py::test_timestamp_regression_monitor
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+    depend_de: *id001
+  - texte: Interruptions de flux.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_data_quality.py::test_receipt_reference_detects_silent_feed
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+  - texte: Changements de schéma.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    reste: comparer chaque snapshot à la correspondance v1 et alerter (phase 2)
+  - texte: Valeurs numériques invalides.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_parse_payload_reports_anomalies
+    - tests/unit/test_core_metrics_canonical_ids.py::test_metric_invariants
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+  - texte: Unités inattendues.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_core_metrics_canonical_ids.py::test_unknown_unit_is_not_usable
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+  - texte: Profondeur périmée.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
+    - tests/unit/test_contracts.py::test_book_snapshot_declares_real_depth
+    reste: 'surveillance continue en direct : boucle de collecte FederGEX (phase 2), flux Rithmic (phase 3)'
+    depend_de: *id001
+  - texte: Snapshots options périmés.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - config/quality.yaml
+    - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
+    essai_reel: '2026-12-03 : après la clôture, statut « live » et horodatage récent alors que le contenu ne changeait
+      plus'
+    reste: détecter le contenu figé (comparaison du contenu hors horodatages) et brancher la collecte continue (phase
+      2)
+  - texte: Définir des règles de fraîcheur distinctes pour chaque source.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - config/quality.yaml
+    - src/fluxes/data_quality/freshness.py
+    - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
+    - tests/unit/test_data_quality.py::test_invalid_freshness_rule
+  - texte: Marquer la caractéristique comme INVALID.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_core_metrics_canonical_ids.py::test_invalid_metric_is_quality_invalid
+    reste: appliquer dans les moteurs (phase 4)
+  - texte: Rejeter les scénarios dépendants.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    - tests/unit/test_data_quality.py::test_gate_blocks_unusable_status
+    reste: moteur de scénarios (phase 5)
+  - texte: Expliquer la raison.
+    statut: FAIT
+    phase: 2
+    preuves:
+    - tests/unit/test_contracts.py::test_quality_non_ok_needs_reason
+    - tests/unit/test_data_quality.py::test_gate_fails_closed_on_missing_feed
+  - texte: Conserver l'événement dans les journaux.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - src/fluxes/storage/audit_log.py
+    - tests/unit/test_storage.py::test_chain_append_verify_and_reopen
+    reste: journaliser chaque changement d'état de qualité (phase 2)
+  - texte: Ne jamais compléter silencieusement une donnée manquante.
+    statut: PARTIEL
+    phase: 2
+    preuves:
+    - tests/unit/test_core_metrics_canonical_ids.py::test_unavailable_metric_carries_reason_and_no_value
+    - tests/unit/test_data_quality.py::test_nothing_received_is_unknown_not_ok
+    reste: à vérifier dans la normalisation (phase 2) et dans chaque moteur

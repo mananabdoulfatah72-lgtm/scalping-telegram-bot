@@ -1,0 +1,366 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '4'
+titre: Moteurs quantitatifs principaux
+sections:
+- id: '4.1'
+  titre: Moteur Options Intelligence
+  debut: 4. MOTEURS QUANTITATIFS PRINCIPAUX
+  structure:
+  - 4.1 Moteur Options Intelligence
+  - 'Analyser :'
+  - 'Distinguer :'
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    note: Données FederGEX déjà collectées et archivées depuis le 2026-12-03 (voir 3.1).
+  exigences:
+  - texte: Chaque moteur doit être indépendant, documenté et testable.
+    statut: PARTIEL
+    preuves:
+    - docs/01_architecture.md
+    - src/fluxes/options/__init__.py
+    - tests/safety/test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock
+    reste: construire chaque moteur avec ses tests (phase 4)
+  - GEX Volume net.
+  - GEX OI net.
+  - Concentrations Gamma par strike.
+  - Zero Gamma.
+  - Niveaux Gamma positifs et négatifs majeurs.
+  - Variations d'exposition Gamma.
+  - Dynamique Flow.
+  - Dynamique Build.
+  - texte: DEX, Vanna et Charm disponibles.
+    statut: A_FAIRE
+    phase: 4
+    depend_de: &id001
+    - support_federgex
+    note: SPX et SPY uniquement.
+  - texte: Volatilité implicite.
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id001
+    note: Candidats callIv et putIv (SPX et SPY uniquement).
+  - texte: Fraîcheur des données options.
+    statut: PARTIEL
+    preuves:
+    - config/quality.yaml
+    - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
+    - tests/unit/test_data_quality.py::test_source_age_not_hidden_by_recent_receipt
+    reste: détecteur de contenu figé et branchement sur la collecte continue (phase 2)
+  - Contexte d'exposition statique.
+  - Variations intraday.
+  - Variations significatives.
+  - Variations non significatives statistiquement.
+  - texte: Étudier la relation entre les expositions options et le comportement ultérieur du prix ES.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - rithmic
+    - historique
+  - texte: Ne jamais supposer une relation universelle entre le signe du GEX et la direction future du marché.
+    statut: A_FAIRE
+    phase: 5
+    note: Règle enregistrée ; elle sera testée dans le moteur de scénarios.
+- id: '4.2'
+  titre: Moteur Gamma Dynamics
+  debut: 4.2 Moteur Gamma Dynamics
+  structure:
+  - 'Analyser :'
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    note: Données collectées (strikes, flow, build) ; moteur à construire.
+  exigences:
+  - Concentrations Gamma.
+  - Variations par strike.
+  - Pulsations Flow.
+  - Accumulation Build.
+  - Classifications Add/Remove.
+  - Changements autour des strikes importants.
+  - Différences entre GEX Volume et GEX OI.
+  - Évolution de la relation entre spot et niveaux Gamma.
+  - Suivre ces caractéristiques dans le temps.
+  - Détecter les changements significatifs selon des critères explicites et testables.
+  - texte: Ne pas inventer des seuils arbitraires pour multiplier les événements.
+    statut: A_FAIRE
+    phase: 4
+    note: 'Règle enregistrée : tout seuil devra être justifié et testé.'
+- id: '4.3'
+  titre: Moteur Greeks Intelligence
+  debut: 4.3 Moteur Greeks Intelligence
+  structure:
+  - 'Lorsque les données source sont réellement disponibles, analyser :'
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id001
+    note: Données disponibles pour SPX et SPY uniquement (groupe state).
+  exigences:
+  - Delta Exposure.
+  - Vanna Exposure.
+  - Charm Exposure.
+  - Volatilité implicite.
+  - Variations de ces métriques.
+  - texte: Relations avec le prix et les régimes de volatilité.
+    statut: A_FAIRE
+    phase: 4
+    depend_de:
+    - support_federgex
+    - rithmic
+    note: Données disponibles pour SPX et SPY uniquement (groupe state).
+  - texte: Documenter les unités et formules exactes.
+    statut: BLOQUE
+    preuves:
+    - docs/07_blocages_et_dependances.md
+    depend_de: *id001
+    note: Les données se déclarent elles-mêmes « provider_native_unverified ».
+  - texte: Ne pas supposer que toutes les métriques sont actualisées à la même fréquence.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/metrics.py
+    - tests/unit/test_core_metrics_canonical_ids.py::test_metric_invariants
+    essai_reel: '2026-12-03 : chaque Greek a son propre horodatage (charm parfois une seconde derrière delta et
+      vanna), distinct de celui du snapshot'
+    reste: fraîcheur par métrique dans la correspondance v1 (phase 2)
+- id: '4.4'
+  titre: 'Moteur Futures Order Flow : analyse Bid/Ask'
+  debut: 4.4 Moteur Futures Order Flow
+  structure:
+  - Ce moteur constitue un composant central de FLUXES.
+  - A. Analyse Bid/Ask
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    depend_de: &id002
+    - rithmic
+  exigences:
+  - texte: Utiliser les données réelles Rithmic.
+    statut: BLOQUE
+    preuves:
+    - config/sources/rithmic.yaml
+    depend_de: *id002
+  - Achats agressifs.
+  - Ventes agressives.
+  - Volume Bid.
+  - Volume Ask.
+  - Delta.
+  - Cumulative Delta.
+  - Imbalances.
+  - Intensité des transactions.
+  - Concentration des volumes.
+- id: 4.4B
+  titre: Analyse DOM
+  debut: B. Analyse DOM
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id002
+  exigences:
+  - Profondeur jusqu'à dix niveaux Bid/Ask si disponible.
+  - Liquidité totale affichée côté Bid.
+  - Liquidité totale affichée côté Ask.
+  - Déséquilibre de profondeur.
+  - Changements de liquidité.
+  - Concentration par niveau de prix.
+  - Pulling et Stacking.
+  - Reconstitution de liquidité.
+  - Évolution du spread.
+  - Pression du carnet.
+  - Instabilité de liquidité.
+- id: 4.4C
+  titre: Détection d'absorption
+  debut: C. Détection d'absorption
+  structure:
+  - 'Développer un détecteur d''absorption fondé sur plusieurs éléments observables :'
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id002
+  exigences:
+  - Volume exécuté élevé à un prix.
+  - Progression limitée du prix malgré les transactions agressives.
+  - Répétition des exécutions dans une zone.
+  - Reconstitution éventuelle de la liquidité affichée.
+  - Échec de continuation.
+  - texte: Distinguer les indices d'absorption des faits directement observés.
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id002
+    note: Le contrat de preuve distingue déjà fait observé et inférence (champ observed_fact).
+- id: 4.4D
+  titre: Détection de mouvements de liquidité
+  debut: D. Détection de mouvements de liquidité
+  structure:
+  - 'Détecter :'
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id002
+  exigences:
+  - Mouvements agressifs à travers des niveaux.
+  - Épuisement de liquidité affichée.
+  - Changements rapides du carnet.
+  - Breakouts suivis d'un rejet.
+  - Échecs de continuation.
+  - Configurations potentielles de sweep.
+  - Ne jamais prétendre connaître les ordres stop cachés.
+- id: 4.4E
+  titre: Analyse de type Footprint
+  debut: E. Analyse de type Footprint
+  structure:
+  - 'Lorsque les données le permettent, calculer :'
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id002
+  exigences:
+  - Volume par niveau de prix.
+  - Volume Bid/Ask par niveau.
+  - Delta par niveau.
+  - Imbalances.
+  - Imbalances empilés.
+  - Zones de volume élevé.
+  - Zones de faible volume.
+  - Configurations potentielles d'enchères inachevées, avec méthodologie documentée.
+- id: 4.4F
+  titre: Événements Order Flow
+  debut: F. Événements Order Flow
+  structure:
+  - 'Créer des événements horodatés pour :'
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id002
+  exigences:
+  - Accélérations d'achats agressifs.
+  - Accélérations de ventes agressives.
+  - Absorption potentielle.
+  - Retrait de liquidité.
+  - Reconstitution de liquidité.
+  - Changements de déséquilibre du carnet.
+  - Échec de continuation du prix.
+  - Divergences Delta/prix significatives.
+  - texte: Chaque événement doit conserver ses données brutes justificatives.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/contracts/evidence.py
+    - src/fluxes/contracts/market_data.py
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    reste: événements order flow (phase 4)
+    depend_de: *id002
+    note: Chaque événement et chaque preuve portent déjà une référence vers la donnée brute archivée.
+- id: '4.5'
+  titre: Moteur Market Structure
+  debut: 4.5 Moteur Market Structure
+  structure:
+  - 'Analyser :'
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id002
+  exigences:
+  - texte: Ouverture de séance.
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id002
+    note: Horaires de séance déjà décrits dans config/sessions.yaml (à vérifier sur la page officielle CME).
+  - Plus haut et plus bas de séance.
+  - Plus haut et plus bas de la veille.
+  - Plus haut et plus bas overnight.
+  - Opening Range.
+  - VWAP.
+  - Écarts à la VWAP.
+  - Sommets et creux.
+  - Higher Highs et Lower Lows.
+  - Break of Structure.
+  - Market Structure Shift.
+  - Breakouts.
+  - Faux breakouts.
+  - Consolidations.
+  - Expansion de range.
+  - Régimes directionnels et rotationnels.
+  - texte: Toutes les règles de calcul doivent être documentées.
+    statut: A_FAIRE
+    phase: 4
+- id: '4.6'
+  titre: Moteur Volatility & Market Regime
+  debut: 4.6 Moteur Volatility & Market Regime
+  structure:
+  - 'Identifier :'
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id002
+  exigences:
+  - Régimes de faible volatilité.
+  - Régimes de forte volatilité.
+  - Marché en range.
+  - Expansion directionnelle.
+  - Contraction de volatilité.
+  - Expansion de volatilité.
+  - Volumes inhabituels.
+  - Comportements propres aux différentes sessions.
+  - Utiliser des caractéristiques mesurables.
+  - texte: Ne pas supposer qu'une configuration fonctionne de la même façon dans tous les régimes.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+- id: '4.7'
+  titre: Moteur Cross-Market Mapping
+  debut: 4.7 Moteur Cross-Market Mapping
+  structure:
+  - 'Exigences :'
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id002
+  exigences:
+  - Construire un modèle de relation SPX/SPY ↔ ES/MES.
+  - texte: Synchronisation des horodatages.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/time.py
+    - tests/unit/test_core_time.py::test_epoch_to_ns_is_exact
+    - tests/unit/test_core_time.py::test_zone_conversion_follows_dst
+    - tests/unit/test_data_quality.py::test_clock_skew_statuses
+    reste: aligner FederGEX et Rithmic sur une même horloge (phases 3 et 4)
+    depend_de: *id002
+  - Relation entre les prix.
+  - Surveillance du basis ES/SPX.
+  - texte: Relation SPY/SPX.
+    statut: A_FAIRE
+    phase: 4
+    note: Réalisable avec les seules données FederGEX.
+  - texte: Prise en compte des sessions.
+    statut: PARTIEL
+    preuves:
+    - config/sessions.yaml
+    - tests/unit/test_core_time.py::test_zone_conversion_follows_dst
+    reste: vérifier les horaires sur la page officielle CME et définir le calendrier des jours fériés
+  - texte: Métadonnées propres à chaque instrument.
+    statut: FAIT
+    preuves:
+    - config/instruments.yaml
+    - src/fluxes/core/instruments.py
+    - tests/unit/test_core_instruments.py::test_project_instrument_file_is_consistent
+    - tests/unit/test_core_instruments.py::test_index_requires_price_decimals
+    - tests/unit/test_core_instruments.py::test_dollar_value
+  - Correspondance des prix.
+  - Évolution du basis.
+  - Contrôle de qualité.
+  - texte: Ne jamais copier directement un strike SPX comme niveau de prix ES ou MES.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_core_instruments.py::test_index_has_no_tick_grid
+    reste: modèle de correspondance avec mesure d'incertitude (phase 4)
+    depend_de: *id002
+    note: Un prix d'indice ne peut pas être converti en ticks ES sans correspondance explicite.
+  - texte: Si l'incertitude de correspondance devient trop élevée, rejeter les scénarios qui en dépendent.
+    statut: A_FAIRE
+    phase: 5
+    depend_de: *id002

@@ -1,0 +1,97 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '14'
+titre: Sécurité et conformité
+sections:
+- id: '14'
+  titre: Sécurité et conformité
+  debut: 14. SÉCURITÉ ET CONFORMITÉ
+  defaut:
+    statut: FAIT
+    phase: 1
+  exigences:
+  - texte: Stocker les identifiants de façon sécurisée.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/config/secrets.py
+    - tests/safety/test_repository_hygiene.py::test_sensitive_paths_are_ignored
+    - tests/unit/test_config.py::test_secrets_are_never_displayed
+    - tests/unit/test_federgex_ingestion.py::test_proxy_mode_sends_only_a_placeholder
+    note: Votre clé FederGEX ayant été collée dans la conversation, il est recommandé de la régénérer.
+  - texte: Ne jamais versionner les secrets.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/safety/test_repository_hygiene.py::test_no_secret_shapes_in_committable_files
+    - tests/safety/test_repository_hygiene.py::test_critical_ignore_rules_present
+  - texte: Utiliser `.env` et `.gitignore`.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/safety/test_repository_hygiene.py::test_critical_ignore_rules_present
+    - tests/safety/test_repository_hygiene.py::test_sensitive_paths_are_ignored
+  - texte: Créer un `.env.example` sans données sensibles.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/safety/test_repository_hygiene.py::test_env_example_has_no_values
+  - texte: Ne jamais exposer les clés API dans les journaux.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/unit/test_logging_redaction.py::test_log_files_never_contain_secrets
+    - tests/unit/test_logging_redaction.py::test_pattern_redaction
+    - tests/unit/test_logging_redaction.py::test_registered_secret_redacted_anywhere
+  - texte: Ne pas redistribuer les données FederGEX.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/safety/test_repository_hygiene.py::test_no_market_data_files_committable
+    - tests/safety/test_repository_hygiene.py::test_sensitive_paths_are_ignored
+    note: 'Les données restent dans data/ et reports/, jamais versionnés. Ce dépôt GitHub est public : il est recommandé
+      de le rendre privé.'
+  - texte: Respecter les limites API.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_rate_limiter_global_window
+    - tests/unit/test_federgex_ingestion.py::test_429_cooldown_blocks_other_channels
+    essai_reel: '2026-12-03 : 54 requêtes réelles, aucune réponse 429'
+  - texte: Respecter les restrictions Apex et Rithmic.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/unit/test_config.py::test_rithmic_blockers_clear_only_when_everything_is_documented
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+    controle: aucune connexion Rithmic tant que l'autorisation n'est pas documentée
+  - texte: Vérifier les droits d'intégration et de stockage des données.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - config/sources/federgex.yaml
+    - config/sources/rithmic.yaml
+    - docs/07_blocages_et_dependances.md
+    reste: droits d'intégration et de stockage Rithmic à confirmer
+    depend_de:
+    - rithmic
+    note: 'FederGEX : usage personnel autorisé par sa documentation, sans redistribution.'
+  - texte: Aucune exécution automatique.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/safety/test_no_order_capability.py::test_no_order_function_defined_or_called
+    - tests/safety/test_no_order_capability.py::test_order_message_names_appear_only_where_forbidden
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+    - tests/safety/test_no_order_capability.py::test_order_messages_refused_even_if_allowlisted
+    - tests/safety/test_no_order_capability.py::test_source_tree_is_scanned
+  - texte: Aucune fonction interdite de partage de comptes ou de copie d'ordres.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/safety/test_no_order_capability.py::test_no_order_function_defined_or_called
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+    controle: aucun module de partage de compte ni de copie d'ordres ; aucune émission d'ordre n'est possible

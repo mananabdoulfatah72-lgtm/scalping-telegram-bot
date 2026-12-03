@@ -1,0 +1,163 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '17'
+titre: Critères d'acceptation
+sections:
+- id: '17'
+  titre: Critères d'acceptation d'un module
+  debut: 17. CRITÈRES D'ACCEPTATION
+  structure:
+  - 'Chaque module doit avoir :'
+  defaut:
+    statut: FAIT
+    phase: 1
+    note: Pour les modules déjà construits ; chaque nouveau module devra les avoir.
+  exigences:
+  - texte: Un module n'est pas terminé simplement parce que le code s'exécute une fois.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/unit/test_conformite.py::test_chaque_exigence_faite_est_prouvee
+    controle: une exigence n'est marquée faite qu'avec un test, un essai réel ou un contrôle explicite (vérifié
+      automatiquement)
+  - texte: Tests unitaires.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/unit/test_contracts.py
+    - tests/unit/test_contracts.py::test_valid_candidate
+    note: Pour les modules déjà construits ; chaque nouveau module devra les avoir.
+  - texte: Tests d'intégration.
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    - tests/unit/test_federgex_ingestion.py::test_probe_rounds_interval_and_auth_stop
+    essai_reel: sonde réelle FederGEX (2026-12-03)
+    reste: tests de bout en bout collecte, normalisation et qualité (phase 2)
+  - texte: Tests de schéma.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/unit/test_config.py::test_invalid_configuration_is_refused
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    - tests/unit/test_federgex_ingestion.py::test_parse_payload_reports_anomalies
+    note: Pour les modules déjà construits ; chaque nouveau module devra les avoir.
+  - texte: Tests de données invalides.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_parse_payload_reports_anomalies
+    - tests/unit/test_data_quality.py::test_book_validation
+    - tests/unit/test_core_instruments.py::test_non_prices_are_refused
+    note: Pour les modules déjà construits ; chaque nouveau module devra les avoir.
+  - texte: Tests de données manquantes.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/unit/test_data_quality.py::test_nothing_received_is_unknown_not_ok
+    - tests/unit/test_data_quality.py::test_missing_source_timestamp_cannot_be_called_fresh
+    - tests/unit/test_core_instruments.py::test_missing_field_is_reported
+    note: Pour les modules déjà construits ; chaque nouveau module devra les avoir.
+  - texte: Tests d'horodatage.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/unit/test_core_time.py::test_parse_iso8601_rejects_ambiguous_or_invalid
+    - tests/unit/test_data_quality.py::test_future_timestamp_tolerance
+    - tests/unit/test_contracts.py::test_header_rejects_bad_timestamps
+    note: Pour les modules déjà construits ; chaque nouveau module devra les avoir.
+  - texte: Tests de gestion des erreurs.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_client_error_not_retried
+    - tests/unit/test_storage.py::test_crash_recovery_keeps_valid_records_and_isolates_partial_tail
+    note: Pour les modules déjà construits ; chaque nouveau module devra les avoir.
+  - texte: Résultats reproductibles.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - uv.lock
+    - tests/unit/test_core_metrics_canonical_ids.py::test_replay_run_id_is_reproducible
+    - tests/unit/test_storage.py::test_bytes_written_are_platform_independent
+    note: Pour les modules déjà construits ; chaque nouveau module devra les avoir.
+- id: 17-shadow
+  titre: Avant le mode ombre en direct
+  debut: 'Avant le Shadow Mode live, vérifier :'
+  defaut:
+    statut: A_FAIRE
+    phase: 8
+  exigences:
+  - texte: 1. Les snapshots FederGEX sont reçus et enregistrés.
+    statut: FAIT
+    preuves:
+    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    essai_reel: '2026-12-03 : 54 requêtes réelles, 54 réponses HTTP 200 (SPX et SPY pendant la séance et à la clôture
+      ; NDX, QQQ, GLD et USO après la clôture), conservées octet pour octet'
+  - texte: 2. Leurs timestamps et leur fraîcheur sont valides.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
+    essai_reel: horodatages présents ; âge de 1 à 4 secondes pendant la séance ; statut « live » non fiable après
+      la clôture
+    reste: contrôle continu de la fraîcheur et du contenu figé (phase 2)
+  - texte: 3. Rithmic est connecté par une méthode autorisée.
+    statut: BLOQUE
+    phase: 3
+    depend_de: &id001
+    - rithmic
+  - texte: 4. Le MBP-10 est réellement disponible.
+    statut: BLOQUE
+    phase: 3
+    depend_de: *id001
+  - texte: 5. Time & Sales est réellement disponible.
+    statut: BLOQUE
+    phase: 3
+    depend_de: *id001
+  - texte: 6. Les données sont synchronisées.
+    statut: A_FAIRE
+    phase: 4
+    depend_de: *id001
+  - texte: 7. Les données invalides désactivent les calculs dépendants.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_data_quality.py::test_gate_fails_closed_on_missing_feed
+    - tests/unit/test_data_quality.py::test_gate_blocks_unusable_status
+    reste: brancher les moteurs (phases 4 et 5)
+  - texte: 8. Chaque sortie analytique conserve ses preuves.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/contracts/evidence.py
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    reste: moteurs (phases 4 et 5)
+  - texte: 9. FLUXES ne peut envoyer aucun ordre.
+    statut: FAIT
+    preuves:
+    - tests/safety/test_no_order_capability.py::test_no_order_function_defined_or_called
+    - tests/safety/test_no_order_capability.py::test_order_message_names_appear_only_where_forbidden
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+    - tests/safety/test_no_order_capability.py::test_order_messages_refused_even_if_allowlisted
+    - tests/safety/test_no_order_capability.py::test_source_tree_is_scanned
+  - texte: 10. Les journaux et le stockage fonctionnent.
+    statut: FAIT
+    preuves:
+    - tests/unit/test_logging_redaction.py::test_log_files_never_contain_secrets
+    - tests/unit/test_storage.py::test_chain_append_verify_and_reopen
+    - tests/unit/test_storage.py::test_roundtrip_preserves_exact_bytes
+    essai_reel: journaux et archive utilisés lors de la collecte réelle du 2026-12-03
+  - texte: Avant de considérer une stratégie comme validée, exiger un échantillon suffisant, des coûts réalistes,
+      des tests hors échantillon et une stabilité dans les conditions étudiées.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+    - commissions
+  - texte: Ne jamais inventer des résultats d'acceptation lorsque les données manquent.
+    statut: FAIT
+    preuves:
+    - tests/unit/test_conformite.py::test_chaque_exigence_faite_est_prouvee
+    controle: 'la présente matrice : aucun résultat n''est déclaré sans preuve'

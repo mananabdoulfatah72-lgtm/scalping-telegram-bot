@@ -1,0 +1,184 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '6'
+titre: Intelligence multi-couches et contradictions
+sections:
+- id: '6'
+  titre: Moteur d'intelligence multi-couches
+  debut: 6. MOTEUR D'INTELLIGENCE MULTI-COUCHES
+  structure:
+  - 'Combiner :'
+  - 'Étudier au minimum les familles suivantes :'
+  defaut:
+    statut: A_FAIRE
+    phase: 5
+    note: Couche déjà nommée dans les contrats de preuve (AnalysisLayer).
+  exigences:
+  - 1. Options Intelligence.
+  - 2. Gamma Dynamics.
+  - 3. Greeks Intelligence.
+  - texte: 4. Futures Order Flow.
+    statut: A_FAIRE
+    phase: 5
+    depend_de: &id001
+    - rithmic
+    note: Couche déjà nommée dans les contrats de preuve (AnalysisLayer).
+  - texte: 5. Comportement du DOM.
+    statut: A_FAIRE
+    phase: 5
+    depend_de: *id001
+    note: Couche déjà nommée dans les contrats de preuve (AnalysisLayer).
+  - texte: 6. Market Structure.
+    statut: A_FAIRE
+    phase: 5
+    depend_de: *id001
+    note: Couche déjà nommée dans les contrats de preuve (AnalysisLayer).
+  - texte: 7. Volatility Regime.
+    statut: A_FAIRE
+    phase: 5
+    depend_de: *id001
+    note: Couche déjà nommée dans les contrats de preuve (AnalysisLayer).
+  - texte: 8. Cross-Market Mapping.
+    statut: A_FAIRE
+    phase: 5
+    depend_de: *id001
+    note: Couche déjà nommée dans les contrats de preuve (AnalysisLayer).
+  - texte: 9. Horizon de trading.
+    statut: A_FAIRE
+    phase: 5
+    note: Horizon déjà présent dans le contrat de scénario.
+  - texte: Construire d'abord des hypothèses indépendantes, puis combiner leurs preuves.
+    statut: A_FAIRE
+    phase: 5
+- id: 6-A
+  titre: Configuration A — Gamma Zone Reversal
+  debut: Configuration A — Gamma Zone Reversal
+  defaut:
+    statut: A_FAIRE
+    phase: 6
+    depend_de: &id002
+    - rithmic
+    - historique
+  exigences:
+  - Étudier si les réactions du prix autour des niveaux options présentent statistiquement des caractéristiques
+    de retournement.
+  - Exiger des preuves de prix et une confirmation futures adaptée à l'horizon.
+- id: 6-B
+  titre: Configuration B — Gamma Context Breakout
+  debut: Configuration B — Gamma Context Breakout
+  defaut:
+    statut: A_FAIRE
+    phase: 6
+    depend_de: *id002
+  exigences:
+  - Étudier si le contexte options, combiné au flux futures et à l'acceptation du prix, améliore la détection des
+    breakouts.
+- id: 6-C
+  titre: Configuration C — Gamma Regime Expansion
+  debut: Configuration C — Gamma Regime Expansion
+  defaut:
+    statut: A_FAIRE
+    phase: 6
+    depend_de: *id002
+  exigences:
+  - Étudier si les expositions options et la volatilité aident à identifier les périodes d'expansion directionnelle.
+- id: 6-D
+  titre: Configuration D — Order Flow Only
+  debut: Configuration D — Order Flow Only
+  defaut:
+    statut: A_FAIRE
+    phase: 6
+    depend_de: *id002
+  exigences:
+  - Construire un modèle indépendant sans FederGEX.
+  - Il constitue le groupe de contrôle.
+- id: 6-E
+  titre: Configuration E — Structure + Order Flow
+  debut: Configuration E — Structure + Order Flow
+  defaut:
+    statut: A_FAIRE
+    phase: 6
+    depend_de: *id002
+  exigences:
+  - Mesurer l'apport de la structure et de l'Order Flow sans données options.
+- id: 6-F
+  titre: Configuration F — FLUXES complet
+  debut: Configuration F — FLUXES complet
+  defaut:
+    statut: A_FAIRE
+    phase: 6
+    depend_de: *id002
+  exigences:
+  - Combiner les options validées, l'Order Flow, la structure et la volatilité.
+  - Chaque famille doit être évaluée sur les différents horizons lorsque les données et la fréquence des observations
+    le permettent.
+  - texte: Ne jamais supposer que le modèle complet est automatiquement supérieur.
+    statut: A_FAIRE
+    phase: 6
+    depend_de: *id002
+    note: Mesuré par les études d'ablation (chapitre 10).
+- id: 6-contradictions
+  titre: Détection des contradictions
+  debut: Détection des contradictions
+  structure:
+  - 'Exemples :'
+  - 'Classer les éléments :'
+  defaut:
+    statut: A_FAIRE
+    phase: 5
+    depend_de: *id001
+  exigences:
+  - texte: Développer un moteur spécifique de contradictions.
+    statut: A_FAIRE
+    phase: 5
+    note: Paquet src/fluxes/contradictions créé ; moteur à construire.
+  - Contexte Gamma positif mais forte expansion directionnelle.
+  - CVD positif mais échec de progression du prix.
+  - Absorption apparente mais poursuite du mouvement agressif.
+  - Contexte options haussier mais Order Flow vendeur.
+  - Déséquilibre DOM important sans réaction du prix.
+  - texte: Snapshot options périmé alors que le futures est en direct.
+    statut: A_FAIRE
+    phase: 5
+    depend_de: *id001
+    note: La fraîcheur de chaque flux est déjà évaluée séparément (chapitre 8).
+  - texte: SUPPORTING
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_contracts.py::test_contradictory_and_insufficient
+    reste: classement par le moteur de contradictions (phase 5)
+  - texte: CONTRADICTING
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_contracts.py::test_contradictory_and_insufficient
+    reste: classement par le moteur de contradictions (phase 5)
+  - texte: NEUTRAL
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_contracts.py::test_contradictory_and_insufficient
+    reste: classement par le moteur de contradictions (phase 5)
+  - texte: INSUFFICIENT
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_contracts.py::test_contradictory_and_insufficient
+    reste: classement par le moteur de contradictions (phase 5)
+  - texte: INVALID
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_contracts.py::test_contradictory_and_insufficient
+    reste: classement par le moteur de contradictions (phase 5)
+  - texte: Expliquer systématiquement la raison.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/contracts/evidence.py
+    - tests/unit/test_contracts.py::test_directional_evidence_needs_usable_metrics
+    reste: moteur de contradictions (phase 5)
+    note: Le contrat refuse toute preuve sans raison.

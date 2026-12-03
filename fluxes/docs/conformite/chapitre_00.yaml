@@ -1,0 +1,88 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '0'
+titre: En-tête du cahier des charges
+sections:
+- id: '0'
+  titre: En-tête
+  debut: 'Bon voilà: FLUXES — CAHIER DES CHARGES TECHNIQUE PRINCIPAL'
+  structure:
+  - Moteur quantitatif d'intelligence des marchés et d'aide à la décision
+  - 'Nom du projet : FLUXES'
+  - 'Assistant de développement : Claude Code / Opus 5.5'
+  defaut:
+    statut: A_FAIRE
+    phase: 0
+  exigences:
+  - texte: 'Environnement : Windows 11'
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - scripts/audit_windows.ps1
+    - scripts/bootstrap.ps1
+    - docs/06_environnement_windows.md
+    reste: exécuter l'audit et l'installation sur votre PC (aucun script n'a encore tourné sous Windows)
+    depend_de: &id001
+    - pc_windows
+  - texte: 'Dossier principal : `C:\FLUXES`'
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - scripts/bootstrap.ps1
+    reste: créer C:\FLUXES en lançant bootstrap.ps1 sur votre PC
+    depend_de: *id001
+  - texte: 'Langage : Python 3.14, sous réserve de compatibilité des dépendances'
+    statut: FAIT
+    phase: 0
+    preuves:
+    - pyproject.toml
+    - uv.lock
+    - docs/06_environnement_windows.md
+    essai_reel: '2026-12-03 : suite de tests complète réussie sous Python 3.14.6 (Linux) ; les 37 dépendances existent
+      en roues Windows pour Python 3.14'
+  - texte: 'Données options : API FederGEX Elite'
+    statut: FAIT
+    phase: 0
+    preuves:
+    - src/fluxes/ingestion/federgex/client.py
+    - tests/unit/test_federgex_ingestion.py::test_header_auth_and_url
+    essai_reel: '2026-12-03 : 54 requêtes réelles, 54 réponses HTTP 200 (SPX et SPY pendant la séance et à la clôture
+      ; NDX, QQQ, GLD et USO après la clôture), conservées octet pour octet'
+  - texte: 'Données futures : Rithmic via une connexion Apex Trader Funding autorisée'
+    statut: BLOQUE
+    phase: 0
+    preuves:
+    - src/fluxes/ingestion/rithmic/gateway.py
+    - tests/unit/test_config.py::test_rithmic_blockers_clear_only_when_everything_is_documented
+    depend_de:
+    - rithmic
+  - texte: 'Instruments principaux : ES et MES'
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - config/instruments.yaml
+    - tests/unit/test_core_instruments.py::test_project_instrument_file_is_consistent
+    - tests/unit/test_core_instruments.py::test_dollar_value
+    reste: données de marché ES et MES (Rithmic)
+    depend_de:
+    - rithmic
+  - texte: 'Style de trading : multi-horizons, du scalping au day trading'
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - src/fluxes/core/enums.py
+    - config/costs.yaml
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    reste: moteurs par horizon et comparaison (phases 5 et 6), voir chapitre 5
+  - texte: 'Exécution : entièrement manuelle, aucune transmission automatique d''ordres'
+    statut: FAIT
+    phase: 0
+    preuves:
+    - tests/safety/test_no_order_capability.py::test_no_order_function_defined_or_called
+    - tests/safety/test_no_order_capability.py::test_order_message_names_appear_only_where_forbidden
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+    - tests/safety/test_no_order_capability.py::test_order_messages_refused_even_if_allowlisted
+    - tests/safety/test_no_order_capability.py::test_source_tree_is_scanned

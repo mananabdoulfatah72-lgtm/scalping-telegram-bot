@@ -1,0 +1,135 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '2'
+titre: Principes d'ingénierie non négociables
+sections:
+- id: '2'
+  titre: Principes d'ingénierie non négociables
+  debut: 2. PRINCIPES D'INGÉNIERIE NON NÉGOCIABLES
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+  exigences:
+  - texte: Ne jamais inventer une donnée manquante.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_core_metrics_canonical_ids.py::test_unavailable_metric_carries_reason_and_no_value
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    - tests/unit/test_data_quality.py::test_nothing_received_is_unknown_not_ok
+    reste: à vérifier dans la normalisation FederGEX (phase 2) et dans chaque moteur
+  - texte: Ne jamais remplacer silencieusement une donnée réelle par une donnée simulée.
+    statut: FAIT
+    preuves:
+    - tests/unit/test_storage.py::test_modes_never_mix
+    - tests/safety/test_no_order_capability.py::test_live_and_test_data_never_share_a_mode
+  - texte: Ne jamais confondre une métrique fournie par une source et un calcul interne.
+    statut: FAIT
+    preuves:
+    - tests/unit/test_core_metrics_canonical_ids.py::test_computed_metric_needs_formula_and_fluxes_source
+    - tests/unit/test_core_metrics_canonical_ids.py::test_source_provided_metric_is_usable
+    - tests/unit/test_core_metrics_canonical_ids.py::test_metric_invariants
+  - texte: Ne jamais interpréter le GEX seul comme un signal directionnel.
+    statut: A_FAIRE
+    phase: 5
+    note: Règle enregistrée ; elle sera vérifiée par un test du moteur de scénarios (un candidat devra s'appuyer
+      sur au moins une preuve hors options).
+  - texte: Ne jamais considérer un GEX positif comme une preuve que les market makers sont effectivement longs gamma.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    reste: formulation des explications du moteur options (phase 4) et de l'interface (phase 7)
+    note: La limite « le GEX est une exposition modélisée » voyage obligatoirement avec chaque snapshot.
+  - texte: Ne jamais considérer la liquidité affichée dans le carnet comme une liquidité garantie.
+    statut: A_FAIRE
+    phase: 4
+    depend_de:
+    - rithmic
+  - texte: Ne jamais présenter une absorption potentielle comme une preuve certaine de retournement.
+    statut: A_FAIRE
+    phase: 4
+    depend_de:
+    - rithmic
+    note: Le contrat de preuve distingue déjà fait observé et inférence (champ observed_fact).
+  - texte: Ne jamais utiliser des informations futures dans un backtest.
+    statut: PARTIEL
+    preuves:
+    - tests/safety/test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock
+    - tests/unit/test_data_quality.py::test_gate_refuses_future_assessment
+    reste: moteur de replay et tests anti-anticipation (phase 6)
+  - texte: Ne jamais produire un signal dépendant de données périmées.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
+    - tests/unit/test_data_quality.py::test_gate_blocks_unusable_status
+    - tests/unit/test_data_quality.py::test_gate_blocks_outdated_assessment
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    reste: brancher la qualité sur la collecte continue ; détecter le contenu FederGEX figé alors que le statut
+      reste « live » (observé après la clôture du 2026-12-03)
+  - texte: Ne jamais optimiser une stratégie sur les mêmes données que celles utilisées pour annoncer sa performance
+      finale.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+  - texte: Ne jamais masquer des éléments contradictoires.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/contracts/scenario.py
+    - tests/unit/test_contracts.py::test_contradictory_and_insufficient
+    reste: moteur de contradictions (phase 5) et affichage (phase 7)
+  - texte: Ne jamais transmettre automatiquement d'ordres.
+    statut: FAIT
+    preuves:
+    - tests/safety/test_no_order_capability.py::test_no_order_function_defined_or_called
+    - tests/safety/test_no_order_capability.py::test_order_message_names_appear_only_where_forbidden
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+    - tests/safety/test_no_order_capability.py::test_order_messages_refused_even_if_allowlisted
+    - tests/safety/test_no_order_capability.py::test_source_tree_is_scanned
+    - tests/safety/test_no_order_capability.py::test_only_market_data_plants
+    - tests/safety/test_no_order_capability.py::test_capabilities_refuse_order_plants
+  - texte: Ne jamais modifier les règles actives sans version distincte et validation préalable.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_config.py::test_config_hash_is_stable
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    reste: registre versionné des configurations et de leurs validations (phases 5 et 6)
+  - texte: 'Chaque métrique doit être classée dans l''une des catégories suivantes :'
+    statut: FAIT
+    preuves:
+    - src/fluxes/core/enums.py
+    - src/fluxes/core/metrics.py
+    - tests/unit/test_core_metrics_canonical_ids.py::test_metric_invariants
+  - texte: '1. SOURCE_PROVIDED : fournie directement par le fournisseur.'
+    statut: FAIT
+    preuves:
+    - tests/unit/test_core_metrics_canonical_ids.py::test_source_provided_metric_is_usable
+  - texte: '2. INTERNALLY_CALCULATED : calculée par FLUXES.'
+    statut: FAIT
+    preuves:
+    - tests/unit/test_core_metrics_canonical_ids.py::test_computed_metric_needs_formula_and_fluxes_source
+  - texte: '3. MODEL_ESTIMATED : estimée par un modèle.'
+    statut: FAIT
+    preuves:
+    - tests/unit/test_contracts.py::test_trade_aggressor_and_provenance_are_coupled
+  - texte: '4. UNAVAILABLE : indisponible.'
+    statut: FAIT
+    preuves:
+    - tests/unit/test_core_metrics_canonical_ids.py::test_unavailable_metric_carries_reason_and_no_value
+  - texte: '5. INVALID : invalide ou inutilisable.'
+    statut: FAIT
+    preuves:
+    - tests/unit/test_core_metrics_canonical_ids.py::test_invalid_metric_is_quality_invalid
+  - texte: Chaque calcul doit avoir une formule documentée, ses unités, ses entrées, ses hypothèses et ses horodatages.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/metrics.py
+    - tests/unit/test_core_metrics_canonical_ids.py::test_computed_metric_needs_formula_and_fluxes_source
+    - tests/unit/test_core_metrics_canonical_ids.py::test_unknown_unit_is_not_usable
+    reste: registre des formules (hypothèses comprises) à créer avec les premiers calculs (phase 4)

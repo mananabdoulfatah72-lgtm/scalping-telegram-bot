@@ -5,6 +5,7 @@
     fluxes federgex status        FederGEX API configuration and request budget
     fluxes federgex probe         a few REAL snapshots, archived byte for byte, then a discovery report
     fluxes federgex discover      discovery report from snapshots already archived
+    fluxes conformite             compliance with the specification: status of every requirement
 
 Messages are in French (the user's language); exceptions keep their English technical text.
 """
@@ -21,7 +22,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from fluxes import __version__
-from fluxes.config.loader import FluxesConfig, load_config, load_secrets
+from fluxes.config.loader import FluxesConfig, find_project_root, load_config, load_secrets
 from fluxes.core.canonical import to_jsonable
 from fluxes.core.enums import DataMode, Source
 from fluxes.core.errors import FluxesError
@@ -34,6 +35,7 @@ from fluxes.ingestion.federgex.probe import run_probe
 from fluxes.observability.logging_setup import configure_logging
 from fluxes.storage.layout import raw_stream_dir
 from fluxes.storage.raw_archive import RawArchiveWriter, iter_records
+from fluxes.tools import conformite as conf
 
 _SEGMENT_SUFFIXES = (".jsonl", ".jsonl.zst", ".jsonl.gz")
 
@@ -207,6 +209,84 @@ def cmd_federgex_discover(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------------------------------- conformite
+_LARGEUR = 46
+
+
+def _ligne_comptes(titre: str, exigences: tuple[conf.Exigence, ...]) -> str:
+    compte = conf.compter(exigences)
+    titre = titre if len(titre) <= _LARGEUR else titre[: _LARGEUR - 1] + "…"
+    cellules = "".join(f"{compte[s]:>9}" for s in conf.Statut)
+    return f"  {titre:<{_LARGEUR}}{len(exigences):>6}{cellules}"
+
+
+def cmd_conformite(args: argparse.Namespace) -> int:
+    racine = find_project_root()
+    registre = conf.charger_registre(racine)
+    ref = registre.reference
+    entete = "".join(f"{conf.LIBELLES[s]:>9}" for s in conf.Statut)
+    lignes = [
+        f"Conformité au cahier des charges : {ref.lignes} lignes, reçu le {ref.recu_le}, "
+        f"empreinte {ref.empreinte_sha256[:16]}…",
+        "",
+        f"  {'Chapitre':<{_LARGEUR}}{'Total':>6}{entete}",
+        *(_ligne_comptes(f"{c.numero}. {c.titre}", c.exigences) for c in registre.chapitres),
+        _ligne_comptes("TOTAL", registre.exigences),
+        "",
+        "Éléments extérieurs attendus :",
+    ]
+    for cle, description in registre.dependances.items():
+        nombre = sum(1 for e in registre.exigences if cle in e.depend_de)
+        lignes.append(f"  {cle} ({nombre} exigence(s)) : {description}")
+    if args.details or args.statut or args.chapitre:
+        lignes += ["", "Détail :"]
+        for e in registre.exigences:
+            if args.statut and e.statut not in args.statut:
+                continue
+            if args.chapitre and e.chapitre not in args.chapitre:
+                continue
+            suite = f" | reste : {e.reste}" if e.reste else ""
+            suite += f" | dépend de : {', '.join(e.depend_de)}" if e.depend_de else ""
+            lignes.append(f"  {e.id:<16}{conf.LIBELLES[e.statut]:<9}{e.texte}{suite}")
+    problemes = conf.problemes_internes(registre, racine)
+    lignes.append("")
+    if problemes:
+        lignes.append(f"Contrôle interne : {len(problemes)} PROBLÈME(S)")
+        lignes += [f"  - {p}" for p in problemes]
+    else:
+        lignes.append(
+            "Contrôle interne : OK - chaque preuve citée existe et rien n'est « Fait » sans test, "
+            "essai réel ou contrôle."
+        )
+    matrice = racine / conf.MATRICE_MD
+    rendu = conf.rendre_markdown(registre)
+    if args.ecrire:
+        matrice.write_text(rendu, encoding="utf-8", newline="\n")
+        lignes.append(f"Matrice écrite : {matrice}")
+    elif not matrice.is_file() or matrice.read_text(encoding="utf-8") != rendu:
+        problemes.append("matrice périmée")
+        lignes.append(f"Matrice {conf.MATRICE_MD} : PÉRIMÉE - relancez avec --ecrire")
+    else:
+        lignes.append(f"Matrice {conf.MATRICE_MD} : à jour")
+    cahier = args.cahier if args.cahier is not None else racine / conf.CAHIER_REFERENCE
+    rapport = conf.verifier_couverture(conf.lire_cahier(cahier), registre)
+    lignes.append(
+        f"Couverture du cahier {cahier} : {rapport.lignes_rattachees}/{rapport.lignes_cahier} lignes "
+        f"rattachées, texte identique à la référence reçue : {_yes(rapport.meme_empreinte)}"
+    )
+    for section in rapport.debuts_introuvables:
+        lignes.append(f"  - début de la section {section} introuvable dans ce texte")
+    for ligne in rapport.hors_section:
+        lignes.append(f"  - ligne avant la première section : {ligne}")
+    for ecart in rapport.ecarts:
+        lignes += [f"  - section {ecart.section}, absente du registre : {t}" for t in ecart.manquantes]
+        lignes += [f"  - section {ecart.section}, absente du cahier : {t}" for t in ecart.en_trop]
+    if not rapport.complet:
+        problemes.append("couverture incomplète")
+    print("\n".join(lignes))
+    return 1 if problemes else 0
+
+
 # ----------------------------------------------------------------------------------- parser
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="fluxes", description="FLUXES - aide à la décision (aucun ordre).")
@@ -235,10 +315,31 @@ def build_parser() -> argparse.ArgumentParser:
     disc.add_argument("--channels", nargs="+", metavar="CANAL")
     disc.add_argument("--last", type=int, default=500, help="nombre maximal de snapshots récents par canal")
     disc.set_defaults(func=cmd_federgex_discover)
+
+    conformite = sub.add_parser("conformite", help="état de chaque exigence du cahier des charges")
+    conformite.add_argument("--details", action="store_true", help="lister chaque exigence")
+    conformite.add_argument(
+        "--statut", nargs="+", type=conf.Statut, choices=list(conf.Statut), help="filtrer par état"
+    )
+    conformite.add_argument(
+        "--chapitre", nargs="+", metavar="N", help="filtrer par chapitre (0 à 18, DF, PI)"
+    )
+    conformite.add_argument("--ecrire", action="store_true", help=f"régénérer {conf.MATRICE_MD}")
+    conformite.add_argument(
+        "--cahier",
+        type=Path,
+        metavar="FICHIER",
+        help=f"votre exemplaire du cahier en texte UTF-8 (défaut : {conf.CAHIER_REFERENCE})",
+    )
+    conformite.set_defaults(func=cmd_conformite)
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):  # a redirected Windows console may not encode every character
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="replace")
     args = build_parser().parse_args(argv)
     try:
         code: int = args.func(args)

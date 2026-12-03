@@ -1,0 +1,66 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '10'
+titre: Validation quantitative
+sections:
+- id: '10'
+  titre: Moteur de validation quantitative
+  debut: 10. MOTEUR DE VALIDATION QUANTITATIVE
+  structure:
+  - 'Mesurer obligatoirement :'
+  - 'Mettre en place :'
+  - 'Contrôler :'
+  defaut:
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+  exigences:
+  - Nombre d'observations valides.
+  - Taux de réussite.
+  - Gain moyen.
+  - Perte moyenne.
+  - Espérance mathématique.
+  - Profit factor.
+  - Drawdown maximal.
+  - MAE.
+  - MFE.
+  - Sharpe lorsque pertinent.
+  - Sortino lorsque pertinent.
+  - Distribution des résultats.
+  - Séries de pertes.
+  - Résultats par session.
+  - Résultats par régime.
+  - Résultats par famille de configurations.
+  - texte: Résultats nets après coûts.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+    - commissions
+  - Tests in-sample.
+  - Tests out-of-sample.
+  - Walk-forward.
+  - Tests de robustesse.
+  - Sensibilité des paramètres.
+  - Ablation studies.
+  - Taille d'échantillon.
+  - Intervalles de confiance lorsque pertinents.
+  - Surapprentissage.
+  - Tests multiples.
+  - Biais de sélection.
+  - Biais d'anticipation.
+  - Data snooping.
+  - Corrélations entre caractéristiques.
+  - Hypothèses d'exécution irréalistes.
+  - texte: Une configuration ne doit jamais être déclarée rentable uniquement parce qu'elle a bien fonctionné sur
+      les données de développement.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    reste: moteur de validation (phase 6)
+    note: 'Cycle imposé : DRAFT, IN_SAMPLE_TESTED, OUT_OF_SAMPLE_TESTED puis VALIDATED.'

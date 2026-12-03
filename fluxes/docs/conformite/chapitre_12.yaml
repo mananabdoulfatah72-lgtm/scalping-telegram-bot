@@ -1,0 +1,49 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '12'
+titre: Configurations et recherche
+sections:
+- id: '12'
+  titre: Gestion des configurations et de la recherche
+  debut: 12. GESTION DES CONFIGURATIONS ET DE LA RECHERCHE
+  structure:
+  - 'Chaque configuration doit posséder :'
+  defaut:
+    statut: A_FAIRE
+    phase: 5
+    note: Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id).
+  exigences:
+  - Identifiant unique.
+  - Version.
+  - Hypothèse.
+  - Entrées.
+  - Paramètres.
+  - Données requises.
+  - Horizon.
+  - Règles d'entrée.
+  - Règles d'invalidation.
+  - Règles de sortie.
+  - Jeu de données de test.
+  - Jeu de validation.
+  - Résultats.
+  - Limites connues.
+  - texte: Ne jamais écraser les résultats historiques lors d'une modification du modèle.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/storage/audit_log.py
+    - tests/unit/test_storage.py::test_any_retroactive_change_is_detected
+    reste: registre des résultats de recherche en ajout seul (phase 6)
+  - texte: Chaque nouvelle version doit être identifiable et reproductible.
+    statut: PARTIEL
+    preuves:
+    - uv.lock
+    - tests/unit/test_config.py::test_config_hash_is_stable
+    - tests/unit/test_core_metrics_canonical_ids.py::test_canonical_hash_is_deterministic
+    reste: versionner chaque configuration et ses résultats (phases 5 et 6)
+  - texte: Aucune adaptation automatique des règles en mode réel.
+    statut: A_FAIRE
+    phase: 5
+    note: Aucune adaptation automatique n'existe ; garde-fou à tester avec le registre des configurations.

@@ -1,0 +1,202 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '7'
+titre: Moteur directionnel et justification des scénarios
+sections:
+- id: '7'
+  titre: Sorties du moteur directionnel
+  debut: 7. MOTEUR DIRECTIONNEL ET JUSTIFICATION DES SCÉNARIOS
+  structure:
+  - 'Sorties possibles :'
+  defaut:
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/core/enums.py
+    - src/fluxes/contracts/scenario.py
+    - tests/unit/test_contracts.py::test_valid_candidate
+    - tests/unit/test_contracts.py::test_contradictory_and_insufficient
+    - tests/unit/test_contracts.py::test_risk_rejection_overrides_candidates
+    reste: moteur directionnel qui produit ces sorties (phase 5)
+  exigences:
+  - LONG CANDIDATE
+  - SHORT CANDIDATE
+  - WATCH
+  - WAIT
+  - CONTRADICTORY
+  - INSUFFICIENT DATA
+  - NO TRADE
+- id: 7-contenu
+  titre: Contenu obligatoire d'un scénario
+  debut: 'Chaque scénario doit comporter :'
+  defaut:
+    statut: FAIT
+    phase: 5
+    preuves:
+    - src/fluxes/contracts/scenario.py
+    - tests/unit/test_contracts.py::test_valid_candidate
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    note: Champ du contrat de scénario (testé) ; le moteur qui remplit les scénarios reste à construire (phase 5).
+  exigences:
+  - Identifiant unique.
+  - Horodatage.
+  - Instrument.
+  - Direction.
+  - texte: Régime de marché.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/contracts/scenario.py
+    reste: rendre le régime obligatoire pour les candidats dès que le moteur de régime existera (phase 4)
+    note: Champ présent mais facultatif aujourd'hui.
+  - Horizon de trading envisagé.
+  - texte: Éléments options.
+    statut: PARTIEL
+    phase: 5
+    preuves: &id001
+    - src/fluxes/contracts/evidence.py
+    - tests/unit/test_contracts.py::test_directional_evidence_needs_usable_metrics
+    reste: imposer une entrée par couche, même INSUFFICIENT, dans le moteur de scénarios (phase 5)
+    note: Le contrat accepte des preuves classées par couche d'analyse.
+  - texte: Éléments Order Flow.
+    statut: PARTIEL
+    phase: 5
+    preuves: *id001
+    reste: imposer une entrée par couche, même INSUFFICIENT, dans le moteur de scénarios (phase 5)
+    note: Le contrat accepte des preuves classées par couche d'analyse.
+  - texte: Éléments Market Structure.
+    statut: PARTIEL
+    phase: 5
+    preuves: *id001
+    reste: imposer une entrée par couche, même INSUFFICIENT, dans le moteur de scénarios (phase 5)
+    note: Le contrat accepte des preuves classées par couche d'analyse.
+  - texte: Éléments volatilité.
+    statut: PARTIEL
+    phase: 5
+    preuves: *id001
+    reste: imposer une entrée par couche, même INSUFFICIENT, dans le moteur de scénarios (phase 5)
+    note: Le contrat accepte des preuves classées par couche d'analyse.
+  - texte: Éléments favorables.
+    statut: FAIT
+    phase: 5
+    preuves:
+    - tests/unit/test_contracts.py::test_contradictory_and_insufficient
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    note: Champ du contrat de scénario (testé) ; le moteur qui remplit les scénarios reste à construire (phase 5).
+  - texte: Éléments contradictoires.
+    statut: FAIT
+    phase: 5
+    preuves:
+    - tests/unit/test_contracts.py::test_contradictory_and_insufficient
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    note: Champ du contrat de scénario (testé) ; le moteur qui remplit les scénarios reste à construire (phase 5).
+  - texte: Fraîcheur des données.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/contracts/quality.py
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    - tests/unit/test_contracts.py::test_quality_non_ok_needs_reason
+    reste: rendre l'âge chiffré de chaque flux (age_ns) obligatoire dans l'évaluation jointe à un candidat (phase
+      5)
+    note: Un candidat doit joindre l'état de chaque flux utilisé et un flux périmé (STALE) le bloque ; l'âge chiffré
+      est encore facultatif.
+  - texte: État de qualité des données.
+    statut: FAIT
+    phase: 5
+    preuves:
+    - src/fluxes/contracts/quality.py
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    - tests/unit/test_contracts.py::test_quality_non_ok_needs_reason
+    note: Champ du contrat de scénario (testé) ; le moteur qui remplit les scénarios reste à construire (phase 5).
+  - texte: Déclencheur précis.
+    statut: FAIT
+    phase: 5
+    preuves:
+    - tests/unit/test_contracts.py::test_valid_candidate
+    - tests/unit/test_contracts.py::test_plan_geometry
+    note: Champ du contrat de scénario (testé) ; le moteur qui remplit les scénarios reste à construire (phase 5).
+  - texte: Condition d'invalidation.
+    statut: FAIT
+    phase: 5
+    preuves:
+    - tests/unit/test_contracts.py::test_valid_candidate
+    - tests/unit/test_contracts.py::test_plan_geometry
+    note: Champ du contrat de scénario (testé) ; le moteur qui remplit les scénarios reste à construire (phase 5).
+  - texte: Méthode d'entrée.
+    statut: FAIT
+    phase: 5
+    preuves:
+    - tests/unit/test_contracts.py::test_valid_candidate
+    - tests/unit/test_contracts.py::test_plan_geometry
+    note: Champ du contrat de scénario (testé) ; le moteur qui remplit les scénarios reste à construire (phase 5).
+  - texte: Méthode de stop.
+    statut: FAIT
+    phase: 5
+    preuves:
+    - tests/unit/test_contracts.py::test_valid_candidate
+    - tests/unit/test_contracts.py::test_plan_geometry
+    note: Champ du contrat de scénario (testé) ; le moteur qui remplit les scénarios reste à construire (phase 5).
+  - texte: Méthode d'objectif.
+    statut: FAIT
+    phase: 5
+    preuves:
+    - tests/unit/test_contracts.py::test_valid_candidate
+    - tests/unit/test_contracts.py::test_plan_geometry
+    note: Champ du contrat de scénario (testé) ; le moteur qui remplit les scénarios reste à construire (phase 5).
+  - texte: Rapport rendement/risque estimé.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/contracts/scenario.py
+    - tests/unit/test_contracts.py::test_plan_geometry
+    reste: calculer le rapport après commissions et slippage dans le moteur de scénarios (phase 5)
+    depend_de:
+    - commissions
+    note: Le plan impose un stop, une entrée et un objectif cohérents ; risque et rendement bruts en ticks sont
+      calculés (risk_ticks, reward_ticks), pas encore le rapport net de coûts.
+  - texte: Hypothèses de commissions.
+    statut: FAIT
+    phase: 5
+    preuves:
+    - tests/unit/test_contracts.py::test_costs_are_non_negative
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    note: Champ du contrat de scénario (testé) ; le moteur qui remplit les scénarios reste à construire (phase 5).
+  - texte: Hypothèses de slippage.
+    statut: FAIT
+    phase: 5
+    preuves:
+    - tests/unit/test_contracts.py::test_costs_are_non_negative
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    note: Champ du contrat de scénario (testé) ; le moteur qui remplit les scénarios reste à construire (phase 5).
+  - texte: Classification de confiance.
+    statut: FAIT
+    phase: 5
+    preuves:
+    - tests/unit/test_contracts.py::test_unvalidated_idea_is_research_only
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    note: Statut de validation (DRAFT jusqu'à VALIDATED), jamais un score pondéré ; le moteur reste à construire
+      (phase 5).
+  - Justification de l'acceptation ou du rejet.
+  - texte: Ne jamais créer un score de confiance à partir de pondérations arbitraires.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/core/enums.py
+    - tests/unit/test_contracts.py::test_unvalidated_idea_is_research_only
+    reste: à respecter dans le moteur de scénarios (phase 5)
+    note: La confiance est un statut de validation, pas un score.
+  - texte: Tout score statistique doit être documenté, calibré et testé sur des données indépendantes.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+  - texte: La simple concordance de plusieurs indicateurs ne constitue pas une validation.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    reste: moteur de validation (phase 6)
+    note: Un candidat exige une configuration VALIDATED et une référence de validation.

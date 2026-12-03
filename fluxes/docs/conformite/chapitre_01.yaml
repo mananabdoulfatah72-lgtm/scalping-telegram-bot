@@ -1,0 +1,113 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: '1'
+titre: Mission générale
+sections:
+- id: '1'
+  titre: Mission générale
+  debut: 1. MISSION GÉNÉRALE
+  structure:
+  - 'Le moteur devra exploiter :'
+  defaut:
+    statut: A_FAIRE
+    phase: 4
+    depend_de: &id001
+    - rithmic
+  exigences:
+  - texte: Construire FLUXES comme un véritable moteur quantitatif d'analyse et d'aide à la décision sur les marchés
+      futures et options.
+    statut: PARTIEL
+    preuves:
+    - docs/01_architecture.md
+    - src/fluxes/contracts/scenario.py
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    reste: moteurs analytiques, intelligence multi-couches, validation et interface (phases 4 à 8)
+  - texte: FLUXES ne doit pas être un simple tableau de bord, un bot conventionnel ou une collection d'indicateurs
+      techniques.
+    statut: PARTIEL
+    preuves:
+    - docs/01_architecture.md
+    - docs/08_feuille_de_route.md
+    - tests/unit/test_contracts.py::test_unvalidated_idea_is_research_only
+    reste: à démontrer par les moteurs ; l'interface ne sera construite qu'en phase 7
+  - texte: Il doit collecter, contrôler, synchroniser, traiter, analyser et évaluer plusieurs dimensions du marché
+      afin de détecter des configurations potentiellement exploitables.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/ingestion/federgex/client.py
+    - src/fluxes/data_quality/gate.py
+    - tests/unit/test_data_quality.py::test_gate_fails_closed_on_missing_feed
+    essai_reel: '2026-12-03 : 54 requêtes réelles, 54 réponses HTTP 200 (SPX et SPY pendant la séance et à la clôture
+      ; NDX, QQQ, GLD et USO après la clôture), conservées octet pour octet'
+    reste: synchroniser, traiter, analyser et évaluer (phases 2 à 6) ; collecte Rithmic bloquée
+    depend_de: *id001
+  - texte: 1. Les expositions options et leur évolution.
+    statut: A_FAIRE
+    phase: 4
+    note: Données FederGEX déjà collectées et archivées depuis le 2026-12-03 (voir 3.1).
+  - texte: 2. Les données GEX, Flow et Build de FederGEX.
+    statut: A_FAIRE
+    phase: 4
+    note: Données FederGEX déjà collectées et archivées depuis le 2026-12-03 (voir 3.1).
+  - texte: 3. Les Greeks réellement disponibles.
+    statut: A_FAIRE
+    phase: 4
+    depend_de:
+    - support_federgex
+    note: 'Observés : groupe state (delta, vanna, charm) pour SPX et SPY uniquement ; unités à confirmer.'
+  - 4. Le carnet futures et sa profondeur.
+  - 5. Les transactions exécutées et leur agressivité.
+  - 6. L'Order Flow et la microstructure.
+  - 7. La structure des prix.
+  - 8. La volatilité et les régimes de marché.
+  - 9. Les relations entre SPX, SPY et ES/MES.
+  - texte: 10. Les interactions et contradictions entre toutes ces dimensions.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/contracts/evidence.py
+    - tests/unit/test_contracts.py::test_contradictory_and_insufficient
+    reste: moteur de contradictions (phase 5)
+  - texte: 11. La validation statistique et le contrôle du risque.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/contracts/risk.py
+    - tests/unit/test_contracts.py::test_verdict_precedence
+    - tests/unit/test_contracts.py::test_assessment_requires_all_mandatory_checks
+    reste: moteur de validation (phase 6) et contrôleur de risque (phase 5)
+  - texte: Chaque scénario proposé doit posséder une justification explicite, traçable et testable.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/contracts/scenario.py
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    - tests/unit/test_contracts.py::test_directional_evidence_needs_usable_metrics
+    reste: moteur de scénarios (phase 5)
+  - texte: Le moteur doit aussi savoir rejeter une configuration lorsque les preuves sont insuffisantes, contradictoires,
+      périmées ou non validées statistiquement.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    - tests/unit/test_contracts.py::test_unvalidated_idea_is_research_only
+    - tests/unit/test_contracts.py::test_contradictory_and_insufficient
+    - tests/unit/test_data_quality.py::test_gate_blocks_unusable_status
+    reste: moteur de scénarios (phase 5) et de validation (phase 6)
+  - texte: L'objectif n'est pas de multiplier les signaux. L'objectif est de détecter les configurations qui présentent
+      un avantage mesurable, et de déterminer dans quelles conditions cet avantage existe.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+  - texte: Ne jamais garantir la rentabilité.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_contracts.py::test_unvalidated_idea_is_research_only
+    reste: à respecter dans chaque sortie des moteurs et de l'interface
+    note: Aucune sortie actuelle n'annonce de rentabilité ; une idée non validée reste RESEARCH_ONLY.
+  - texte: Ne jamais supposer que l'accumulation d'indicateurs améliore automatiquement les performances.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+    note: 'Mesuré par les études d''ablation (chapitre 10) : le modèle complet n''est pas supposé supérieur.'

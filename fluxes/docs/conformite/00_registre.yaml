@@ -1,0 +1,24 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+schema_version: 1
+reference:
+  titre: FLUXES — Cahier des charges technique principal, suivi de la première instruction
+  recu_le: '2026-12-03'
+  empreinte_sha256: 39871aa851420aad26f2f97a8db289d32ca7027bcf0cefdeb0bd78be2a4e9eab
+  lignes: 927
+dependances:
+  rithmic: 'Accès Rithmic autorisé pour une application Python : méthode officielle (R | Protocol API), identifiants
+    de l''environnement de test Rithmic, conformité Rithmic, et confirmation écrite d''Apex. Voir docs/07.'
+  apex: Règles exactes de votre compte d'évaluation Apex 50K (drawdown suiveur, nombre de contrats, heure limite...)
+    relevées sur la page officielle du produit, et vos limites personnelles. Voir docs/05.
+  commissions: 'Vos commissions réelles par contrat aller-retour (relevés Apex / Rithmic) : aucune comparaison après
+    coûts n''est possible sans elles.'
+  support_federgex: 'Réponses du support FederGEX : unités des valeurs, signification exacte de certains champs
+    (state.delta, callIv, putIv...), méthodologie. Voir docs/07.'
+  pc_windows: 'Exécution sur votre PC Windows 11 (audit, installation dans C:\FLUXES) : la session de développement
+    tourne sous Linux et n''a pas accès à votre PC.'
+  historique: 'Plusieurs semaines de données réelles collectées (FederGEX et Rithmic) : aucune validation statistique
+    n''est possible avant.'

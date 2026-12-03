@@ -1,0 +1,185 @@
+# Registre de conformité FLUXES : chaque ligne du cahier des charges, son état et ses preuves.
+# Texte de référence : cahier_des_charges.txt (copie exacte du cahier reçu, dans ce dossier).
+# Fichier de données vérifié par tests/unit/test_conformite.py ; la matrice lisible
+# (docs/09_matrice_de_conformite.md) est générée à partir de ces fichiers par
+#   uv run fluxes conformite --ecrire
+chapitre: PI
+titre: Première instruction
+sections:
+- id: PI
+  titre: Première instruction
+  debut: 3. Premiere instruction a donné a claude
+  structure:
+  - Nous lançons officiellement le projet FLUXES.
+  - 'Commence par les phases 1 :'
+  - 'À chaque étape, indique précisément :'
+  defaut:
+    statut: FAIT
+    phase: 1
+  exigences:
+  - texte: Je t'ai transmis le cahier des charges technique complet. Tu dois désormais le considérer comme la référence
+      principale du projet.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/unit/test_conformite.py::test_registre_couvre_toutes_les_lignes_du_cahier
+    controle: chaque ligne du cahier des charges figure dans cette matrice (vérifié automatiquement)
+  - texte: 1. Audite mon environnement Windows 11.
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - scripts/audit_windows.ps1
+    reste: exécuter l'audit sur votre PC
+    depend_de: &id001
+    - pc_windows
+  - texte: 2. Vérifie Python, les dépendances et la compatibilité.
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - docs/06_environnement_windows.md
+    essai_reel: Python 3.14.6 et dépendances vérifiés depuis Linux ; roues Windows disponibles
+    reste: vérification sur votre PC
+    depend_de: *id001
+  - texte: 3. Prépare le dossier `C:\FLUXES`.
+    statut: PARTIEL
+    phase: 0
+    preuves:
+    - scripts/bootstrap.ps1
+    reste: lancer bootstrap.ps1 sur votre PC
+    depend_de: *id001
+  - texte: 4. Construis l'architecture logicielle complète.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/01_architecture.md
+    - tests/safety/test_no_order_capability.py::test_source_tree_is_scanned
+    controle: architecture complète décrite (docs/01) ; un paquet par moteur
+  - texte: 5. Définis les contrats de données FederGEX et Rithmic.
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - docs/02_contrats_de_donnees.md
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    - tests/unit/test_contracts.py::test_trade_aggressor_and_provenance_are_coupled
+    essai_reel: structure FederGEX réelle inventoriée (6 canaux)
+    reste: correspondance FederGEX v1 (phase 2) ; champs Rithmic réels (phase 3)
+    depend_de:
+    - rithmic
+  - texte: 6. Prépare les interfaces d'intégration.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - src/fluxes/ingestion/federgex/client.py
+    - src/fluxes/ingestion/rithmic/gateway.py
+    - tests/unit/test_federgex_ingestion.py::test_header_auth_and_url
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+  - texte: 7. Définis la stratégie de stockage, de journalisation et de tests.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/03_stockage_journalisation.md
+    - docs/04_strategie_de_tests.md
+    - tests/unit/test_storage.py::test_roundtrip_preserves_exact_bytes
+    - tests/unit/test_logging_redaction.py::test_log_files_never_contain_secrets
+  - texte: 8. Identifie les dépendances qui nécessitent les vrais identifiants et les données live.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/07_blocages_et_dependances.md
+    controle: docs/07 et colonne « dépend de » de cette matrice
+  - texte: 'Une exigence fondamentale supplémentaire : FLUXES doit être un moteur multi-horizons.'
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - src/fluxes/core/enums.py
+    - config/costs.yaml
+    - tests/unit/test_contracts.py::test_candidate_invariants
+    reste: modèles par horizon (phases 5 et 6)
+  - texte: Il ne doit pas être limité au scalping. Il doit étudier le scalping, l'intraday et le day trading, comparer
+      leurs résultats après commissions et slippage, et déterminer quel horizon possède le meilleur avantage statistique
+      selon les régimes de marché.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - rithmic
+    - historique
+    - commissions
+  - texte: Ne privilégie aucun horizon sans preuve. Si le scalping est le meilleur, démontre-le. Si le day trading
+      est supérieur dans certaines conditions, le moteur doit pouvoir l'identifier.
+    statut: A_FAIRE
+    phase: 6
+    depend_de:
+    - historique
+    note: Aucun horizon n'est privilégié dans le code.
+  - texte: Je veux une architecture de qualité professionnelle, modulaire, testable, documentée et reproductible.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - pyproject.toml
+    - uv.lock
+    - tests/safety/test_no_order_capability.py::test_source_tree_is_scanned
+    controle: ruff, mypy --strict et suite de tests sans erreur à chaque étape
+  - texte: Ne crée aucun faux flux de marché. N'invente aucun champ JSON FederGEX ou Rithmic. Ne considère aucune
+      intégration comme fonctionnelle avant de l'avoir testée avec les vraies données.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/safety/test_no_order_capability.py::test_live_and_test_data_never_share_a_mode
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_config.py::test_rithmic_blockers_clear_only_when_everything_is_documented
+    essai_reel: FederGEX déclaré connecté seulement après la collecte réelle du 2026-12-03 ; Rithmic reste bloqué
+  - texte: Ne génère pas tout le programme en une seule fois. Construis chaque module, teste-le, documente-le et
+      conserve une trace de chaque version.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - CHANGELOG.md
+    controle: un commit par module, chacun testé et documenté
+  - texte: Ce qui a été construit.
+    statut: FAIT
+    phase: 1
+    preuves: &id002
+    - CHANGELOG.md
+    controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
+  - texte: Les fichiers concernés.
+    statut: FAIT
+    phase: 1
+    preuves: *id002
+    controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
+  - texte: Les tests réalisés et leurs résultats.
+    statut: FAIT
+    phase: 1
+    preuves: *id002
+    controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
+  - texte: Les éventuels blocages.
+    statut: FAIT
+    phase: 1
+    preuves: *id002
+    controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
+  - texte: Les tâches restantes.
+    statut: FAIT
+    phase: 1
+    preuves: *id002
+    controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
+  - texte: La commande PowerShell exacte pour poursuivre.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - docs/06_environnement_windows.md
+    controle: commandes données à chaque rapport et dans docs/06
+  - texte: Tu dois construire FLUXES comme un moteur quantitatif complet d'intelligence des marchés, et non comme
+      un simple bot de signaux ou un tableau de bord d'indicateurs.
+    statut: PARTIEL
+    phase: 1
+    preuves:
+    - docs/01_architecture.md
+    reste: moteurs (phases 4 à 8)
+  - texte: Aucune exécution automatique d'ordres n'est autorisée. Toutes les décisions et exécutions restent manuelles.
+    statut: FAIT
+    phase: 1
+    preuves:
+    - tests/safety/test_no_order_capability.py::test_no_order_function_defined_or_called
+    - tests/safety/test_no_order_capability.py::test_order_message_names_appear_only_where_forbidden
+    - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
+    - tests/safety/test_no_order_capability.py::test_order_messages_refused_even_if_allowlisted
+    - tests/safety/test_no_order_capability.py::test_source_tree_is_scanned

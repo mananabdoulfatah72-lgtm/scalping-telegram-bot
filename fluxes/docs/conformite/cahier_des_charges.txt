@@ -1,0 +1,1086 @@
+Bon voilà: FLUXES — CAHIER DES CHARGES TECHNIQUE PRINCIPAL
+Moteur quantitatif d'intelligence des marchés et d'aide à la décision
+Nom du projet : FLUXES
+Environnement : Windows 11
+Dossier principal : `C:\FLUXES`
+Langage : Python 3.14, sous réserve de compatibilité des dépendances
+Assistant de développement : Claude Code / Opus 5.5
+Données options : API FederGEX Elite
+Données futures : Rithmic via une connexion Apex Trader Funding autorisée
+Instruments principaux : ES et MES
+Style de trading : multi-horizons, du scalping au day trading
+Exécution : entièrement manuelle, aucune transmission automatique d'ordres
+1. MISSION GÉNÉRALE
+Construire FLUXES comme un véritable moteur quantitatif d'analyse et d'aide à la décision sur les marchés futures et options.
+FLUXES ne doit pas être un simple tableau de bord, un bot conventionnel ou une collection d'indicateurs techniques.
+Il doit collecter, contrôler, synchroniser, traiter, analyser et évaluer plusieurs dimensions du marché afin de détecter des configurations potentiellement exploitables.
+Le moteur devra exploiter :
+
+1. Les expositions options et leur évolution.
+2. Les données GEX, Flow et Build de FederGEX.
+3. Les Greeks réellement disponibles.
+4. Le carnet futures et sa profondeur.
+5. Les transactions exécutées et leur agressivité.
+6. L'Order Flow et la microstructure.
+7. La structure des prix.
+8. La volatilité et les régimes de marché.
+9. Les relations entre SPX, SPY et ES/MES.
+10. Les interactions et contradictions entre toutes ces dimensions.
+11. La validation statistique et le contrôle du risque.
+
+Chaque scénario proposé doit posséder une justification explicite, traçable et testable.
+Le moteur doit aussi savoir rejeter une configuration lorsque les preuves sont insuffisantes, contradictoires, périmées ou non validées statistiquement.
+L'objectif n'est pas de multiplier les signaux. L'objectif est de détecter les configurations qui présentent un avantage mesurable, et de déterminer dans quelles conditions cet avantage existe.
+Ne jamais garantir la rentabilité.
+Ne jamais supposer que l'accumulation d'indicateurs améliore automatiquement les performances.
+2. PRINCIPES D'INGÉNIERIE NON NÉGOCIABLES
+
+* Ne jamais inventer une donnée manquante.
+* Ne jamais remplacer silencieusement une donnée réelle par une donnée simulée.
+* Ne jamais confondre une métrique fournie par une source et un calcul interne.
+* Ne jamais interpréter le GEX seul comme un signal directionnel.
+* Ne jamais considérer un GEX positif comme une preuve que les market makers sont effectivement longs gamma.
+* Ne jamais considérer la liquidité affichée dans le carnet comme une liquidité garantie.
+* Ne jamais présenter une absorption potentielle comme une preuve certaine de retournement.
+* Ne jamais utiliser des informations futures dans un backtest.
+* Ne jamais produire un signal dépendant de données périmées.
+* Ne jamais optimiser une stratégie sur les mêmes données que celles utilisées pour annoncer sa performance finale.
+* Ne jamais masquer des éléments contradictoires.
+* Ne jamais transmettre automatiquement d'ordres.
+* Ne jamais modifier les règles actives sans version distincte et validation préalable.
+
+Chaque métrique doit être classée dans l'une des catégories suivantes :
+
+1. SOURCE_PROVIDED : fournie directement par le fournisseur.
+2. INTERNALLY_CALCULATED : calculée par FLUXES.
+3. MODEL_ESTIMATED : estimée par un modèle.
+4. UNAVAILABLE : indisponible.
+5. INVALID : invalide ou inutilisable.
+
+Chaque calcul doit avoir une formule documentée, ses unités, ses entrées, ses hypothèses et ses horodatages.
+3. SOURCES ET INTÉGRATION DES DONNÉES
+3.1 API FederGEX Elite
+Intégrer l'API personnelle officielle FederGEX.
+Canaux à examiner :
+
+* SPX
+* SPY
+* NDX
+* QQQ
+* GLD
+* USO
+
+Priorité : SPX et SPY pour le contexte options du marché ES/MES.
+Développer :
+
+* Gestion sécurisée de la clé API via variables d'environnement.
+* Aucun identifiant inscrit en dur dans le code.
+* Aucun secret dans les journaux ou dépôts Git.
+* Intervalle de récupération configurable.
+* Respect strict des limites de requêtes.
+* Tentatives de reconnexion avec temporisation progressive.
+* Gestion HTTP 429 et Retry-After.
+* Détection des interruptions.
+* Validation du schéma JSON.
+* Conservation de la réponse brute originale.
+* Conservation des horodatages source et récupération.
+* Enregistrement des snapshots valides.
+* Enregistrement séparé des snapshots incomplets ou invalides.
+
+Fréquence initiale envisagée : une requête toutes les 3 à 5 secondes, sous réserve des limites API et de la fréquence réelle de mise à jour.
+Ne jamais supposer que chaque requête fournit une nouvelle information de marché.
+Champs FederGEX à détecter
+Informations principales :
+
+* ticker
+* status
+* session_id
+* timestamp
+* spot
+* fetchedAt
+* age_ms
+
+Informations Gamma :
+
+* zeroGamma
+* majorPosVol
+* majorNegVol
+* netGexVol
+* netGexOi
+* gammaVol par strike
+* gammaOi par strike
+
+Gamma Flow :
+
+* price
+* net
+* maxPos
+* maxNeg
+* addCount
+* removeCount
+* lastPulseAmt
+* lastPulseTime
+* lastPulseIsAdd
+
+Gamma Build :
+
+* price
+* net
+* maxPos
+* maxNeg
+* addCount
+* removeCount
+* lastPulseAmt
+* lastPulseTime
+* lastPulseIsAdd
+
+Champs avancés à détecter et valider s'ils sont réellement présents :
+
+* DEX
+* Vanna
+* Charm
+* IV Calls
+* IV Puts
+* autres Greeks ou métriques de volatilité documentés.
+
+Le support FederGEX a indiqué que DEX, Vanna et Charm étaient disponibles pour SPX/SPY. Cependant, la documentation API publique ne les énumère pas tous explicitement.
+Par conséquent :
+
+* Inspecter le vrai JSON.
+* Identifier les noms exacts des champs.
+* Identifier leurs unités.
+* Identifier leurs horodatages.
+* Vérifier leur disponibilité réelle.
+* Ne jamais créer une valeur de remplacement et la présenter comme une donnée FederGEX.
+* Si un champ est absent, le signaler comme UNAVAILABLE.
+
+Limites analytiques FederGEX
+Le moteur doit intégrer les limites suivantes :
+
+* Le GEX est agrégé sur les échéances incluses dans le modèle du fournisseur.
+* Aucune séparation complète par échéance n'a été confirmée.
+* Aucune contribution Calls/Puts séparée par strike n'a été confirmée.
+* La méthodologie propriétaire n'est pas entièrement divulguée.
+* Add/Remove dans Flow et Build ne sont pas des relevés directs de contrats achetés ou vendus.
+* Volume et Open Interest ne sont pas interchangeables.
+* Une variation d'OI ne prouve pas automatiquement l'ouverture de nouvelles positions intraday.
+* Le GEX est une exposition modélisée, pas un relevé vérifié des portefeuilles des dealers.
+
+Ces limites doivent être visibles dans les données et les explications du moteur.
+3.2 Intégration futures Rithmic
+Instruments prioritaires :
+
+* ES
+* MES
+
+Utiliser une intégration Rithmic autorisée.
+Avant toute connexion, identifier la méthode officiellement permise et vérifier les conditions Apex et Rithmic.
+Ne pas contourner les restrictions d'une plateforme et ne pas supposer que des données visibles dans un logiciel de trading peuvent automatiquement être transmises à une application Python tierce.
+A. Profondeur du carnet
+Exploiter les données réellement disponibles :
+
+* Jusqu'à dix niveaux Bid.
+* Jusqu'à dix niveaux Ask.
+* Prix par niveau.
+* Quantité par niveau.
+* Modifications des niveaux.
+* Ajouts et retraits.
+* Meilleur Bid et meilleur Ask.
+* Spread.
+* Déséquilibre de profondeur.
+* Évolution de la liquidité affichée.
+
+Ne jamais prétendre disposer du MBP-10 si seul le L1 ou une profondeur réduite est accessible.
+B. Time & Sales
+Récupérer les champs réellement fournis :
+
+* Horodatage d'exécution.
+* Prix.
+* Volume.
+* Direction/agresseur si disponible.
+* Identifiant de transaction si disponible.
+* Informations de marché si disponibles.
+
+Si le côté agressif n'est pas fourni, documenter la méthode d'estimation utilisée. Ne jamais présenter une estimation comme une information confirmée par la bourse.
+C. Intégrité des données
+Détecter :
+
+* Événements manquants.
+* Événements dupliqués.
+* Événements désordonnés.
+* Déconnexions.
+* Reconnexions.
+* Latence du flux.
+* Incohérences d'horodatage.
+* Carnet périmé.
+* Carnet croisé ou invalide.
+* Incomplétude des données.
+
+Aucun scénario dépendant d'un flux critique défaillant ne doit être généré.
+4. MOTEURS QUANTITATIFS PRINCIPAUX
+Chaque moteur doit être indépendant, documenté et testable.
+4.1 Moteur Options Intelligence
+Analyser :
+
+* GEX Volume net.
+* GEX OI net.
+* Concentrations Gamma par strike.
+* Zero Gamma.
+* Niveaux Gamma positifs et négatifs majeurs.
+* Variations d'exposition Gamma.
+* Dynamique Flow.
+* Dynamique Build.
+* DEX, Vanna et Charm disponibles.
+* Volatilité implicite.
+* Fraîcheur des données options.
+
+Distinguer :
+
+* Contexte d'exposition statique.
+* Variations intraday.
+* Variations significatives.
+* Variations non significatives statistiquement.
+
+Étudier la relation entre les expositions options et le comportement ultérieur du prix ES.
+Ne jamais supposer une relation universelle entre le signe du GEX et la direction future du marché.
+4.2 Moteur Gamma Dynamics
+Analyser :
+
+* Concentrations Gamma.
+* Variations par strike.
+* Pulsations Flow.
+* Accumulation Build.
+* Classifications Add/Remove.
+* Changements autour des strikes importants.
+* Différences entre GEX Volume et GEX OI.
+* Évolution de la relation entre spot et niveaux Gamma.
+
+Suivre ces caractéristiques dans le temps.
+Détecter les changements significatifs selon des critères explicites et testables.
+Ne pas inventer des seuils arbitraires pour multiplier les événements.
+4.3 Moteur Greeks Intelligence
+Lorsque les données source sont réellement disponibles, analyser :
+
+* Delta Exposure.
+* Vanna Exposure.
+* Charm Exposure.
+* Volatilité implicite.
+* Variations de ces métriques.
+* Relations avec le prix et les régimes de volatilité.
+
+Documenter les unités et formules exactes.
+Ne pas supposer que toutes les métriques sont actualisées à la même fréquence.
+4.4 Moteur Futures Order Flow
+Ce moteur constitue un composant central de FLUXES.
+Utiliser les données réelles Rithmic.
+A. Analyse Bid/Ask
+
+* Achats agressifs.
+* Ventes agressives.
+* Volume Bid.
+* Volume Ask.
+* Delta.
+* Cumulative Delta.
+* Imbalances.
+* Intensité des transactions.
+* Concentration des volumes.
+
+B. Analyse DOM
+
+* Profondeur jusqu'à dix niveaux Bid/Ask si disponible.
+* Liquidité totale affichée côté Bid.
+* Liquidité totale affichée côté Ask.
+* Déséquilibre de profondeur.
+* Changements de liquidité.
+* Concentration par niveau de prix.
+* Pulling et Stacking.
+* Reconstitution de liquidité.
+* Évolution du spread.
+* Pression du carnet.
+* Instabilité de liquidité.
+
+C. Détection d'absorption
+Développer un détecteur d'absorption fondé sur plusieurs éléments observables :
+
+* Volume exécuté élevé à un prix.
+* Progression limitée du prix malgré les transactions agressives.
+* Répétition des exécutions dans une zone.
+* Reconstitution éventuelle de la liquidité affichée.
+* Échec de continuation.
+
+Distinguer les indices d'absorption des faits directement observés.
+D. Détection de mouvements de liquidité
+Détecter :
+
+* Mouvements agressifs à travers des niveaux.
+* Épuisement de liquidité affichée.
+* Changements rapides du carnet.
+* Breakouts suivis d'un rejet.
+* Échecs de continuation.
+* Configurations potentielles de sweep.
+
+Ne jamais prétendre connaître les ordres stop cachés.
+E. Analyse de type Footprint
+Lorsque les données le permettent, calculer :
+
+* Volume par niveau de prix.
+* Volume Bid/Ask par niveau.
+* Delta par niveau.
+* Imbalances.
+* Imbalances empilés.
+* Zones de volume élevé.
+* Zones de faible volume.
+* Configurations potentielles d'enchères inachevées, avec méthodologie documentée.
+
+F. Événements Order Flow
+Créer des événements horodatés pour :
+
+* Accélérations d'achats agressifs.
+* Accélérations de ventes agressives.
+* Absorption potentielle.
+* Retrait de liquidité.
+* Reconstitution de liquidité.
+* Changements de déséquilibre du carnet.
+* Échec de continuation du prix.
+* Divergences Delta/prix significatives.
+
+Chaque événement doit conserver ses données brutes justificatives.
+4.5 Moteur Market Structure
+Analyser :
+
+* Ouverture de séance.
+* Plus haut et plus bas de séance.
+* Plus haut et plus bas de la veille.
+* Plus haut et plus bas overnight.
+* Opening Range.
+* VWAP.
+* Écarts à la VWAP.
+* Sommets et creux.
+* Higher Highs et Lower Lows.
+* Break of Structure.
+* Market Structure Shift.
+* Breakouts.
+* Faux breakouts.
+* Consolidations.
+* Expansion de range.
+* Régimes directionnels et rotationnels.
+
+Toutes les règles de calcul doivent être documentées.
+4.6 Moteur Volatility & Market Regime
+Identifier :
+
+* Régimes de faible volatilité.
+* Régimes de forte volatilité.
+* Marché en range.
+* Expansion directionnelle.
+* Contraction de volatilité.
+* Expansion de volatilité.
+* Volumes inhabituels.
+* Comportements propres aux différentes sessions.
+
+Utiliser des caractéristiques mesurables.
+Ne pas supposer qu'une configuration fonctionne de la même façon dans tous les régimes.
+4.7 Moteur Cross-Market Mapping
+Construire un modèle de relation SPX/SPY ↔ ES/MES.
+Exigences :
+
+* Synchronisation des horodatages.
+* Relation entre les prix.
+* Surveillance du basis ES/SPX.
+* Relation SPY/SPX.
+* Prise en compte des sessions.
+* Métadonnées propres à chaque instrument.
+* Correspondance des prix.
+* Évolution du basis.
+* Contrôle de qualité.
+
+Ne jamais copier directement un strike SPX comme niveau de prix ES ou MES.
+Si l'incertitude de correspondance devient trop élevée, rejeter les scénarios qui en dépendent.
+5. MOTEUR MULTI-HORIZONS : SCALPING, INTRADAY ET DAY TRADING
+Cette partie est fondamentale.
+FLUXES ne doit pas être conçu exclusivement pour le scalping.
+Le moteur doit rechercher et évaluer les opportunités sur plusieurs horizons de détention, sans décider à l'avance lequel est supérieur.
+Trois familles doivent être étudiées.
+5.1 Horizon A — Scalping
+Étudier les configurations de très court terme, de quelques secondes à quelques minutes.
+Exploiter particulièrement :
+
+* MBP-10.
+* Time & Sales.
+* Delta et CVD.
+* Imbalances.
+* Absorption potentielle.
+* Pulling/Stacking.
+* Liquidité.
+* Réactions immédiates aux niveaux.
+* Microstructure et vitesse d'exécution.
+
+Évaluer les coûts de transaction et le slippage avec une exigence particulière, car ils peuvent fortement réduire l'avantage d'une stratégie de scalping.
+5.2 Horizon B — Intraday court et moyen
+Étudier les configurations pouvant durer plusieurs minutes à plusieurs heures.
+Exploiter :
+
+* Order Flow.
+* Structure de marché.
+* VWAP.
+* Zones de liquidité.
+* Contextes Gamma.
+* Réactions aux niveaux options.
+* Volatilité.
+* Breakouts confirmés.
+* Retests.
+* Continuations.
+* Retournements.
+* Confluences multi-couches.
+
+Le moteur doit pouvoir identifier une opportunité dont l'entrée repose sur un déclencheur précis, mais dont le potentiel nécessite davantage de temps pour se développer.
+5.3 Horizon C — Day Trading
+Étudier les positions pouvant être conservées pendant une grande partie de la séance américaine.
+Exploiter notamment :
+
+* Contexte options global.
+* Régime de volatilité.
+* Structure de la séance.
+* Niveaux importants.
+* Direction et qualité de la tendance.
+* Développement du volume.
+* VWAP et écarts.
+* Comportement des flux agressifs.
+* Zones d'acceptation et de rejet.
+* Expansion directionnelle.
+* Relations entre options et futures.
+
+Le moteur doit pouvoir distinguer une configuration de continuation intraday d'un simple mouvement de quelques minutes.
+Les positions overnight ne font pas partie de la mission initiale.
+5.4 Comparaison quantitative des horizons
+Ne jamais supposer que le scalping est la meilleure approche.
+Construire des modèles de recherche indépendants pour chaque horizon.
+Comparer :
+
+* Espérance mathématique nette.
+* Profit factor.
+* Taux de réussite.
+* Gains et pertes moyens.
+* Drawdown.
+* MAE.
+* MFE.
+* Durée moyenne des positions.
+* Nombre d'opportunités.
+* Frais et slippage.
+* Stabilité des résultats.
+* Performance par régime.
+* Performance par session.
+* Robustesse hors échantillon.
+
+Les résultats doivent être comparés sur des bases cohérentes et avec des coûts réalistes.
+Ne pas comparer directement des résultats calculés avec des hypothèses de frais ou d'exécution différentes.
+5.5 Sélection de l'horizon adapté
+Pour chaque configuration, FLUXES doit déterminer quel horizon est le plus pertinent parmi ceux qui ont été testés et validés.
+Exemple :
+
+* Un événement Order Flow très rapide peut soutenir un scénario de scalping.
+* Une réaction à un niveau Gamma accompagnée d'une acceptation de prix peut soutenir une configuration intraday.
+* Un contexte options cohérent, une structure directionnelle et une expansion de volatilité peuvent soutenir un scénario de day trading.
+
+Ce ne sont que des hypothèses de recherche : elles doivent être validées statistiquement.
+Si aucune approche ne possède d'avantage démontré, le moteur doit afficher NO TRADE ou RESEARCH ONLY.
+Si le scalping possède le meilleur avantage net, le moteur peut le privilégier.
+Si le day trading présente une meilleure espérance ajustée du risque, il doit pouvoir le privilégier.
+Si les résultats dépendent du régime de marché, l'horizon recommandé doit changer selon ce régime.
+Ne jamais choisir un horizon uniquement sur la base d'un petit échantillon.
+6. MOTEUR D'INTELLIGENCE MULTI-COUCHES
+Combiner :
+
+1. Options Intelligence.
+2. Gamma Dynamics.
+3. Greeks Intelligence.
+4. Futures Order Flow.
+5. Comportement du DOM.
+6. Market Structure.
+7. Volatility Regime.
+8. Cross-Market Mapping.
+9. Horizon de trading.
+
+Construire d'abord des hypothèses indépendantes, puis combiner leurs preuves.
+Étudier au minimum les familles suivantes :
+Configuration A — Gamma Zone Reversal
+Étudier si les réactions du prix autour des niveaux options présentent statistiquement des caractéristiques de retournement.
+Exiger des preuves de prix et une confirmation futures adaptée à l'horizon.
+Configuration B — Gamma Context Breakout
+Étudier si le contexte options, combiné au flux futures et à l'acceptation du prix, améliore la détection des breakouts.
+Configuration C — Gamma Regime Expansion
+Étudier si les expositions options et la volatilité aident à identifier les périodes d'expansion directionnelle.
+Configuration D — Order Flow Only
+Construire un modèle indépendant sans FederGEX.
+Il constitue le groupe de contrôle.
+Configuration E — Structure + Order Flow
+Mesurer l'apport de la structure et de l'Order Flow sans données options.
+Configuration F — FLUXES complet
+Combiner les options validées, l'Order Flow, la structure et la volatilité.
+Chaque famille doit être évaluée sur les différents horizons lorsque les données et la fréquence des observations le permettent.
+Ne jamais supposer que le modèle complet est automatiquement supérieur.
+Détection des contradictions
+Développer un moteur spécifique de contradictions.
+Exemples :
+
+* Contexte Gamma positif mais forte expansion directionnelle.
+* CVD positif mais échec de progression du prix.
+* Absorption apparente mais poursuite du mouvement agressif.
+* Contexte options haussier mais Order Flow vendeur.
+* Déséquilibre DOM important sans réaction du prix.
+* Snapshot options périmé alors que le futures est en direct.
+
+Classer les éléments :
+
+* SUPPORTING
+* CONTRADICTING
+* NEUTRAL
+* INSUFFICIENT
+* INVALID
+
+Expliquer systématiquement la raison.
+7. MOTEUR DIRECTIONNEL ET JUSTIFICATION DES SCÉNARIOS
+Sorties possibles :
+
+* LONG CANDIDATE
+* SHORT CANDIDATE
+* WATCH
+* WAIT
+* CONTRADICTORY
+* INSUFFICIENT DATA
+* NO TRADE
+
+Chaque scénario doit comporter :
+
+* Identifiant unique.
+* Horodatage.
+* Instrument.
+* Direction.
+* Régime de marché.
+* Horizon de trading envisagé.
+* Éléments options.
+* Éléments Order Flow.
+* Éléments Market Structure.
+* Éléments volatilité.
+* Éléments favorables.
+* Éléments contradictoires.
+* Fraîcheur des données.
+* État de qualité des données.
+* Déclencheur précis.
+* Condition d'invalidation.
+* Méthode d'entrée.
+* Méthode de stop.
+* Méthode d'objectif.
+* Rapport rendement/risque estimé.
+* Hypothèses de commissions.
+* Hypothèses de slippage.
+* Classification de confiance.
+* Justification de l'acceptation ou du rejet.
+
+Ne jamais créer un score de confiance à partir de pondérations arbitraires.
+Tout score statistique doit être documenté, calibré et testé sur des données indépendantes.
+La simple concordance de plusieurs indicateurs ne constitue pas une validation.
+8. MOTEUR DE QUALITÉ ET SYNCHRONISATION DES DONNÉES
+Ce moteur doit pouvoir désactiver toute analyse qui dépend de données invalides.
+Surveiller :
+
+* Horodatages source.
+* Horodatages de réception.
+* Horodatages de traitement.
+* Ancienneté des snapshots.
+* Décalage des horloges.
+* Champs manquants.
+* Événements manquants.
+* Doublons.
+* Événements désordonnés.
+* Interruptions de flux.
+* Changements de schéma.
+* Valeurs numériques invalides.
+* Unités inattendues.
+* Profondeur périmée.
+* Snapshots options périmés.
+
+Définir des règles de fraîcheur distinctes pour chaque source.
+Si une donnée critique devient invalide :
+
+* Marquer la caractéristique comme INVALID.
+* Rejeter les scénarios dépendants.
+* Expliquer la raison.
+* Conserver l'événement dans les journaux.
+
+Ne jamais compléter silencieusement une donnée manquante.
+9. HISTORIQUE, REPLAY ET SHADOW MODE
+Créer un système fiable de conservation des données.
+Enregistrer :
+
+* JSON FederGEX bruts.
+* Événements Rithmic, sous réserve des droits de stockage.
+* Données normalisées.
+* Métriques calculées.
+* Événements analytiques.
+* Scénarios proposés.
+* Rejets.
+* Événements de qualité.
+* Versions des modèles.
+
+Utiliser une architecture de stockage adaptée aux volumes temporels.
+Séparer données brutes, données normalisées et données analytiques.
+Replay historique
+Exigences :
+
+* Respect de l'ordre chronologique.
+* Aucun biais d'anticipation.
+* Aucun accès à une information future.
+* Gestion explicite des données manquantes.
+* Frais et slippage.
+* Prise en compte des sessions.
+* Résultats reproductibles.
+
+Ne jamais supposer que l'historique MBP-10 existe si le fournisseur ne le fournit pas.
+Shadow Mode
+Faire fonctionner FLUXES en direct sans envoyer d'ordres.
+Comparer :
+
+1. Order Flow seul.
+2. Order Flow + Market Structure.
+3. FederGEX + Market Structure.
+4. FLUXES complet.
+
+Effectuer ces comparaisons par horizon lorsque cela est possible.
+Enregistrer :
+
+* Horodatage du scénario.
+* Horizon envisagé.
+* Déclencheur.
+* Invalidation.
+* Excursion favorable maximale.
+* Excursion adverse maximale.
+* Résultat théorique.
+* PnL théorique net.
+* Commissions.
+* Slippage.
+* Motif du rejet.
+* Apport mesurable des données options.
+
+Ne jamais modifier rétroactivement un déclencheur après observation du résultat.
+10. MOTEUR DE VALIDATION QUANTITATIVE
+Mesurer obligatoirement :
+
+* Nombre d'observations valides.
+* Taux de réussite.
+* Gain moyen.
+* Perte moyenne.
+* Espérance mathématique.
+* Profit factor.
+* Drawdown maximal.
+* MAE.
+* MFE.
+* Sharpe lorsque pertinent.
+* Sortino lorsque pertinent.
+* Distribution des résultats.
+* Séries de pertes.
+* Résultats par session.
+* Résultats par régime.
+* Résultats par famille de configurations.
+* Résultats nets après coûts.
+
+Mettre en place :
+
+* Tests in-sample.
+* Tests out-of-sample.
+* Walk-forward.
+* Tests de robustesse.
+* Sensibilité des paramètres.
+* Ablation studies.
+* Taille d'échantillon.
+* Intervalles de confiance lorsque pertinents.
+
+Contrôler :
+
+* Surapprentissage.
+* Tests multiples.
+* Biais de sélection.
+* Biais d'anticipation.
+* Data snooping.
+* Corrélations entre caractéristiques.
+* Hypothèses d'exécution irréalistes.
+
+Une configuration ne doit jamais être déclarée rentable uniquement parce qu'elle a bien fonctionné sur les données de développement.
+11. MOTEUR DE GESTION DU RISQUE ; Les protections obligatoires à intégrer dans FLUXES
+Je veux que nous intégrions ces protections :
+
+Protection
+
+Fonction
+
+Trailing drawdown tracker
+
+Suit le plus haut PnL latent et le seuil de liquidation
+
+Daily risk controller
+
+Définit une limite de perte quotidienne interne
+
+Max risk per trade
+
+Limite le risque de chaque position
+
+Contract size controller
+
+Empêche de dépasser la taille autorisée
+
+Session controller
+
+Bloque les nouvelles opérations après l'heure limite
+
+Data integrity monitor
+
+Rejette les données périmées ou incohérentes
+
+Trade audit
+
+Enregistre chaque décision et sa justification
+
+Emergency warning
+
+Alerte lorsque la marge de sécurité devient faible
+
+Le contrôleur de risque doit être indépendant du moteur de détection : même si une configuration produit un signal excellent, elle ne doit jamais pouvoir contourner les limites de risque. FLUXES ne passe aucun ordre.
+Il doit néanmoins calculer et afficher :
+
+* Invalidation suggérée.
+* Méthode de stop.
+* Méthode d'objectif.
+* Risque en ticks.
+* Risque en dollars.
+* Rapport rendement/risque.
+* Commissions estimées.
+* Slippage estimé.
+* Risque maximal configuré.
+* Limite de perte journalière configurée.
+* Nombre de pertes consécutives.
+* Alertes d'exposition.
+
+Créer une politique de risque configurable pour une évaluation Apex 50K.
+Ne jamais coder définitivement les règles Apex dans le programme.
+Les règles du compte sélectionné doivent être configurables et vérifiées par rapport au produit exact.
+Sorties :
+
+* RISK ACCEPTABLE
+* RISK WARNING
+* RISK REJECTED
+
+Un rejet de risque doit toujours primer sur un scénario haussier ou baissier.
+Le risque doit être évalué en fonction de l'horizon et du temps de détention envisagés.
+12. GESTION DES CONFIGURATIONS ET DE LA RECHERCHE
+Chaque configuration doit posséder :
+
+* Identifiant unique.
+* Version.
+* Hypothèse.
+* Entrées.
+* Paramètres.
+* Données requises.
+* Horizon.
+* Règles d'entrée.
+* Règles d'invalidation.
+* Règles de sortie.
+* Jeu de données de test.
+* Jeu de validation.
+* Résultats.
+* Limites connues.
+
+Ne jamais écraser les résultats historiques lors d'une modification du modèle.
+Chaque nouvelle version doit être identifiable et reproductible.
+Aucune adaptation automatique des règles en mode réel.
+13. INTERFACE DU TERMINAL
+Construire l'interface seulement lorsque les moteurs de données et d'analyse fonctionnent correctement.
+Vue principale
+
+* Prix ES/MES en direct.
+* Session.
+* Régime de marché.
+* VWAP.
+* Niveaux importants.
+* Contexte options.
+* Fraîcheur des données.
+* Horizon de trading envisagé.
+
+Options Intelligence
+
+* GEX par strike.
+* Zero Gamma.
+* Gamma positif/négatif majeur.
+* Flow.
+* Build.
+* Greeks validés.
+* Historique des snapshots.
+
+Order Flow Intelligence
+
+* DOM MBP-10.
+* Time & Sales.
+* Volume Bid/Ask.
+* Delta.
+* CVD.
+* Analyses Footprint.
+* Changements de liquidité.
+* Absorptions potentielles.
+* Sweeps potentiels.
+
+Directional Intelligence
+
+* Scénario courant.
+* Éléments haussiers.
+* Éléments baissiers.
+* Contradictions.
+* Déclencheur.
+* Invalidation.
+* Risque.
+* Horizon envisagé.
+* Qualité des données.
+
+Quantitative Research
+
+* Comparaison des configurations.
+* Comparaison des horizons.
+* Performances historiques.
+* Espérance.
+* Profit factor.
+* Drawdown.
+* MAE/MFE.
+* Résultats out-of-sample.
+* Ablation studies.
+
+System Health
+
+* Connexion FederGEX.
+* Connexion Rithmic.
+* Ancienneté des données.
+* Événements manquants.
+* Limites API.
+* Latence de traitement.
+* État du stockage.
+* Erreurs et alertes.
+
+L'interface doit différencier visuellement les données live, replay et simulées.
+14. SÉCURITÉ ET CONFORMITÉ
+
+* Stocker les identifiants de façon sécurisée.
+* Ne jamais versionner les secrets.
+* Utiliser `.env` et `.gitignore`.
+* Créer un `.env.example` sans données sensibles.
+* Ne jamais exposer les clés API dans les journaux.
+* Ne pas redistribuer les données FederGEX.
+* Respecter les limites API.
+* Respecter les restrictions Apex et Rithmic.
+* Vérifier les droits d'intégration et de stockage des données.
+* Aucune exécution automatique.
+* Aucune fonction interdite de partage de comptes ou de copie d'ordres.
+
+15. STRUCTURE DU PROJET
+Dossier principal :
+`C:\FLUXES\`
+Architecture proposée :
+
+* config
+* data\raw
+* data\normalized
+* data\historical
+* logs
+* reports
+* research
+* tests
+* docs
+* src\ingestion\federgex
+* src\ingestion\rithmic
+* src\data_quality
+* src\normalization
+* src\options
+* src\gamma
+* src\greeks
+* src\orderflow
+* src\market_structure
+* src\volatility
+* src\cross_market
+* src\intelligence
+* src\contradictions
+* src\multi_horizon
+* src\risk
+* src\validation
+* src\replay
+* src\shadow_mode
+* src\storage
+* src\dashboard
+* scripts
+* .env.example
+* .gitignore
+* README.md
+* pyproject.toml
+
+Adapter la structure si nécessaire, sans mélanger les responsabilités.
+16. MÉTHODE DE DÉVELOPPEMENT
+Ne pas générer tout le programme dans un seul bloc de code.
+Travailler par phases contrôlées.
+PHASE 0 — Audit de l'environnement
+
+* Examiner Windows.
+* Vérifier Python.
+* Vérifier les dépendances.
+* Examiner l'espace disque.
+* Vérifier la connectivité.
+* Créer le dossier.
+* Vérifier les compatibilités.
+* Documenter les hypothèses.
+
+PHASE 1 — Architecture et contrats de données
+
+* Définir les modules.
+* Définir les schémas.
+* Définir les conventions temporelles.
+* Définir les unités.
+* Définir les erreurs.
+* Définir le stockage.
+* Définir la configuration.
+* Créer la documentation d'architecture.
+
+PHASE 2 — Intégration FederGEX
+
+* Connecter l'API.
+* Récupérer les vrais JSON SPX/SPY.
+* Valider les schémas.
+* Identifier les champs réellement disponibles.
+* Vérifier timestamps et unités.
+* Stocker les snapshots bruts.
+* Implémenter les limites API.
+* Créer les tests.
+
+Ne jamais inventer la structure du JSON manquant.
+PHASE 3 — Intégration Rithmic
+
+* Vérifier l'intégration autorisée.
+* Connecter le flux réel.
+* Confirmer les symboles ES/MES.
+* Confirmer le MBP-10.
+* Confirmer Time & Sales.
+* Examiner les champs réels.
+* Vérifier les timestamps.
+* Stocker et rejouer les événements lorsque les droits le permettent.
+
+Si aucune intégration Python autorisée n'est disponible, créer une interface d'adaptation et documenter la dépendance manquante. Ne pas contourner les restrictions.
+PHASE 4 — Moteurs analytiques
+Construire et tester chaque moteur séparément.
+PHASE 5 — Intelligence multi-couches et multi-horizons
+Construire les correspondances, hypothèses, confluences, contradictions et modèles par horizon.
+PHASE 6 — Validation quantitative
+Développer Replay, Shadow Mode, métriques et tests de robustesse.
+PHASE 7 — Interface
+Construire l'interface une fois les calculs validés.
+PHASE 8 — Shadow Mode en direct
+Faire fonctionner le moteur sans ordres et recueillir suffisamment d'observations pour évaluer les avantages statistiques.
+17. CRITÈRES D'ACCEPTATION
+Un module n'est pas terminé simplement parce que le code s'exécute une fois.
+Chaque module doit avoir :
+
+* Tests unitaires.
+* Tests d'intégration.
+* Tests de schéma.
+* Tests de données invalides.
+* Tests de données manquantes.
+* Tests d'horodatage.
+* Tests de gestion des erreurs.
+* Résultats reproductibles.
+
+Avant le Shadow Mode live, vérifier :
+
+1. Les snapshots FederGEX sont reçus et enregistrés.
+2. Leurs timestamps et leur fraîcheur sont valides.
+3. Rithmic est connecté par une méthode autorisée.
+4. Le MBP-10 est réellement disponible.
+5. Time & Sales est réellement disponible.
+6. Les données sont synchronisées.
+7. Les données invalides désactivent les calculs dépendants.
+8. Chaque sortie analytique conserve ses preuves.
+9. FLUXES ne peut envoyer aucun ordre.
+10. Les journaux et le stockage fonctionnent.
+
+Avant de considérer une stratégie comme validée, exiger un échantillon suffisant, des coûts réalistes, des tests hors échantillon et une stabilité dans les conditions étudiées.
+Ne jamais inventer des résultats d'acceptation lorsque les données manquent.
+18. PREMIÈRE MISSION DE CLAUDE CODE
+Ne commence pas par générer des signaux de trading.
+Commence par :
+
+1. Auditer mon environnement Windows 11.
+2. Examiner Python et les dépendances.
+3. Créer `C:\FLUXES`.
+4. Proposer l'architecture détaillée.
+5. Identifier les blocages techniques.
+6. Définir les contrats de données.
+7. Créer la structure initiale du projet.
+8. Construire une feuille de route.
+9. Expliquer quels composants peuvent être développés immédiatement et lesquels nécessitent les identifiants FederGEX/Rithmic.
+10. Commencer l'implémentation après avoir présenté l'architecture et identifié les blocages critiques.
+
+Travailler progressivement et préserver les modules déjà fonctionnels.
+À la fin de chaque phase, fournir :
+
+* Fichiers créés ou modifiés.
+* Fonctionnalités développées.
+* Tests effectués.
+* Résultats des tests.
+* Limites connues.
+* Tâches restantes.
+* Commande PowerShell exacte pour continuer.
+
+Éviter de me demander de modifier manuellement des dizaines de fichiers lorsque tu peux les créer et les configurer directement dans l'environnement de développement.
+Ne jamais déclarer une fonctionnalité terminée sans l'avoir testée.
+DIRECTIVE FINALE
+Construire FLUXES comme une véritable plateforme quantitative de recherche et d'aide à la décision.
+Le moteur doit exploiter toutes les informations utiles et autorisées de FederGEX et Rithmic sans confondre quantité de données et valeur prédictive.
+Il doit étudier plusieurs horizons et déterminer, à partir de résultats validés, si le scalping, l'intraday ou le day trading possède le meilleur avantage dans chaque régime de marché.
+Sa caractéristique fondamentale doit être la rigueur analytique :
+
+* Chaque donnée est traçable.
+* Chaque calcul est documenté.
+* Chaque hypothèse est testable.
+* Chaque scénario possède des preuves.
+* Chaque contradiction est visible.
+* Chaque rejet possède une raison.
+* Chaque affirmation de performance est évaluée statistiquement.
+* Chaque donnée manquante ou peu fiable est explicitement identifiée.
+* Chaque horizon de trading est évalué indépendamment.
+
+Le système doit m'aider à comprendre le comportement du marché, pourquoi un scénario est envisagé, ce qui l'invaliderait, quel horizon est approprié et si cette configuration a démontré un avantage statistique mesurable.
+Construire l'architecture complète, pas un tableau de bord superficiel. Développer les moteurs quantitatifs avant l'interface. Privilégier la justesse, l'intégrité des données, l'explicabilité, la reproductibilité et les performances validées plutôt que le nombre de signaux.
+L'exécution reste entièrement manuelle.
+3. Premiere instruction a donné a claude 
+Nous lançons officiellement le projet FLUXES.
+Je t'ai transmis le cahier des charges technique complet. Tu dois désormais le considérer comme la référence principale du projet.
+Commence par les phases 1 :
+
+1. Audite mon environnement Windows 11.
+2. Vérifie Python, les dépendances et la compatibilité.
+3. Prépare le dossier `C:\FLUXES`.
+4. Construis l'architecture logicielle complète.
+5. Définis les contrats de données FederGEX et Rithmic.
+6. Prépare les interfaces d'intégration.
+7. Définis la stratégie de stockage, de journalisation et de tests.
+8. Identifie les dépendances qui nécessitent les vrais identifiants et les données live.
+
+Une exigence fondamentale supplémentaire : FLUXES doit être un moteur multi-horizons.
+Il ne doit pas être limité au scalping. Il doit étudier le scalping, l'intraday et le day trading, comparer leurs résultats après commissions et slippage, et déterminer quel horizon possède le meilleur avantage statistique selon les régimes de marché.
+Ne privilégie aucun horizon sans preuve. Si le scalping est le meilleur, démontre-le. Si le day trading est supérieur dans certaines conditions, le moteur doit pouvoir l'identifier.
+Je veux une architecture de qualité professionnelle, modulaire, testable, documentée et reproductible.
+Ne crée aucun faux flux de marché. N'invente aucun champ JSON FederGEX ou Rithmic. Ne considère aucune intégration comme fonctionnelle avant de l'avoir testée avec les vraies données.
+Ne génère pas tout le programme en une seule fois. Construis chaque module, teste-le, documente-le et conserve une trace de chaque version.
+À chaque étape, indique précisément :
+
+* Ce qui a été construit.
+* Les fichiers concernés.
+* Les tests réalisés et leurs résultats.
+* Les éventuels blocages.
+* Les tâches restantes.
+* La commande PowerShell exacte pour poursuivre.
+
+Tu dois construire FLUXES comme un moteur quantitatif complet d'intelligence des marchés, et non comme un simple bot de signaux ou un tableau de bord d'indicateurs.
+Aucune exécution automatique d'ordres n'est autorisée. Toutes les décisions et exécutions restent manuelles.
