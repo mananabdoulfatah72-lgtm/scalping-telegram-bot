@@ -1,0 +1,95 @@
+# FLUXES - metadonnees des instruments.
+# verification:
+#   REFERENCE_CONFIG  = valeur de reference saisie ici (specification publiee par la bourse),
+#                       pas encore recoupee avec les donnees de reference de la source.
+#   SOURCE_CONFIRMED  = recoupee automatiquement avec la reponse de reference de la source
+#                       (Phase 3 : donnees de reference Rithmic). Toute divergence bloque le moteur de risque.
+schema_version: 1
+
+instruments:
+  ES:
+    kind: FUTURE
+    exchange: CME
+    description: E-mini S&P 500 futures
+    currency: USD
+    exchange_timezone: America/Chicago
+    tick_size: "0.25"
+    tick_value_usd: "12.50"
+    point_value_usd: "50"
+    contract_months: [H, M, U, Z]
+    reference: CME Group - E-mini S&P 500 contract specifications
+    verification: REFERENCE_CONFIG
+
+  MES:
+    kind: FUTURE
+    exchange: CME
+    description: Micro E-mini S&P 500 futures
+    currency: USD
+    exchange_timezone: America/Chicago
+    tick_size: "0.25"
+    tick_value_usd: "1.25"
+    point_value_usd: "5"
+    contract_months: [H, M, U, Z]
+    reference: CME Group - Micro E-mini S&P 500 contract specifications
+    verification: REFERENCE_CONFIG
+
+  # Sous-jacents options (canaux FederGEX). Aucun n'est negocie par FLUXES.
+  SPX:
+    kind: INDEX
+    exchange: CBOE
+    description: S&P 500 index (cash) - sous-jacent des options SPX
+    currency: USD
+    exchange_timezone: America/New_York
+    price_decimals: 2
+    reference: S&P Dow Jones Indices / Cboe
+    verification: REFERENCE_CONFIG
+
+  SPY:
+    kind: ETF
+    exchange: NYSE_ARCA
+    description: SPDR S&P 500 ETF Trust
+    currency: USD
+    exchange_timezone: America/New_York
+    price_decimals: 2
+    reference: NYSE Arca
+    verification: REFERENCE_CONFIG
+
+  NDX:
+    kind: INDEX
+    exchange: NASDAQ
+    description: Nasdaq-100 index (contexte)
+    currency: USD
+    exchange_timezone: America/New_York
+    price_decimals: 2
+    reference: Nasdaq
+    verification: REFERENCE_CONFIG
+
+  QQQ:
+    kind: ETF
+    exchange: NASDAQ
+    description: Invesco QQQ Trust (contexte)
+    currency: USD
+    exchange_timezone: America/New_York
+    price_decimals: 2
+    reference: Nasdaq
+    verification: REFERENCE_CONFIG
+
+  GLD:
+    kind: ETF
+    exchange: NYSE_ARCA
+    description: SPDR Gold Shares (contexte)
+    currency: USD
+    exchange_timezone: America/New_York
+    price_decimals: 2
+    reference: NYSE Arca
+    verification: REFERENCE_CONFIG
+
+  USO:
+    kind: ETF
+    exchange: NYSE_ARCA
+    description: United States Oil Fund (contexte)
+    currency: USD
+    exchange_timezone: America/New_York
+    price_decimals: 2
+    reference: NYSE Arca
+    verification: REFERENCE_CONFIG

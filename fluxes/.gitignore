@@ -1,0 +1,38 @@
+# =====================================================================
+# FLUXES - this repository is PUBLIC.
+# Never commit: secrets, market data (FederGEX / CME / Rithmic licensing
+# forbids redistribution), logs, reports built from real data.
+# tests/safety/test_repository_hygiene.py enforces the critical entries.
+# =====================================================================
+
+# --- Secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+secrets/
+
+# --- Market data, logs, generated reports (local only)
+/data/
+/logs/
+/reports/
+/research/results/
+/research/private/
+/docs/private/
+
+# --- Python / tooling
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+build/
+dist/
+*.egg-info/

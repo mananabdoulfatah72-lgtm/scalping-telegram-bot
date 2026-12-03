@@ -1,0 +1,25 @@
+# FLUXES - regles de qualite et de fraicheur des donnees.
+# Ce sont des seuils de SECURITE (desactivation des analyses), pas des parametres de signal.
+# Valeurs provisoires : elles seront calibrees sur les frequences reelles mesurees
+# (Phase 2 pour FederGEX, Phase 3 pour Rithmic) puis versionnees.
+schema_version: 1
+status: PROVISIONAL
+
+feeds:
+  federgex_snapshot:
+    max_age_seconds: 30.0           # age du snapshot (horodatage source -> maintenant)
+    max_receive_gap_seconds: 20.0   # absence de reponse valide
+  rithmic_connection:
+    max_heartbeat_silence_seconds: 10.0
+  rithmic_market_data:
+    # Un carnet peut rester inchange sans etre perime : la vivacite se juge sur la
+    # connexion (heartbeat) ET sur l'activite attendue selon la session.
+    max_silence_seconds_rth: 5.0
+    max_silence_seconds_overnight: 60.0
+
+clock:
+  max_abs_skew_ms: 250.0            # decalage horloge locale vs horodatages source
+  max_latency_p95_ms: 500.0
+
+cross_market:
+  max_basis_uncertainty_ticks: 4.0  # au-dela, les scenarios dependant de la correspondance sont rejetes

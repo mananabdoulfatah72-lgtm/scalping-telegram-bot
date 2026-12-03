@@ -1,0 +1,31 @@
+# FLUXES - parametres generaux. Ce fichier ne contient AUCUN secret.
+# Les secrets viennent uniquement des variables d'environnement (.env).
+schema_version: 1
+
+runtime:
+  # Mode de donnees du processus. Chaque enregistrement porte ce mode et
+  # le stockage refuse de melanger les modes (LIVE / REPLAY / SIMULATED).
+  data_mode: LIVE
+  # Fuseau d'affichage uniquement. Tous les horodatages internes sont en UTC (ns).
+  display_timezone: America/New_York
+
+paths:
+  # Relatifs a la racine du projet, sauf si FLUXES_DATA_DIR / FLUXES_LOG_DIR /
+  # FLUXES_REPORT_DIR sont definis dans l'environnement.
+  data_dir: data
+  log_dir: logs
+  report_dir: reports
+
+storage:
+  raw:
+    rotation: hourly            # hourly | daily
+    max_segment_mb: 256
+    fsync_every_records: 50
+    fsync_every_seconds: 2.0
+    compression_on_seal: zstd   # zstd (Python 3.14 compression.zstd) | gzip | none
+
+logging:
+  level: INFO
+  json_file: fluxes.jsonl
+  max_bytes: 52428800           # 50 MiB par fichier
+  backup_count: 20

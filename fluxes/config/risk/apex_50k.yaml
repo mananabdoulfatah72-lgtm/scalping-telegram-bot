@@ -1,0 +1,35 @@
+# FLUXES - politique de risque configurable pour une evaluation Apex 50K.
+#
+# AUCUNE regle Apex n'est codee dans le programme. Toutes les valeurs ci-dessous sont
+# volontairement null : elles doivent etre relevees sur le produit EXACT (tableau de bord
+# Apex / page des regles du produit), puis verified: true avec la source et la date.
+# Tant qu'un champ requis est null ou que verified est false, le controleur de risque
+# renvoie RISK_REJECTED (champ manquant) ou RISK_WARNING (non verifie).
+# FLUXES ne passe aucun ordre : ces limites encadrent des RECOMMANDATIONS.
+schema_version: 1
+policy_id: apex_50k_evaluation
+product_reference: null        # nom exact du produit / version des regles
+verified: false
+verified_on: null              # AAAA-MM-JJ
+verified_source: null          # page ou document consulte
+
+account:
+  starting_balance_usd: null
+  trailing_drawdown_usd: null
+  trailing_mode: null          # INTRADAY_UNREALIZED | END_OF_DAY (depend du produit)
+  trailing_stops_at_balance_usd: null   # niveau ou le seuil cesse de suivre, si le produit le prevoit
+  provider_daily_loss_limit_usd: null   # limite journaliere imposee par le produit, s'il en a une
+  max_contracts:
+    ES: null
+    MES: null
+
+internal_limits:               # VOS limites internes, plus strictes que celles du produit
+  daily_loss_limit_usd: null
+  max_risk_per_trade_usd: null
+  max_consecutive_losses: null
+  emergency_margin_usd: null   # alerte quand la distance au seuil de liquidation passe sous ce montant
+
+session:
+  timezone: America/New_York
+  no_new_trades_after: null    # "HH:MM"
+  flat_by: null                # "HH:MM" - heure limite du produit pour les positions ouvertes

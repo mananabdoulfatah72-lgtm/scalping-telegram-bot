@@ -1,0 +1,21 @@
+# FLUXES - modele de couts de reference.
+# Un SEUL modele de couts est applique a tous les horizons (scalping, intraday, day trading)
+# afin que les comparaisons soient coherentes (cahier des charges 5.4). Le moteur de
+# validation refuse de comparer des resultats calcules avec des modeles differents.
+schema_version: 1
+reference_model: reference_v1
+
+models:
+  reference_v1:
+    status: INCOMPLETE              # INCOMPLETE tant que les commissions reelles ne sont pas saisies
+    # Commission tout compris par contrat aller-retour (courtage + bourse + NFA + plateforme),
+    # a relever sur vos releves Apex / Rithmic. Null = inconnue => aucun backtest possible.
+    commission_round_turn_usd:
+      ES: null
+      MES: null
+    # Hypotheses de glissement (ticks par cote). HYPOTHESES a calibrer en Shadow Mode.
+    slippage_ticks_per_side:
+      market: 1
+      stop: 1
+      limit: 0                      # un ordre limite exige en plus un modele de probabilite d'execution
+    slippage_status: ASSUMPTION_TO_CALIBRATE

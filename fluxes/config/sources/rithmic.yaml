@@ -1,0 +1,31 @@
+# FLUXES - source Rithmic (futures ES / MES).
+#
+# STATUT : BLOQUE en attente d'autorisation. Aucune connexion n'est tentee tant que
+# integration.status n'est pas AUTHORIZED et que la methode n'est pas documentee
+# (reference ecrite Apex + Rithmic). Voir docs/07_blocages_et_dependances.md.
+schema_version: 1
+
+integration:
+  status: BLOCKED_PENDING_AUTHORIZATION   # BLOCKED_PENDING_AUTHORIZATION | AUTHORIZED_TEST_ONLY | AUTHORIZED
+  method: null                  # R_PROTOCOL_API | R_API_PLUS | APPROVED_PLATFORM_BRIDGE
+  authorization_reference: null # reference ecrite (ticket, courriel) confirmant l'autorisation
+
+connection:
+  system_name: null             # systeme Rithmic communique par Apex / Rithmic
+  gateway: null
+  uri: null
+  app_name: null                # nom d'application approuve (conformite Rithmic)
+  app_version: null
+
+# Seuls les flux de donnees de marche sont autorises. Les plants d'ordres et de PnL
+# sont interdits par construction (fluxes.ingestion.rithmic.safety).
+allowed_plants: [TICKER_PLANT, HISTORY_PLANT]
+
+instruments: [ES, MES]
+streams: [LAST_TRADE, BEST_BID_OFFER, DEPTH_BY_PRICE]
+depth:
+  requested_levels: 10          # la profondeur REELLE sera mesuree, jamais supposee
+
+storage:
+  store_raw_events: false       # n'activer qu'apres confirmation des droits de stockage
+  storage_rights_reference: null

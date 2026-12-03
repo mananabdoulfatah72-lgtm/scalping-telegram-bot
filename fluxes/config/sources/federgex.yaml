@@ -1,0 +1,40 @@
+# FLUXES - source FederGEX Elite.
+#
+# Tout ce qui decrit l'API du fournisseur (URL, chemin, authentification, limites) doit
+# venir de VOTRE documentation FederGEX Elite. Aucune valeur n'est devinee ici.
+# Tant que api.base_url, api.snapshot_path_template et api.auth.* sont null, le client
+# refuse de contacter l'API (fail-closed) et l'indique clairement.
+schema_version: 1
+
+api:
+  base_url: null                 # ex. URL de base indiquee par la documentation FederGEX
+  snapshot_path_template: null   # chemin contenant le marqueur {ticker}, d'apres la documentation
+  auth:
+    method: null                 # header | query
+    name: null                   # nom de l'en-tete ou du parametre, d'apres la documentation
+    scheme: null                 # prefixe optionnel (ex. Bearer) si la documentation l'exige
+  documented_rate_limit:
+    max_requests_per_minute: null   # limite officielle ; null = inconnue
+    source: null                    # ou cette limite est documentee
+
+channels:
+  priority: [SPX, SPY]
+  context: [NDX, QQQ, GLD, USO]
+  enabled: [SPX, SPY]            # commencer par les deux canaux prioritaires
+
+polling:
+  interval_seconds: 5.0          # cahier des charges : 3 a 5 s, sous reserve des limites API
+  min_interval_seconds: 3.0      # plancher impose par le client, par canal
+  # Plafond local prudent tant que la limite officielle est inconnue (toutes requetes confondues).
+  local_max_requests_per_minute: 30
+  timeout_seconds: 10.0
+
+retry:
+  max_attempts: 5
+  base_delay_seconds: 1.0
+  max_delay_seconds: 60.0
+  retry_on_status: [429, 500, 502, 503, 504]
+
+freshness:
+  # Provisoire : a calibrer en Phase 2 a partir de la frequence reelle de mise a jour mesuree.
+  max_snapshot_age_seconds: 30.0
