@@ -1,0 +1,107 @@
+# 02 - Contrats de données
+
+## Conventions communes
+
+* **Temps** : entiers en nanosecondes UTC (`*_ns`). Les dates sans fuseau sont refusées ; une
+  époque numérique n'est convertie qu'avec une unité explicite (s, ms, us, ns).
+* **Instants** d'un événement : `ts_source_ns` (horodatage du fournisseur, s'il existe),
+  `ts_recv_ns` (réception par FLUXES = instant où l'information est connue), `ts_recv_mono_ns`
+  (horloge monotone, pour les latences uniquement).
+* **Prix futures** : entiers en ticks (ES/MES : 0,25 point). Un prix hors grille est refusé.
+* **Métriques** (`MetricValue`) : nom, valeur, unité, provenance, source, horodatages, qualité,
+  `formula_id` pour tout calcul interne. Une valeur `UNAVAILABLE`/`INVALID` n'a pas de valeur mais
+  une raison. NaN interdit.
+
+## Données de marché (Rithmic, Phase 3)
+
+`TradePrint`, `BboUpdate`, `DepthLevelUpdate`, `BookSnapshot`, `FeedStatusEvent`. Le côté
+agresseur n'est renseigné que s'il est fourni par la source (sinon `UNKNOWN` + `UNAVAILABLE`).
+`BookSnapshot.max_depth_available` déclare la profondeur réellement fournie. **Aucun champ Rithmic
+n'est supposé** : le décodage sera écrit d'après les définitions officielles et des messages réels.
+
+## Snapshot d'exposition options (FederGEX)
+
+`OptionsExposureSnapshot` : métriques canoniques (chacune peut être `UNAVAILABLE`), strikes,
+états Flow/Build, `mapping_version` obligatoire et **limites analytiques jointes à chaque
+snapshot** (GEX agrégé sur les échéances du modèle, Add/Remove ne sont pas des transactions,
+volume et open interest non interchangeables, exposition modélisée...).
+
+### Structure réellement observée (2026-12-03)
+
+Statut : **OBSERVED** (vu dans de vraies réponses ; sens et unités non confirmés par FederGEX).
+Base : 54 réponses réelles, 46 pour SPX et SPY (pendant la séance et à la clôture), 8 pour NDX,
+QQQ, GLD et USO (après la clôture). Aucune valeur de marché n'est recopiée ici.
+
+| Chemin | Type observé | Remarque |
+|---|---|---|
+| `ticker`, `status`, `session_id` | texte | `status` = `live` en séance ; `session_id` = date AAAA-MM-JJ |
+| `timestamp`, `fetchedAt` | entier, époque **ms** | changent à chaque réponse (5 s) |
+| `age_ms` | entier, ms | âge annoncé par FederGEX |
+| `spot`, `zeroGamma`, `majorPosVol`, `majorNegVol` | nombre | niveaux de prix (points SPX, dollars SPY) |
+| `netGexVol`, `netGexOi` | nombre | unité définie par le fournisseur (à confirmer) |
+| `strikes[]` : `spx`, `gammaVol`, `gammaOi` | entier, nombres | le strike s'appelle `spx` sur les 6 canaux ; nombre variable d'un snapshot à l'autre (103-104 pour SPX, 147-148 pour SPY) |
+| `flow[]`, `build[]` : `price`, `net`, `maxPos`, `maxNeg`, `addCount`, `removeCount`, `lastPulseAmt`, `lastPulseTime`, `lastPulseIsAdd` | nombres, entier ms, booléen | `price` = 0 et `lastPulseTime` = 0 observés : valeurs sentinelles à confirmer |
+| `state.delta`, `state.vanna`, `state.charm` | objets | candidats pour DEX / Vanna / Charm |
+| `state.<g>` : `greek`, `label`, `category`, `ticker`, `sessionId`, `spot`, `minDte`, `nextMinDte`, `schemaVersion`, `units`, `sourceTimestamp`, `receivedAt` | divers | `minDte` = 0 (échéance du jour ?), `units` = `provider_native_unverified` |
+| `state.<g>.providerLevels` : `majorLongGamma`, `majorShortGamma`, `majorPositive`, `majorNegative` | nombres | niveaux du fournisseur |
+| `state.<g>.summary` : `net`, `positive`, `negative`, `maxPositive{strike,value}`, `maxNegative{strike,value}` | nombres | |
+| `state.<g>.strikes[]` : `strike`, `value`, `callIv`, `putIv`, `priors[3]` | nombres | IV calls/puts par strike ; `priors` : sens inconnu ; 89-90 strikes |
+
+#### Différences entre canaux
+
+* SPX et SPY : 149 chemins JSON, dont le groupe `state` (Greeks).
+* NDX, QQQ, GLD et USO : 41 chemins JSON, mêmes noms que SPX et SPY pour les champs principaux,
+  gamma, strikes, Flow, Build et fraîcheur ; **le groupe `state` est absent** (pas de DEX, Vanna,
+  Charm ni IV par strike). Cohérent avec le support, qui annonce ces Greeks pour SPX et SPY. Observé
+  seulement après la clôture : à revérifier pendant une séance.
+
+#### Cadence et fraîcheur observées
+
+* Pendant la séance, le contenu change à chaque requête : 3 sur 3 à 5 s d'intervalle, 19 sur 19 à
+  30 s. `age_ms` reste de l'ordre de 1 à 4 s. Les `sourceTimestamp` des Greeks tombent sur des
+  secondes entières, `charm` parfois une seconde derrière les autres.
+* À 16 h 00 (New York), le contenu se fige : les `sourceTimestamp` restent à 16:00:00. Pourtant
+  `status` reste `live` et `timestamp` continue d'avancer pendant environ 2 min 30 s, puis `status`
+  passe à `stale`. Sur NDX, QQQ, GLD et USO, après la clôture, `status` vaut encore `live` alors que
+  seuls `age_ms`, `fetchedAt` et `timestamp` changent.
+* Conséquence : **ni `status` ni un horodatage récent ne prouvent une donnée nouvelle**. La phase 2
+  ajoute un détecteur de contenu figé (empreinte du contenu hors horodatages) en plus du contrôle
+  de fraîcheur.
+
+Correspondance avec la liste du cahier des charges : tous les champs « principaux », « gamma »,
+« Flow » et « Build » sont présents sous les noms attendus. DEX, Vanna et Charm sont présents sous
+`state.delta|vanna|charm` (DEX à confirmer). « IV Calls / IV Puts » correspondent probablement à
+`callIv` / `putIv` (à confirmer). Les questions ouvertes sont listées dans
+`07_blocages_et_dependances.md`.
+
+Le mapping versionné (brut -> canonique) sera écrit en Phase 2 dans `config/mappings/`, avec des
+tests exécutés sur des réponses réelles archivées localement (jamais committées).
+
+### Couverture de l'abonnement FederGEX Elite
+
+Ce que l'abonnement fournit, d'après la documentation de votre zone personnelle, et ce qu'en
+reçoit FLUXES :
+
+| Contenu de l'abonnement | Dans FLUXES |
+|---|---|
+| API snapshot pour SPX, SPY, NDX, QQQ, GLD et USO | **les 6 canaux répondent** (test réel du 2026-12-03). SPX et SPY sont prioritaires ; NDX, QQQ, GLD et USO sont interrogés à la demande, car le quota de 30 requêtes/min ne permet pas 6 canaux toutes les 5 s (il en faudrait 72) |
+| « Market & gamma » : spot, Zero Gamma, Major Positive / Negative, Net GEX (volume, OI) | présents sur les 6 canaux, sous les noms attendus |
+| « Strike structure » : gamma volume et OI par strike | présent sur les 6 canaux (`strikes[]`) |
+| « Flow » et « Build » : niveaux, net, maxima, add / remove, pulse | présents sur les 6 canaux (`flow[]`, `build[]`) ; les valeurs 0 restent à expliquer (support) |
+| « Freshness » : statut, horodatages, heure de récupération, âge | présents ; insuffisants seuls pour prouver qu'une donnée est nouvelle (voir ci-dessus) |
+| DEX, Vanna, Charm, IV calls / puts (annoncés par le support pour SPX et SPY) | présents pour SPX et SPY dans `state` ; unités et sens à confirmer |
+| Champs absents de la documentation (`summary`, `providerLevels`, `priors`, `minDte`...) | archivés et inventoriés ; inutilisés tant que leur sens n'est pas confirmé |
+| Indicateurs officiels NinjaTrader 8, canal Telegram Elite, zone personnelle | hors API : FLUXES ne les lit pas ; les indicateurs consomment le même quota que FLUXES |
+| Futures ES, NQ, GC, CL | non distribués par cette API (documentation FederGEX) : ES et MES viendront de Rithmic |
+| Données hors séance régulière US | non fournies : contenu figé après 16 h 00 (New York) |
+
+Chaque réponse reçue est archivée octet pour octet (`data/raw`, sur votre machine, jamais
+publiée) : un champ qui n'est pas encore normalisé n'est pas perdu.
+
+## Qualité, preuves, scénarios, risque
+
+* `QualityAssessment` (par flux) et `GateDecision` (ouverture ou non d'une analyse, raisons).
+* `Evidence` : un élément favorable ou contraire doit reposer sur des métriques utilisables.
+* `Scenario` : un `CANDIDATE` exige horizon, plan, coûts, configuration validée, preuves et
+  qualité utilisable ; un scénario `CONTRADICTORY` montre les deux camps.
+* `RiskAssessment` : tous les contrôles obligatoires, verdict combiné, priorité sur la détection.

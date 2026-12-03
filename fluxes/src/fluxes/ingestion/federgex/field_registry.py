@@ -1,9 +1,10 @@
 """Expected FederGEX fields: CANDIDATE names to look for in real payloads - never a schema.
 
 Every name below is copied from the FLUXES specification (section 3.1, list « Champs FederGEX
-à détecter »), which relays the provider's public documentation and its support. FLUXES has
-not observed any of them in a real payload yet, and NO JSON path is assumed: the discovery
-tool searches real responses for these names and reports where, and whether, they appear.
+à détecter »), which relays the provider's public documentation and its support; the
+``verification`` attribute records where each name comes from, not whether it exists. NO JSON
+path is assumed here: the discovery tool searches real responses for these names and reports
+where, and whether, they appear (first real inventory, 2026-12-03: docs/02_contrats_de_donnees.md).
 A field becomes OBSERVED / CONFIRMED only through a versioned mapping file written by a human
 after that inspection.
 """

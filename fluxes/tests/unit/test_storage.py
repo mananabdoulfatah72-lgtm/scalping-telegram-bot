@@ -36,8 +36,12 @@ def rec(
     return RawRecord(f"raw-{n}", Source.FEDERGEX, stream, mode, ts, n, body, {"status": 200, "attempt": 1})
 
 
+CODEC = "zstd" if compression.zstd_available() else "gzip"
+"""zstd on Python 3.14 (the target); gzip on 3.13, where the configuration must say so too."""
+
+
 def writer(tmp_path: Path, **kwargs: object) -> RawArchiveWriter:
-    params: dict[str, object] = {"data_mode": DataMode.SYNTHETIC_TEST, "run_id": RUN, "compression": "zstd"}
+    params: dict[str, object] = {"data_mode": DataMode.SYNTHETIC_TEST, "run_id": RUN, "compression": CODEC}
     params.update(kwargs)
     return RawArchiveWriter(tmp_path, **params)  # type: ignore[arg-type]
 
@@ -51,7 +55,7 @@ def test_roundtrip_preserves_exact_bytes(tmp_path: Path) -> None:
     manifests = list(tmp_path.rglob("*" + MANIFEST_SUFFIX))
     assert len(manifests) == 1
     manifest = verify_sealed(manifests[0])
-    assert manifest["records"] == 3 and manifest["codec"] == "zstd"
+    assert manifest["records"] == 3 and manifest["codec"] == CODEC
     segment = manifests[0].with_name(manifest["segment"])
     assert [r.body for r in iter_records(segment)] == bodies
     assert not list(tmp_path.rglob("*.jsonl"))  # active file removed after sealing

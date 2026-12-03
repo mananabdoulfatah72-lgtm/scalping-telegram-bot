@@ -1,0 +1,46 @@
+# 03 - Stockage, journalisation, secrets
+
+## Arborescence (`data/`, ignorée par Git)
+
+```
+data/raw/<mode>/<SOURCE>/<flux>/<AAAA-MM-JJ>/...     octets exacts reçus (LIVE ou tests)
+data/quarantine/<mode>/<SOURCE>/<flux>/<date>/...    données invalides/incomplètes + raisons (Phase 2)
+data/normalized/<mode>/<jeu>/date=<AAAA-MM-JJ>/...   données normalisées validées (Parquet, Phase 2)
+data/analytics/<mode>/<jeu>/run=<id>/...             caractéristiques, scénarios
+data/audit/<mode>/<AAAA-MM-JJ>.audit.jsonl           journal de décision chaîné
+```
+
+## Archive brute
+
+* Une ligne JSON par réponse/message : identifiant, source, flux, mode, `ts_recv_ns`,
+  `ts_recv_mono_ns`, métadonnées de transport (jamais de secret), corps exact (UTF-8 ou base64)
+  et son empreinte SHA-256 vérifiée à la relecture.
+* Segments horaires (ou quotidiens) ; à la fermeture, scellement : compression zstd (Python 3.14),
+  manifeste (`.manifest.json`, empreintes, nombre d'enregistrements). Un segment scellé n'est
+  jamais rouvert. Une fin de fichier tronquée (crash) est isolée dans `.corrupt-tail`.
+* FederGEX : flux `<TICKER>` (HTTP 200 + JSON lisible), `<TICKER>.invalid` (vide, non UTF-8, non
+  JSON) et `<TICKER>.http-error` (429, 5xx, 4xx...). Les doublons octet pour octet sont signalés.
+* Les données FederGEX sont à usage personnel : elles ne quittent pas votre machine et ne sont
+  jamais committées.
+
+## Journal d'audit chaîné
+
+Chaque entrée contient l'empreinte de la précédente (`GENESIS` au départ) : toute modification
+a posteriori est détectée (`verify_chain`). Types : démarrage/arrêt, instantané de configuration,
+version de modèle, scénario, rejet, évaluation de risque, résultat en mode ombre, qualité, note.
+Un journal dont la chaîne est cassée n'est pas rouvert en écriture.
+
+## Journaux techniques (`logs/`, ignorés par Git)
+
+JSON Lines (`fluxes.jsonl`, rotation 50 Mio x 20) avec horodatage ns. Tout passe par le masquage :
+secrets chargés, motifs `Authorization`/`api_key`/`token`/`password`, paramètres d'URL sensibles,
+forme des clés FederGEX (`fgx_...`). Option `-v` pour les afficher aussi à l'écran.
+
+## Secrets
+
+* Uniquement par variables d'environnement, chargées depuis `.env` (ignoré par Git) sur votre PC.
+* `.env.example` ne contient aucune valeur (vérifié par un test).
+* Dans une session cloud, la clé FederGEX est un secret réseau injecté par le proxy : le processus
+  ne la détient jamais.
+* Tests de propreté du dépôt (dépôt public) : fichiers sensibles ignorés, aucune forme de secret ni
+  fichier de données parmi les fichiers committables.
