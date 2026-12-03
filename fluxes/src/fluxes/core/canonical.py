@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 from collections.abc import Mapping
+from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Any
@@ -32,6 +33,12 @@ def to_jsonable(obj: Any) -> Any:
         if not obj.is_finite():
             raise ContractViolationError("non-finite Decimal cannot be serialised canonically")
         return str(obj)
+    if isinstance(obj, datetime):
+        if obj.tzinfo is None or obj.utcoffset() is None:
+            raise ContractViolationError("naive datetime cannot be serialised canonically")
+        return obj.isoformat()
+    if isinstance(obj, date):
+        return obj.isoformat()
     if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
         return {f.name: to_jsonable(getattr(obj, f.name)) for f in dataclasses.fields(obj)}
     if isinstance(obj, Mapping):

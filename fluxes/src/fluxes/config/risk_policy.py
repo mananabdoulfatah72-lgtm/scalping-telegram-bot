@@ -1,0 +1,111 @@
+"""Configurable account risk policy (e.g. an Apex 50K evaluation).
+
+No Apex rule is written in code. Every number comes from config/risk/<policy>.yaml, filled
+from the EXACT product rules and marked verified with its source and date. An incomplete
+policy yields RISK_REJECTED; a complete but unverified one yields RISK_WARNING.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from typing import Literal, Self
+
+from pydantic import Field, field_validator, model_validator
+
+from fluxes.config.models import Strict, check_hhmm, check_timezone
+from fluxes.core.canonical import canonical_hash
+
+TrailingMode = Literal["INTRADAY_UNREALIZED", "END_OF_DAY"]
+
+
+class AccountRules(Strict):
+    starting_balance_usd: Decimal | None = Field(default=None, gt=0)
+    trailing_drawdown_usd: Decimal | None = Field(default=None, gt=0)
+    trailing_mode: TrailingMode | None = None
+    trailing_stops_at_balance_usd: Decimal | None = Field(default=None, gt=0)
+    provider_daily_loss_limit_usd: Decimal | None = Field(default=None, gt=0)
+    max_contracts: dict[str, int | None]
+
+    @field_validator("max_contracts")
+    @classmethod
+    def _positive(cls, value: dict[str, int | None]) -> dict[str, int | None]:
+        bad = [k for k, v in value.items() if v is not None and v <= 0]
+        if bad:
+            raise ValueError(f"max_contracts must be positive for {bad}")
+        return value
+
+
+class InternalLimits(Strict):
+    daily_loss_limit_usd: Decimal | None = Field(default=None, gt=0)
+    max_risk_per_trade_usd: Decimal | None = Field(default=None, gt=0)
+    max_consecutive_losses: int | None = Field(default=None, ge=1)
+    emergency_margin_usd: Decimal | None = Field(default=None, gt=0)
+
+
+class SessionLimits(Strict):
+    timezone: str
+    no_new_trades_after: str | None = None
+    flat_by: str | None = None
+
+    @field_validator("timezone")
+    @classmethod
+    def _valid_tz(cls, value: str) -> str:
+        return check_timezone(value)
+
+    @field_validator("no_new_trades_after", "flat_by")
+    @classmethod
+    def _valid_time(cls, value: str | None) -> str | None:
+        return check_hhmm(value)
+
+    @model_validator(mode="after")
+    def _order(self) -> Self:
+        if self.no_new_trades_after and self.flat_by and self.no_new_trades_after >= self.flat_by:
+            raise ValueError("no_new_trades_after must be earlier than flat_by")
+        return self
+
+
+class RiskPolicy(Strict):
+    schema_version: Literal[1]
+    policy_id: str = Field(min_length=1)
+    product_reference: str | None = None
+    verified: bool
+    verified_on: date | None = None
+    verified_source: str | None = None
+    account: AccountRules
+    internal_limits: InternalLimits
+    session: SessionLimits
+
+    def missing_fields(self) -> list[str]:
+        """Required fields still null. Product-dependent optional fields are not listed."""
+        required: dict[str, object] = {
+            "product_reference": self.product_reference,
+            "account.starting_balance_usd": self.account.starting_balance_usd,
+            "account.trailing_drawdown_usd": self.account.trailing_drawdown_usd,
+            "account.trailing_mode": self.account.trailing_mode,
+            "internal_limits.daily_loss_limit_usd": self.internal_limits.daily_loss_limit_usd,
+            "internal_limits.max_risk_per_trade_usd": self.internal_limits.max_risk_per_trade_usd,
+            "internal_limits.emergency_margin_usd": self.internal_limits.emergency_margin_usd,
+            "session.no_new_trades_after": self.session.no_new_trades_after,
+            "session.flat_by": self.session.flat_by,
+        }
+        for instrument, limit in self.account.max_contracts.items():
+            required[f"account.max_contracts.{instrument}"] = limit
+        return [name for name, value in required.items() if value is None]
+
+    @property
+    def is_complete(self) -> bool:
+        return not self.missing_fields()
+
+    @model_validator(mode="after")
+    def _verification_is_earned(self) -> Self:
+        if self.verified:
+            if not (self.verified_on and self.verified_source):
+                raise ValueError("verified: true requires verified_on and verified_source")
+            if self.missing_fields():
+                raise ValueError(f"cannot be verified while fields are missing: {self.missing_fields()}")
+        return self
+
+    def policy_hash(self) -> str:
+        """Stable hash recorded in every risk assessment (which rules were applied)."""
+        return canonical_hash(self.model_dump(mode="json"))

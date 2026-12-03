@@ -1,0 +1,182 @@
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from fluxes.config.loader import find_project_root, load_config, load_secrets
+from fluxes.config.models import FederGexSettings, RithmicSettings
+from fluxes.config.risk_policy import RiskPolicy
+from fluxes.config.secrets import Secrets
+from fluxes.config.yaml_strict import load_yaml_text
+from fluxes.core.errors import ConfigurationError, SecretMissingError
+from fluxes.observability.redaction import clear_registered_secrets, redact
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.fixture
+def project_copy(tmp_path: Path, project_root: Path) -> Path:
+    """Copy of the real config tree so tests can mutate it without touching the repository."""
+    shutil.copytree(project_root / "config", tmp_path / "config")
+    shutil.copy(project_root / "pyproject.toml", tmp_path / "pyproject.toml")
+    return tmp_path
+
+
+def _edit(root: Path, rel: str, mutate: Any) -> None:
+    path = root / "config" / rel
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    mutate(data)
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+
+
+# ------------------------------------------------------------------ real project configuration
+def test_repository_configuration_loads(project_root: Path) -> None:
+    cfg = load_config(project_root, environ={})
+    assert cfg.general.runtime.data_mode.value == "LIVE"
+    assert set(cfg.instruments) >= {"ES", "MES", "SPX", "SPY"}
+    assert cfg.paths.data_dir == project_root / "data"
+    assert len(cfg.config_hash) == 64
+
+
+def test_provider_facts_are_not_guessed(project_root: Path) -> None:
+    cfg = load_config(project_root, environ={})
+    assert not cfg.federgex.api_configured
+    assert cfg.federgex.missing_api_fields() == [
+        "api.base_url",
+        "api.snapshot_path_template",
+        "api.auth.method",
+        "api.auth.name",
+    ]
+    assert cfg.federgex.effective_max_requests_per_minute == 30
+    assert "integration.status is BLOCKED_PENDING_AUTHORIZATION" in cfg.rithmic.connection_blockers()
+
+
+def test_apex_policy_is_incomplete_and_unverified(project_root: Path) -> None:
+    policy = load_config(project_root, environ={}).risk_policy
+    assert not policy.verified
+    assert not policy.is_complete
+    assert "account.trailing_drawdown_usd" in policy.missing_fields()
+    assert "account.max_contracts.ES" in policy.missing_fields()
+
+
+def test_config_hash_is_stable(project_root: Path) -> None:
+    assert (
+        load_config(project_root, environ={}).config_hash == load_config(project_root, environ={}).config_hash
+    )
+
+
+def test_path_overrides_from_environment(project_copy: Path, tmp_path: Path) -> None:
+    target = tmp_path / "elsewhere" / "data"
+    cfg = load_config(project_copy, environ={"FLUXES_DATA_DIR": str(target)})
+    assert cfg.paths.data_dir == target.resolve()
+
+
+def test_find_project_root(project_copy: Path) -> None:
+    nested = project_copy / "a" / "b"
+    nested.mkdir(parents=True)
+    assert find_project_root(nested, environ={}) == project_copy
+    assert find_project_root(environ={"FLUXES_HOME": str(project_copy)}) == project_copy
+    with pytest.raises(ConfigurationError):
+        find_project_root(environ={"FLUXES_HOME": str(project_copy / "a")})
+
+
+# ------------------------------------------------------------------ validation failures
+@pytest.mark.parametrize(
+    ("rel", "mutation", "message"),
+    [
+        (
+            "sources/rithmic.yaml",
+            lambda d: d.update(allowed_plants=["TICKER_PLANT", "ORDER_PLANT"]),
+            "ORDER_PLANT",
+        ),
+        ("sources/rithmic.yaml", lambda d: d["storage"].update(store_raw_events=True), "storage_rights"),
+        ("sources/federgex.yaml", lambda d: d["api"].update(base_url="http://insecure.example"), "https"),
+        ("sources/federgex.yaml", lambda d: d["api"].update(snapshot_path_template="/snap"), "ticker"),
+        ("sources/federgex.yaml", lambda d: d["channels"].update(enabled=["SPX", "XYZ"]), "XYZ"),
+        ("sources/federgex.yaml", lambda d: d["polling"].update(interval_seconds=1.0), "min_interval"),
+        ("sources/federgex.yaml", lambda d: d["retry"].update(retry_on_status=[401]), "401"),
+        ("sources/federgex.yaml", lambda d: d["polling"].update(intervall_seconds=4), "intervall"),
+        ("fluxes.yaml", lambda d: d["runtime"].update(display_timezone="Mars/Olympus"), "time zone"),
+        ("risk/apex_50k.yaml", lambda d: d.update(verified=True), "verified"),
+        ("risk/apex_50k.yaml", lambda d: d["session"].update(no_new_trades_after="25:00"), "HH:MM"),
+        ("costs.yaml", lambda d: d.update(reference_model="missing"), "reference_model"),
+    ],
+)
+def test_invalid_configuration_is_refused(project_copy: Path, rel: str, mutation: Any, message: str) -> None:
+    _edit(project_copy, rel, mutation)
+    with pytest.raises(ConfigurationError, match=message):
+        load_config(project_copy, environ={})
+
+
+def test_duplicate_yaml_keys_are_refused() -> None:
+    with pytest.raises(ConfigurationError, match="duplicate YAML key 'trailing_drawdown_usd' at line 2"):
+        load_yaml_text("trailing_drawdown_usd: 2500\ntrailing_drawdown_usd: 3000\n")
+
+
+def test_configured_federgex_api(project_root: Path) -> None:
+    data = yaml.safe_load((project_root / "config/sources/federgex.yaml").read_text(encoding="utf-8"))
+    data["api"].update(base_url="https://api.example.test/", snapshot_path_template="/v1/{ticker}")
+    data["api"]["auth"].update(method="header", name="X-Example-Key")
+    data["api"]["documented_rate_limit"]["max_requests_per_minute"] = 20
+    settings = FederGexSettings.model_validate(data)
+    assert settings.api_configured and settings.api.base_url == "https://api.example.test"
+    assert settings.effective_max_requests_per_minute == 20
+
+
+def test_rithmic_blockers_clear_only_when_everything_is_documented(project_root: Path) -> None:
+    data = yaml.safe_load((project_root / "config/sources/rithmic.yaml").read_text(encoding="utf-8"))
+    data["integration"].update(
+        status="AUTHORIZED", method="R_PROTOCOL_API", authorization_reference="ticket-1"
+    )
+    data["connection"].update(system_name="s", gateway="g", uri="wss://x", app_name="a", app_version="1")
+    assert RithmicSettings.model_validate(data).connection_blockers() == []
+
+
+def test_complete_verified_policy(project_root: Path) -> None:
+    data = yaml.safe_load((project_root / "config/risk/apex_50k.yaml").read_text(encoding="utf-8"))
+    data.update(
+        product_reference="synthetic test product",
+        verified=True,
+        verified_on="2026-12-01",
+        verified_source="synthetic test",
+    )
+    data["account"].update(
+        starting_balance_usd=50000,
+        trailing_drawdown_usd=2000,
+        trailing_mode="END_OF_DAY",
+        max_contracts={"ES": 2, "MES": 20},
+    )
+    data["internal_limits"].update(
+        daily_loss_limit_usd=500, max_risk_per_trade_usd=200, emergency_margin_usd=500
+    )
+    data["session"].update(no_new_trades_after="15:30", flat_by="16:55")
+    policy = RiskPolicy.model_validate(data)
+    assert policy.is_complete and policy.verified
+    assert policy.policy_hash() == RiskPolicy.model_validate(data).policy_hash()
+
+
+# ------------------------------------------------------------------ secrets
+def test_secrets_are_never_displayed() -> None:
+    secrets = Secrets.from_environment(
+        {"FLUXES_FEDERGEX_API_KEY": "sk-test-123456", "FLUXES_RITHMIC_USER": " "}
+    )
+    assert "sk-test-123456" not in repr(secrets)
+    assert secrets.presence() == {
+        "FLUXES_FEDERGEX_API_KEY": True,
+        "FLUXES_RITHMIC_USER": False,
+        "FLUXES_RITHMIC_PASSWORD": False,
+    }
+    assert secrets.require("federgex_api_key") == "sk-test-123456"
+    with pytest.raises(SecretMissingError, match=r"\.env"):
+        secrets.require("rithmic_password")
+
+
+def test_loaded_secrets_are_registered_for_redaction(tmp_path: Path) -> None:
+    clear_registered_secrets()
+    load_secrets(tmp_path, environ={"FLUXES_FEDERGEX_API_KEY": "zz-unique-secret-value"})
+    assert redact("calling with zz-unique-secret-value") == "calling with ***REDACTED***"
+    clear_registered_secrets()
