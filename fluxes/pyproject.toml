@@ -98,7 +98,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "S108", "T20", "PT011", "PT018"]
+"tests/**" = ["S101", "S105", "S106", "S108", "T20", "PT011", "PT018", "S311"]
 "src/fluxes/cli.py" = ["T20"]
 "src/fluxes/tools/**" = ["T20"]
 

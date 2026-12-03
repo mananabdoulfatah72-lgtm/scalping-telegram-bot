@@ -91,8 +91,26 @@ class FederGexAuth(Strict):
 
 
 class DocumentedRateLimit(Strict):
+    """Limits published by the provider (null = unknown). Every documented value needs a source."""
+
     max_requests_per_minute: int | None = Field(default=None, gt=0)
+    max_requests_per_minute_per_ip: int | None = Field(default=None, gt=0)
+    burst_max_requests: int | None = Field(default=None, gt=0)
+    burst_window_seconds: float | None = Field(default=None, gt=0)
     source: str | None = None
+
+    @model_validator(mode="after")
+    def _coherent(self) -> Self:
+        if (self.burst_max_requests is None) != (self.burst_window_seconds is None):
+            raise ValueError("burst_max_requests and burst_window_seconds go together")
+        documented = (
+            self.max_requests_per_minute,
+            self.max_requests_per_minute_per_ip,
+            self.burst_max_requests,
+        )
+        if any(value is not None for value in documented) and not self.source:
+            raise ValueError("a documented rate limit must state its source")
+        return self
 
 
 class FederGexApi(Strict):
@@ -188,9 +206,15 @@ class FederGexSettings(Strict):
 
     @property
     def effective_max_requests_per_minute(self) -> int:
-        documented = self.api.documented_rate_limit.max_requests_per_minute
-        local = self.polling.local_max_requests_per_minute
-        return local if documented is None else min(local, documented)
+        """The tightest of the local cap and the documented per-key / per-IP limits."""
+        limits = self.api.documented_rate_limit
+        candidates = [self.polling.local_max_requests_per_minute]
+        candidates += [
+            value
+            for value in (limits.max_requests_per_minute, limits.max_requests_per_minute_per_ip)
+            if value is not None
+        ]
+        return min(candidates)
 
 
 # =============================================================================== sources/rithmic.yaml

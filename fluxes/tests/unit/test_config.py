@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 import yaml
+from pydantic import ValidationError
 
 from fluxes.config.loader import find_project_root, load_config, load_secrets
 from fluxes.config.models import FederGexSettings, RithmicSettings
@@ -42,17 +43,31 @@ def test_repository_configuration_loads(project_root: Path) -> None:
     assert len(cfg.config_hash) == 64
 
 
-def test_provider_facts_are_not_guessed(project_root: Path) -> None:
+def test_provider_facts_come_from_documentation(project_root: Path) -> None:
     cfg = load_config(project_root, environ={})
-    assert not cfg.federgex.api_configured
-    assert cfg.federgex.missing_api_fields() == [
-        "api.base_url",
-        "api.snapshot_path_template",
-        "api.auth.method",
-        "api.auth.name",
-    ]
-    assert cfg.federgex.effective_max_requests_per_minute == 30
+    api = cfg.federgex.api
+    # Values copied from the user's FederGEX documentation (personal area), with their source.
+    assert cfg.federgex.api_configured
+    assert api.base_url == "https://app.federgex.com"
+    assert api.snapshot_path_template == "/api/v1/snapshot?channel={ticker}"
+    assert (api.auth.method, api.auth.name, api.auth.scheme) == ("header", "x-api-key", None)
+    limits = api.documented_rate_limit
+    assert (limits.max_requests_per_minute, limits.max_requests_per_minute_per_ip) == (30, 60)
+    assert (limits.burst_max_requests, limits.burst_window_seconds) == (3, 5.0)
+    assert limits.source
+    assert cfg.federgex.effective_max_requests_per_minute == 24  # local cap below the key limit
+    # Rithmic stays blocked until the connection method is authorised in writing.
     assert "integration.status is BLOCKED_PENDING_AUTHORIZATION" in cfg.rithmic.connection_blockers()
+
+
+def test_documented_limits_need_a_source(project_root: Path) -> None:
+    data = yaml.safe_load((project_root / "config/sources/federgex.yaml").read_text(encoding="utf-8"))
+    data["api"]["documented_rate_limit"]["source"] = None
+    with pytest.raises(ValidationError, match="must state its source"):
+        FederGexSettings.model_validate(data)
+    data["api"]["documented_rate_limit"].update(source="doc", burst_window_seconds=None)
+    with pytest.raises(ValidationError, match="go together"):
+        FederGexSettings.model_validate(data)
 
 
 def test_apex_policy_is_incomplete_and_unverified(project_root: Path) -> None:

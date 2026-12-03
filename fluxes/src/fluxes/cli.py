@@ -1,0 +1,255 @@
+"""FLUXES command line. A manual decision-support tool: no command ever sends an order.
+
+    fluxes status                 configuration, secret PRESENCE (never values), blockers
+    fluxes config check           validate every YAML file (exit code 1 on error)
+    fluxes federgex status        FederGEX API configuration and request budget
+    fluxes federgex probe         a few REAL snapshots, archived byte for byte, then a discovery report
+    fluxes federgex discover      discovery report from snapshots already archived
+
+Messages are in French (the user's language); exceptions keep their English technical text.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+import time
+from collections.abc import Sequence
+from pathlib import Path
+
+from fluxes import __version__
+from fluxes.config.loader import FluxesConfig, load_config, load_secrets
+from fluxes.core.canonical import to_jsonable
+from fluxes.core.enums import DataMode, Source
+from fluxes.core.errors import FluxesError
+from fluxes.core.ids import IdSequence, new_run_id
+from fluxes.core.time import NS_PER_S
+from fluxes.ingestion.federgex.capture import Classification, SnapshotCapture
+from fluxes.ingestion.federgex.client import FederGexClient, key_injection_from_env, limiter_windows
+from fluxes.ingestion.federgex.discovery import discover, render_markdown
+from fluxes.ingestion.federgex.probe import run_probe
+from fluxes.observability.logging_setup import configure_logging
+from fluxes.storage.layout import raw_stream_dir
+from fluxes.storage.raw_archive import RawArchiveWriter, iter_records
+
+_SEGMENT_SUFFIXES = (".jsonl", ".jsonl.zst", ".jsonl.gz")
+
+
+def _setup(args: argparse.Namespace) -> FluxesConfig:
+    cfg = load_config()
+    log = cfg.general.logging
+    configure_logging(
+        cfg.paths.log_dir,
+        level=log.level,
+        json_file=log.json_file,
+        max_bytes=log.max_bytes,
+        backup_count=log.backup_count,
+        console=bool(getattr(args, "verbose", False)),
+    )
+    return cfg
+
+
+def _yes(flag: bool) -> str:
+    return "oui" if flag else "non"
+
+
+# ----------------------------------------------------------------------------------- status
+def _federgex_lines(cfg: FluxesConfig) -> list[str]:
+    fgx = cfg.federgex
+    if not fgx.api_configured:
+        return [f"FederGEX : NON CONFIGURÉ - champs manquants : {', '.join(fgx.missing_api_fields())}"]
+    limits = fgx.api.documented_rate_limit
+    injection = key_injection_from_env(os.environ)
+    windows = ", ".join(f"{n} req / {w / NS_PER_S:g} s" for n, w in limiter_windows(fgx))
+    lines = [
+        f"FederGEX : API configurée - {fgx.api.base_url}{fgx.api.snapshot_path_template}",
+        f"  Authentification : en-tête {fgx.api.auth.name} (injection de la clé : {injection})",
+        f"  Limites documentées : {limits.max_requests_per_minute}/min par clé, "
+        f"{limits.max_requests_per_minute_per_ip}/min par IP, "
+        f"{limits.burst_max_requests} requêtes / {limits.burst_window_seconds:g} s",
+        f"  Plafonds appliqués par FLUXES : {windows} ; au moins "
+        f"{fgx.polling.min_interval_seconds:g} s entre deux requêtes d'un même canal",
+        f"  Canaux actifs : {', '.join(fgx.channels.enabled)} "
+        f"(intervalle {fgx.polling.interval_seconds:g} s)",
+    ]
+    if injection == "client":
+        present = load_secrets(cfg.paths.project_root).presence()["FLUXES_FEDERGEX_API_KEY"]
+        lines.append(f"  Clé FLUXES_FEDERGEX_API_KEY présente dans .env : {_yes(present)}")
+    return lines
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    cfg = _setup(args)
+    policy = cfg.risk_policy
+    blockers = cfg.rithmic.connection_blockers()
+    lines = [
+        f"FLUXES {__version__} - racine : {cfg.paths.project_root}",
+        f"Mode de données : {cfg.general.runtime.data_mode} | "
+        f"empreinte de configuration : {cfg.config_hash[:16]}",
+        *_federgex_lines(cfg),
+        "Rithmic : " + ("BLOQUÉ - " + "; ".join(blockers) if blockers else "configuration complète"),
+        f"Politique de risque Apex : {len(policy.missing_fields())} champ(s) manquant(s), "
+        f"vérifiée : {_yes(policy.verified)}",
+        "Ordres : AUCUN - FLUXES ne transmet jamais d'ordre ; toute exécution reste manuelle.",
+    ]
+    print("\n".join(lines))
+    return 0
+
+
+def cmd_config_check(args: argparse.Namespace) -> int:
+    cfg = _setup(args)
+    print(f"Configuration valide ({len(cfg.instruments)} instruments) - empreinte {cfg.config_hash}")
+    return 0
+
+
+def cmd_federgex_status(args: argparse.Namespace) -> int:
+    print("\n".join(_federgex_lines(_setup(args))))
+    return 0
+
+
+# ----------------------------------------------------------------------------------- probe
+def _write_reports(cfg: FluxesConfig, tag: str, bodies: dict[str, list[bytes]]) -> list[Path]:
+    out_dir = cfg.paths.report_dir / "federgex"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for channel, channel_bodies in bodies.items():
+        if not channel_bodies:
+            continue
+        report = discover(channel_bodies, label=f"{channel} - {tag}")
+        md_path = out_dir / f"discovery_{tag}_{channel}.md"
+        md_path.write_text(render_markdown(report), encoding="utf-8")
+        json_path = md_path.with_suffix(".json")
+        json_path.write_text(json.dumps(to_jsonable(report), ensure_ascii=False, indent=2), encoding="utf-8")
+        written += [md_path, json_path]
+    return written
+
+
+def cmd_federgex_probe(args: argparse.Namespace) -> int:
+    cfg = _setup(args)
+    fgx = cfg.federgex
+    injection = key_injection_from_env(os.environ)
+    api_key = (
+        load_secrets(cfg.paths.project_root).require("federgex_api_key") if injection == "client" else None
+    )
+    channels: list[str] = args.channels or list(fgx.channels.enabled)
+    interval = args.interval if args.interval is not None else fgx.polling.interval_seconds
+    run_id = new_run_id(DataMode.LIVE, time.time_ns())
+    raw = cfg.general.storage.raw
+    print(
+        f"Sonde FederGEX {run_id} : {args.samples} échantillon(s) x {len(channels)} canal(aux) "
+        f"({', '.join(channels)}), intervalle {interval:g} s"
+    )
+    with RawArchiveWriter(
+        cfg.paths.data_dir,
+        data_mode=DataMode.LIVE,
+        run_id=run_id,
+        rotation=raw.rotation,
+        max_segment_bytes=raw.max_segment_mb * 1024 * 1024,
+        fsync_every_records=raw.fsync_every_records,
+        fsync_every_seconds=raw.fsync_every_seconds,
+        compression=raw.compression_on_seal,
+    ) as writer:
+        capture = SnapshotCapture(
+            writer, ids=IdSequence("fgx", run_id), data_mode=DataMode.LIVE, keep_bodies=True
+        )
+
+        async def main() -> dict[str, object]:
+            async with FederGexClient(
+                fgx, api_key=api_key, key_injection=injection, on_response=capture
+            ) as client:
+                return dict(
+                    await run_probe(client, channels=channels, samples=args.samples, interval_s=interval)
+                )
+
+        try:
+            outcomes = asyncio.run(main())
+        finally:
+            for c in capture.captured:
+                print(
+                    f"  {c.ticker:<4} HTTP {c.status_code} {c.classification.value:<10} "
+                    f"{'(identique au précédent) ' if c.duplicate_of_previous else ''}"
+                    f"{c.parse_error or ''} -> {c.record_ref}"
+                )
+    for channel, outcome in outcomes.items():
+        errors = getattr(outcome, "errors", [])
+        successes = getattr(outcome, "successes", 0)
+        print(f"{channel} : {successes} snapshot(s) reçu(s), {len(errors)} erreur(s)")
+        for error in errors:
+            print(f"    {error}")
+    valid = sum(1 for c in capture.captured if c.classification is Classification.SNAPSHOT)
+    print(f"Réponses archivées : {len(capture.captured)} (JSON lisible : {valid}) sous {cfg.paths.data_dir}")
+    for path in _write_reports(cfg, run_id, {ch: capture.bodies[ch] for ch in channels}):
+        print(f"Rapport : {path}")
+    print("Ces fichiers contiennent vos données FederGEX : usage personnel, ne pas les publier.")
+    return 0
+
+
+def cmd_federgex_discover(args: argparse.Namespace) -> int:
+    cfg = _setup(args)
+    channels: list[str] = args.channels or list(cfg.federgex.channels.enabled)
+    bodies: dict[str, list[bytes]] = {}
+    for channel in channels:
+        stream_dir = raw_stream_dir(cfg.paths.data_dir, DataMode.LIVE, Source.FEDERGEX, channel)
+        segments = sorted(
+            p for p in stream_dir.rglob("*") if p.is_file() and p.name.endswith(_SEGMENT_SUFFIXES)
+        )
+        records = sorted(
+            (record for segment in segments for record in iter_records(segment)), key=lambda r: r.ts_recv_ns
+        )
+        bodies[channel] = [record.body for record in records][-args.last :]
+        print(f"{channel} : {len(bodies[channel])} snapshot(s) archivé(s) pris en compte")
+    tag = time.strftime("offline-%Y%m%dT%H%M%SZ", time.gmtime())
+    for path in _write_reports(cfg, tag, bodies):
+        print(f"Rapport : {path}")
+    return 0
+
+
+# ----------------------------------------------------------------------------------- parser
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="fluxes", description="FLUXES - aide à la décision (aucun ordre).")
+    parser.add_argument("--version", action="version", version=f"FLUXES {__version__}")
+    parser.add_argument("-v", "--verbose", action="store_true", help="journaux aussi sur la console")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("status", help="état de la configuration et des blocages").set_defaults(func=cmd_status)
+    config = sub.add_parser("config", help="configuration").add_subparsers(
+        dest="config_command", required=True
+    )
+    config.add_parser("check", help="valider les fichiers YAML").set_defaults(func=cmd_config_check)
+
+    fgx = sub.add_parser("federgex", help="source FederGEX").add_subparsers(
+        dest="federgex_command", required=True
+    )
+    fgx.add_parser("status", help="configuration et budget de requêtes").set_defaults(
+        func=cmd_federgex_status
+    )
+    probe = fgx.add_parser("probe", help="quelques snapshots réels, archivés, puis rapport de découverte")
+    probe.add_argument("--channels", nargs="+", metavar="CANAL", help="par défaut : canaux actifs")
+    probe.add_argument("--samples", type=int, default=3, help="échantillons par canal (1 à 50, défaut 3)")
+    probe.add_argument("--interval", type=float, default=None, help="secondes entre deux tours")
+    probe.set_defaults(func=cmd_federgex_probe)
+    disc = fgx.add_parser("discover", help="rapport de découverte à partir de l'archive locale")
+    disc.add_argument("--channels", nargs="+", metavar="CANAL")
+    disc.add_argument("--last", type=int, default=500, help="nombre maximal de snapshots récents par canal")
+    disc.set_defaults(func=cmd_federgex_discover)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        code: int = args.func(args)
+    except FluxesError as exc:
+        print(f"ERREUR ({type(exc).__name__}) : {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("Interrompu.", file=sys.stderr)
+        return 130
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
