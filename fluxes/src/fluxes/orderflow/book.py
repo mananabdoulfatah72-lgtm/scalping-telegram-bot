@@ -154,6 +154,10 @@ class PriceBook:
     def depth(self, side: BookSide) -> int:
         return len(self._sides[side])
 
+    def size(self, side: BookSide, price_ticks: int) -> int:
+        """Displayed size at one price (0 when the book holds no level there)."""
+        return self._sides[side].get(price_ticks, 0)
+
     def problems(self, depth: int) -> tuple[list[str], list[str]]:
         """(invalidating, degrading) structural problems of the top ``depth`` levels (crossed, locked...)."""
         bids = [BookLevel(p, s) for p, s in self.levels(BookSide.BID, depth)]

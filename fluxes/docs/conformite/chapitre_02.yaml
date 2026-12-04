@@ -48,16 +48,29 @@ sections:
     reste: formulation des explications du moteur options (phase 4) et de l'interface (phase 7)
     note: La limite « le GEX est une exposition modélisée » voyage obligatoirement avec chaque snapshot.
   - texte: Ne jamais considérer la liquidité affichée dans le carnet comme une liquidité garantie.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
+    reste: moteur de décision (phase 5) et interface (phase 7)
     depend_de:
     - rithmic
+    note: 'Order flow v1 : les retraits sont des estimations, la reconstitution un fait d''exécution, et les textes
+      rappellent que la liquidité affichée n''est jamais garantie.'
   - texte: Ne jamais présenter une absorption potentielle comme une preuve certaine de retournement.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
+    reste: explications du moteur de décision (phase 5) et de l'interface (phase 7)
     depend_de:
     - rithmic
-    note: Le contrat de preuve distingue déjà fait observé et inférence (champ observed_fact).
+    note: 'Order flow v1 : l''absorption potentielle est toujours un indice « NON VALIDÉ STATISTIQUEMENT », dont
+      le texte dit « Indice, pas une preuve de retournement » ; le suivi publie aussi les échecs.'
   - texte: Ne jamais utiliser des informations futures dans un backtest.
     statut: PARTIEL
     preuves:
@@ -73,6 +86,7 @@ sections:
     - tests/unit/test_contracts.py::test_candidate_invariants
     - tests/unit/test_federgex_normalization.py::test_stale_whatever_the_status_says
     - tests/unit/test_federgex_normalization.py::test_quality_is_stamped_on_every_metric
+    - tests/unit/test_orderflow_analysis.py::test_bars_whose_content_is_incomplete_are_not_analysed_and_say_why
     reste: le verdict de fraîcheur FederGEX fixe la qualité de chaque valeur (périmée ou figée = inutilisable) ;
       à brancher sur les moteurs et la porte d'analyse (phases 4 et 5)
   - texte: Ne jamais optimiser une stratégie sur les mêmes données que celles utilisées pour annoncer sa performance

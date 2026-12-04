@@ -35,7 +35,8 @@ from fluxes.ingestion.quantower.orderflow_feed import (
 )
 from fluxes.ingestion.quantower.protocol import parse_message
 from fluxes.ingestion.quantower.recorder import BridgeRecorder, BridgeRecording, open_bridge_recording
-from fluxes.orderflow.bars import FlowBar
+from fluxes.orderflow.analysis import AnalysisStep, FlowEvent, OrderFlowAnalysis
+from fluxes.orderflow.bars import FlowBar, LevelFlow
 from fluxes.orderflow.book import LevelDifference, PriceBook
 from fluxes.orderflow.calendar import CmeCalendar
 from fluxes.orderflow.engine import MBO_REASON, HeartbeatLog, OrderFlowEngine, OrderFlowSettings
@@ -281,6 +282,55 @@ def test_bars_delta_cvd_footprint_and_poc(engine: OrderFlowEngine, settings: Ord
     json.dumps(record)  # serialisable as is
 
 
+def test_trades_per_side_and_book_flow_near_the_best_price(engine: OrderFlowEngine) -> None:
+    b = SyntheticBridge()
+    lines = opening(b)  # best bid 6000.00 x 10, best ask 6000.25 x 10, 10 levels a side
+    t = RTH + NS
+    lines += [
+        (t, b.l2(t, "Bid", 6000.0, 4, "a")),  # best bid 10 -> 4
+        (t, b.l2(t, "Bid", 5997.0, 50, "b")),  # 12 ticks below the best bid: far from it
+        (t, b.l2(t, "Ask", 6000.5, 30, "c")),  # 2nd ask 11 -> 30, one tick from the best ask
+        (t, b.trade(t, 6000.0, 3, aggr="Sell")),  # hits the bid: 4 displayed there
+        (t, b.trade(t, 6000.25, 2, aggr="Buy")),  # lifts the offer: 10 displayed there
+        (t, b.trade(t, 6000.25, 1, aggr="Buy")),
+        (RTH + 63 * NS, b.quote(RTH + 63 * NS)),
+    ]
+    (bar,) = feed(engine, lines)
+    assert [(lv.price_ticks, lv.bid_trades, lv.ask_trades) for lv in bar.footprint] == [
+        (24001, 0, 2),
+        (24000, 1, 0),
+    ]
+    assert dict(bar.level_flow) == {
+        (ASK, 24001): LevelFlow(0, 0, 10),  # seen at the trades only
+        (ASK, 24002): LevelFlow(19, 0, 30),
+        (BID, 23988): LevelFlow(0, 0, 50),  # far: its change is not near-best flow
+        (BID, 24000): LevelFlow(0, 6, 10),  # largest size: before the change
+    }
+    assert (bar.liquidity_added[BID], bar.liquidity_removed[BID], bar.liquidity_added[ASK]) == (50, 6, 19)
+    assert (bar.book_gaps, bar.near_unknown, bar.interruptions) == (0, 0, 0)
+    assert bar.content_gaps() == [] and bar.book_flow_gaps() == []
+
+
+def test_book_flow_gaps_and_interruptions_are_counted(engine: OrderFlowEngine) -> None:
+    b = SyntheticBridge()
+    t = RTH + NS
+    lines = [
+        (RTH, b.hello(RTH)),
+        (t, b.l2(t, "Bid", 6000.0, 5, "a")),  # no snapshot yet: book not synchronised
+        (t, b.trade(t, 6000.0, 1, aggr="Sell")),  # idem
+        (t, b.mbp(t)),
+        (t, b.l2(t, "Bid", 6000.0, 7, "a")),  # synchronised, but no best price known yet (no quote)
+        (t, b.bye(t)),
+    ]
+    (bar,) = run(engine, lines)
+    assert (bar.book_gaps, bar.near_unknown, bar.interruptions) == (2, 1, 1)
+    gaps = bar.content_gaps()
+    assert "passerelle ou connexion interrompue" in gaps and any("barre partielle" in g for g in gaps)
+    flow_gaps = bar.book_flow_gaps()
+    assert "2 incrément(s) ou transaction(s) reçu(s) sans carnet synchronisé" in flow_gaps
+    assert "1 incrément(s) reçu(s) sans meilleur prix connu" in flow_gaps
+
+
 def test_grace_period_and_late_trades(engine: OrderFlowEngine) -> None:
     b = SyntheticBridge()
     lines = opening(b, book=False)
@@ -291,6 +341,7 @@ def test_grace_period_and_late_trades(engine: OrderFlowEngine) -> None:
     first, second = run(engine, lines)
     assert first.volume == 2 and first.late_trades == 0
     assert second.volume == 0 and second.late_trades == 1 and second.cvd == 2
+    assert dict(second.late_trades_by_bar) == {RTH: 1}  # the 10:00 bar was published without it
     assert any("après la clôture de leur barre" in reason for reason in second.reasons)
 
 
@@ -784,6 +835,51 @@ def test_cli_replay_prints_bars_and_writes_the_footprint(
     path = project_copy / "reports" / "orderflow" / "barres_rejeu_tout.jsonl"
     records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     assert len(records) == 3 and records[0]["footprint"] and records[0]["mode"] == "SYNTHETIC_TEST"
+    assert "analyse v1 (déséquilibres, absorption potentielle, liquidité) NON VALIDÉE STATISTIQUEMENT" in out
+    assert "--- Analyse order flow v1 ESZ6 : NON VALIDÉE STATISTIQUEMENT" in out
+    analysis = project_copy / "reports" / "orderflow" / "analyse_rejeu_tout.jsonl"
+    rows = [json.loads(line) for line in analysis.read_text(encoding="utf-8").splitlines()]
+    bars = [row for row in rows if row["type"] == "barre"]
+    assert len(bars) == 3 and all(row["validation"] == "NON VALIDÉ STATISTIQUEMENT" for row in bars)
+    assert bars[0]["contenu_complet"] and bars[0]["flux_carnet_complet"]
+    assert set(bars[0]["flux_carnet"]) == {"bid", "ask"} and len(bars[0]["absorption"]) == 2
+    assert bars[-1]["lacunes_contenu"] == ["barre partielle (flux arrêté avant la fin de la barre)"]
+    assert f"Analyse v1 détaillée (barres, événements, faits justificatifs) : {analysis}" in out
+
+
+@pytest.mark.parametrize("failing", ["on_bar", "finish"])
+def test_an_analysis_error_never_stops_the_bars(
+    project_copy: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, failing: str
+) -> None:
+    """The v1 analysis is isolated: an internal error stops it, said once; bars and files go on."""
+    analysed, finished = OrderFlowAnalysis.on_bar, OrderFlowAnalysis.finish
+    calls = Counter[str]()
+
+    def on_bar(self: OrderFlowAnalysis, bar: FlowBar, spec: object) -> AnalysisStep:
+        calls["on_bar"] += 1
+        if failing == "on_bar" and calls["on_bar"] == 2:
+            raise ZeroDivisionError("division by zero")
+        return analysed(self, bar, spec)  # type: ignore[arg-type]
+
+    def finish(self: OrderFlowAnalysis) -> list[FlowEvent]:
+        if failing == "finish":
+            raise ZeroDivisionError("division by zero")
+        return finished(self)
+
+    monkeypatch.setattr(OrderFlowAnalysis, "on_bar", on_bar)
+    monkeypatch.setattr(OrderFlowAnalysis, "finish", finish)
+    _record(project_copy / "data", _session(SyntheticBridge()))
+    assert cli.main(["orderflow", "rejouer", "--donnees-de-test"]) == 0
+    out = capsys.readouterr().out
+    assert calls["on_bar"] == (2 if failing == "on_bar" else 3)  # never called again once stopped
+    assert out.count("ANALYSE v1 ARRÊTÉE (erreur interne ZeroDivisionError : division by zero)") == 1
+    assert "les barres et l'enregistrement continuent" in out
+    assert "Analyse v1 arrêtée en cours de flux par une erreur interne : ZeroDivisionError" in out
+    folder = project_copy / "reports" / "orderflow"
+    assert len((folder / "barres_rejeu_tout.jsonl").read_text(encoding="utf-8").splitlines()) == 3
+    text = (folder / "analyse_rejeu_tout.jsonl").read_text(encoding="utf-8")
+    bars = [row for row in map(json.loads, text.splitlines()) if row["type"] == "barre"]
+    assert len(bars) == (1 if failing == "on_bar" else 3)
 
 
 def _send_when_listening(port: int, lines: list[bytes]) -> threading.Thread:

@@ -87,6 +87,8 @@ class OrderFlowSettings:
     max_clock_lag_ns: int
     display_timezone: str
     calendar: CmeCalendar
+    book_near_ticks: int = 10
+    """Per-price book flow is counted within this many ticks of the best price of its side."""
 
     def __post_init__(self) -> None:
         if self.bar_ns <= 0 or _DAY_NS % self.bar_ns:
@@ -97,6 +99,8 @@ class OrderFlowSettings:
             )
         if self.book_levels < 1:
             raise ConfigurationError("au moins un niveau de carnet")
+        if self.book_near_ticks < 1:
+            raise ConfigurationError("le flux du carnet se compte à au moins un tick du meilleur prix")
 
     @classmethod
     def from_config(
@@ -108,6 +112,7 @@ class OrderFlowSettings:
         bar_seconds: float = 60.0,
         close_grace_seconds: float = 2.0,
         book_levels: int = 10,
+        book_near_ticks: int = 10,
     ) -> OrderFlowSettings:
         market = quality.feeds.rithmic_market_data
         return cls(
@@ -121,6 +126,7 @@ class OrderFlowSettings:
             max_clock_lag_ns=round(quality.clock.max_abs_skew_ms * NS_PER_MS),
             display_timezone=display_timezone,
             calendar=CmeCalendar.from_settings(sessions.cme_equity_index_futures),
+            book_near_ticks=book_near_ticks,
         )
 
     def label(self, ts_ns: int) -> str:
@@ -297,6 +303,7 @@ class SymbolFlow:
         self._delay_floor = RollingMinimum(settings.delay_window_ns)
         self._bid: int | None = None
         self._ask: int | None = None
+        self._near = settings.book_near_ticks
         self._live_ids: dict[tuple[BookSide, int], set[str]] = {}
 
     # ------------------------------------------------------------------ entry points
@@ -333,6 +340,7 @@ class SymbolFlow:
         if state is None:
             if self._last_session is not None:
                 self._invalidate("nouvelle session de la passerelle (Stop/Run dans Quantower)")
+                self._interrupted()
             state = self._sessions[message.session_id] = _SessionSeq()
         elif state.last is not None and seq_next > state.last + 1:
             self._lost(seq_next - state.last - 1, "entre deux liaisons")
@@ -361,6 +369,7 @@ class SymbolFlow:
         if state is None:  # stream joined without its hello
             if self._last_session is not None:
                 self._invalidate("nouvelle session de la passerelle")
+                self._interrupted()
             state = self._sessions[message.session_id] = _SessionSeq()
         if state.last is not None and seq <= state.last:
             self.totals.out_of_order += 1
@@ -385,12 +394,18 @@ class SymbolFlow:
         if not self.mbo_observed:
             self.book.invalidate(reason)
 
+    def _interrupted(self) -> None:
+        """The stream of the platform may have stopped during the current bar: trades may be missing."""
+        if self._current is not None:
+            self._current.interruptions += 1
+
     def _status(self, message: BridgeMessage) -> None:
         if message.type is MessageType.HEARTBEAT:
             f = message.fields
             self.totals.heartbeats.add(message.t_bridge_ns, f.get("conn_ping"), f.get("queue"))
         if message.type is MessageType.BYE:
             self._invalidate("passerelle arrêtée dans Quantower")
+            self._interrupted()
             if self._current is not None:
                 self._current.note(f"passerelle arrêtée à {self.settings.label(message.t_bridge_ns)}")
             self._last_md_recv_ns = None
@@ -408,6 +423,7 @@ class SymbolFlow:
             self.totals.disconnections[state] += 1
         text = f"connexion Quantower « {state} »"
         self._invalidate(text)
+        self._interrupted()
         self._last_md_recv_ns = None
         self._resuming = True
         if self._current is not None:
@@ -555,6 +571,7 @@ class SymbolFlow:
                 self.totals.late_trades += 1
                 if self._current is not None:
                     self._current.late_trades += 1
+                    self._current.late_for[start] += 1
                 return
             bar = self._bar(start)
             second = source_ns // NS_PER_S
@@ -567,6 +584,11 @@ class SymbolFlow:
             self._exclude("sans heure source, avant la première barre")
             return
         bar.add_trade(price, size, side, second)
+        if not self.book.synced:
+            bar.book_gaps += 1
+        elif side is not AggressorSide.UNKNOWN:
+            passive = BookSide.BID if side is AggressorSide.SELL else BookSide.ASK
+            bar.displayed_at_trade(passive, price, self.book.size(passive, price))
         t = self.totals
         t.trades += 1
         t.volume += size
@@ -658,11 +680,18 @@ class SymbolFlow:
         was_synced = self.book.synced
         change = self.book.apply(side, price, size)
         bar = self._current
-        if bar is not None and was_synced and self.book.synced:
-            if change > 0:
-                bar.added[side] += change
-            elif change < 0:
-                bar.removed[side] -= change
+        if bar is None:
+            return
+        if not (was_synced and self.book.synced):
+            bar.book_gaps += 1
+            return
+        best = self._bid if side is BookSide.BID else self._ask
+        if best is None:
+            bar.near_unknown += 1
+            near = False
+        else:
+            near = (best - price if side is BookSide.BID else price - best) < self._near
+        bar.book_change(side, price, size - change, size, near=near)
 
     def _track_ids(self, side: BookSide, price: int, order_id: object, *, removed: bool) -> None:
         """Several live identifiers at one price = order-by-order book: never mistaken for MBP."""

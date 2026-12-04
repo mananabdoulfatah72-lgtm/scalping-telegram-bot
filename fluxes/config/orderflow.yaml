@@ -1,0 +1,42 @@
+# FLUXES - analyse order flow v1 (ES / MES) : desequilibres, encheres inachevees, flux du carnet,
+# absorption potentielle. Methode, formules, unites et limites : docs/formulas/orderflow_v1.md
+#
+# Valeurs de DEPART, NON VALIDEES STATISTIQUEMENT : elles se calibrent sur vos rejeux reels, jamais
+# sur un reglage visuel de plateforme. Chaque evenement produit porte la mention "NON VALIDE
+# STATISTIQUEMENT". Aucun parametre ne declenche quoi que ce soit : FLUXES ne passe aucun ordre.
+schema_version: 1
+status: PROVISIONAL             # seule valeur acceptee tant qu'aucune calibration n'est documentee
+
+baseline_bars: 20               # reference : mediane des 20 barres completes precedentes
+
+book_flow:
+  near_best_ticks: 10           # ajouts / retraits comptes a moins de 10 ticks du meilleur prix
+
+imbalance:
+  # Desequilibre diagonal : achats agressifs au prix p contre ventes agressives au prix p - 1 tick
+  # (et l'inverse pour les ventes), a l'interieur de la barre.
+  ratio: 3.0                    # volume dominant >= 3 x volume oppose (volume oppose nul : desequilibre)
+  min_volume:                   # volume dominant minimal, en contrats
+    ES: 20
+    MES: 20
+  stacked_min_levels: 3         # zone empilee : au moins 3 prix consecutifs du meme cote
+
+unfinished_auction:
+  min_volume_each_side: 1       # extreme de barre avec au moins ce volume a l'achat ET a la vente
+
+absorption:
+  zone_ticks: 2                 # zone examinee a chaque extreme de la barre
+  volume_multiple: 3.0          # volume max a un prix de la zone >= 3 x la mediane de reference
+  min_trades: 10                # transactions agressives dans la zone
+  min_rebound_ticks: 2          # cloture a au moins 2 ticks de l'extreme
+  continuation_bars: 3          # suivi : nombre de barres suivantes examinees
+
+liquidity:
+  withdrawal_multiple: 3.0      # retrait net estime >= 3 x la mediane de reference (en valeur absolue)
+  withdrawal_min:               # et au moins ce nombre de contrats
+    ES: 100
+    MES: 100
+  reconstitution_multiple: 2.0  # execute a un prix >= 2 x la quantite affichee maximale a ce prix
+  reconstitution_min:           # et au moins ce nombre de contrats executes au-dela de l'affiche
+    ES: 20
+    MES: 20

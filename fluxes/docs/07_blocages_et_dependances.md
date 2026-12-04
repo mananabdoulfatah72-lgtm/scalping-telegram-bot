@@ -1,6 +1,6 @@
 # 07 - Blocages et dépendances (identifiants, données réelles, autorisations)
 
-Mis à jour le 2026-12-04. Règle : aucune intégration n'est considérée comme fonctionnelle avant
+Mis à jour le 2026-12-04 (analyse order flow v1). Règle : aucune intégration n'est considérée comme fonctionnelle avant
 d'avoir été testée avec les vraies données. Aucun secret n'est écrit dans ce dépôt.
 
 ## Tableau de bord
@@ -10,11 +10,12 @@ d'avoir été testée avec les vraies données. Aucun secret n'est écrit dans c
 | API FederGEX Elite | **OPÉRATIONNELLE EN DIRECT** (2026-12-04, votre PC, 600 s en séance : 120 réponses SPX et 120 SPY, toutes nouvelles, normalisées sans champ absent ni inconnu) | Unités et sens de certains champs à confirmer par FederGEX ; cadence propre à chaque champ à mesurer ; Greeks de NDX, QQQ, GLD et USO à revérifier en séance |
 | Rithmic via Quantower (voie prioritaire) | **OPÉRATIONNEL EN DIRECT** (recettes du 2026-12-04 : MESZ6 de nuit, 8 critères sur 8 ; ESZ6 en séance américaine, 7 sur 8, la déconnexion n'ayant pas été provoquée) | Horloge du PC à resynchroniser avant chaque séance (retard d'au moins 0,32 s à 10 h, 0,05 s à midi) ; coupure de la connexion Rithmic elle-même ; roulement vers ESH7 et MESH7 vers le 10 décembre ; abonnement DOM à racheter chaque mois s'il passe par Rithmic |
 | Moteur order flow v0 (barres, delta, CVD, footprint, carnet reconstruit) | **OPÉRATIONNEL EN DIRECT** (2026-12-04, 15 min de séance américaine sur ESZ6 : 14 barres complètes, toutes OK ; carnet reconstruit identique à Quantower dans 3 350 comparaisons sur 3 351 ; aucune perte ; délai passerelle → FLUXES p99 5 ms. Puis une heure enregistrée, 13 h 32 à 14 h 32 : aucun écart du carnet à un prix connu en 12 748 comparaisons, aucune perte, rejeu identique au direct (61 barres sur 61) ; 22 barres complètes sur 59 dégradées par des transactions arrivées en retard à la passerelle, retard formé en amont) | Départager Rithmic, le réseau et le traitement dans Quantower pour les retards ; coupure de la connexion Rithmic |
+| Analyse order flow v1 (déséquilibres diagonaux et empilés, enchères potentiellement inachevées, flux du carnet, absorption potentielle et son suivi, retraits et reconstitutions de liquidité) | **CODE ÉCRIT ET TESTÉ SUR DONNÉES SYNTHÉTIQUES** ; pas encore essayée sur vos données ; **NON VALIDÉE STATISTIQUEMENT** (seuils de départ, `config/orderflow.yaml`) | Rejeu de l'heure enregistrée puis un suivi en direct (stabilisation) ; validation statistique sur plusieurs semaines d'historique (phase 6) |
 | Rithmic direct (R\|Protocol, voie de repli) | **NON NÉCESSAIRE** (non engagée : la voie Quantower suffit) | Seulement si Quantower devenait insuffisant : kit R\|Protocol, identifiants Rithmic Test, conformité Rithmic, accord d'Apex pour une application externe |
 | Règles du compte Apex 50k | **CONFIRMÉES** (texte officiel « Règles d'évaluation héritées » et fiche du plan 50K FULL, fournis par vous le 2026-12-04) | Vos limites internes (perte journalière, risque par position, pertes consécutives, marge d'alerte, heure limite des nouvelles positions) : tant qu'elles manquent, la politique reste `verified: false` |
 | Commissions ES/MES | **RELEVÉES** (Apex, Rithmic : ES 3,98 $, MES 1,02 $ aller-retour) | Confirmation sur un relevé de votre compte |
 | Calendrier des jours fériés CME | **NON VÉRIFIÉ** | Source officielle CME à intégrer (Phase 2) |
-| Historique pour la recherche | **À DÉCIDER** | Option : Databento GLBX.MDP3 (déjà utilisé par votre robot zone), abonnement séparé |
+| Historique pour la recherche | **À CONSTITUER** : aucune validation statistique possible avant plusieurs semaines de données réelles | FederGEX ne documente que l'instantané courant (aucun historique) : l'historique options n'existera que si FLUXES le collecte à chaque séance régulière. La passerelle ne transmet que le direct : l'historique MBP-10 de FLUXES est celui qu'il enregistre. Achat d'historique futures à décider (option : Databento GLBX.MDP3, abonnement séparé) : utile pour l'order flow et la structure seuls, jamais pour le contexte options |
 
 ## FederGEX Elite
 
@@ -164,9 +165,8 @@ retirée, et l'état de qualité avec ses raisons. Formules : docstring de
   déconnexion ou un comportement ordre par ordre (MBO).
 * Messages perdus, doublons, silences, déconnexions, transactions tardives ou écartées, retards et
   écart d'horloge sont comptés et dégradent la barre concernée.
-* Rien n'est encore un signal : les déséquilibres diagonaux et empilés, l'absorption et les
-  événements viendront ensuite, sur ces mêmes données brutes, marqués « non validé
-  statistiquement ».
+* Rien n'est un signal : l'analyse v1 (section suivante) ajoute des événements marqués « non validé
+  statistiquement », sur ces mêmes barres.
 
 Rejeu de l'enregistrement ES du 2026-12-04 (10 minutes de séance américaine, 1,48 million de
 lignes) : carnet reconstruit identique aux instantanés de Quantower dans 2 320 comparaisons sur
@@ -232,6 +232,42 @@ Le rejeu d'un suivi enregistré donne désormais de quoi conclure, sans nouvelle
 
 Les barres sont écrites dans `reports\orderflow\` (non publié : elles décrivent vos données de
 marché).
+
+### Analyse order flow v1 (code écrit et testé, non validée statistiquement)
+
+Elle lit les barres v0 sans rien changer à leur contenu : le rejeu reste comparable au direct.
+Méthode et liste des faits : `docs/formulas/orderflow_v1.md`.
+
+* Déséquilibres diagonaux et empilés ; enchères potentiellement inachevées, enregistrées par barre
+  sans événement.
+* Flux du carnet près du meilleur prix, par côté : ajouts, retraits et exécutions. Les annulations
+  sont **estimées** (retraits moins exécutions au même prix), la reconstitution est **observée**
+  (volume exécuté au-delà de la quantité affichée).
+* Absorption potentielle aux extrêmes de la barre. C'est un **indice**, jamais une preuve de
+  retournement. Elle est suivie sur les barres suivantes : continuation, échec de continuation, ou
+  indéterminé.
+* Chaque événement porte :
+  - sa nature : fait observé, estimation ou indice ;
+  - ses faits justificatifs calculés et ses valeurs par prix ;
+  - ses paramètres et sa qualité ;
+  - la référence de l'enregistrement brut qui permet de le rejouer.
+* Une barre au contenu incomplet n'est pas analysée, et la raison est donnée. Une transaction tardive
+  signale la révision de l'analyse de sa barre.
+* L'analyse est isolée : une erreur interne l'arrête et le dit une fois ; les barres et
+  l'enregistrement continuent.
+* Ses seuils sont des valeurs de départ (`config/orderflow.yaml`, statut `PROVISIONAL`), ni calibrées ni
+  validées. Coût mesuré sur données synthétiques : environ 9 % du débit du moteur, très au-dessus
+  de la charge réelle mesurée.
+* Fichiers : `reports\orderflow\analyse_rejeu_<id>.jsonl` et `analyse_direct_<id>.jsonl` (non
+  publiés).
+
+**Stabilisation** (ensuite le v1 est gelé ; seules des corrections y entrent) :
+
+* le rejeu de l'heure enregistrée, sans arrêt de l'analyse et avec des barres toujours identiques au
+  direct ;
+* un suivi en direct complet, l'analyse active.
+
+Seule la validation statistique (phase 6) dira si un événement apporte quelque chose.
 
 **Correction (2026-12-04)** : une version précédente de ce document affirmait qu'Apex avait confirmé
 l'accès alors que vous n'aviez pas encore de réponse. Plus tard le même jour, **vous avez déclaré

@@ -15,7 +15,15 @@ Formulas (contracts; prices in ticks of the instrument):
   both sides (``k`` is reported: never more levels than the book really holds);
 * liquidity added / removed = sum of the positive / negative changes of displayed size carried by
   the book increments while the book is synchronised. A removal mixes cancellations and executions:
-  the increments do not say which.
+  the increments do not say which;
+* per price (``level_flow``, synchronised book only): the same changes counted while the price was
+  within ``book_near_ticks`` of the best price of its side (best bid / ask of the last quote), and
+  the largest displayed size seen at that price during the bar (before and after each change, and
+  when a trade was received there), whatever its distance.
+
+A bar's CONTENT is complete when every trade of its period is in it, with its aggressor side
+(``content_gaps``); its book flow is complete when, besides, every book increment of the bar was
+applied to a synchronised book that agreed with every platform snapshot compared (``book_gaps``).
 """
 
 from __future__ import annotations
@@ -41,6 +49,11 @@ _SEVERITY: Final[Mapping[QualityStatus, int]] = MappingProxyType(
 )
 
 
+_BROKEN: Final = frozenset(
+    {QualityStatus.STALE, QualityStatus.UNKNOWN, QualityStatus.INVALID, QualityStatus.DISCONNECTED}
+)
+
+
 def worse(a: QualityStatus, b: QualityStatus) -> QualityStatus:
     return a if _SEVERITY[a] >= _SEVERITY[b] else b
 
@@ -51,6 +64,10 @@ class FootprintLevel:
     bid_volume: int
     ask_volume: int
     unknown_volume: int
+    bid_trades: int = 0
+    """Number of trades whose aggressor is a seller (they hit the bid) at this price."""
+    ask_trades: int = 0
+    """Number of trades whose aggressor is a buyer (they lifted the offer) at this price."""
 
     @property
     def volume(self) -> int:
@@ -59,6 +76,18 @@ class FootprintLevel:
     @property
     def delta(self) -> int:
         return self.ask_volume - self.bid_volume
+
+
+@dataclass(frozen=True, slots=True)
+class LevelFlow:
+    """Displayed book at one price during a bar (synchronised book only), in contracts."""
+
+    added: int
+    """Positive changes of displayed size while the price was near the best of its side."""
+    removed: int
+    """Negative changes (absolute value) while the price was near the best of its side."""
+    max_displayed: int
+    """Largest displayed size seen at this price during the bar, whatever its distance."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,10 +167,52 @@ class FlowBar:
     reasons: tuple[str, ...]
     partial: str | None
     """Why the bar does not cover its whole period, None when it does."""
+    level_flow: Mapping[tuple[BookSide, int], LevelFlow] = field(default_factory=lambda: MappingProxyType({}))
+    book_gaps: int = 0
+    """Book increments and trades received while the book was not synchronised (no book flow)."""
+    near_unknown: int = 0
+    """Book increments received while the best price of their side was unknown (no quote yet)."""
+    interruptions: int = 0
+    """Bridge stopped, new bridge session or platform connection not « Connected » during the bar."""
+    late_trades_by_bar: Mapping[int, int] = field(default_factory=lambda: MappingProxyType({}))
+    """Trades received during this bar that belonged to an earlier, already closed bar (its start ->
+    count): that earlier bar was published without them."""
 
     @property
     def delta(self) -> int:
         return self.buy_volume - self.sell_volume
+
+    def content_gaps(self) -> list[str]:
+        """Why some trades of the bar's period may be missing or lack their side (empty: complete).
+        Delays and silences are not gaps: the trades are in the bar."""
+        gaps = []
+        if self.partial:
+            gaps.append(f"barre partielle ({self.partial})")
+        if self.status in _BROKEN:
+            gaps.append(f"qualité {self.status.value}")
+        if self.lost_messages:
+            gaps.append(f"{self.lost_messages} message(s) perdu(s)")
+        if self.interruptions:
+            gaps.append("passerelle ou connexion interrompue")
+        if self.unknown_volume:
+            gaps.append(f"côté agresseur non fourni pour {self.unknown_volume} contrat(s)")
+        if self.excluded_trades:
+            gaps.append(f"{sum(self.excluded_trades.values())} transaction(s) écartée(s)")
+        if self.trades_without_source_time:
+            gaps.append(f"{self.trades_without_source_time} transaction(s) sans heure source")
+        return gaps
+
+    def book_flow_gaps(self) -> list[str]:
+        """Why the book flow of the bar is incomplete (empty: complete). Includes ``content_gaps``:
+        the flow is set against the trades."""
+        gaps = self.content_gaps()
+        if self.book_gaps:
+            gaps.append(f"{self.book_gaps} incrément(s) ou transaction(s) reçu(s) sans carnet synchronisé")
+        if self.near_unknown:
+            gaps.append(f"{self.near_unknown} incrément(s) reçu(s) sans meilleur prix connu")
+        if self.snapshots_agreed < self.snapshots_compared:
+            gaps.append("carnet reconstruit différent d'un instantané de Quantower")
+        return gaps
 
     @property
     def poc_ticks(self) -> int | None:
@@ -178,8 +249,14 @@ class BarBuilder:
     spread_n: int = 0
     added: dict[BookSide, int] = field(default_factory=lambda: {BookSide.BID: 0, BookSide.ASK: 0})
     removed: dict[BookSide, int] = field(default_factory=lambda: {BookSide.BID: 0, BookSide.ASK: 0})
+    level_flow: dict[tuple[BookSide, int], list[int]] = field(default_factory=dict)
+    """(side, price) -> [added near the best, removed near the best, largest displayed size]."""
+    book_gaps: int = 0
+    near_unknown: int = 0
+    interruptions: int = 0
     lost_messages: int = 0
     late_trades: int = 0
+    late_for: Counter[int] = field(default_factory=Counter)
     excluded: Counter[str] = field(default_factory=Counter)
     without_source_time: int = 0
     max_silence_ns: int = 0
@@ -202,18 +279,46 @@ class BarBuilder:
         self.close_ticks = price
         self.trades += 1
         self.volume += size
-        level = self.footprint.setdefault(price, [0, 0, 0])
+        level = self.footprint.setdefault(price, [0, 0, 0, 0, 0])
         if side is AggressorSide.BUY:
             self.buy_volume += size
             level[1] += size
+            level[4] += 1
         elif side is AggressorSide.SELL:
             self.sell_volume += size
             level[0] += size
+            level[3] += 1
         else:
             self.unknown_volume += size
             level[2] += size
         if second is not None:
             self.per_second[second] += 1
+
+    def book_change(self, side: BookSide, price: int, old: int, new: int, *, near: bool) -> None:
+        """One increment applied to a synchronised book: displayed size ``old`` -> ``new``."""
+        change = new - old
+        if change > 0:
+            self.added[side] += change
+        elif change < 0:
+            self.removed[side] -= change
+        flow = self.level_flow.get((side, price))
+        if flow is None:
+            flow = self.level_flow[(side, price)] = [0, 0, max(old, new)]
+        elif old > flow[2] or new > flow[2]:
+            flow[2] = max(old, new)
+        if near:
+            if change > 0:
+                flow[0] += change
+            else:
+                flow[1] -= change
+
+    def displayed_at_trade(self, side: BookSide, price: int, displayed: int) -> None:
+        """Displayed size at the price of a trade (passive side, synchronised book) when it was received."""
+        flow = self.level_flow.get((side, price))
+        if flow is None:
+            self.level_flow[(side, price)] = [0, 0, displayed]
+        elif displayed > flow[2]:
+            flow[2] = displayed
 
     def sample_snapshot(self, bids: tuple[Level, ...], asks: tuple[Level, ...], levels: int) -> None:
         self.snapshots += 1
@@ -281,8 +386,8 @@ class BarBuilder:
             cvd_since_ns=cvd_since_ns,
             max_trades_per_second=max(self.per_second.values(), default=0),
             footprint=tuple(
-                FootprintLevel(price, bid, ask, unknown)
-                for price, (bid, ask, unknown) in sorted(self.footprint.items(), reverse=True)
+                FootprintLevel(price, *counts)
+                for price, counts in sorted(self.footprint.items(), reverse=True)
             ),
             book_end=self.book_end or BookView(False, "aucun état du carnet relevé"),
             snapshots=self.snapshots,
@@ -303,4 +408,11 @@ class BarBuilder:
             status=status,
             reasons=tuple(reasons),
             partial=partial,
+            level_flow=MappingProxyType(
+                {key: LevelFlow(*flow) for key, flow in sorted(self.level_flow.items())}
+            ),
+            book_gaps=self.book_gaps,
+            near_unknown=self.near_unknown,
+            interruptions=self.interruptions,
+            late_trades_by_bar=MappingProxyType(dict(sorted(self.late_for.items()))),
         )

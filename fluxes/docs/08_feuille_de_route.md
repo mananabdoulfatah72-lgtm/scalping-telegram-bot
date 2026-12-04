@@ -1,30 +1,124 @@
 # 08 - Feuille de route
 
-Numérotation identique à celle du cahier des charges (chapitre 16, phases 0 à 8). Le détail de
-chaque point, avec son état et ses preuves, est dans `09_matrice_de_conformite.md`.
+Numérotation du cahier des charges (chapitre 16, phases 0 à 8). Chaque exigence, avec son état et ses
+preuves, est dans `09_matrice_de_conformite.md`. Au 2026-12-04, sur 783 exigences : 259 faites, 193
+partielles, 329 à faire, 2 bloquées.
 
-| Phase du cahier | Contenu | État au 2026-12-03 |
+« Fait » veut dire : code écrit et testé, et pour une source, essayée sur vos données réelles. Cela ne
+veut jamais dire « rentable ». Une configuration, une formule ou une confluence n'est jugée utile
+qu'après une validation statistique indépendante (phase 6), hors échantillon et après coûts. Des
+tests logiciels qui passent n'en disent rien.
+
+## Objectif
+
+FLUXES est un moteur quantitatif de recherche et d'aide à la décision pour ES et MES. Il mesure
+plusieurs dimensions du marché, les confronte statistiquement, puis présente des scénarios
+justifiés. L'order flow n'est qu'une de ces couches.
+
+L'exécution reste entièrement manuelle : FLUXES ne contient aucune commande d'ordre.
+
+## État par phase (2026-12-04)
+
+| Phase | Contenu | État |
 |---|---|---|
-| 0 - Audit de l'environnement | Windows, Python, dépendances, disque, connectivité, dossier `C:\FLUXES` | **préparée** : `scripts/audit_windows.ps1` et `scripts/bootstrap.ps1` à exécuter sur votre PC |
-| 1 - Architecture et contrats de données | modules, schémas, temps, unités, erreurs, stockage, configuration, documentation | **terminée** (8 points sur 8) |
-| 2 - Intégration FederGEX | API, vrais JSON SPX/SPY, schémas, champs réels, horodatages et unités, stockage brut, limites, tests | **en cours** (7 points sur 9) : connexion réelle, 6 canaux inventoriés ; restent la correspondance versionnée et les unités |
-| 3 - Intégration Rithmic | autorisation, flux réel, symboles ES/MES, MBP-10, Time & Sales, champs, horodatages, replay | **bloquée** (7 points sur 9) : kit, identifiants de test et conformité Rithmic ; confirmation écrite d'Apex |
-| 4 - Moteurs analytiques | options et gamma, order flow, structure, volatilité, inter-marchés, chacun testé séparément | à faire |
-| 5 - Intelligence multi-couches et multi-horizons | confluences, contradictions, modèles par horizon, scénarios | à faire |
-| 6 - Validation quantitative | replay, mode ombre, métriques après coûts, robustesse | à faire : exige plusieurs semaines de données réelles |
-| 7 - Interface | terminal en lecture seule, construit une fois les calculs validés | à faire |
-| 8 - Shadow Mode en direct | moteur sans ordre, observations pour mesurer un avantage statistique | à faire |
+| 0 - Audit de l'environnement | PC Windows 11, Python 3.14, `C:\FLUXES` | **terminée** : installation et recettes faites sur votre PC |
+| 1 - Architecture et contrats | modules, schémas, temps, unités, provenance, erreurs, stockage brut, configuration | **terminée** |
+| 2 - FederGEX | SPX et SPY réels, champs, fraîcheur, limites de requêtes, archive brute | **opérationnelle en direct** ; restent les unités et le sens de quelques champs (support FederGEX) |
+| 3 - Futures via Quantower (Rithmic) | MBP-10 réel, Time & Sales avec côté agresseur fourni, rejeu | **opérationnelle en direct** ; restent une coupure de la connexion Rithmic et le roulement vers H7 |
+| 4 - Moteurs analytiques | un moteur indépendant et testé par dimension | **en cours** : order flow v0 opérationnel en direct, v1 écrit et testé ; les autres moteurs sont à faire (tableau suivant) |
+| 5 - Multi-couches et multi-horizons | configurations A à F du cahier, contradictions, horizons scalping, intraday et day trading | à faire |
+| 6 - Validation quantitative | replay, in-sample, hors échantillon, walk-forward, ablation, robustesse, coûts | à faire : l'outillage peut se construire sur données synthétiques ; son verdict exige plusieurs semaines de données réelles |
+| 7 - Interface | terminal en lecture seule | à faire, après des calculs validés |
+| 8 - Mode ombre en direct | scénarios horodatés sans ordre, mesurés après coup | à faire |
 
-## Prochaine étape proposée (phase 2, FederGEX)
+Contrôleur de risque (chapitre 11) : les règles du compte Apex sont confirmées dans
+`config/risk/apex_50k.yaml`. Vos limites internes manquent. Le contrôleur sera construit avec le
+moteur de décision.
 
-1. Écrire `config/mappings/federgex_snapshot` v1 (chemins observés -> métriques canoniques,
-   unités, statut OBSERVED / CONFIRMED), avec des tests sur les réponses archivées localement.
-2. Normaliser vers `OptionsExposureSnapshot` (limites jointes, champ absent => UNAVAILABLE).
-3. Ajouter le détecteur de contenu figé : `status` = `live` et un horodatage récent ne prouvent
-   pas une donnée nouvelle (observé à la clôture du 2026-12-03, voir docs/02).
-4. Commande de collecte continue pendant la séance, sur votre PC, dans le budget de requêtes :
-   SPX et SPY toutes les 5 s, NDX, QQQ, GLD et USO à cadence réduite.
-5. Revérifier pendant une séance la présence des Greeks sur NDX, QQQ, GLD et USO.
-6. Envoyer les questions au support FederGEX (voir 07) et passer les champs confirmés en CONFIRMED.
+## Dimensions à étudier et à combiner
 
-En parallèle : message à Rithmic (voir 07) et valeurs de votre compte Apex (voir 05).
+| Dimension | Source réelle | Moteur | État |
+|---|---|---|---|
+| Time & Sales, delta, CVD | Quantower ; côté agresseur fourni, jamais estimé | order flow v0 | opérationnel en direct |
+| Footprint | idem | order flow v0 ; déséquilibres v1 | v0 en direct ; v1 testé, non validé |
+| Carnet MBP-10, liquidité | Quantower, 10 niveaux par prix (MBP, pas MBO) | order flow v0 ; flux du carnet v1 | v0 en direct ; v1 testé, non validé |
+| Absorption, pulling et stacking | dérivés des deux lignes précédentes | order flow v1 | testé, non validé ; les annulations sont estimées |
+| Structure des prix, VWAP | transactions enregistrées | Market Structure (4.5) | à faire |
+| Volatilité et régimes | transactions enregistrées ; volatilité implicite FederGEX une fois son sens confirmé | Volatility & Regime (4.6) | à faire |
+| Options SPX et SPY | FederGEX, voir ci-dessous | Options, Gamma Dynamics, Greeks (4.1 à 4.3) | ingestion en direct ; moteurs à faire |
+| Relation ES et SPX | prix ES et spot SPX alignés dans le temps | Cross-Market (4.7) | à faire : basis mesuré avec son incertitude, jamais un strike SPX recopié en niveau ES |
+
+Champs FederGEX observés dans les vraies réponses :
+
+* zero gamma, gamma majeurs positif et négatif, GEX net par volume et par OI ;
+* gamma par strike ;
+* Flow et Build ;
+* fraîcheur.
+
+DEX, vanna, charm et volatilités implicites (SPX et SPY seulement) restent hors analyse tant que leur
+sens et leurs unités ne sont pas confirmés par le support FederGEX. Le GEX est une exposition
+modélisée par le fournisseur, pas un relevé des positions des dealers.
+
+Limites de FederGEX :
+
+* ses données ne couvrent que la séance régulière américaine ;
+* seul l'instantané courant est documenté ; sans collecte par FLUXES, il n'y a pas d'historique
+  options.
+
+## Architecture de recherche à construire (phases 5 et 6)
+
+1. **Moteurs indépendants.** Chacun a son paquet, sa formule documentée et ses tests. Ses sorties
+   sont horodatées (heure de l'événement et heure de calcul) et portent leur provenance et leur
+   qualité. L'order flow et FederGEX suivent déjà ce contrat.
+2. **Données normalisées et analytiques** (chapitre 9), stockées en colonnes et séparées du brut.
+   * Une table de caractéristiques par barre et par instrument, où chaque dimension se joint à date :
+     une valeur n'entre qu'après son heure de calcul, pour qu'il n'y ait aucune anticipation.
+   * Une valeur manquante reste indisponible ; elle n'est jamais remplie.
+3. **Résultats futurs** dans une table séparée : rendement, MFE et MAE par horizon, en ticks, après
+   coûts. Les caractéristiques ne les voient jamais.
+4. **Registre des configurations** (chapitre 12). Chaque configuration a :
+   * un identifiant et une version ;
+   * une hypothèse, des entrées, des paramètres et des règles ;
+   * ses jeux de données ;
+   * ses résultats, en ajout seul.
+5. **Moteur de validation** (chapitre 10) :
+   * découpage chronologique, walk-forward avec purge entre apprentissage et test ;
+   * une période finale hors échantillon, jamais utilisée pour régler ;
+   * ablation : chaque configuration comparée à elle-même privée d'une couche (options, order flow,
+     structure, volatilité), et configurations A à F comparées entre elles ;
+   * sensibilité des paramètres ;
+   * tests multiples, en déclarant le nombre de configurations essayées ;
+   * intervalles de confiance ;
+   * résultats par session et par régime, après commissions et glissement.
+6. **Mode ombre.** Les scénarios du direct sont horodatés puis mesurés après coup, sans ordre.
+
+## Chemin critique : les données
+
+Aucune validation statistique n'est possible avant plusieurs semaines de données réelles. Chaque
+séance non enregistrée est perdue pour le contexte options.
+
+À faire dès que possible, à chaque séance régulière :
+
+* lancer `fluxes federgex suivre` et `fluxes orderflow suivre`, avec le flux brut enregistré ;
+* resynchroniser l'horloge du PC avant la séance.
+
+Idéalement, enregistrer aussi la nuit pour les plus hauts et plus bas de la nuit et de la veille. Une
+heure de séance ES en milieu de journée occupe environ 42 Mo d'archive compressée ; l'ouverture est
+plus chargée.
+
+## Ordre de construction proposé
+
+1. Stabiliser l'order flow v1 : rejouer l'heure enregistrée, faire un suivi en direct, puis geler.
+2. Collecte de séance en une commande : FederGEX et passerelle ensemble, arrêt en fin de séance.
+3. Couche de données normalisées : la table de caractéristiques à date (order flow et champs FederGEX
+   observés) et la table des résultats futurs.
+4. Moteurs Market Structure (VWAP, ranges, sommets et creux, cassures) et Volatility & Regime.
+5. Moteurs options sur les champs FederGEX réels uniquement, et correspondance ES et SPX avec son
+   incertitude.
+6. Registre des configurations et moteur de validation (walk-forward, hors échantillon, ablation).
+   Ils sont testés sur données synthétiques, puis appliqués quand l'historique suffit.
+7. Ensuite, dans l'ordre :
+   * configurations A à F, contradictions et multi-horizons ;
+   * moteur de décision et contrôleur de risque Apex ;
+   * mode ombre ;
+   * interface.

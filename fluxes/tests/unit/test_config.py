@@ -161,6 +161,10 @@ def test_find_project_root(project_copy: Path) -> None:
             lambda d: d["models"]["reference_v1"]["commission_round_turn_usd"].update(ES=None),
             "COMPLETE",
         ),
+        ("orderflow.yaml", lambda d: d["imbalance"].update(ratio=1.0), "imbalance.ratio"),
+        ("orderflow.yaml", lambda d: d.update(status="CALIBRATED"), "status"),  # no calibration documented
+        ("orderflow.yaml", lambda d: d["imbalance"]["min_volume"].pop("MES"), "min_volume.MES"),
+        ("orderflow.yaml", lambda d: d["absorption"].update(zone_ticks=0), "zone_ticks"),
     ],
 )
 def test_invalid_configuration_is_refused(project_copy: Path, rel: str, mutation: Any, message: str) -> None:

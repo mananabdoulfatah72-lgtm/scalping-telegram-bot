@@ -19,6 +19,7 @@ from fluxes.config.models import (
     CostSettings,
     FederGexSettings,
     GeneralSettings,
+    OrderFlowAnalysisSettings,
     QualitySettings,
     QuantowerSettings,
     RithmicSettings,
@@ -40,6 +41,7 @@ CONFIG_FILES: Final = {
     "rithmic": "sources/rithmic.yaml",
     "quantower": "sources/quantower.yaml",
     "quality": "quality.yaml",
+    "orderflow": "orderflow.yaml",
     "costs": "costs.yaml",
     "risk": "risk/apex_50k.yaml",
 }
@@ -64,6 +66,7 @@ class FluxesConfig:
     rithmic: RithmicSettings
     quantower: QuantowerSettings
     quality: QualitySettings
+    orderflow: OrderFlowAnalysisSettings
     costs: CostSettings
     risk_policy: RiskPolicy
     config_hash: str
@@ -122,6 +125,7 @@ def load_config(project_root: Path | None = None, environ: Mapping[str, str] | N
         rithmic=_validate(RithmicSettings, raw["rithmic"], CONFIG_FILES["rithmic"]),
         quantower=_validate(QuantowerSettings, raw["quantower"], CONFIG_FILES["quantower"]),
         quality=_validate(QualitySettings, raw["quality"], CONFIG_FILES["quality"]),
+        orderflow=_validate(OrderFlowAnalysisSettings, raw["orderflow"], CONFIG_FILES["orderflow"]),
         costs=_validate(CostSettings, raw["costs"], CONFIG_FILES["costs"]),
         risk_policy=_validate(RiskPolicy, raw["risk"], CONFIG_FILES["risk"]),
         config_hash=canonical_hash(raw),

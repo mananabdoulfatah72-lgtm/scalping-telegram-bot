@@ -29,6 +29,7 @@ import threading
 import time
 from collections.abc import Iterator, Sequence
 from pathlib import Path
+from typing import TextIO
 
 from fluxes import __version__
 from fluxes.config.loader import FluxesConfig, find_project_root, load_config, load_secrets
@@ -55,9 +56,19 @@ from fluxes.ingestion.quantower.recorder import BridgeRecording, open_bridge_rec
 from fluxes.normalization.federgex_mapping import FederGexMapping, load_mapping
 from fluxes.normalization.federgex_monitor import FieldAudit, MonitorSettings, settings_from_hhmm
 from fluxes.observability.logging_setup import configure_logging
+from fluxes.orderflow.analysis import AnalysisStep, FlowEvent, OrderFlowAnalysis
 from fluxes.orderflow.bars import FlowBar
 from fluxes.orderflow.engine import OrderFlowEngine, OrderFlowSettings
-from fluxes.orderflow.render import bar_line, bar_to_dict, summary_lines
+from fluxes.orderflow.render import (
+    analysis_summary_lines,
+    analysis_to_records,
+    bar_line,
+    bar_to_dict,
+    event_line,
+    event_to_dict,
+    revision_line,
+    summary_lines,
+)
 from fluxes.storage.layout import raw_stream_dir
 from fluxes.storage.raw_archive import RawArchiveWriter, iter_records
 from fluxes.tools import conformite as conf
@@ -346,27 +357,50 @@ def cmd_federgex_suivre(args: argparse.Namespace) -> int:
 
 # -------------------------------------------------------------------------------- orderflow
 class _BarOutput:
-    """Prints each closed bar (one line) and appends it, footprint included, to a local JSON-lines file.
+    """Prints each closed bar (one line) and appends it, footprint included, to a local JSON-lines file;
+    then its analysis v1: events printed, analysis records appended to a second JSON-lines file.
     ``keep``: also keep each bar's JSON form, to compare a replay with the bars shown live."""
 
     def __init__(
-        self, engine: OrderFlowEngine, path: Path | None, *, quiet: bool, keep: bool = False
+        self,
+        engine: OrderFlowEngine,
+        path: Path | None,
+        *,
+        quiet: bool,
+        keep: bool = False,
+        analysis: OrderFlowAnalysis | None = None,
+        analysis_path: Path | None = None,
+        source: dict[str, object] | None = None,
     ) -> None:
         self.engine = engine
         self.path = path
         self.quiet = quiet
         self.bars = 0
         self.kept: list[dict[str, object]] | None = [] if keep else None
-        self._file = None
-        if path is not None:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            self._file = path.open("w", encoding="utf-8")
+        self.analysis = analysis
+        self.analysis_path = analysis_path if analysis is not None else None
+        self.analysis_error: str | None = None
+        self.source = source or {}
+        self._file = self._open(path)
+        self._analysis_file = self._open(self.analysis_path)
+
+    @staticmethod
+    def _open(path: Path | None) -> TextIO | None:
+        if path is None:
+            return None
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return path.open("w", encoding="utf-8")
 
     def __call__(self, bar: FlowBar) -> None:
         flow = self.engine.flows[bar.symbol]
         self.bars += 1
         if not self.quiet:
             print(bar_line(bar, flow.spec, self.engine.settings), flush=True)
+        if self.analysis is not None and self.analysis_error is None:
+            try:
+                self._analysed(self.analysis.on_bar(bar, flow.spec))
+            except Exception as exc:  # noqa: BLE001 - the analysis never stops the bars nor the recording
+                self._analysis_failed(exc)
         if self._file is None and self.kept is None:
             return
         line = json.dumps(bar_to_dict(bar, flow.spec, self.engine.settings), ensure_ascii=False)
@@ -376,15 +410,59 @@ class _BarOutput:
             self._file.write(line + "\n")
             self._file.flush()
 
+    def _analysed(self, step: AnalysisStep) -> None:
+        settings = self.engine.settings
+        if not self.quiet:
+            for event in step.events:
+                print(event_line(event, settings), flush=True)
+            for revision in step.revisions:
+                print(revision_line(revision, settings), flush=True)
+        if self._analysis_file is not None:
+            spec = self.engine.flows[step.bar.symbol].spec
+            for record in analysis_to_records(step, spec, settings, self.source):
+                self._analysis_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+            self._analysis_file.flush()
+
+    def _analysis_failed(self, exc: Exception) -> None:
+        self.analysis_error = f"{type(exc).__name__} : {exc}"
+        print(
+            f"  ANALYSE v1 ARRÊTÉE (erreur interne {self.analysis_error}) : les barres et l'enregistrement "
+            "continuent ; signalez cette erreur.",
+            flush=True,
+        )
+
+    def _finished(self, events: Sequence[FlowEvent]) -> None:
+        settings = self.engine.settings
+        for event in events:
+            if not self.quiet:
+                print(event_line(event, settings), flush=True)
+            if self._analysis_file is not None:
+                spec = self.engine.flows[event.symbol].spec
+                record = event_to_dict(event, spec, settings, self.source)
+                self._analysis_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+
     def close(self) -> None:
-        if self._file is not None:
-            self._file.close()
-            self._file = None
+        """End of the stream: the analysis follow-ups still open are closed (undetermined), then files."""
+        try:
+            if self.analysis is not None and self.analysis_error is None:
+                try:
+                    self._finished(self.analysis.finish())
+                except Exception as exc:  # noqa: BLE001 - same isolation as during the stream
+                    self._analysis_failed(exc)
+        finally:
+            for handle in (self._file, self._analysis_file):
+                if handle is not None:
+                    handle.close()
+            self._file = self._analysis_file = None
 
 
 def _orderflow_settings(cfg: FluxesConfig, args: argparse.Namespace) -> OrderFlowSettings:
     return OrderFlowSettings.from_config(
-        cfg.quality, cfg.sessions, cfg.general.runtime.display_timezone, bar_seconds=args.barre
+        cfg.quality,
+        cfg.sessions,
+        cfg.general.runtime.display_timezone,
+        bar_seconds=args.barre,
+        book_near_ticks=cfg.orderflow.book_flow.near_best_ticks,
     )
 
 
@@ -393,7 +471,8 @@ def _orderflow_banner(settings: OrderFlowSettings) -> str:
     return (
         f"Barres de {bar_s:g} s à l'heure source, closes {grace_s:g} s après leur fin ; carnet sur "
         f"{settings.book_levels} niveaux ; côté agresseur fourni par la plateforme (jamais estimé) ; "
-        "aucune commande d'ordre n'existe dans FLUXES."
+        "analyse v1 (déséquilibres, absorption potentielle, liquidité) NON VALIDÉE STATISTIQUEMENT, "
+        "paramètres de départ dans config/orderflow.yaml ; aucune commande d'ordre n'existe dans FLUXES."
     )
 
 
@@ -407,8 +486,13 @@ def _orderflow_report(
     """``busy``: when the FLUXES archive was being sealed (PC clock); ``after``: lines printed before
     the closing notice."""
     print()
+    analyzers = output.analysis.analyzers if output.analysis is not None else {}
     for symbol in sorted(engine.flows):
         print("\n".join(summary_lines(engine.flows[symbol], busy)))
+        if symbol in analyzers:
+            print("\n".join(analysis_summary_lines(analyzers[symbol])))
+    if output.analysis_error is not None:
+        print(f"Analyse v1 arrêtée en cours de flux par une erreur interne : {output.analysis_error}")
     rejected = sum(stats.rejected.values())
     print(f"Lignes lues : {stats.lines} ; rejetées (non conformes au protocole) : {rejected}")
     for reason, count in stats.rejected.most_common(5):
@@ -422,6 +506,8 @@ def _orderflow_report(
         )
     if output.path is not None and output.bars:
         print(f"Barres détaillées (footprint compris) : {output.path}")
+    if output.analysis_path is not None and output.bars:
+        print(f"Analyse v1 détaillée (barres, événements, faits justificatifs) : {output.analysis_path}")
     for line in after:
         print(line)
     print("Ces résultats décrivent vos données de marché : usage personnel, ne pas les publier.")
@@ -483,20 +569,31 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
         return 1
     mode = DataMode.SYNTHETIC_TEST if test_data else DataMode.REPLAY
     engine = OrderFlowEngine(settings, cfg.instruments, data_mode=mode, symbols=args.symboles)
-    path = (
-        None
-        if args.sans_fichier
-        else cfg.paths.report_dir
-        / "orderflow"
-        / f"barres_rejeu_{args.enregistrement or args.jour or 'tout'}.jsonl"
-    )
+    suffix = args.enregistrement or args.jour or "tout"
+    folder = cfg.paths.report_dir / "orderflow"
+    path = None if args.sans_fichier else folder / f"barres_rejeu_{suffix}.jsonl"
+    analysis_path = None if args.sans_fichier else folder / f"analyse_rejeu_{suffix}.jsonl"
     live_path = (
         cfg.paths.report_dir / "orderflow" / f"barres_direct_{args.enregistrement}.jsonl"
         if args.enregistrement
         else None
     )
     compare = live_path is not None and live_path.is_file()
-    output = _BarOutput(engine, path, quiet=args.resume, keep=compare)
+    source: dict[str, object] = {
+        "donnees": "passerelle Quantower (connexion Rithmic), archive brute FLUXES rejouée",
+        "enregistrement": args.enregistrement,
+        "journee": args.jour,
+        "flux_brut": "archivé localement : rejouable sur la fenêtre de l'événement",
+    }
+    output = _BarOutput(
+        engine,
+        path,
+        quiet=args.resume,
+        keep=compare,
+        analysis=OrderFlowAnalysis(settings, cfg.orderflow),
+        analysis_path=analysis_path,
+        source=source,
+    )
     print(f"Rejeu order flow : {len(archive.manifests)} segment(s) scellé(s), chacun vérifié avant lecture.")
     print(_orderflow_banner(settings))
     try:
@@ -602,8 +699,23 @@ def cmd_orderflow_suivre(args: argparse.Namespace) -> int:
         if record
         else None
     )
-    path = None if args.sans_fichier else cfg.paths.report_dir / "orderflow" / f"barres_direct_{run_id}.jsonl"
-    output = _BarOutput(engine, path, quiet=False)
+    folder = cfg.paths.report_dir / "orderflow"
+    path = None if args.sans_fichier else folder / f"barres_direct_{run_id}.jsonl"
+    source: dict[str, object] = {
+        "donnees": "passerelle Quantower (connexion Rithmic), en direct",
+        "enregistrement": run_id if record else None,
+        "flux_brut": "archivé localement : rejouable sur la fenêtre de l'événement"
+        if record
+        else "non enregistré (--sans-enregistrement)",
+    }
+    output = _BarOutput(
+        engine,
+        path,
+        quiet=False,
+        analysis=OrderFlowAnalysis(settings, cfg.orderflow),
+        analysis_path=None if args.sans_fichier else folder / f"analyse_direct_{run_id}.jsonl",
+        source=source,
+    )
     print(
         f"Order flow en direct {run_id} : écoute sur 127.0.0.1:{port} pendant {args.duree:g} s "
         "(Ctrl+C pour arrêter)."

@@ -1,4 +1,5 @@
-"""French rendering of the order-flow bars and of the end-of-stream report, and their JSON form.
+"""French rendering of the order-flow bars, of their analysis v1 and of the end-of-stream report, and
+their JSON form.
 
 Prices are shown in points of the instrument (from its tick grid), volumes in contracts. These
 outputs describe the user's market data: personal use only, never to be published.
@@ -13,10 +14,22 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from typing import Any, Final
 
-from fluxes.core.enums import BookSide, QualityStatus
+from fluxes.core.enums import AggressorSide, BookSide, QualityStatus
 from fluxes.core.instruments import InstrumentSpec
+from fluxes.core.metrics import MetricValue
 from fluxes.core.text import percent
 from fluxes.core.time import NS_PER_MS, NS_PER_S, format_ns_iso, ns_to_zone
+from fluxes.orderflow.analysis import (
+    AbsorptionCheck,
+    AnalysisStep,
+    AuctionEdge,
+    EventKind,
+    FlowEvent,
+    Nature,
+    Revision,
+    SideFlow,
+    SymbolAnalyzer,
+)
 from fluxes.orderflow.bars import FlowBar
 from fluxes.orderflow.book import Level, LevelDifference
 from fluxes.orderflow.engine import (
@@ -421,3 +434,212 @@ def bar_to_dict(bar: FlowBar, spec: InstrumentSpec, settings: OrderFlowSettings)
         "raisons": list(bar.reasons),
         "partielle": bar.partial,
     }
+
+
+# ---------------------------------------------------------------------------------- analysis v1
+KIND_FR: Final[Mapping[EventKind, str]] = {
+    EventKind.DESEQUILIBRES_EMPILES: "DÉSÉQUILIBRES EMPILÉS",
+    EventKind.ABSORPTION_POTENTIELLE: "ABSORPTION POTENTIELLE",
+    EventKind.CONTINUATION: "CONTINUATION",
+    EventKind.ECHEC_CONTINUATION: "ÉCHEC DE CONTINUATION",
+    EventKind.SUIVI_INDETERMINE: "SUIVI INDÉTERMINÉ",
+    EventKind.RETRAIT_LIQUIDITE: "RETRAIT DE LIQUIDITÉ",
+    EventKind.RECONSTITUTION_LIQUIDITE: "RECONSTITUTION DE LIQUIDITÉ",
+}
+NATURE_FR: Final[Mapping[Nature, str]] = {
+    Nature.FAIT_OBSERVE: "fait observé",
+    Nature.ESTIMATION: "estimation",
+    Nature.INDICE: "indice",
+}
+_AGGRESSORS_FR: Final[Mapping[AggressorSide, str]] = {
+    AggressorSide.BUY: "acheteurs",
+    AggressorSide.SELL: "vendeurs",
+    AggressorSide.UNKNOWN: "inconnu",
+}
+
+
+def event_line(event: FlowEvent, settings: OrderFlowSettings) -> str:
+    quality = "" if event.quality is QualityStatus.OK else f" (données {STATUS_FR[event.quality]})"
+    return (
+        f"  -> {settings.label(event.at_ns)} {event.symbol} {KIND_FR[event.kind]} "
+        f"[{NATURE_FR[event.nature]} ; {event.validation}] : {event.text}{quality}"
+    )
+
+
+def revision_text(revision: Revision, settings: OrderFlowSettings) -> str:
+    events = ", ".join(revision.event_ids) or "aucun"
+    return (
+        f"la barre de {settings.label(revision.bar_start_ns)} a reçu {revision.late_trades} transaction(s) "
+        "après sa clôture : son analyse v1, et tout suivi qui l'utilise, sont incomplets ; événement(s) de "
+        f"cette barre : {events}"
+    )
+
+
+def revision_line(revision: Revision, settings: OrderFlowSettings) -> str:
+    return f"  -> ATTENTION {revision.symbol} : {revision_text(revision, settings)}"
+
+
+def analysis_summary_lines(analyzer: SymbolAnalyzer) -> list[str]:
+    t = analyzer.totals
+    p = analyzer.params
+    e = t.events
+    return [
+        f"--- Analyse order flow v1 {analyzer.symbol} : NON VALIDÉE STATISTIQUEMENT, paramètres de départ "
+        "(config/orderflow.yaml) ---",
+        f"Barres analysées : {t.bars} ; contenu complet (transactions) : {t.content_complete} ; flux du "
+        f"carnet complet : {t.book_complete}",
+        f"Déséquilibres diagonaux (>= {p.imbalance.ratio:g} x, >= {analyzer.min_imbalance} contrats) : "
+        f"{t.imbalances[AggressorSide.BUY]} acheteurs, {t.imbalances[AggressorSide.SELL]} vendeurs ; zones "
+        f"empilées ({p.imbalance.stacked_min_levels} prix ou plus) : {t.stacked[AggressorSide.BUY]} "
+        f"acheteuses, {t.stacked[AggressorSide.SELL]} vendeuses",
+        f"Enchères potentiellement inachevées (achats et ventes d'au moins "
+        f"{p.unfinished_auction.min_volume_each_side} contrat(s) au même extrême) : {t.unfinished_high} "
+        f"haut(s) et {t.unfinished_low} bas sur {t.edges_assessed} barre(s) évaluée(s)",
+        f"Absorption potentielle (indice) : {e[EventKind.ABSORPTION_POTENTIELLE]} sur {t.absorption_checks} "
+        f"extrême(s) examiné(s) avec une référence complète ({p.baseline_bars} barres) ; suivis : "
+        f"{e[EventKind.CONTINUATION]} continuation(s), {e[EventKind.ECHEC_CONTINUATION]} échec(s) de "
+        f"continuation, {e[EventKind.SUIVI_INDETERMINE]} indéterminé(s)",
+        f"Liquidité à moins de {analyzer.settings.book_near_ticks} ticks du meilleur prix : "
+        f"{e[EventKind.RETRAIT_LIQUIDITE]} retrait(s) net(s) inhabituel(s) (estimation), "
+        f"{e[EventKind.RECONSTITUTION_LIQUIDITE]} reconstitution(s) observée(s)",
+        f"Révisions (transactions arrivées après la clôture d'une barre déjà analysée) : {t.revisions}",
+    ]
+
+
+def _edge_json(spec: InstrumentSpec, edge: AuctionEdge | None) -> dict[str, Any] | None:
+    if edge is None:
+        return None
+    return {
+        "prix": price(spec, edge.price_ticks),
+        "volume_bid": edge.bid_volume,
+        "volume_ask": edge.ask_volume,
+        "inachevee": edge.unfinished,
+    }
+
+
+def _flow_json(spec: InstrumentSpec, flow: SideFlow) -> dict[str, Any]:
+    return {
+        "ajoute_pres_du_meilleur": flow.added,
+        "retire_pres_du_meilleur": flow.removed,
+        "execute_contre_ce_cote": flow.executed,
+        "annulations_estimees": flow.cancelled_estimate,
+        "retrait_net_estime": flow.net_withdrawal,
+        "execute_au_dela_de_l_affiche": [
+            {"prix": price(spec, p), "execute": done, "affiche_max": shown, "ajoute_pres_du_meilleur": added}
+            for p, done, shown, added in flow.beyond_displayed
+        ],
+    }
+
+
+def _absorption_json(spec: InstrumentSpec, check: AbsorptionCheck) -> dict[str, Any]:
+    return {
+        "passifs": "acheteurs (bid), bas de barre"
+        if check.passive is BookSide.BID
+        else "vendeurs (ask), haut",
+        "zone": [price(spec, check.zone[0]), price(spec, check.zone[1])],
+        "volume_agressif": check.aggressive_volume,
+        "volume_agressif_oppose": check.opposite_volume,
+        "volume_max_a_un_prix": check.peak_volume,
+        "prix_du_volume_max": price(spec, check.peak_price_ticks),
+        "transactions_agressives": check.trades,
+        "rebond_cloture_ticks": check.rebound_ticks,
+        "reference_mediane_par_prix": check.baseline,
+        "rapport_a_la_reference": None if check.ratio is None else round(check.ratio, 3),
+        "indice": check.clue,
+        "non_evaluee": check.missing,
+    }
+
+
+def _fact_json(fact: MetricValue) -> dict[str, Any]:
+    return {
+        "nom": fact.name,
+        "valeur": fact.value,
+        "unite": fact.unit.value,
+        "provenance": fact.provenance.value,
+        "formule": fact.formula_id,
+        "qualite": fact.quality.value,
+        "note": fact.note,
+    }
+
+
+def event_to_dict(
+    event: FlowEvent, spec: InstrumentSpec, settings: OrderFlowSettings, source: Mapping[str, Any]
+) -> dict[str, Any]:
+    return {
+        "type": "evenement",
+        "id": event.event_id,
+        "genre": event.kind.value,
+        "nature": event.nature.value,
+        "validation": event.validation,
+        "symbole": event.symbol,
+        "heure_utc": format_ns_iso(event.at_ns),
+        "heure_locale": settings.label(event.at_ns),
+        "fenetre_source_utc": [format_ns_iso(event.window[0]), format_ns_iso(event.window[1])],
+        "zone": None if event.zone is None else [price(spec, event.zone[0]), price(spec, event.zone[1])],
+        "suite_de": event.refers_to,
+        "texte": event.text,
+        "faits": [_fact_json(fact) for fact in event.facts],
+        "par_prix": [{"prix": price(spec, p), **values} for p, values in event.per_price],
+        "parametres": dict(event.parameters),
+        "qualite": event.quality.value,
+        "raisons": list(event.reasons),
+        "source": dict(source),
+    }
+
+
+def analysis_to_records(
+    step: AnalysisStep, spec: InstrumentSpec, settings: OrderFlowSettings, source: Mapping[str, Any]
+) -> list[dict[str, Any]]:
+    """The bar's analysis, then its events and revisions, as JSON-lines records."""
+    a = step.bar
+    flows = {flow.side: _flow_json(spec, flow) for flow in a.flows}
+    record: dict[str, Any] = {
+        "type": "barre",
+        "symbole": a.symbol,
+        "debut_utc": format_ns_iso(a.start_ns),
+        "fin_utc": format_ns_iso(a.end_ns),
+        "debut_local": settings.label(a.start_ns),
+        "contenu_complet": not a.content_gaps,
+        "lacunes_contenu": list(a.content_gaps),
+        "flux_carnet_complet": not a.book_gaps,
+        "lacunes_flux_carnet": list(a.book_gaps),
+        "desequilibres": [
+            {
+                "prix": price(spec, i.price_ticks),
+                "dominants": _AGGRESSORS_FR[i.side],
+                "volume": i.volume,
+                "prix_oppose": price(spec, i.opposite_price_ticks),
+                "volume_oppose": i.opposite,
+            }
+            for i in a.imbalances
+        ],
+        "zones_empilees": [
+            {
+                "dominants": _AGGRESSORS_FR[z.side],
+                "bas": price(spec, z.low_ticks),
+                "haut": price(spec, z.high_ticks),
+                "niveaux": z.levels,
+            }
+            for z in a.stacked
+        ],
+        "enchere_haut": _edge_json(spec, a.high),
+        "enchere_bas": _edge_json(spec, a.low),
+        "flux_carnet": {_SIDE_FR[side]: value for side, value in flows.items()} if flows else None,
+        "absorption": [_absorption_json(spec, check) for check in a.absorption],
+        "validation": "NON VALIDÉ STATISTIQUEMENT",
+    }
+    out = [record]
+    out.extend(event_to_dict(event, spec, settings, source) for event in step.events)
+    out.extend(
+        {
+            "type": "revision",
+            "symbole": r.symbol,
+            "barre_debut_utc": format_ns_iso(r.bar_start_ns),
+            "heure_utc": format_ns_iso(r.at_ns),
+            "transactions_tardives": r.late_trades,
+            "evenements_concernes": list(r.event_ids),
+            "texte": revision_text(r, settings),
+        }
+        for r in step.revisions
+    )
+    return out

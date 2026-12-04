@@ -2,7 +2,31 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
-## En cours - Phase 2 (2026-12-03)
+## En cours - Phases 2 à 4 (2026-12-04)
+
+Les sources sont opérationnelles en direct ; les moteurs analytiques sont en cours (`docs/08`).
+
+* `616b96d` Matrice de conformité vérifiable du cahier des charges.
+* `b25d9ec`, `b1288f7` Passerelle de données Quantower (sans aucun ordre) et recette live : 8 critères sur 8
+  sur MESZ6.
+* `787ddac` Règles Apex Legacy 50K, commissions, installation en une commande.
+* `7e0783f`, `2117725` Snapshots FederGEX SPX et SPY normalisés, premier suivi en direct.
+* `0fc9e9a` FederGEX et ES opérationnels en direct, règles Apex confirmées.
+* `4738e5e`, `d88ad04` Moteur order flow v0 (barres, delta, CVD, footprint, carnet reconstruit) ; rejeu
+  réel ES ; le scellement de l'archive ne gèle plus la réception.
+* `6d14f5d`, `de5d595`, `40bada0` Order flow v0 en direct avec enregistrement du flux brut. Le rejeu
+  d'un suivi explique ses retards et ses écarts du carnet.
+* Analyse order flow v1, **non validée statistiquement**, avec des seuils de départ
+  (`config/orderflow.yaml`) :
+  - déséquilibres diagonaux et empilés ;
+  - enchères potentiellement inachevées ;
+  - flux du carnet près du meilleur prix ;
+  - absorption potentielle (indice) et son suivi ;
+  - retraits (estimation) et reconstitutions (fait observé) de liquidité.
+
+  Son code est isolé des barres et de l'enregistrement. Méthode : `docs/formulas/orderflow_v1.md`.
+
+## Phase 2 (2026-12-03)
 
 * Matrice de conformité vérifiable : registre `docs/conformite/` (927 lignes du cahier, chacune
   avec son état et ses preuves), copie de référence du cahier, commande `fluxes conformite`,

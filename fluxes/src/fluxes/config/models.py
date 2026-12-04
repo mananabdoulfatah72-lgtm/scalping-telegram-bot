@@ -334,6 +334,64 @@ class QuantowerSettings(Strict):
     acceptance: QuantowerAcceptance
 
 
+# =============================================================================== orderflow.yaml
+class PerRoot(Strict):
+    """One threshold per futures root, in contracts (an ES and an MES contract differ in size)."""
+
+    ES: int = Field(ge=1)
+    MES: int = Field(ge=1)
+
+    def get(self, root: str) -> int:
+        if root == "ES":
+            return self.ES
+        if root == "MES":
+            return self.MES
+        raise ValueError(f"no order-flow threshold for the root {root!r} (ES or MES)")
+
+
+class BookFlowAnalysis(Strict):
+    near_best_ticks: int = Field(ge=1, le=100)
+
+
+class ImbalanceAnalysis(Strict):
+    ratio: float = Field(gt=1)
+    min_volume: PerRoot
+    stacked_min_levels: int = Field(ge=2, le=50)
+
+
+class UnfinishedAuctionAnalysis(Strict):
+    min_volume_each_side: int = Field(ge=1)
+
+
+class AbsorptionAnalysis(Strict):
+    zone_ticks: int = Field(ge=1, le=20)
+    volume_multiple: float = Field(gt=1)
+    min_trades: int = Field(ge=1)
+    min_rebound_ticks: int = Field(ge=1)
+    continuation_bars: int = Field(ge=1, le=60)
+
+
+class LiquidityAnalysis(Strict):
+    withdrawal_multiple: float = Field(gt=1)
+    withdrawal_min: PerRoot
+    reconstitution_multiple: float = Field(ge=1)
+    reconstitution_min: PerRoot
+
+
+class OrderFlowAnalysisSettings(Strict):
+    """Parameters of the order-flow analysis v1 (docs/formulas/orderflow_v1.md). Starting values,
+    never statistically validated: only PROVISIONAL is accepted until a documented calibration."""
+
+    schema_version: Literal[1]
+    status: Literal["PROVISIONAL"]
+    baseline_bars: int = Field(ge=5, le=500)
+    book_flow: BookFlowAnalysis
+    imbalance: ImbalanceAnalysis
+    unfinished_auction: UnfinishedAuctionAnalysis
+    absorption: AbsorptionAnalysis
+    liquidity: LiquidityAnalysis
+
+
 # =============================================================================== quality.yaml
 class FederGexSnapshotQuality(Strict):
     max_age_seconds: float = Field(gt=0)

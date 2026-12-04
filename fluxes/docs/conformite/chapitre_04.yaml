@@ -24,7 +24,10 @@ sections:
     - docs/01_architecture.md
     - src/fluxes/options/__init__.py
     - tests/safety/test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock
-    reste: construire chaque moteur avec ses tests (phase 4)
+    - docs/formulas/orderflow_v1.md
+    - tests/unit/test_orderflow.py::test_an_analysis_error_never_stops_the_bars
+    reste: 'construire chaque moteur avec ses tests (phase 4) : options, gamma, Greeks, structure, volatilité, inter-marchés
+      ; l''order flow v0 et son analyse v1 sont faits, l''analyse est isolée des barres'
   - GEX Volume net.
   - GEX OI net.
   - Concentrations Gamma par strike.
@@ -263,7 +266,26 @@ sections:
       ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
     note: Somme des deltas des barres closes de la journée de négociation CME (remise à zéro à 17 h, heure de Chicago)
       ; une transaction arrivée après la clôture de sa barre est comptée à part, hors CVD.
-  - Imbalances.
+  - texte: Imbalances.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_diagonal_and_stacked_imbalances
+    - tests/unit/test_orderflow_analysis.py::test_stacked_zones_need_consecutive_prices
+    - tests/unit/test_orderflow_analysis.py::test_bars_whose_content_is_incomplete_are_not_analysed_and_say_why
+    - tests/unit/test_orderflow_analysis.py::test_thresholds_are_read_per_root
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Déséquilibres
+      diagonaux (volume à l''ask au prix p contre volume au bid au prix p−1, et inversement), ratio et volume minimal
+      par racine (ES, MES) ; méthode : docs/formulas/orderflow_v1.md §3.'
   - texte: Intensité des transactions.
     statut: PARTIEL
     phase: 4
@@ -392,8 +414,45 @@ sections:
     note: 'Liquidité ajoutée et retirée par côté et par barre, d''après les incréments, tant que le carnet est synchronisé.
       Un retrait mêle annulations et exécutions : les incréments ne permettent pas de les distinguer.'
   - Concentration par niveau de prix.
-  - Pulling et Stacking.
-  - Reconstitution de liquidité.
+  - texte: Pulling et Stacking.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow.py::test_trades_per_side_and_book_flow_near_the_best_price
+    - tests/unit/test_orderflow.py::test_book_flow_gaps_and_interruptions_are_counted
+    - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
+    - tests/unit/test_orderflow_analysis.py::test_no_withdrawal_event_before_a_full_reference
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Flux
+      du carnet par côté, près du meilleur prix : ajouts (stacking) et retraits observés ; annulations estimées
+      = retraits − exécutions au même prix (le flux par prix ne distingue pas une annulation d''une exécution) ;
+      événement « retrait de liquidité » de nature ESTIMATION. §6 et §7.'
+  - texte: Reconstitution de liquidité.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow.py::test_trades_per_side_and_book_flow_near_the_best_price
+    - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Fait
+      observé : volume exécuté à un prix supérieur à la quantité maximale affichée à ce prix pendant la barre ;
+      les données ne disent pas s''il s''agit d''ordres renouvelés ou d''ordres cachés. §8.'
   - texte: Évolution du spread.
     statut: FAIT
     phase: 4
@@ -419,16 +478,117 @@ sections:
     phase: 4
     depend_de: *id002
   exigences:
-  - Volume exécuté élevé à un prix.
-  - Progression limitée du prix malgré les transactions agressives.
-  - Répétition des exécutions dans une zone.
-  - Reconstitution éventuelle de la liquidité affichée.
-  - Échec de continuation.
-  - texte: Distinguer les indices d'absorption des faits directement observés.
-    statut: A_FAIRE
+  - texte: Volume exécuté élevé à un prix.
+    statut: PARTIEL
     phase: 4
-    depend_de: *id002
-    note: Le contrat de preuve distingue déjà fait observé et inférence (champ observed_fact).
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_potential_absorption_is_a_clue_with_its_facts
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
+    - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
+    - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Volume
+      maximal à un prix de la zone extrême comparé à la médiane des volumes par prix des barres complètes précédentes
+      ; aucune comparaison tant que la référence est incomplète. §9.'
+  - texte: Progression limitée du prix malgré les transactions agressives.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_potential_absorption_is_a_clue_with_its_facts
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
+    - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
+    - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Volume
+      agressif dominant dans la zone extrême et clôture revenue d''au moins N ticks depuis l''extrême. §9.'
+  - texte: Répétition des exécutions dans une zone.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_potential_absorption_is_a_clue_with_its_facts
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
+    - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
+    - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Nombre
+      de transactions agressives dans la zone extrême (minimum configurable). §9.'
+  - texte: Reconstitution éventuelle de la liquidité affichée.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
+    - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Fait
+      « exécuté au-delà de l''affiché » dans la zone ; marqué indisponible, avec la raison, quand le flux du carnet
+      de la barre est incomplet. §8 et §9.'
+  - texte: Échec de continuation.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
+    - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
+    - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Suivi
+      sur des barres contiguës après une absorption potentielle : continuation, échec de continuation ou indéterminé
+      (trou, barre incomplète, fin du flux). §10.'
+  - texte: Distinguer les indices d'absorption des faits directement observés.
+    statut: FAIT
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
+    - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    note: 'Par construction, quelles que soient les données : chaque événement porte sa nature (fait observé, estimation
+      ou indice) ; l''absorption potentielle est toujours un indice, ses faits justificatifs sont des comptages
+      calculés par FLUXES, et un fait indisponible le dit avec sa raison.'
 - id: 4.4D
   titre: Détection de mouvements de liquidité
   debut: D. Détection de mouvements de liquidité
@@ -443,9 +603,36 @@ sections:
   - Épuisement de liquidité affichée.
   - Changements rapides du carnet.
   - Breakouts suivis d'un rejet.
-  - Échecs de continuation.
+  - texte: Échecs de continuation.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
+    - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
+    - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Seulement
+      après une absorption potentielle ; les échecs après cassure (breakouts) restent à faire. §10.'
   - Configurations potentielles de sweep.
-  - Ne jamais prétendre connaître les ordres stop cachés.
+  - texte: Ne jamais prétendre connaître les ordres stop cachés.
+    statut: FAIT
+    phase: 4
+    preuves:
+    - docs/formulas/orderflow_v1.md
+    - tests/unit/test_orderflow_analysis.py::test_diagonal_and_stacked_imbalances
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
+    - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
+    note: Aucun champ ni texte ne parle d'ordres stop ou cachés ; chaque test d'événement le vérifie (check_event_contract)
+      ; docs/formulas/orderflow_v1.md §14.
 - id: 4.4E
   titre: Analyse de type Footprint
   debut: E. Analyse de type Footprint
@@ -498,11 +685,62 @@ sections:
       votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
       : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
       ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
-  - Imbalances.
-  - Imbalances empilés.
+  - texte: Imbalances.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_diagonal_and_stacked_imbalances
+    - tests/unit/test_orderflow_analysis.py::test_bars_whose_content_is_incomplete_are_not_analysed_and_say_why
+    - tests/unit/test_orderflow_analysis.py::test_thresholds_are_read_per_root
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Déséquilibres
+      diagonaux (volume à l''ask au prix p contre volume au bid au prix p−1, et inversement), ratio et volume minimal
+      par racine (ES, MES) ; méthode : docs/formulas/orderflow_v1.md §3.'
+  - texte: Imbalances empilés.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_diagonal_and_stacked_imbalances
+    - tests/unit/test_orderflow_analysis.py::test_stacked_zones_need_consecutive_prices
+    - tests/unit/test_orderflow_analysis.py::test_late_trades_revise_the_analysis_of_their_bar
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Au
+      moins N prix consécutifs (configurable). §4.'
   - Zones de volume élevé.
   - Zones de faible volume.
-  - Configurations potentielles d'enchères inachevées, avec méthodologie documentée.
+  - texte: Configurations potentielles d'enchères inachevées, avec méthodologie documentée.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_diagonal_and_stacked_imbalances
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Acheteurs
+      et vendeurs agressifs aux deux côtés du prix extrême de la barre ; une barre d''un seul prix n''est pas évaluée
+      ; enregistré par barre, sans événement. Méthodologie : §5.'
 - id: 4.4F
   titre: Événements Order Flow
   debut: F. Événements Order Flow
@@ -515,11 +753,80 @@ sections:
   exigences:
   - Accélérations d'achats agressifs.
   - Accélérations de ventes agressives.
-  - Absorption potentielle.
-  - Retrait de liquidité.
-  - Reconstitution de liquidité.
+  - texte: Absorption potentielle.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_potential_absorption_is_a_clue_with_its_facts
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
+    - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
+    - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Événement
+      de nature INDICE. §9 et §11.'
+  - texte: Retrait de liquidité.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
+    - tests/unit/test_orderflow_analysis.py::test_no_withdrawal_event_before_a_full_reference
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Retrait
+      net estimé inhabituel par rapport à la médiane des barres complètes précédentes. §7.'
+  - texte: Reconstitution de liquidité.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Fait
+      observé, au plus un par côté et par barre. §8.'
   - Changements de déséquilibre du carnet.
-  - Échec de continuation du prix.
+  - texte: Échec de continuation du prix.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/analysis.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
+    - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
+    - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
+    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
+      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
+      hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Verdict
+      du suivi d''une absorption potentielle. §10.'
   - Divergences Delta/prix significatives.
   - texte: Chaque événement doit conserver ses données brutes justificatives.
     statut: PARTIEL
@@ -527,9 +834,16 @@ sections:
     - src/fluxes/contracts/evidence.py
     - src/fluxes/contracts/market_data.py
     - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
-    reste: événements order flow (phase 4)
+    - src/fluxes/orderflow/analysis.py
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
+    - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    - tests/unit/test_orderflow_analysis.py::test_late_trades_revise_the_analysis_of_their_bar
+    reste: événements des autres moteurs (options, structure, volatilité) ; essai réel du rejeu de l'analyse v1
     depend_de: *id002
-    note: Chaque événement et chaque preuve portent déjà une référence vers la donnée brute archivée.
+    note: 'Événements order flow v1 : faits calculés (valeur, unité, provenance, formule), valeurs par prix, paramètres,
+      fenêtre, qualité et lacunes de la barre, référence de l''enregistrement brut rejouable ; révision signalée
+      si des transactions tardives touchent une barre déjà analysée.'
 - id: '4.5'
   titre: Moteur Market Structure
   debut: 4.5 Moteur Market Structure
