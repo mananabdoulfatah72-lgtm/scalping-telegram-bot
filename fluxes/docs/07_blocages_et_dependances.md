@@ -100,9 +100,10 @@ Quand une réponse écrite arrivera, seules sa **date et sa référence** seront
    et le nom/version d'application à utiliser ;
 4. les conditions de données de marché CME via API sur votre identifiant (non professionnel).
 
-**Où tournera la connexion** : sur votre PC uniquement. Les identifiants Rithmic iront dans
-`C:\FLUXES\fluxes\.env` (`FLUXES_RITHMIC_USER`, `FLUXES_RITHMIC_PASSWORD`) et ne seront jamais
-transmis à une session cloud ni dans une conversation. FLUXES n'utilisera que les flux de données
+**Où tournera la connexion** : sur votre PC uniquement. FLUXES ne stocke aucun identifiant de
+trading (directive du 2026-12-04) : ni dans ses fichiers, ni dans ses journaux, ni dans Git. Si
+cette voie de repli devient nécessaire, la manière de fournir les identifiants sans les stocker
+sera décidée avec vous à ce moment-là. FLUXES n'utilisera que les flux de données
 (TICKER_PLANT, HISTORY_PLANT) ; ORDER_PLANT et PNL_PLANT sont refusés par la configuration et par
 le garde-fou de sortie.
 

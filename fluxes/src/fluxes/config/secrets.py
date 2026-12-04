@@ -2,6 +2,10 @@
 
 Values are wrapped in ``SecretStr`` (printed as '**********') and registered with the log
 redaction filter as soon as they are loaded.
+
+FLUXES holds NO trading credential (directive of 2026-12-04): Apex/Rithmic data reach FLUXES
+through Quantower, which keeps the connection; the user name and password of the trading account
+are never read, asked for or stored by FLUXES.
 """
 
 from __future__ import annotations
@@ -16,8 +20,6 @@ from fluxes.core.errors import SecretMissingError
 
 ENV_NAMES: Final = {
     "federgex_api_key": "FLUXES_FEDERGEX_API_KEY",
-    "rithmic_user": "FLUXES_RITHMIC_USER",
-    "rithmic_password": "FLUXES_RITHMIC_PASSWORD",
 }
 
 
@@ -29,8 +31,6 @@ def _read(environ: Mapping[str, str], name: str) -> SecretStr | None:
 @dataclass(frozen=True, slots=True)
 class Secrets:
     federgex_api_key: SecretStr | None = None
-    rithmic_user: SecretStr | None = None
-    rithmic_password: SecretStr | None = None
 
     @classmethod
     def from_environment(cls, environ: Mapping[str, str]) -> Secrets:

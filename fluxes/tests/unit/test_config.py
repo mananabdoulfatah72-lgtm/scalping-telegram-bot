@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from fluxes.config.loader import find_project_root, load_config, load_secrets
 from fluxes.config.models import FederGexSettings, RithmicSettings
 from fluxes.config.risk_policy import RiskPolicy
-from fluxes.config.secrets import Secrets
+from fluxes.config.secrets import ENV_NAMES, Secrets
 from fluxes.config.yaml_strict import load_yaml_text
 from fluxes.core.errors import ConfigurationError, SecretMissingError
 from fluxes.observability.redaction import clear_registered_secrets, redact
@@ -198,18 +198,27 @@ def test_complete_verified_policy(project_root: Path) -> None:
 
 # ------------------------------------------------------------------ secrets
 def test_secrets_are_never_displayed() -> None:
-    secrets = Secrets.from_environment(
-        {"FLUXES_FEDERGEX_API_KEY": "sk-test-123456", "FLUXES_RITHMIC_USER": " "}
-    )
+    secrets = Secrets.from_environment({"FLUXES_FEDERGEX_API_KEY": "sk-test-123456"})
     assert "sk-test-123456" not in repr(secrets)
-    assert secrets.presence() == {
-        "FLUXES_FEDERGEX_API_KEY": True,
-        "FLUXES_RITHMIC_USER": False,
-        "FLUXES_RITHMIC_PASSWORD": False,
-    }
+    assert secrets.presence() == {"FLUXES_FEDERGEX_API_KEY": True}
     assert secrets.require("federgex_api_key") == "sk-test-123456"
     with pytest.raises(SecretMissingError, match=r"\.env"):
-        secrets.require("rithmic_password")
+        Secrets.from_environment({"FLUXES_FEDERGEX_API_KEY": " "}).require("federgex_api_key")
+
+
+def test_fluxes_has_no_slot_for_trading_credentials(project_root: Path) -> None:
+    """Directive of 2026-12-04: no trading credential in the project files, logs or Git."""
+    assert set(ENV_NAMES.values()) == {"FLUXES_FEDERGEX_API_KEY"}
+    template = (project_root / ".env.example").read_text(encoding="utf-8")
+    variables = [
+        line.split("=", 1)[0].strip()
+        for line in template.splitlines()
+        if "=" in line and not line.startswith("#")
+    ]
+    assert variables == ["FLUXES_FEDERGEX_API_KEY"]
+    # a trading account credential put in the environment is not even read
+    secrets = Secrets.from_environment({"FLUXES_RITHMIC_USER": "u", "FLUXES_RITHMIC_PASSWORD": "p"})
+    assert list(secrets.values()) == []
 
 
 def test_loaded_secrets_are_registered_for_redaction(tmp_path: Path) -> None:
