@@ -9,6 +9,9 @@
 .env
 .env.*
 !.env.example
+# copies de cle enregistrees avec le Bloc-notes ("... cle API.env.txt", "cle.env")
+*.env
+*.env.txt
 *.key
 *.pem
 *.pfx

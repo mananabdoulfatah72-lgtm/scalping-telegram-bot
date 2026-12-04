@@ -39,7 +39,17 @@ def test_critical_ignore_rules_present(project_root: Path) -> None:
         assert entry in rules, f"{entry} must stay in fluxes/.gitignore"
 
 
-@pytest.mark.parametrize("probe", [".env", "data/raw/x.jsonl", "logs/fluxes.jsonl", "reports/r.md"])
+@pytest.mark.parametrize(
+    "probe",
+    [
+        ".env",
+        "notes cle API.env.txt",  # Notepad adds .txt to a file saved as "... .env"
+        "cle.env",
+        "data/raw/x.jsonl",
+        "logs/fluxes.jsonl",
+        "reports/r.md",
+    ],
+)
 def test_sensitive_paths_are_ignored(project_root: Path, probe: str) -> None:
     if GIT is None:
         pytest.skip("git not available")
