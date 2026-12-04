@@ -54,6 +54,7 @@ from fluxes.normalization.federgex_monitor import (
     compare,
     settings_from_hhmm,
 )
+from fluxes.storage.compression import zstd_available
 from fluxes.storage.raw_archive import RawArchiveWriter, RawRecord
 
 NS = 1_000_000_000
@@ -769,7 +770,10 @@ def test_schema_change_is_flagged_on_the_line(mapping: FederGexMapping, settings
 
 
 def test_archived_records_reads_the_archive(tmp_path: Path) -> None:
-    with RawArchiveWriter(tmp_path, data_mode=DataMode.SYNTHETIC_TEST, run_id="t") as writer:
+    codec = "zstd" if zstd_available() else "gzip"  # zstd needs Python 3.14
+    with RawArchiveWriter(
+        tmp_path, data_mode=DataMode.SYNTHETIC_TEST, run_id="t", compression=codec
+    ) as writer:
         writer.append(_record("SPX", payload(), T_SESSION, 1))
         writer.append(_record("SPX", payload(), T_SESSION + NS, 2))
         writer.append(

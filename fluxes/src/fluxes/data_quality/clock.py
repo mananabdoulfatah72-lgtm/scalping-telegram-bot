@@ -69,3 +69,26 @@ class ClockSkewMonitor:
                 ),
             )
         return QualityAssessment(self.feed_id, QualityStatus.OK, now_ns)
+
+
+class RollingMinimum:
+    """Minimum of the values added during the last ``window_ns`` (each value at its own time).
+
+    Used as the floor of ``bridge clock - source time``: whatever the local clock offset, a value
+    above the floor is delay in excess of the fastest delivery observed recently."""
+
+    def __init__(self, window_ns: int) -> None:
+        if window_ns <= 0:
+            raise ContractViolationError("the window must be positive")
+        self._window = window_ns
+        self._queue: deque[tuple[int, int]] = deque()
+
+    def add(self, t_ns: int, value: int) -> int:
+        """Add ``value`` observed at ``t_ns``; return the minimum over the window ending at ``t_ns``."""
+        queue = self._queue
+        while queue and queue[-1][1] >= value:
+            queue.pop()
+        queue.append((t_ns, value))
+        while queue[0][0] < t_ns - self._window:
+            queue.popleft()
+        return queue[0][1]

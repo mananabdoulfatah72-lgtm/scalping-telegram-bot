@@ -154,17 +154,114 @@ sections:
     preuves:
     - src/fluxes/ingestion/quantower/receiver.py
     - tests/integration/test_quantower_bridge_dotnet.py::test_real_bridge_streams_to_the_python_receiver
+    - src/fluxes/orderflow/engine.py
+    - src/fluxes/ingestion/quantower/orderflow_feed.py
+    - tests/unit/test_orderflow.py::test_replay_of_the_recorded_bridge_gives_the_same_bars
+    - tests/unit/test_orderflow.py::test_live_follow_over_the_local_socket
     essai_reel: '2026-12-04 : flux réel MESZ6 reçu par FLUXES via la passerelle Quantower (recette 8/8)'
-    reste: brancher le moteur d'order flow sur ce flux (phase 4)
-  - Achats agressifs.
-  - Ventes agressives.
-  - Volume Bid.
-  - Volume Ask.
-  - Delta.
-  - Cumulative Delta.
+    reste: 'moteur d''order flow branché sur la passerelle (rejeu et direct), testé sur données synthétiques seulement
+      ; reste l''essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow
+      rejouer »), puis en direct (« fluxes orderflow suivre »)'
+  - texte: Achats agressifs.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    - tests/unit/test_orderflow.py::test_missing_aggressor_is_never_estimated
+    - tests/unit/test_orderflow.py::test_aggressor_is_compared_with_the_last_best_quote
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: 'Côté agresseur tel que fourni par Quantower (AggressorFlag), jamais estimé : une transaction sans côté
+      compte dans le volume, hors delta, et la barre le signale.'
+  - texte: Ventes agressives.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    - tests/unit/test_orderflow.py::test_missing_aggressor_is_never_estimated
+    - tests/unit/test_orderflow.py::test_aggressor_is_compared_with_the_last_best_quote
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: 'Côté agresseur tel que fourni par Quantower (AggressorFlag), jamais estimé : une transaction sans côté
+      compte dans le volume, hors delta, et la barre le signale.'
+  - texte: Volume Bid.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: Volume Bid = volume des transactions dont l'agresseur est vendeur (il frappe le bid).
+  - texte: Volume Ask.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: Volume Ask = volume des transactions dont l'agresseur est acheteur (il lève l'offre).
+  - texte: Delta.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    - tests/unit/test_orderflow.py::test_missing_aggressor_is_never_estimated
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: Delta = volume Ask - volume Bid, par barre.
+  - texte: Cumulative Delta.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - src/fluxes/orderflow/engine.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    - tests/unit/test_orderflow.py::test_trading_day_resets_the_cvd_and_the_daily_closure_is_not_a_silence
+    - tests/unit/test_orderflow.py::test_grace_period_and_late_trades
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: Somme des deltas des barres closes de la journée de négociation CME (remise à zéro à 17 h, heure de Chicago)
+      ; une transaction arrivée après la clôture de sa barre est comptée à part, hors CVD.
   - Imbalances.
-  - Intensité des transactions.
-  - Concentration des volumes.
+  - texte: Intensité des transactions.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    reste: 'accélérations (événements horodatés, section F) ; essai sur vos données réelles : rejeu de l''enregistrement
+      ES du 2026-12-04 (« fluxes orderflow rejouer »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: 'Mesure actuelle : nombre de transactions par barre et maximum par seconde (heure source).'
+  - texte: Concentration des volumes.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    reste: 'zones de concentration sur plusieurs barres ; essai sur vos données réelles : rejeu de l''enregistrement
+      ES du 2026-12-04 (« fluxes orderflow rejouer »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: 'Mesure actuelle : volume par prix dans chaque barre et prix du volume maximal (POC).'
 - id: 4.4B
   titre: Analyse DOM
   debut: B. Analyse DOM
@@ -173,15 +270,88 @@ sections:
     phase: 4
     depend_de: *id002
   exigences:
-  - Profondeur jusqu'à dix niveaux Bid/Ask si disponible.
-  - Liquidité totale affichée côté Bid.
-  - Liquidité totale affichée côté Ask.
-  - Déséquilibre de profondeur.
-  - Changements de liquidité.
+  - texte: Profondeur jusqu'à dix niveaux Bid/Ask si disponible.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/book.py
+    - tests/unit/test_orderflow.py::test_book_increments_are_read_best_first
+    - tests/unit/test_orderflow.py::test_snapshot_rewrites_only_the_window_it_covers
+    - tests/unit/test_orderflow.py::test_rebuilt_book_is_checked_against_quantower_snapshots
+    - tests/unit/test_orderflow.py::test_order_by_order_book_is_never_rebuilt_by_price
+    - tests/unit/test_orderflow.py::test_sequence_gap_degrades_the_bar_and_unsyncs_the_book
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: Carnet reconstruit par prix à partir des incréments, comparé puis réaligné à chaque instantané MBP-10
+      de Quantower ; déclaré inutilisable, avec sa raison, après une perte, une déconnexion ou un comportement ordre
+      par ordre. Jamais plus de niveaux que le carnet n'en contient.
+  - texte: Liquidité totale affichée côté Bid.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - src/fluxes/orderflow/render.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: Somme des quantités affichées des k meilleurs niveaux en fin de barre (k annoncé, 10 au plus). Liquidité
+      affichée, jamais garantie.
+  - texte: Liquidité totale affichée côté Ask.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - src/fluxes/orderflow/render.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: Somme des quantités affichées des k meilleurs niveaux en fin de barre (k annoncé, 10 au plus). Liquidité
+      affichée, jamais garantie.
+  - texte: Déséquilibre de profondeur.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: '(liquidité bid - liquidité ask) / (bid + ask) sur le même nombre k de niveaux des deux côtés : en fin
+      de barre et en moyenne des instantanés de la barre.'
+  - texte: Changements de liquidité.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - src/fluxes/orderflow/engine.py
+    - tests/unit/test_orderflow.py::test_rebuilt_book_is_checked_against_quantower_snapshots
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: 'Liquidité ajoutée et retirée par côté et par barre, d''après les incréments, tant que le carnet est synchronisé.
+      Un retrait mêle annulations et exécutions : les incréments ne permettent pas de les distinguer.'
   - Concentration par niveau de prix.
   - Pulling et Stacking.
   - Reconstitution de liquidité.
-  - Évolution du spread.
+  - texte: Évolution du spread.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+    note: Écart moyen des instantanés de la barre et écart en fin de barre, en ticks.
   - Pression du carnet.
   - Instabilité de liquidité.
 - id: 4.4C
@@ -231,9 +401,42 @@ sections:
     phase: 4
     depend_de: *id002
   exigences:
-  - Volume par niveau de prix.
-  - Volume Bid/Ask par niveau.
-  - Delta par niveau.
+  - texte: Volume par niveau de prix.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - src/fluxes/orderflow/render.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+  - texte: Volume Bid/Ask par niveau.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - src/fluxes/orderflow/render.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
+  - texte: Delta par niveau.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/bars.py
+    - src/fluxes/orderflow/render.py
+    - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
+      »), puis en direct (« fluxes orderflow suivre »)'
+    depend_de:
+    - rithmic
   - Imbalances.
   - Imbalances empilés.
   - Zones de volume élevé.

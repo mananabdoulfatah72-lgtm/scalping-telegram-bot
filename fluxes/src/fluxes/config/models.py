@@ -347,6 +347,8 @@ class RithmicConnectionQuality(Strict):
 class RithmicMarketDataQuality(Strict):
     max_silence_seconds_rth: float = Field(gt=0)
     max_silence_seconds_overnight: float = Field(gt=0)
+    max_excess_delay_ms: float = Field(gt=0)
+    delay_window_seconds: float = Field(gt=0)
 
 
 class QualityFeeds(Strict):

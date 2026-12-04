@@ -9,6 +9,8 @@
     fluxes federgex rejouer       the same engine over the local archive (offline), then the field audit
     fluxes conformite             compliance with the specification: status of every requirement
     fluxes quantower recette      live acceptance test of the Quantower data bridge (8 criteria)
+    fluxes orderflow rejouer      order-flow bars (delta, CVD, footprint, book) over the recorded bridge
+    fluxes orderflow suivre       the same bars live, from the Quantower bridge
 
 Messages are in French (the user's language); exceptions keep their English technical text.
 """
@@ -37,10 +39,19 @@ from fluxes.ingestion.federgex.discovery import discover, render_markdown
 from fluxes.ingestion.federgex.follow import archived_records, build_monitors, follow, replay
 from fluxes.ingestion.federgex.probe import run_probe
 from fluxes.ingestion.quantower.acceptance import AcceptanceTracker, Verdict
+from fluxes.ingestion.quantower.orderflow_feed import (
+    FeedStats,
+    bridge_archive,
+    follow_orderflow,
+    replay_orderflow,
+)
 from fluxes.ingestion.quantower.recette import run_recette
 from fluxes.normalization.federgex_mapping import FederGexMapping, load_mapping
 from fluxes.normalization.federgex_monitor import FieldAudit, MonitorSettings, settings_from_hhmm
 from fluxes.observability.logging_setup import configure_logging
+from fluxes.orderflow.bars import FlowBar
+from fluxes.orderflow.engine import OrderFlowEngine, OrderFlowSettings
+from fluxes.orderflow.render import bar_line, bar_to_dict, summary_lines
 from fluxes.storage.layout import raw_stream_dir
 from fluxes.storage.raw_archive import RawArchiveWriter, iter_records
 from fluxes.tools import conformite as conf
@@ -327,6 +338,148 @@ def cmd_federgex_suivre(args: argparse.Namespace) -> int:
     return 0
 
 
+# -------------------------------------------------------------------------------- orderflow
+class _BarOutput:
+    """Prints each closed bar (one line) and appends it, footprint included, to a local JSON-lines file."""
+
+    def __init__(self, engine: OrderFlowEngine, path: Path | None, *, quiet: bool) -> None:
+        self.engine = engine
+        self.path = path
+        self.quiet = quiet
+        self.bars = 0
+        self._file = None
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._file = path.open("w", encoding="utf-8")
+
+    def __call__(self, bar: FlowBar) -> None:
+        flow = self.engine.flows[bar.symbol]
+        self.bars += 1
+        if not self.quiet:
+            print(bar_line(bar, flow.spec, self.engine.settings), flush=True)
+        if self._file is not None:
+            record = bar_to_dict(bar, flow.spec, self.engine.settings)
+            self._file.write(json.dumps(record, ensure_ascii=False) + "\n")
+            self._file.flush()
+
+    def close(self) -> None:
+        if self._file is not None:
+            self._file.close()
+            self._file = None
+
+
+def _orderflow_settings(cfg: FluxesConfig, args: argparse.Namespace) -> OrderFlowSettings:
+    return OrderFlowSettings.from_config(
+        cfg.quality, cfg.sessions, cfg.general.runtime.display_timezone, bar_seconds=args.barre
+    )
+
+
+def _orderflow_banner(settings: OrderFlowSettings) -> str:
+    bar_s, grace_s = settings.bar_ns / NS_PER_S, settings.close_grace_ns / NS_PER_S
+    return (
+        f"Barres de {bar_s:g} s à l'heure source, closes {grace_s:g} s après leur fin ; carnet sur "
+        f"{settings.book_levels} niveaux ; côté agresseur fourni par la plateforme (jamais estimé) ; "
+        "aucune commande d'ordre n'existe dans FLUXES."
+    )
+
+
+def _orderflow_report(engine: OrderFlowEngine, stats: FeedStats, output: _BarOutput) -> None:
+    print()
+    for symbol in sorted(engine.flows):
+        print("\n".join(summary_lines(engine.flows[symbol])))
+    rejected = sum(stats.rejected.values())
+    print(f"Lignes lues : {stats.lines} ; rejetées (non conformes au protocole) : {rejected}")
+    for reason, count in stats.rejected.most_common(5):
+        print(f"  {count} x {reason}")
+    if engine.ignored:
+        print("Messages ignorés : " + ", ".join(f"{n} {why}" for why, n in engine.ignored.most_common()))
+    if output.path is not None and output.bars:
+        print(f"Barres détaillées (footprint compris) : {output.path}")
+    print("Ces résultats décrivent vos données de marché : usage personnel, ne pas les publier.")
+
+
+def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
+    cfg = _setup(args)
+    settings = _orderflow_settings(cfg, args)
+    test_data = bool(args.donnees_de_test)
+    archive = bridge_archive(
+        cfg.paths.data_dir, mode=DataMode.SYNTHETIC_TEST if test_data else DataMode.LIVE, day=args.jour
+    )
+    if archive.unsealed:
+        print(
+            f"{len(archive.unsealed)} segment(s) non scellé(s) ignoré(s) (enregistrement interrompu : "
+            "son intégrité ne peut pas être vérifiée)."
+        )
+    if not archive.manifests:
+        print(
+            f"Aucune archive scellée de la passerelle Quantower sous {cfg.paths.data_dir} : enregistrez "
+            "d'abord une séance avec « fluxes quantower recette --enregistrer »."
+        )
+        return 1
+    mode = DataMode.SYNTHETIC_TEST if test_data else DataMode.REPLAY
+    engine = OrderFlowEngine(settings, cfg.instruments, data_mode=mode, symbols=args.symboles)
+    path = (
+        None
+        if args.sans_fichier
+        else cfg.paths.report_dir / "orderflow" / f"barres_rejeu_{args.jour or 'tout'}.jsonl"
+    )
+    output = _BarOutput(engine, path, quiet=args.resume)
+    print(f"Rejeu order flow : {len(archive.manifests)} segment(s) scellé(s), chacun vérifié avant lecture.")
+    print(_orderflow_banner(settings))
+    try:
+        stats = replay_orderflow(archive.manifests, engine, output)
+    finally:
+        output.close()
+    _orderflow_report(engine, stats, output)
+    return 0
+
+
+def cmd_orderflow_suivre(args: argparse.Namespace) -> int:
+    cfg = _setup(args)
+    settings = _orderflow_settings(cfg, args)
+    port = args.port if args.port is not None else cfg.quantower.bridge.port
+    engine = OrderFlowEngine(settings, cfg.instruments, data_mode=DataMode.LIVE, symbols=args.symboles)
+    path = (
+        None
+        if args.sans_fichier
+        else cfg.paths.report_dir / "orderflow" / f"barres_direct_{time.strftime('%Y%m%dT%H%M%S')}.jsonl"
+    )
+    output = _BarOutput(engine, path, quiet=False)
+    print(
+        f"Order flow en direct : écoute sur 127.0.0.1:{port} pendant {args.duree:g} s (Ctrl+C pour arrêter)."
+    )
+    print(
+        "Dans Quantower : lancez la stratégie « FLUXES - passerelle de donnees » sur ES ou MES avec ce port. "
+        "Ce suivi n'enregistre rien (la recette enregistre)."
+    )
+    print(_orderflow_banner(settings))
+    stats = FeedStats()
+
+    def event(text: str) -> None:
+        print(f"  [{time.strftime('%H:%M:%S')}] {text}", flush=True)
+
+    try:
+        asyncio.run(
+            follow_orderflow(
+                cfg.quantower.bridge,
+                engine,
+                duration_s=args.duree,
+                on_bar=output,
+                on_event=event,
+                port=port,
+                stats=stats,
+            )
+        )
+    except KeyboardInterrupt:
+        print("Arrêt demandé.")
+        for bar in engine.flush():
+            output(bar)
+    finally:
+        output.close()
+    _orderflow_report(engine, stats, output)
+    return 0
+
+
 # ------------------------------------------------------------------------------- conformite
 _LARGEUR = 46
 
@@ -536,6 +689,37 @@ def build_parser() -> argparse.ArgumentParser:
         help="ne rien stocker pendant cette recette (le critère 7 reste alors NON TESTÉ)",
     )
     recette.set_defaults(func=cmd_quantower_recette)
+
+    ofl = sub.add_parser("orderflow", help="moteur order flow (ES/MES, passerelle Quantower)").add_subparsers(
+        dest="orderflow_command", required=True
+    )
+    of_rejouer = ofl.add_parser("rejouer", help="barres order flow sur la passerelle enregistrée")
+    of_rejouer.add_argument(
+        "--jour", metavar="AAAA-MM-JJ", help="un seul jour d'archive (UTC ; défaut : tous)"
+    )
+    of_rejouer.add_argument(
+        "--resume", action="store_true", help="seulement le bilan, sans une ligne par barre"
+    )
+    of_rejouer.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
+    of_suivre = ofl.add_parser("suivre", help="barres order flow en direct depuis la passerelle Quantower")
+    of_suivre.add_argument(
+        "--duree", type=float, default=3600.0, help="durée d'écoute en secondes (défaut 3600)"
+    )
+    of_suivre.add_argument(
+        "--port", type=int, default=None, help="port local (défaut : config/sources/quantower.yaml)"
+    )
+    for command in (of_rejouer, of_suivre):
+        command.add_argument("--symboles", nargs="+", metavar="SYMBOLE", help="ex. ESZ6 (défaut : tous)")
+        command.add_argument(
+            "--barre", type=float, default=60.0, help="durée d'une barre en secondes (défaut 60)"
+        )
+        command.add_argument(
+            "--sans-fichier",
+            action="store_true",
+            help="ne pas écrire les barres détaillées dans reports/orderflow",
+        )
+    of_rejouer.set_defaults(func=cmd_orderflow_rejouer)
+    of_suivre.set_defaults(func=cmd_orderflow_suivre)
 
     conformite = sub.add_parser("conformite", help="état de chaque exigence du cahier des charges")
     conformite.add_argument("--details", action="store_true", help="lister chaque exigence")

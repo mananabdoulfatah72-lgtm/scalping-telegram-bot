@@ -1,0 +1,276 @@
+"""French rendering of the order-flow bars and of the end-of-stream report, and their JSON form.
+
+Prices are shown in points of the instrument (from its tick grid), volumes in contracts. These
+outputs describe the user's market data: personal use only, never to be published.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import Counter
+from collections.abc import Mapping
+from typing import Any, Final
+
+from fluxes.core.enums import BookSide, QualityStatus
+from fluxes.core.instruments import InstrumentSpec
+from fluxes.core.time import NS_PER_MS, NS_PER_S, format_ns_iso, ns_to_zone
+from fluxes.orderflow.bars import FlowBar
+from fluxes.orderflow.book import Level, LevelDifference
+from fluxes.orderflow.engine import AGGRESSOR_PROVENANCE, MBO_REASON, OrderFlowSettings, SymbolFlow
+
+STATUS_FR: Final[Mapping[QualityStatus, str]] = {
+    QualityStatus.OK: "OK",
+    QualityStatus.DEGRADED: "DÉGRADÉ",
+    QualityStatus.STALE: "PÉRIMÉ",
+    QualityStatus.INVALID: "INVALIDE",
+    QualityStatus.DISCONNECTED: "DÉCONNECTÉ",
+    QualityStatus.UNKNOWN: "INCONNU",
+}
+_SIDE_FR: Final[Mapping[BookSide, str]] = {BookSide.BID: "bid", BookSide.ASK: "ask"}
+
+
+def price(spec: InstrumentSpec, ticks: int | None) -> str:
+    return "-" if ticks is None else f"{spec.ticks_to_price(ticks):.2f}"
+
+
+def _level(spec: InstrumentSpec, level: Level | None) -> str:
+    return "aucun" if level is None else f"{price(spec, level[0])} x {level[1]}"
+
+
+def difference_text(spec: InstrumentSpec, diff: LevelDifference) -> str:
+    return (
+        f"{_SIDE_FR[diff.side]} niveau {diff.index + 1} : reconstruit {_level(spec, diff.rebuilt)}, "
+        f"Quantower {_level(spec, diff.platform)}"
+    )
+
+
+def bar_line(bar: FlowBar, spec: InstrumentSpec, settings: OrderFlowSettings) -> str:
+    local = ns_to_zone(bar.start_ns, settings.display_timezone)
+    parts = [f"{local:%H:%M} {local.tzname()} {bar.symbol}"]
+    if bar.trades:
+        parts.append(
+            f"O {price(spec, bar.open_ticks)} H {price(spec, bar.high_ticks)} "
+            f"B {price(spec, bar.low_ticks)} C {price(spec, bar.close_ticks)}"
+        )
+        unknown = f" inconnu {bar.unknown_volume}" if bar.unknown_volume else ""
+        parts.append(
+            f"vol {bar.volume} achats {bar.buy_volume} ventes {bar.sell_volume}{unknown} "
+            f"delta {bar.delta:+d} CVD {bar.cvd:+d}"
+        )
+        parts.append(
+            f"POC {price(spec, bar.poc_ticks)} ; {bar.trades} trans. (max {bar.max_trades_per_second}/s)"
+        )
+    else:
+        parts.append(f"aucune transaction ; CVD {bar.cvd:+d}")
+    parts.append(book_text(bar, spec, settings))
+    status = STATUS_FR[bar.status]
+    parts.append(status if not bar.reasons else f"{status} : " + " ; ".join(bar.reasons))
+    return " | ".join(parts)
+
+
+def book_text(bar: FlowBar, spec: InstrumentSpec, settings: OrderFlowSettings) -> str:
+    book = bar.book_end
+    if not book.usable:
+        return f"carnet indisponible ({book.reason})"
+    best_bid = book.bids[0] if book.bids else None
+    best_ask = book.asks[0] if book.asks else None
+    text = f"carnet bid {_level(spec, best_bid)} ask {_level(spec, best_ask)}"
+    value = book.imbalance(settings.book_levels)
+    if value is not None:
+        ratio, levels = value
+        bid_size = sum(size for _, size in book.bids[:levels])
+        ask_size = sum(size for _, size in book.asks[:levels])
+        text += f", {levels} niv. {bid_size}/{ask_size} déséq. {ratio:+.2f}"
+    if bar.mean_imbalance is not None:
+        text += f" (moy. {bar.mean_imbalance:+.2f} sur {bar.snapshots} instantanés)"
+    if book.problems:
+        text += " ; " + " ; ".join(book.problems)
+    return text
+
+
+def _percent(part: int, whole: int) -> str:
+    return "-" if whole <= 0 else f"{100.0 * part / whole:.1f} %"
+
+
+def _quantile(counter: Counter[int], q: float) -> int | None:
+    total = sum(counter.values())
+    if not total:
+        return None
+    rank = max(1, math.ceil(q * total))
+    seen = 0
+    for value in sorted(counter):
+        seen += counter[value]
+        if seen >= rank:
+            return value
+    return max(counter)
+
+
+def _counts(counter: Mapping[str, int]) -> str:
+    return ", ".join(f"{n} {what}" for what, n in sorted(counter.items())) if counter else "aucune"
+
+
+def summary_lines(flow: SymbolFlow) -> list[str]:
+    t = flow.totals
+    s = flow.settings
+    spec = flow.spec
+    lines = [
+        f"=== Order flow {flow.symbol} ({spec.root}) : {t.bars} barre(s), {t.complete_bars} complète(s), "
+        f"{t.ok_bars} sans réserve ==="
+    ]
+    if t.first_source_ns is not None and t.last_source_ns is not None:
+        lines.append(
+            f"Période (heure source) : {s.label(t.first_source_ns)} -> {s.label(t.last_source_ns)} ; "
+            f"session(s) de la passerelle : {len(t.sessions)}"
+        )
+    lines.append(
+        f"Transactions : {t.trades} ; volume {t.volume} (achats {t.buy_volume} / ventes {t.sell_volume} / "
+        f"côté inconnu {t.unknown_volume}) ; delta {t.buy_volume - t.sell_volume:+d}"
+    )
+    known = t.buy_volume + t.sell_volume
+    lines.append(
+        f"Côté agresseur : {AGGRESSOR_PROVENANCE} ; présent sur {_percent(known, t.volume)} du volume"
+    )
+    checked = sum(t.aggressor_check.values())
+    if checked:
+        detail = ", ".join(
+            f"{what} {_percent(n, checked)}"
+            for what, n in sorted(t.aggressor_check.items(), key=lambda kv: -kv[1])
+        )
+        lines.append(
+            f"  comparé au meilleur bid/ask reçu juste avant : {detail} "
+            "(indicatif : l'ordre des messages transaction / meilleur prix est celui de la plateforme)"
+        )
+    nature = MBO_REASON if flow.mbo_observed else "par prix (MBP) : un seul identifiant actif par prix"
+    book = (
+        f"Carnet : {t.snapshots} instantané(s) Quantower ({t.rejected_snapshots} rejeté(s)), "
+        f"{t.initial_syncs} synchronisation(s) initiale(s) ; {t.compared} comparaison(s) avec le carnet "
+        f"reconstruit : {t.agreed} identique(s) ({_percent(t.agreed, t.compared)})"
+    )
+    if t.first_difference is not None:
+        book += f" ; premier écart : {difference_text(spec, t.first_difference)}"
+    lines.append(book)
+    lines.append(f"  nature observée : {nature} ; carnets complets poussés : {t.dom_books}")
+    lines.append(f"Messages perdus : {t.lost_messages} ; hors séquence ignorés : {t.out_of_order}")
+    silence = f"Silences : plus long {t.max_silence_ns / NS_PER_S:.2f} s"
+    if t.max_silence_at_ns is not None:
+        silence += f" (fin à {s.label(t.max_silence_at_ns)})"
+    lines.append(silence + f" ; au-delà du seuil : {t.silences_flagged}")
+    lines.extend(_clock_lines(flow))
+    receipt = (_quantile(t.receipt_ms, 0.5), _quantile(t.receipt_ms, 0.99))
+    if receipt[0] is not None:
+        lines.append(
+            f"Délai passerelle -> FLUXES (même horloge) : médiane {receipt[0]} ms, p99 {receipt[1]} ms, "
+            f"max {max(t.receipt_ms)} ms"
+        )
+    lines.append(f"Heures source inexploitables : {_counts(t.unusable_source_time)}")
+    lines.append(
+        f"Transactions écartées : {_counts(t.excluded)} ; tardives (hors barres) : {t.late_trades} ; "
+        f"sans heure source : {t.without_source_time}"
+    )
+    lines.append(f"Anomalies : {_counts(t.anomalies)}")
+    if t.disconnections:
+        lines.append(f"Connexion Quantower : {_counts(t.disconnections)}")
+    if t.tick_size_note:
+        lines.append(f"Attention : {t.tick_size_note}")
+    return lines
+
+
+def _clock_lines(flow: SymbolFlow) -> list[str]:
+    t = flow.totals
+    s = flow.settings
+    if t.min_clock_gap_ns is None:
+        return ["Horloge : aucune transaction horodatée, décalage non mesurable"]
+    gap_ms = t.min_clock_gap_ns / NS_PER_MS
+    if t.min_clock_gap_ns < 0:
+        verdict = f"l'horloge du PC retarde d'au moins {-gap_ms:.0f} ms sur la source"
+        if -t.min_clock_gap_ns > s.max_clock_lag_ns:
+            verdict += f" (seuil {s.max_clock_lag_ns / NS_PER_MS:g} ms) : resynchronisez l'heure de Windows"
+    else:
+        verdict = "latence et décalage d'horloge ne sont pas séparables (écart positif)"
+    lines = [
+        f"Horloge : écart minimal (horloge du PC à la passerelle - heure de la transaction) {gap_ms:+.1f} ms "
+        f"sur {t.clock_gap_samples} transaction(s) : {verdict}"
+    ]
+    median, p99 = _quantile(t.excess_ms, 0.5), _quantile(t.excess_ms, 0.99)
+    worst = f"max {t.max_excess_ns / NS_PER_MS:.0f} ms"
+    if t.max_excess_at_ns is not None:
+        worst += f" (transaction de {s.label(t.max_excess_at_ns)})"
+    lines.append(
+        f"Retard au-delà du délai le plus court (fenêtre {s.delay_window_ns / NS_PER_S:g} s) : médiane "
+        f"{median} ms, p99 {p99} ms, {worst} ; {t.delayed_trades} transaction(s) au-delà de "
+        f"{s.max_excess_delay_ns / NS_PER_MS:g} ms"
+    )
+    return lines
+
+
+# ---------------------------------------------------------------------------------- JSON
+def _levels_json(spec: InstrumentSpec, levels: tuple[Level, ...]) -> list[list[Any]]:
+    return [[price(spec, p), size] for p, size in levels]
+
+
+def bar_to_dict(bar: FlowBar, spec: InstrumentSpec, settings: OrderFlowSettings) -> dict[str, Any]:
+    book = bar.book_end
+
+    def ms(value: int | None) -> float | None:
+        return None if value is None else round(value / NS_PER_MS, 3)
+
+    return {
+        "symbole": bar.symbol,
+        "mode": bar.data_mode.value,
+        "debut_utc": format_ns_iso(bar.start_ns),
+        "fin_utc": format_ns_iso(bar.end_ns),
+        "debut_local": settings.label(bar.start_ns),
+        "journee_cme": bar.trading_day,
+        "ouverture": None if bar.open_ticks is None else price(spec, bar.open_ticks),
+        "haut": None if bar.high_ticks is None else price(spec, bar.high_ticks),
+        "bas": None if bar.low_ticks is None else price(spec, bar.low_ticks),
+        "cloture": None if bar.close_ticks is None else price(spec, bar.close_ticks),
+        "transactions": bar.trades,
+        "volume": bar.volume,
+        "volume_achats": bar.buy_volume,
+        "volume_ventes": bar.sell_volume,
+        "volume_cote_inconnu": bar.unknown_volume,
+        "delta": bar.delta,
+        "cvd": bar.cvd,
+        "cvd_depuis_utc": format_ns_iso(bar.cvd_since_ns),
+        "provenance_agresseur": AGGRESSOR_PROVENANCE,
+        "transactions_max_par_seconde": bar.max_trades_per_second,
+        "poc": None if bar.poc_ticks is None else price(spec, bar.poc_ticks),
+        "footprint": [
+            {
+                "prix": price(spec, lv.price_ticks),
+                "volume_bid": lv.bid_volume,
+                "volume_ask": lv.ask_volume,
+                "volume_cote_inconnu": lv.unknown_volume,
+                "delta": lv.delta,
+            }
+            for lv in bar.footprint
+        ],
+        "carnet_fin": {
+            "utilisable": book.usable,
+            "raison": book.reason,
+            "bids": _levels_json(spec, book.bids),
+            "asks": _levels_json(spec, book.asks),
+            "problemes": list(book.problems),
+        },
+        "instantanes_quantower": bar.snapshots,
+        "comparaisons_carnet": bar.snapshots_compared,
+        "comparaisons_identiques": bar.snapshots_agreed,
+        "premier_ecart_carnet": None
+        if bar.first_difference is None
+        else difference_text(spec, bar.first_difference),
+        "desequilibre_moyen": bar.mean_imbalance,
+        "ecart_moyen_ticks": bar.mean_spread_ticks,
+        "liquidite_ajoutee": {_SIDE_FR[side]: n for side, n in bar.liquidity_added.items()},
+        "liquidite_retiree": {_SIDE_FR[side]: n for side, n in bar.liquidity_removed.items()},
+        "messages_perdus": bar.lost_messages,
+        "transactions_tardives": bar.late_trades,
+        "transactions_ecartees": dict(bar.excluded_trades),
+        "transactions_sans_heure_source": bar.trades_without_source_time,
+        "silence_max_s": round(bar.max_silence_ns / NS_PER_S, 3),
+        "retard_excedentaire_max_ms": ms(bar.max_excess_delay_ns),
+        "ecart_horloge_min_ms": ms(bar.min_clock_gap_ns),
+        "qualite": bar.status.value,
+        "raisons": list(bar.reasons),
+        "partielle": bar.partial,
+    }

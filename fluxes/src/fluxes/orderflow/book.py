@@ -1,0 +1,135 @@
+"""Displayed order book aggregated by price (market by price), in integer ticks.
+
+It is built from incremental level changes (the absolute displayed size at one price; 0 removes
+the level) and checked against snapshots of the platform's own aggregated book, which also
+re-synchronise it. It never claims more than it was given:
+
+* ``levels(side, depth)`` returns the levels it knows, best first, possibly fewer than asked;
+* until a first snapshot, and after any loss (sequence gap, reconnection, platform disconnected),
+  ``synced`` is False and ``unsynced_reason`` says why: the book is then NOT usable;
+* a snapshot only rewrites the price window it covers (from the best price to its last level);
+  a side with fewer levels than requested is complete, so anything else on that side goes.
+
+Displayed liquidity is never guaranteed liquidity.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from fluxes.contracts.market_data import BookLevel
+from fluxes.core.enums import BookSide
+from fluxes.data_quality.book import book_problems
+
+Level = tuple[int, int]
+"""(price in ticks, displayed size in contracts)."""
+
+
+@dataclass(frozen=True, slots=True)
+class LevelDifference:
+    """First level where the reconstructed book and the platform's snapshot disagree."""
+
+    side: BookSide
+    index: int
+    """0 = best price of the side."""
+    rebuilt: Level | None
+    platform: Level | None
+
+
+@dataclass(frozen=True, slots=True)
+class SnapshotCheck:
+    was_synced: bool
+    """The book claimed to be synchronised before this snapshot (only then is a comparison a test)."""
+    difference: LevelDifference | None
+
+    @property
+    def agreed(self) -> bool:
+        return self.difference is None
+
+
+class PriceBook:
+    def __init__(self) -> None:
+        self._sides: dict[BookSide, dict[int, int]] = {BookSide.BID: {}, BookSide.ASK: {}}
+        self.synced = False
+        self.unsynced_reason: str | None = "aucun instantané du carnet reçu"
+
+    # ------------------------------------------------------------------ changes
+    def apply(self, side: BookSide, price_ticks: int, size: int) -> int:
+        """Set the displayed size at one price (``size`` 0 removes the level); returns the change."""
+        if size < 0:
+            raise ValueError(f"negative displayed size {size}")
+        book = self._sides[side]
+        old = book.get(price_ticks, 0)
+        if size:
+            book[price_ticks] = size
+        else:
+            book.pop(price_ticks, None)
+        return size - old
+
+    def invalidate(self, reason: str) -> None:
+        """The book may have missed changes: unusable until the next snapshot."""
+        self.synced = False
+        self.unsynced_reason = reason
+
+    def replace(self, bids: Sequence[Level], asks: Sequence[Level]) -> None:
+        """Full book pushed by the platform (every level): replaces everything."""
+        for side, levels in ((BookSide.BID, bids), (BookSide.ASK, asks)):
+            self._sides[side] = dict(levels)
+        self.synced = True
+        self.unsynced_reason = None
+
+    def check_and_sync(self, bids: Sequence[Level], asks: Sequence[Level], requested: int) -> SnapshotCheck:
+        """Compare with a snapshot of the platform's book (best first, at most ``requested`` levels per
+        side), then align the window the snapshot covers on it."""
+        was_synced = self.synced
+        difference: LevelDifference | None = None
+        for side, snapshot in ((BookSide.BID, bids), (BookSide.ASK, asks)):
+            complete = len(snapshot) < requested
+            rebuilt = self.levels(side) if complete else self.levels(side, len(snapshot))
+            if difference is None:
+                difference = _first_difference(side, rebuilt, snapshot)
+            self._align(side, snapshot, complete=complete)
+        self.synced = True
+        self.unsynced_reason = None
+        return SnapshotCheck(was_synced, difference)
+
+    def _align(self, side: BookSide, snapshot: Sequence[Level], *, complete: bool) -> None:
+        book = self._sides[side]
+        if complete:
+            book.clear()
+        elif snapshot:
+            worst = snapshot[-1][0]
+            covered = [p for p in book if (p >= worst if side is BookSide.BID else p <= worst)]
+            for price in covered:
+                del book[price]
+        book.update(snapshot)
+
+    # ------------------------------------------------------------------ reading
+    def levels(self, side: BookSide, depth: int | None = None) -> list[Level]:
+        """Known levels of one side, best price first (at most ``depth``)."""
+        book = self._sides[side]
+        prices = sorted(book, reverse=side is BookSide.BID)
+        if depth is not None:
+            prices = prices[:depth]
+        return [(price, book[price]) for price in prices]
+
+    def depth(self, side: BookSide) -> int:
+        return len(self._sides[side])
+
+    def problems(self, depth: int) -> tuple[list[str], list[str]]:
+        """(invalidating, degrading) structural problems of the top ``depth`` levels (crossed, locked...)."""
+        bids = [BookLevel(p, s) for p, s in self.levels(BookSide.BID, depth)]
+        asks = [BookLevel(p, s) for p, s in self.levels(BookSide.ASK, depth)]
+        return book_problems(bids, asks)
+
+
+def _first_difference(
+    side: BookSide, rebuilt: Sequence[Level], platform: Sequence[Level]
+) -> LevelDifference | None:
+    for index in range(max(len(rebuilt), len(platform))):
+        mine = rebuilt[index] if index < len(rebuilt) else None
+        theirs = platform[index] if index < len(platform) else None
+        if mine != theirs:
+            return LevelDifference(side, index, mine, theirs)
+    return None

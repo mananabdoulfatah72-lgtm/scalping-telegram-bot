@@ -9,6 +9,7 @@ d'avoir été testée avec les vraies données. Aucun secret n'est écrit dans c
 |---|---|---|
 | API FederGEX Elite | **OPÉRATIONNELLE EN DIRECT** (2026-12-04, votre PC, 600 s en séance : 120 réponses SPX et 120 SPY, toutes nouvelles, normalisées sans champ absent ni inconnu) | Unités et sens de certains champs à confirmer par FederGEX ; cadence propre à chaque champ à mesurer ; Greeks de NDX, QQQ, GLD et USO à revérifier en séance |
 | Rithmic via Quantower (voie prioritaire) | **OPÉRATIONNEL EN DIRECT** (recettes du 2026-12-04 : MESZ6 de nuit, 8 critères sur 8 ; ESZ6 en séance américaine, 7 sur 8, la déconnexion n'ayant pas été provoquée) | Horloge du PC (retard d'au moins 0,32 s, qui augmente) ; coupure de la connexion Rithmic elle-même ; roulement vers ESH7 et MESH7 vers le 10 décembre ; abonnement DOM à racheter chaque mois s'il passe par Rithmic |
+| Moteur order flow v0 (barres, delta, CVD, footprint, carnet reconstruit) | **CODE ÉCRIT ET TESTÉ SUR DONNÉES SYNTHÉTIQUES** : pas encore exécuté sur vos données réelles | Rejeu de votre enregistrement ES du 2026-12-04 sur votre PC (`fluxes orderflow rejouer`), puis essai en direct (`fluxes orderflow suivre`) |
 | Rithmic direct (R\|Protocol, voie de repli) | **NON NÉCESSAIRE** (non engagée : la voie Quantower suffit) | Seulement si Quantower devenait insuffisant : kit R\|Protocol, identifiants Rithmic Test, conformité Rithmic, accord d'Apex pour une application externe |
 | Règles du compte Apex 50k | **CONFIRMÉES** (texte officiel « Règles d'évaluation héritées » et fiche du plan 50K FULL, fournis par vous le 2026-12-04) | Vos limites internes (perte journalière, risque par position, pertes consécutives, marge d'alerte, heure limite des nouvelles positions) : tant qu'elles manquent, la politique reste `verified: false` |
 | Commissions ES/MES | **RELEVÉES** (Apex, Rithmic : ES 3,98 $, MES 1,02 $ aller-retour) | Confirmation sur un relevé de votre compte |
@@ -122,11 +123,13 @@ prouvé sur MESZ6 la nuit précédente et ne dépend pas de l'instrument.
 * Délai passerelle → FLUXES : médiane 1,0 ms, p99 46 ms sous la charge de la séance.
 * **Horloge du PC** : écart heure du PC - heure source médian de -283 ms, minimum -320 ms. Le PC
   retarde donc d'au moins 0,32 s, contre 0,22 s onze heures plus tôt : l'horloge **dérive** (Windows
-  ne se resynchronise par défaut qu'environ une fois par semaine). FLUXES estimera ce décalage en
-  continu à partir du flux lui-même ; une resynchronisation avant chaque séance reste conseillée.
+  ne se resynchronise par défaut qu'environ une fois par semaine). Le moteur order flow mesure ce
+  décalage en continu à partir du flux lui-même ; une resynchronisation avant chaque séance reste
+  conseillée.
 * **À-coup du flux** : à 10:00:03 New York, 2,95 s sans aucun événement, et un événement reçu avec
-  1,9 s de retard. Origine indéterminée (Rithmic, réseau ou Quantower). Le moteur order flow doit
-  détecter ces trous et ces retards et dégrader la qualité du flux pendant qu'ils durent.
+  1,9 s de retard. Origine indéterminée (Rithmic, réseau ou Quantower). Le moteur order flow v0
+  dégrade la barre d'une transaction arrivée plus de 500 ms après le délai le plus court observé ;
+  un trou de 2,95 s reste sous le seuil de silence de la séance (5 s, `config/quality.yaml`).
 
 Restent à prouver en direct : une coupure de la connexion Rithmic elle-même (à faire sans position
 ouverte : seul l'arrêt de la stratégie a été provoqué), le roulement vers ESH7 et MESH7. Les rapports
@@ -135,6 +138,30 @@ pas publiés.
 
 Conclusion de l'étude demandée : Quantower fournit tout ce dont l'order flow a besoin, sauf
 l'identifiant de transaction (non indispensable). **NinjaTrader n'est pas justifié.**
+
+### Moteur order flow v0 (code écrit, testé sur données synthétiques)
+
+Il lit les lignes brutes de la passerelle, enregistrées (`fluxes orderflow rejouer`) ou en direct
+(`fluxes orderflow suivre`) ; le rejeu et le direct donnent les mêmes barres. Par barre d'une
+minute, découpée sur l'heure source : OHLC, volume, achats et ventes agressifs, delta, CVD de la
+journée CME, footprint (volume bid/ask et delta par prix), POC, transactions par seconde, carnet
+en fin de barre (10 niveaux, liquidité affichée, déséquilibre, écart), liquidité ajoutée et
+retirée, et l'état de qualité avec ses raisons. Formules : docstring de
+`src/fluxes/orderflow/bars.py`.
+
+* Le côté agresseur est celui de Quantower, jamais estimé : sans lui, le volume est compté hors
+  delta et la barre est dégradée.
+* Le carnet est reconstruit par prix à partir des incréments, comparé à chaque instantané MBP-10
+  de Quantower puis réaligné ; il est déclaré inutilisable, avec sa raison, après une perte, une
+  déconnexion ou un comportement ordre par ordre (MBO).
+* Messages perdus, doublons, silences, déconnexions, transactions tardives ou écartées, retards et
+  écart d'horloge sont comptés et dégradent la barre concernée.
+* Rien n'est encore un signal : les déséquilibres diagonaux et empilés, l'absorption et les
+  événements viendront ensuite, sur ces mêmes données brutes, marqués « non validé
+  statistiquement ».
+
+Les barres sont écrites dans `reports\orderflow\` (non publié : elles décrivent vos données de
+marché).
 
 **Correction (2026-12-04)** : une version précédente de ce document affirmait qu'Apex avait confirmé
 l'accès alors que vous n'aviez pas encore de réponse. Plus tard le même jour, **vous avez déclaré

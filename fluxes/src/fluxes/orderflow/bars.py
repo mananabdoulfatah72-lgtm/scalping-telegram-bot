@@ -1,0 +1,306 @@
+"""Order-flow bars: what was traded during a fixed period, how, and the displayed book around it.
+
+Formulas (contracts; prices in ticks of the instrument):
+
+* ask volume = volume of trades whose aggressor is a BUYER (they lifted the offer);
+* bid volume = volume of trades whose aggressor is a SELLER (they hit the bid);
+* unknown volume = volume whose aggressor side the platform did not provide: it is counted in the
+  volume, never in the delta, and the bar says so;
+* delta = ask volume - bid volume; cumulative delta (CVD) = sum of the deltas of the closed bars of
+  the trading day, from the first bar seen that day;
+* footprint = the same split per traded price; point of control (POC) = the price with the largest
+  volume (on a tie, the highest price);
+* displayed liquidity = sum of the displayed sizes of the best ``k`` levels of a side; depth
+  imbalance = (bid liquidity - ask liquidity) / (bid + ask), over the same number ``k`` of levels on
+  both sides (``k`` is reported: never more levels than the book really holds);
+* liquidity added / removed = sum of the positive / negative changes of displayed size carried by
+  the book increments while the book is synchronised. A removal mixes cancellations and executions:
+  the increments do not say which.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import Final
+
+from fluxes.core.enums import AggressorSide, BookSide, DataMode, QualityStatus
+from fluxes.orderflow.book import Level, LevelDifference
+
+_SEVERITY: Final[Mapping[QualityStatus, int]] = MappingProxyType(
+    {
+        QualityStatus.OK: 0,
+        QualityStatus.DEGRADED: 1,
+        QualityStatus.STALE: 2,
+        QualityStatus.UNKNOWN: 3,
+        QualityStatus.INVALID: 4,
+        QualityStatus.DISCONNECTED: 5,
+    }
+)
+
+
+def worse(a: QualityStatus, b: QualityStatus) -> QualityStatus:
+    return a if _SEVERITY[a] >= _SEVERITY[b] else b
+
+
+@dataclass(frozen=True, slots=True)
+class FootprintLevel:
+    price_ticks: int
+    bid_volume: int
+    ask_volume: int
+    unknown_volume: int
+
+    @property
+    def volume(self) -> int:
+        return self.bid_volume + self.ask_volume + self.unknown_volume
+
+    @property
+    def delta(self) -> int:
+        return self.ask_volume - self.bid_volume
+
+
+@dataclass(frozen=True, slots=True)
+class BookView:
+    """The reconstructed displayed book at one instant (best levels first). When ``usable`` is False
+    the levels are empty and ``reason`` says why: nothing is shown that the book does not hold."""
+
+    usable: bool
+    reason: str | None
+    bids: tuple[Level, ...] = ()
+    asks: tuple[Level, ...] = ()
+    problems: tuple[str, ...] = ()
+
+    @property
+    def spread_ticks(self) -> int | None:
+        if not (self.bids and self.asks):
+            return None
+        return self.asks[0][0] - self.bids[0][0]
+
+    def imbalance(self, levels: int) -> tuple[float, int] | None:
+        """(depth imbalance, number of levels used per side), or None when a side is empty."""
+        return imbalance(self.bids, self.asks, levels)
+
+
+def imbalance(bids: tuple[Level, ...], asks: tuple[Level, ...], levels: int) -> tuple[float, int] | None:
+    k = min(levels, len(bids), len(asks))
+    if k <= 0:
+        return None
+    bid_size = sum(size for _, size in bids[:k])
+    ask_size = sum(size for _, size in asks[:k])
+    return (bid_size - ask_size) / (bid_size + ask_size), k
+
+
+@dataclass(frozen=True, slots=True)
+class FlowBar:
+    symbol: str
+    data_mode: DataMode
+    start_ns: int
+    end_ns: int
+    trading_day: str
+    open_ticks: int | None
+    high_ticks: int | None
+    low_ticks: int | None
+    close_ticks: int | None
+    trades: int
+    volume: int
+    buy_volume: int
+    sell_volume: int
+    unknown_volume: int
+    cvd: int
+    """Cumulative delta of the trading day at the end of this bar."""
+    cvd_since_ns: int
+    """Start of the bar from which ``cvd`` is summed (first bar seen in the trading day)."""
+    max_trades_per_second: int
+    footprint: tuple[FootprintLevel, ...]
+    """Price descending."""
+    book_end: BookView
+    """Displayed book at the first message after the end of the bar (or when the bar was closed)."""
+    snapshots: int
+    snapshots_compared: int
+    snapshots_agreed: int
+    first_difference: LevelDifference | None
+    mean_imbalance: float | None
+    """Mean depth imbalance of the platform's snapshots received during the bar."""
+    mean_spread_ticks: float | None
+    liquidity_added: Mapping[BookSide, int]
+    liquidity_removed: Mapping[BookSide, int]
+    lost_messages: int
+    late_trades: int
+    excluded_trades: Mapping[str, int]
+    trades_without_source_time: int
+    max_silence_ns: int
+    max_excess_delay_ns: int | None
+    min_clock_gap_ns: int | None
+    """Smallest (bridge clock - trade source time) of the bar: latency + local clock offset."""
+    status: QualityStatus
+    reasons: tuple[str, ...]
+    partial: str | None
+    """Why the bar does not cover its whole period, None when it does."""
+
+    @property
+    def delta(self) -> int:
+        return self.buy_volume - self.sell_volume
+
+    @property
+    def poc_ticks(self) -> int | None:
+        if not self.footprint:
+            return None
+        return max(self.footprint, key=lambda lv: (lv.volume, lv.price_ticks)).price_ticks
+
+
+@dataclass(slots=True)
+class BarBuilder:
+    start_ns: int
+    end_ns: int
+    trading_day: str
+    partial_start: str | None = None
+    open_ticks: int | None = None
+    high_ticks: int | None = None
+    low_ticks: int | None = None
+    close_ticks: int | None = None
+    trades: int = 0
+    volume: int = 0
+    buy_volume: int = 0
+    sell_volume: int = 0
+    unknown_volume: int = 0
+    per_second: Counter[int] = field(default_factory=Counter)
+    footprint: dict[int, list[int]] = field(default_factory=dict)
+    book_end: BookView | None = None
+    snapshots: int = 0
+    snapshots_compared: int = 0
+    snapshots_agreed: int = 0
+    first_difference: LevelDifference | None = None
+    imbalance_sum: float = 0.0
+    imbalance_n: int = 0
+    spread_sum: int = 0
+    spread_n: int = 0
+    added: dict[BookSide, int] = field(default_factory=lambda: {BookSide.BID: 0, BookSide.ASK: 0})
+    removed: dict[BookSide, int] = field(default_factory=lambda: {BookSide.BID: 0, BookSide.ASK: 0})
+    lost_messages: int = 0
+    late_trades: int = 0
+    excluded: Counter[str] = field(default_factory=Counter)
+    without_source_time: int = 0
+    max_silence_ns: int = 0
+    max_excess_ns: int | None = None
+    delayed_trades: int = 0
+    min_clock_gap_ns: int | None = None
+    notes: dict[str, QualityStatus] = field(default_factory=dict)
+    """Quality problems seen during the bar (text -> status), in the order they appeared."""
+
+    def note(self, text: str, status: QualityStatus = QualityStatus.DEGRADED) -> None:
+        self.notes[text] = worse(self.notes.get(text, status), status)
+
+    def add_trade(self, price: int, size: int, side: AggressorSide, second: int | None) -> None:
+        if self.open_ticks is None:
+            self.open_ticks = price
+        if self.high_ticks is None or price > self.high_ticks:
+            self.high_ticks = price
+        if self.low_ticks is None or price < self.low_ticks:
+            self.low_ticks = price
+        self.close_ticks = price
+        self.trades += 1
+        self.volume += size
+        level = self.footprint.setdefault(price, [0, 0, 0])
+        if side is AggressorSide.BUY:
+            self.buy_volume += size
+            level[1] += size
+        elif side is AggressorSide.SELL:
+            self.sell_volume += size
+            level[0] += size
+        else:
+            self.unknown_volume += size
+            level[2] += size
+        if second is not None:
+            self.per_second[second] += 1
+
+    def sample_snapshot(self, bids: tuple[Level, ...], asks: tuple[Level, ...], levels: int) -> None:
+        self.snapshots += 1
+        value = imbalance(bids, asks, levels)
+        if value is not None:
+            self.imbalance_sum += value[0]
+            self.imbalance_n += 1
+        if bids and asks:
+            self.spread_sum += asks[0][0] - bids[0][0]
+            self.spread_n += 1
+
+    def finish(
+        self, *, symbol: str, data_mode: DataMode, cvd: int, cvd_since_ns: int, partial_end: str | None
+    ) -> FlowBar:
+        status = QualityStatus.OK
+        reasons: list[str] = []
+        for text, level in self.notes.items():
+            status = worse(status, level)
+            reasons.append(text)
+        if self.lost_messages:
+            status = worse(status, QualityStatus.DEGRADED)
+            reasons.append(f"{self.lost_messages} message(s) perdu(s) : transactions possiblement manquantes")
+        if self.unknown_volume:
+            status = worse(status, QualityStatus.DEGRADED)
+            reasons.append(
+                f"côté agresseur non fourni pour {self.unknown_volume} contrat(s) : "
+                "hors delta (delta incomplet)"
+            )
+        if self.excluded:
+            status = worse(status, QualityStatus.DEGRADED)
+            detail = ", ".join(f"{n} {why}" for why, n in sorted(self.excluded.items()))
+            reasons.append(f"transaction(s) écartée(s) : {detail}")
+        if self.late_trades:
+            status = worse(status, QualityStatus.DEGRADED)
+            reasons.append(
+                f"{self.late_trades} transaction(s) reçue(s) après la clôture de leur barre "
+                "(comptées à part, hors barres et hors CVD)"
+            )
+        if self.without_source_time:
+            status = worse(status, QualityStatus.DEGRADED)
+            reasons.append(
+                f"{self.without_source_time} transaction(s) sans heure source exploitable, "
+                "rangées dans la barre en cours"
+            )
+        partial = "; ".join(p for p in (self.partial_start, partial_end) if p) or None
+        if partial:
+            status = worse(status, QualityStatus.DEGRADED)
+            reasons.append(f"barre partielle : {partial}")
+        return FlowBar(
+            symbol=symbol,
+            data_mode=data_mode,
+            start_ns=self.start_ns,
+            end_ns=self.end_ns,
+            trading_day=self.trading_day,
+            open_ticks=self.open_ticks,
+            high_ticks=self.high_ticks,
+            low_ticks=self.low_ticks,
+            close_ticks=self.close_ticks,
+            trades=self.trades,
+            volume=self.volume,
+            buy_volume=self.buy_volume,
+            sell_volume=self.sell_volume,
+            unknown_volume=self.unknown_volume,
+            cvd=cvd,
+            cvd_since_ns=cvd_since_ns,
+            max_trades_per_second=max(self.per_second.values(), default=0),
+            footprint=tuple(
+                FootprintLevel(price, bid, ask, unknown)
+                for price, (bid, ask, unknown) in sorted(self.footprint.items(), reverse=True)
+            ),
+            book_end=self.book_end or BookView(False, "aucun état du carnet relevé"),
+            snapshots=self.snapshots,
+            snapshots_compared=self.snapshots_compared,
+            snapshots_agreed=self.snapshots_agreed,
+            first_difference=self.first_difference,
+            mean_imbalance=self.imbalance_sum / self.imbalance_n if self.imbalance_n else None,
+            mean_spread_ticks=self.spread_sum / self.spread_n if self.spread_n else None,
+            liquidity_added=MappingProxyType(dict(self.added)),
+            liquidity_removed=MappingProxyType(dict(self.removed)),
+            lost_messages=self.lost_messages,
+            late_trades=self.late_trades,
+            excluded_trades=MappingProxyType(dict(self.excluded)),
+            trades_without_source_time=self.without_source_time,
+            max_silence_ns=self.max_silence_ns,
+            max_excess_delay_ns=self.max_excess_ns,
+            min_clock_gap_ns=self.min_clock_gap_ns,
+            status=status,
+            reasons=tuple(reasons),
+            partial=partial,
+        )

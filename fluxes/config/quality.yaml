@@ -16,6 +16,11 @@ feeds:
     # connexion (heartbeat) ET sur l'activite attendue selon la session.
     max_silence_seconds_rth: 5.0
     max_silence_seconds_overnight: 60.0
+    # Retard d'une transaction au-dela du plus petit ecart (horloge du PC a la passerelle - heure de
+    # la transaction) observe sur la fenetre glissante : le decalage d'horloge du PC s'annule, il
+    # reste le retard en exces sur la livraison la plus rapide (moteur order flow).
+    max_excess_delay_ms: 500.0
+    delay_window_seconds: 300.0
 
 clock:
   max_abs_skew_ms: 250.0            # decalage horloge locale vs horodatages source
