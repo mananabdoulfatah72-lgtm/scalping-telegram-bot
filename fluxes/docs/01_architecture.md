@@ -23,9 +23,9 @@ mesurable après coûts.
 ## Flux de données
 
 ```
-FederGEX (HTTP, 3-5 s)          Rithmic (WebSocket, Phase 3)
+FederGEX (HTTP, toutes les 5 s)   Rithmic via Quantower (passerelle de données locale)
         |                               |
-   ingestion/federgex              ingestion/rithmic      <- octets reçus, horodatés (ns UTC)
+   ingestion/federgex              ingestion/quantower    <- octets reçus, horodatés (ns UTC)
         |                               |
         +---------> storage/raw (archive brute append-only, scellée, vérifiable)
                             |
@@ -56,14 +56,39 @@ livre les événements dans l'ordre de l'instant où l'information était connue
 | `observability` | journaux JSON avec masquage des secrets | 1 | fait, testé |
 | `storage` | archive brute, scellement, manifestes, reprise après crash, journal d'audit chaîné | 1 | fait, testé |
 | `data_quality` | fraîcheur, séquences, carnet, dérive d'horloge, gate fail-closed | 1 | fait, testé |
-| `ingestion/federgex` | client HTTP, limites, 429, capture brute, découverte de schéma, sonde | 1-2 | **connecté aux vraies données** |
-| `ingestion/rithmic` | contrat lecture seule + garde-fou de sortie (liste blanche vide) | 3 | bloqué (autorisation) |
-| `normalization` | mapping brut -> canonique | 2 | à faire |
-| `options`, `gamma`, `greeks` | contexte d'exposition options | 2-4 | à faire |
-| `orderflow`, `market_structure`, `volatility`, `cross_market` | caractéristiques futures | 3-4 | à faire |
+| `ingestion/federgex` | client HTTP, limites, 429, capture brute, découverte de schéma, sonde, suivi | 1-2 | **opérationnel en direct** |
+| `ingestion/quantower` | récepteur de la passerelle de données (MBP-10, Time & Sales), recette, enregistrement | 3 | **opérationnel en direct** |
+| `ingestion/rithmic` | voie directe R\|Protocol (repli) : contrat lecture seule et garde-fou de sortie | 3 | non nécessaire |
+| `normalization` | correspondance FederGEX versionnée, verdict de fraîcheur | 2 | fait, en direct |
+| `orderflow` | barres, delta, CVD, footprint, carnet reconstruit (v0) ; analyse v1 | 3-4 | v0 en direct ; v1 non validée statistiquement |
+| `options`, `gamma`, `greeks` | contexte d'exposition options | 4 | à faire |
+| `market_structure`, `volatility`, `cross_market` | structure, VWAP, volatilité et régimes, relation ES et SPX | 4 | à faire |
 | `intelligence`, `contradictions`, `multi_horizon` | scénarios, preuves, comparaison des horizons | 5-6 | à faire |
 | `risk`, `validation`, `replay`, `shadow_mode`, `dashboard` | risque, validation statistique, rejeu, mode ombre, affichage | 5-7 | à faire |
-| `cli` | `fluxes status`, `config check`, `federgex status/probe/discover` | 1 | fait |
+| `tools` | registre de conformité du cahier des charges | 1 | fait |
+| `cli` | `status`, `config check`, `federgex`, `quantower recette`, `orderflow`, `conformite` | 1-4 | fait |
+
+## Lecture du compte (décidée le 2026-12-04, à construire en phase 5)
+
+Le contrôleur de risque a besoin du solde, du P&L réalisé et latent et des positions de votre compte
+Apex. Vous exécutez à la main : FLUXES lira ces informations **en lecture seule** dans Quantower,
+dont l'API officielle les expose (`Core.Instance.Accounts`, `Positions`, `ClosedPositions`). Le même
+objet `Core` porte aussi des fonctions d'ordre (`PlaceOrder`, `ClosePosition`...) : la garantie tient
+donc au code du lecteur, vérifié comme celui de la passerelle.
+
+* **Composant séparé** de la passerelle de marché. Celle-ci reste interdite de comptes, de positions
+  et d'ordres (`tests/safety/test_quantower_bridge_safety.py`).
+* **Aucune action possible** : un test statique n'autorisera dans le code du lecteur qu'une liste
+  fermée de lectures. Il refusera tout ce qui passe, modifie ou annule un ordre, ferme une position
+  ou verrouille le compte.
+* **Sens unique** : le lecteur envoie, FLUXES reçoit. FLUXES n'a aucun moyen de lui envoyer une
+  commande.
+* **Flux séparé** du flux de marché, enregistré à part sur votre PC, jamais publié.
+* **Essai réel obligatoire** : rien n'est déclaré fonctionnel avant un essai sur votre compte. Ce
+  que la connexion Rithmic d'Apex remplit vraiment (solde, P&L latent, peut-être le seuil de
+  liquidation lui-même) reste à constater.
+
+La règle Apex relevée interdit l'automatisation des ordres ; une lecture seule n'en passe aucun.
 
 ## Multi-horizon
 

@@ -32,7 +32,10 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
   1:2) inscrites dans `config/risk/apex_50k.yaml`, avec un contrôle de cohérence.
 * Politique Apex complète et vérifiée : alerte à 750 $ du seuil de liquidation, au plus 2 pertes
   consécutives par jour, aucune heure limite interne (`NONE`, une décision distincte d'une valeur
-  manquante), 500 $ par jour comme simple repère.
+  manquante), 500 $ par jour comme simple repère. Pertes commissions et glissement compris
+  (`losses_include_costs`, requis pour qu'une politique soit complète).
+* Décision : le contrôleur de risque lira votre compte en lecture seule dans Quantower, par un
+  composant séparé de la passerelle de marché, sans aucune action possible (`docs/01`).
 * Réponse écrite du support FederGEX (résumée dans `docs/07`, jamais publiée) : DEX, Vanna, Charm,
   GEX, Flow, Build et horodatages confirmés dans le registre des champs ; l'IV reste « observée »
   (unité, échéance et méthode non précisées). Quatre précisions du fournisseur accompagnent

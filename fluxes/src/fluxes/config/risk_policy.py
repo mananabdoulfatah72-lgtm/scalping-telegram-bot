@@ -68,6 +68,10 @@ class InternalLimits(Strict):
     """Target gain / risk of a position (2: aim at twice the risk). A target, not a filter."""
     daily_profit_target_usd: Decimal | None = Field(default=None, gt=0)
     """Daily gain reference. Informational: reaching it never blocks new positions."""
+    losses_include_costs: bool | None = None
+    """True: the loss limits are net of every cost. A plan's risk adds the round-turn commissions and
+    the assumed slippage to the stop distance; a closed position counts its P&L net of commissions
+    (its slippage is already in its fill prices). Null = undecided."""
 
     @model_validator(mode="after")
     def _one_loss_within_the_day(self) -> Self:
@@ -128,6 +132,7 @@ class RiskPolicy(Strict):
             "internal_limits.daily_loss_limit_usd": self.internal_limits.daily_loss_limit_usd,
             "internal_limits.max_risk_per_trade_usd": self.internal_limits.max_risk_per_trade_usd,
             "internal_limits.emergency_margin_usd": self.internal_limits.emergency_margin_usd,
+            "internal_limits.losses_include_costs": self.internal_limits.losses_include_costs,
             "session.no_new_trades_after": self.session.no_new_trades_after,
             "session.flat_by": self.session.flat_by,
         }

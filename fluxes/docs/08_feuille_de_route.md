@@ -33,8 +33,9 @@ L'exécution reste entièrement manuelle : FLUXES ne contient aucune commande d'
 
 Contrôleur de risque (chapitre 11) : la politique Apex est complète et vérifiée dans
 `config/risk/apex_50k.yaml` (règles du texte officiel et vos limites internes, 2026-12-04). Le
-contrôleur sera construit avec le moteur de décision ; il lui faudra le solde et le P&L de votre
-compte, dont la source reste à décider (FLUXES ne voit pas vos ordres).
+contrôleur sera construit avec le moteur de décision. Il lira le solde et le P&L de votre compte en
+lecture seule dans Quantower, par un composant séparé de la passerelle de marché (décidé le
+2026-12-04, voir `docs/01`).
 
 ## Dimensions à étudier et à combiner
 

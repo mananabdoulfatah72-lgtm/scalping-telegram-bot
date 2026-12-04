@@ -60,7 +60,10 @@ account:
 # ne pas perdre plus de 250 $ par position ni 500 $ par jour ; au plus 2 pertes consecutives par
 # jour (le pire scenario) ; ideal : gain/risque 1:2 et 500 $ par jour, un repere et non un plafond ;
 # marge d'alerte de 750 $ avant le seuil de liquidation ; aucune heure limite interne.
-# Pertes comprises commissions et glissement (lecture de FLUXES, a confirmer par vous).
+# Pertes comprises commissions et glissement : confirme par vous le 2026-12-04 (losses_include_costs).
+# Pour un plan : distance au stop x taille x valeur du tick + commissions aller-retour + glissement
+# suppose <= 250 $. Pour une position close : son P&L net de commissions (le glissement est deja
+# dans ses prix d'execution).
 # Votre remarque : le seuil Apex suit le plus haut solde atteint EN COURS de position (gains latents
 # compris). Une position qui touche +450 $ puis sort au stop a -250 $ rapproche le seuil de 700 $ :
 # la limite journaliere (sur le P&L) ne le couvre pas, le controleur de risque suivra aussi la
@@ -73,6 +76,7 @@ internal_limits:
   emergency_margin_usd: 750     # alerte quand la distance au seuil de liquidation passe sous 750 $
   reward_risk_target: 2         # objectif 1:2 (un ideal, pas un filtre) : 500 $ vises pour 250 $ risques
   daily_profit_target_usd: 500  # repere : l'atteindre n'arrete jamais les nouvelles positions
+  losses_include_costs: true    # 250 $ et 500 $ commissions et glissement compris (confirme par vous)
 
 session:
   timezone: America/New_York

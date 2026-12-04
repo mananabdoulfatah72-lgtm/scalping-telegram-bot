@@ -90,6 +90,7 @@ def test_apex_policy_holds_the_legacy_50k_rules_and_your_limits(project_root: Pa
     assert (limits.max_risk_per_trade_usd, limits.daily_loss_limit_usd) == (Decimal(250), Decimal(500))
     assert (limits.reward_risk_target, limits.daily_profit_target_usd) == (Decimal(2), Decimal(500))
     assert (limits.max_consecutive_losses, limits.emergency_margin_usd) == (2, Decimal(750))
+    assert limits.losses_include_costs is True  # 250 $ and 500 $ include commissions and slippage
     # no internal cut-off: an explicit decision, not a missing value; only Apex's flat_by applies
     assert policy.session.no_new_trades_after == NO_CUTOFF
 
@@ -159,6 +160,7 @@ def test_find_project_root(project_copy: Path) -> None:
         ("sources/federgex.yaml", lambda d: d["polling"].update(intervall_seconds=4), "intervall"),
         ("fluxes.yaml", lambda d: d["runtime"].update(display_timezone="Mars/Olympus"), "time zone"),
         ("risk/apex_50k.yaml", lambda d: d["internal_limits"].update(emergency_margin_usd=None), "verified"),
+        ("risk/apex_50k.yaml", lambda d: d["internal_limits"].update(losses_include_costs=None), "verified"),
         ("risk/apex_50k.yaml", lambda d: d["session"].update(no_new_trades_after="25:00"), "HH:MM"),
         ("risk/apex_50k.yaml", lambda d: d["session"].update(no_new_trades_after="none"), "HH:MM"),
         ("risk/apex_50k.yaml", lambda d: d["session"].update(flat_by=NO_CUTOFF), "HH:MM"),

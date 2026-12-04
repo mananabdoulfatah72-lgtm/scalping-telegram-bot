@@ -32,13 +32,17 @@ politique est **complète et vérifiée**.
 * idéal : un rapport gain/risque de 1:2 (500 $ visés pour 250 $ risqués) ;
 * 500 $ par jour comme repère : l'atteindre n'arrête jamais les nouvelles positions.
 
-FLUXES lit ces pertes commissions et glissement compris : c'est à confirmer par vous.
+Ces pertes s'entendent **commissions et glissement compris** (confirmé par vous le 2026-12-04,
+`losses_include_costs: true`). Pour un plan, la distance au stop × la taille × la valeur du tick,
+plus les commissions aller-retour et le glissement supposé, ne doit pas dépasser 250 $. Pour une
+position close, c'est son P&L net de commissions qui compte : le glissement est déjà dans ses prix
+d'exécution.
 
-**Ce qu'il faudra au contrôleur de risque (phase 5).** La perte du jour, la distance au seuil et
-les pertes consécutives se calculent à partir du solde, du P&L et du résultat de vos positions. Or
-FLUXES ne voit pas vos ordres, puisque vous exécutez à la main. La source de ces données reste à
-décider avec le contrôleur : soit une saisie par vous, soit une lecture seule du compte, séparée du
-flux de marché.
+**Données du compte (décision du 2026-12-04).** La perte du jour, la distance au seuil et les
+pertes consécutives se calculent à partir du solde, du P&L et du résultat de vos positions. Vous
+exécutez à la main : FLUXES lira ces informations **en lecture seule** dans Quantower, sans pouvoir
+agir sur le compte. Le lecteur sera un composant séparé de la passerelle de marché, construit avec
+le contrôleur de risque (phase 5) ; ses garanties sont décrites dans `docs/01`.
 
 **Le seuil suiveur et la limite journalière ne mesurent pas la même chose.** La limite journalière
 porte sur le P&L ; le seuil Apex monte avec les gains latents. Exemple : une position qui touche

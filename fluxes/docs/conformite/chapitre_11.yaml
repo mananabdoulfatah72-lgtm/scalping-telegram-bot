@@ -27,8 +27,9 @@ sections:
     statut: PARTIEL
     phase: 5
     preuves: *id001
-    reste: 'calcul en direct par le contrôleur de risque (phase 5) ; il lui faudra le solde et le P&L de votre compte,
-      que FLUXES ne voit pas (vous exécutez à la main) : source à décider'
+    reste: 'calcul en direct par le contrôleur de risque (phase 5), à partir d''une lecture seule de votre compte
+      dans Quantower (décidée le 2026-12-04) : composant séparé de la passerelle de marché, sans aucune action possible,
+      à construire puis à essayer sur votre compte (docs/01)'
     note: 'Règles Apex : seuil à 2 500 $ sous le plus haut solde atteint en cours de position (gains latents compris),
       qui cesse de monter à 53 000 $ (config/risk/apex_50k.yaml).'
     lignes_associees:
@@ -37,9 +38,10 @@ sections:
     statut: PARTIEL
     phase: 5
     preuves: *id001
-    reste: 'calcul en direct par le contrôleur de risque (phase 5) ; il lui faudra le solde et le P&L de votre compte,
-      que FLUXES ne voit pas (vous exécutez à la main) : source à décider'
-    note: '500 $ par jour : vos limites, déclarées le 2026-12-04 (config/risk/apex_50k.yaml).'
+    reste: 'calcul en direct par le contrôleur de risque (phase 5), à partir d''une lecture seule de votre compte
+      dans Quantower (décidée le 2026-12-04) : composant séparé de la passerelle de marché, sans aucune action possible,
+      à construire puis à essayer sur votre compte (docs/01)'
+    note: '500 $ par jour, commissions et glissement compris (confirmé par vous le 2026-12-04) : vos limites (config/risk/apex_50k.yaml).'
     lignes_associees:
     - Définit une limite de perte quotidienne interne
   - texte: Max risk per trade
@@ -47,7 +49,8 @@ sections:
     phase: 5
     preuves: *id001
     reste: calcul en direct par le contrôleur de risque (phase 5)
-    note: '250 $ par position : vos limites, déclarées le 2026-12-04 (config/risk/apex_50k.yaml).'
+    note: '250 $ par position, commissions et glissement compris (confirmé par vous le 2026-12-04) : vos limites
+      (config/risk/apex_50k.yaml).'
     lignes_associees:
     - Limite le risque de chaque position
   - texte: Contract size controller
@@ -95,8 +98,9 @@ sections:
     statut: PARTIEL
     phase: 5
     preuves: *id001
-    reste: 'calcul en direct par le contrôleur de risque (phase 5) ; il lui faudra le solde et le P&L de votre compte,
-      que FLUXES ne voit pas (vous exécutez à la main) : source à décider'
+    reste: 'calcul en direct par le contrôleur de risque (phase 5), à partir d''une lecture seule de votre compte
+      dans Quantower (décidée le 2026-12-04) : composant séparé de la passerelle de marché, sans aucune action possible,
+      à construire puis à essayer sur votre compte (docs/01)'
     note: 'Alerte quand la distance au seuil de liquidation passe sous 750 $ : vos limites, déclarées le 2026-12-04
       (config/risk/apex_50k.yaml) ; c''est le pire cas d''une seule position à vos limites (+500 $ puis stop à −250
       $).'
@@ -168,7 +172,8 @@ sections:
     - config/risk/apex_50k.yaml
     - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_and_your_limits
     reste: affiché avec chaque plan par le contrôleur de risque (phase 5)
-    note: 250 $ par position, déclarés par vous le 2026-12-04 (config/risk/apex_50k.yaml).
+    note: '250 $ par position, commissions et glissement compris (confirmé par vous le 2026-12-04) : déclarés par
+      vous le 2026-12-04 (config/risk/apex_50k.yaml).'
   - texte: Limite de perte journalière configurée.
     statut: PARTIEL
     phase: 5
@@ -176,7 +181,8 @@ sections:
     - config/risk/apex_50k.yaml
     - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_and_your_limits
     reste: suivie en direct par le contrôleur de risque (phase 5)
-    note: 500 $ par jour, déclarés par vous le 2026-12-04 (config/risk/apex_50k.yaml).
+    note: '500 $ par jour, commissions et glissement compris (confirmé par vous le 2026-12-04) : déclarés par vous
+      le 2026-12-04 (config/risk/apex_50k.yaml).'
   - texte: Nombre de pertes consécutives.
     statut: PARTIEL
     phase: 5
@@ -184,8 +190,9 @@ sections:
     - src/fluxes/contracts/risk.py
     - config/risk/apex_50k.yaml
     - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_and_your_limits
-    reste: 'calcul par le contrôleur de risque (phase 5) et affichage (phase 7) ; il lui faudra le résultat de vos
-      positions, que FLUXES ne voit pas (vous exécutez à la main) : source à décider'
+    reste: 'calcul par le contrôleur de risque (phase 5), à partir du résultat de vos positions lu par une lecture
+      seule de votre compte dans Quantower (décidée le 2026-12-04) : composant séparé de la passerelle de marché,
+      sans aucune action possible, à construire puis à essayer sur votre compte (docs/01) ; affichage (phase 7)'
     note: 'Au plus 2 pertes consécutives par journée de trading : vos limites, déclarées le 2026-12-04 (config/risk/apex_50k.yaml).'
   - texte: Alertes d'exposition.
     statut: A_FAIRE
