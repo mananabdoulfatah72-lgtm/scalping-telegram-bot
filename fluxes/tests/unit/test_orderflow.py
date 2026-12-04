@@ -455,7 +455,8 @@ def test_delay_episodes_are_told_apart_by_the_bridge_heartbeats(engine: OrderFlo
     text = "\n".join(summary_lines(engine.flows["ESZ6"], busy=[(RTH + 38 * NS, RTH + 41 * NS)]))
     assert (
         "  2 épisode(s) de retard (transactions en retard à moins de 5 s d'intervalle) ; battements de la "
-        "passerelle interrompus pendant 1 d'entre eux ; les plus forts :"
+        "passerelle interrompus pendant 1 d'entre eux ; pendant un scellement de l'archive FLUXES : 1 ; les "
+        "plus forts :"
     ) in text
     assert (
         "    10:00:17 EST -> 10:00:19 EST : 3 transaction(s), jusqu'à 3000 ms ; battements réguliers "
@@ -473,7 +474,8 @@ def test_delay_episodes_are_told_apart_by_the_bridge_heartbeats(engine: OrderFlo
         "4.00 s (fin à 10:00:40 EST) ; intervalles de 2 s ou plus : 1 ; ping de la connexion annoncé par "
         "Quantower : médiane 40 ms, max 180 ms ; file de la passerelle : max 2 message(s)"
     ) in text
-    assert "hors des scellements" not in "\n".join(summary_lines(engine.flows["ESZ6"]))
+    without_seals = "\n".join(summary_lines(engine.flows["ESZ6"]))
+    assert "hors des scellements" not in without_seals and "pendant un scellement" not in without_seals
 
 
 def test_a_stream_without_heartbeats_says_so(engine: OrderFlowEngine) -> None:

@@ -142,7 +142,8 @@ sections:
       corrigé le même jour ; 2026-12-04, essai en direct ESZ6 : plus long silence 0,44 s (seuil de séance 5 s) ;
       2026-12-04, suivi enregistré ESZ6 : plus long silence 3,70 s (fin à 14:08:07 New York, sous le seuil de séance
       de 5 s), pendant le plus fort épisode de retard ; le rejeu dit si les battements de la passerelle se sont
-      interrompus en même temps'
+      interrompus en même temps ; 2026-12-04, rejeu de l''heure enregistrée : pendant le silence de 3,70 s, les
+      battements de la passerelle sont restés réguliers : Quantower tournait, les données manquaient en amont'
   - texte: Changements de schéma.
     statut: FAIT
     phase: 2

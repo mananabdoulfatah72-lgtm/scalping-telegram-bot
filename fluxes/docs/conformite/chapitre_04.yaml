@@ -325,7 +325,10 @@ sections:
       instantané ; 2026-12-04, suivi enregistré ESZ6 (13 h 32 à 14 h 32 New York) : carnet reconstruit identique
       aux instantanés MBP-10 de Quantower dans 12 747 comparaisons sur 12 748 ; le seul écart, au 10e niveau bid
       (le carnet reconstruit n''y avait aucun prix), réaligné par cet instantané ; le rejeu en donne désormais l''heure
-      et la nature (prix jamais reçu ou prix connu)'
+      et la nature (prix jamais reçu ou prix connu) ; 2026-12-04, rejeu de l''heure enregistrée : le seul écart
+      (10e niveau bid), 0,6 s après la synchronisation initiale, était à un prix que le carnet reconstruit n''avait
+      jamais reçu (limite de la reconstruction au démarrage, pas une perte) : aucun écart à un prix connu en 12
+      748 comparaisons'
     note: Carnet reconstruit par prix à partir des incréments, comparé puis réaligné à chaque instantané MBP-10
       de Quantower ; déclaré inutilisable, avec sa raison, après une perte, une déconnexion ou un comportement ordre
       par ordre. Jamais plus de niveaux que le carnet n'en contient.

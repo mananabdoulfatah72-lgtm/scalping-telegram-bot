@@ -12,7 +12,7 @@ locale `127.0.0.1` uniquement : rien ne sort du PC.
 | Incréments du carnet : côté, prix, quantité, retrait (`Closed`), `Id`, nb d'ordres, priorité | `Symbol.NewLevel2` → `Level2Quote` |
 | Instantanés du carnet poussés par Quantower | `Symbol.NewLevel2` → `DOMQuote` |
 | Carnet agrégé par prix, N niveaux demandés (10 par défaut), heure par niveau | `DepthOfMarket.GetDepthOfMarketAggregatedCollections` (`ByPriceLVL`) |
-| État de la connexion Quantower (Connected…), nom, fournisseur, ping | `Connection.State`, `StateChanged` |
+| État de la connexion Quantower (Connected…), nom, fournisseur, ping | `Connection.State`, `StateChanged` ; `Connection.PingTime` : **vide sur la connexion Rithmic** (mesuré le 2026-12-04, 3 600 battements) |
 
 ### Étude : ce que l'API Quantower permet pour FLUXES (2026-12-04)
 

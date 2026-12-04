@@ -629,7 +629,10 @@ sections:
       instantané ; 2026-12-04, suivi enregistré ESZ6 (13 h 32 à 14 h 32 New York) : carnet reconstruit identique
       aux instantanés MBP-10 de Quantower dans 12 747 comparaisons sur 12 748 ; le seul écart, au 10e niveau bid
       (le carnet reconstruit n''y avait aucun prix), réaligné par cet instantané ; le rejeu en donne désormais l''heure
-      et la nature (prix jamais reçu ou prix connu)'
+      et la nature (prix jamais reçu ou prix connu) ; 2026-12-04, rejeu de l''heure enregistrée : le seul écart
+      (10e niveau bid), 0,6 s après la synchronisation initiale, était à un prix que le carnet reconstruit n''avait
+      jamais reçu (limite de la reconstruction au démarrage, pas une perte) : aucun écart à un prix connu en 12
+      748 comparaisons'
   exigences:
   - Jusqu'à dix niveaux Bid.
   - Jusqu'à dix niveaux Ask.
@@ -868,7 +871,11 @@ sections:
       complètes sur 59 dégradées au-delà de 500 ms ; délai passerelle -> FLUXES médian 0 ms, p99 26 ms, maximum
       188 ms (p99 5 ms, maximum 49 ms sans enregistrement à midi) : le retard s''est formé avant la passerelle,
       pas dans FLUXES ; le rejeu en cherche la cause (épisodes de retard comparés aux battements de la passerelle
-      et aux scellements de l''archive)'
+      et aux scellements de l''archive) ; 2026-12-04, rejeu de l''heure enregistrée : 35 épisodes de retard, battements
+      de la passerelle réguliers pendant chacun (3 600 reçus, plus long intervalle 1,09 s) ; les 5 plus forts hors
+      des scellements de l''archive ; file de la passerelle au plus 24 messages : le retard s''est formé avant la
+      passerelle (Rithmic, réseau ou traitement des données dans Quantower), ni dans FLUXES ni par un gel de Quantower
+      ou du PC ; ping de la connexion non fourni par Quantower sur la connexion Rithmic'
   - texte: Incohérences d'horodatage.
     statut: PARTIEL
     phase: 3

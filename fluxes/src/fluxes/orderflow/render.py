@@ -275,17 +275,19 @@ def _episode_lines(flow: SymbolFlow, busy: Sequence[tuple[int, int]]) -> list[st
     episodes = t.delay_episodes
     if not episodes:
         return []
-    interrupted = 0
+    interrupted = sealing = 0
     for episode in episodes:
-        gap = t.heartbeats.window(
-            episode.window_start_ns - HEARTBEAT_PERIOD_NS, episode.last_bridge_ns + HEARTBEAT_PERIOD_NS
-        ).max_gap_ns
+        start = episode.window_start_ns - HEARTBEAT_PERIOD_NS
+        end = episode.last_bridge_ns + HEARTBEAT_PERIOD_NS
+        gap = t.heartbeats.window(start, end).max_gap_ns
         interrupted += gap is not None and gap >= 2 * HEARTBEAT_PERIOD_NS
+        sealing += _overlaps(start, end, busy)
     worst = sorted(episodes, key=lambda e: -e.max_excess_ns)[:EPISODES_SHOWN]
+    during = f" ; pendant un scellement de l'archive FLUXES : {sealing}" if busy else ""
     lines = [
         f"  {len(episodes)} épisode(s) de retard (transactions en retard à moins de "
         f"{EPISODE_JOIN_NS / NS_PER_S:g} s d'intervalle) ; battements de la passerelle interrompus pendant "
-        f"{interrupted} d'entre eux ; les plus forts :"
+        f"{interrupted} d'entre eux{during} ; les plus forts :"
     ]
     for episode in sorted(worst, key=lambda e: e.first_source_ns):
         lines.append(f"    {_episode_text(flow, episode, busy)}")

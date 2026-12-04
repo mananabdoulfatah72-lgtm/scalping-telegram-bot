@@ -320,7 +320,8 @@ sections:
     essai_reel: '2026-12-04 (recette live) : flux enregistré sur votre PC en segment scellé, puis relu : mêmes comptes
       qu''à la réception en direct ; 2026-12-04, votre PC : premier suivi enregistré en direct (ESZ6, 13 h 32 à
       14 h 32 New York, séance américaine) : 4 segments scellés, 42,3 Mo sur le disque pour l''heure ; son rejeu,
-      à faire, compare ses barres à celles du direct'
+      à faire, compare ses barres à celles du direct ; 2026-12-04, votre PC : rejeu de l''heure enregistrée (« fluxes
+      orderflow rejouer --enregistrement ») : 61 barres sur 61 identiques à celles écrites en direct'
     note: 'Droits : accord officiel d''Apex pour le stockage, déclaré par vous le 2026-12-04. Depuis le 2026-12-04,
       « fluxes orderflow suivre » enregistre aussi le flux brut (actif par défaut, --sans-enregistrement pour ne
       rien stocker ; liaisons Rithmic seulement en mode LIVE) ; le rejeu d''un suivi enregistré redonne les barres
