@@ -8,10 +8,10 @@ d'avoir été testée avec les vraies données. Aucun secret n'est écrit dans c
 | Dépendance | État | Ce qui manque |
 |---|---|---|
 | API FederGEX Elite | **CONNECTÉE** (54 requêtes réelles, les 6 canaux répondent) | Correspondance versionnée ; unités et sens de certains champs à confirmer par FederGEX ; Greeks de NDX, QQQ, GLD et USO à revérifier en séance |
-| Rithmic via Quantower (voie prioritaire) | **CODE ÉCRIT, NON TESTÉ EN DIRECT** | Compilation et recette live sur votre PC (`fluxes quantower recette`) |
-| Rithmic direct (R\|Protocol, voie de repli) | **BLOQUÉE** | Kit R\|Protocol + identifiants Rithmic Test + procédure de conformité (Rithmic) ; accord d'Apex pour une application externe via Rithmic (l'accord déclaré le 2026-12-04 porte sur le stockage) |
-| Règles du compte Apex 50k | **INCOMPLÈTE** | Valeurs officielles de votre compte (drawdown, limite journalière, contrats max, horaires) |
-| Commissions ES/MES | **INCOMPLÈTE** | Vos commissions réelles par contrat (relevé Apex/Rithmic) |
+| Rithmic via Quantower (voie prioritaire) | **OPÉRATIONNEL EN DIRECT** (recette live du 2026-12-04 : 8 critères sur 8, MESZ6, 600 s) | Recette sur ES (ESZ6, puis ESH7 après le roulement de décembre) ; recette pendant la séance américaine (charge maximale) ; horloge du PC à resynchroniser (retard d'au moins 0,22 s) |
+| Rithmic direct (R\|Protocol, voie de repli) | **NON NÉCESSAIRE** (non engagée : la voie Quantower suffit) | Seulement si Quantower devenait insuffisant : kit R\|Protocol, identifiants Rithmic Test, conformité Rithmic, accord d'Apex pour une application externe |
+| Règles du compte Apex 50k | **RELEVÉES, À CONFIRMER** (Legacy 50K, relevé du 2026-12-04) | Confirmation dans votre tableau de bord Apex (`verified: true`) ; vos limites internes (perte journalière, risque par position, pertes consécutives, marge d'alerte, heure limite des nouvelles positions) |
+| Commissions ES/MES | **RELEVÉES** (Apex, Rithmic : ES 3,98 $, MES 1,02 $ aller-retour) | Confirmation sur un relevé de votre compte |
 | Calendrier des jours fériés CME | **NON VÉRIFIÉ** | Source officielle CME à intégrer (Phase 2) |
 | Historique pour la recherche | **À DÉCIDER** | Option : Databento GLBX.MDP3 (déjà utilisé par votre robot zone), abonnement séparé |
 
@@ -79,7 +79,36 @@ Quantower.
 Tant que ces réponses manquent, les champs concernés restent `OBSERVED` (vus, sens/unité non
 confirmés) et toute analyse qui en dépend l'affiche.
 
-## Rithmic via Apex
+## Flux futures : Rithmic via Apex, lu dans Quantower
+
+**Recette live du 2026-12-04 (votre PC, 600 s, 03:42 à 03:52 UTC, séance de nuit)** : RÉUSSIE, 8 critères
+sur 8, sur MESZ6 (connexion « Rithmic » de Quantower 1.147.14). Le chemin Apex/Rithmic → Quantower →
+passerelle de données → FLUXES est donc un **flux live opérationnel**. Constaté :
+
+* **Time & Sales** : chaque transaction arrive avec prix, quantité et heure source. `AggressorFlag`
+  vaut Buy ou Sell sur 100 % des transactions. Quantower ne dit pas s'il relaie ce côté de Rithmic ou
+  le calcule : FLUXES le marque « plateforme », jamais « bourse ». **Aucun `TradeId`** n'est transmis :
+  une transaction est identifiée par son numéro de séquence.
+* **Carnet** : **MBP-10 réel**, 10 niveaux bid et 10 niveaux ask sur 100 % des instantanés agrégés,
+  comportement par prix (MBP, pas MBO), heure UTC par niveau. Quantower ne pousse aucun instantané
+  complet : le carnet se tient par incréments, recalés par les instantanés agrégés de la passerelle.
+* **Horodatages** : heure source UTC sur 100 % des événements. À la réception, l'horloge du PC indique
+  220 ms de **moins** que l'heure source de l'événement (médiane, très stable). Un événement ne peut pas
+  être reçu avant d'avoir eu lieu : **l'horloge du PC retarde d'au moins 0,22 s**. À corriger : Paramètres → Heure et langue
+  → Date et heure → « Synchroniser maintenant », puis une courte recette pour remesurer. Quelques
+  dizaines de retours en arrière de l'heure source (carnet, cotations) : l'ordre des événements fait
+  foi par le numéro de séquence, pas par l'heure.
+* **Liaison** : délai passerelle → FLUXES médian 0,9 ms (p99 8,7 ms), aucune perte pendant les
+  liaisons, arrêt de la stratégie détecté puis nouvelle liaison 5 s plus tard.
+* **Stockage** : segment scellé sur votre PC et relu à l'identique.
+
+Restent à prouver en direct : ES (même connexion, deuxième instance de la stratégie), la charge de
+la séance américaine (ouverture à 9 h 30 New York, 15 h 30 à Paris), une coupure de la connexion
+Rithmic elle-même (seul l'arrêt de la stratégie a été provoqué). Le rapport complet reste sur votre PC
+(`reports\quantower\`) : il décrit vos données de marché et n'est pas publié.
+
+Conclusion de l'étude demandée : Quantower fournit tout ce dont l'order flow a besoin, sauf
+l'identifiant de transaction (non indispensable). **NinjaTrader n'est pas justifié.**
 
 **Correction (2026-12-04)** : une version précédente de ce document affirmait qu'Apex avait confirmé
 l'accès alors que vous n'aviez pas encore de réponse. Plus tard le même jour, **vous avez déclaré
@@ -89,7 +118,7 @@ avec sa date, dans `config/sources/quantower.yaml` (`rights_reference`).
 | Catégorie | État établi | Reste à établir |
 |---|---|---|
 | Règles générales d'Apex | Évaluation Legacy 50K relevée le 2026-12-04 sur le centre d'aide Apex (sources dans `config/risk/apex_50k.yaml`) : seuil suiveur 2 500 $, objectif 3 000 $, 10 ES ou 100 MES, tout fermé à 16:59 ET, aucune automatisation | Confirmation des chiffres dans votre tableau de bord Apex (`verified: true`) |
-| Capacités techniques de la plateforme | L'API Quantower Algo (documentation officielle) donne accès aux transactions, au carnet et à l'état de connexion | Profondeur et champs réellement transmis : mesurés par la recette live |
+| Capacités techniques de la plateforme | API Quantower Algo (documentation officielle). Mesuré en direct le 2026-12-04 : MBP-10 complet, côté agresseur sur toutes les transactions, heure source partout, pas de `TradeId` | ES et séance américaine |
 | Droits d'accès aux données | Abonnement CME Level 2 souscrit dans Quantower (selon vous) | — |
 | Autorisation spécifique d'Apex | Accord pour le **stockage**, déclaré par vous le 2026-12-04 | Conserver l'écrit d'Apex sur votre PC (jamais dans Git) |
 
@@ -97,7 +126,8 @@ Décision du 2026-12-04 sur le **canal des signaux** : écran local et Telegram.
 Telegram ira dans `C:\FLUXES\fluxes\.env`, jamais dans Git ; les secrets GitHub ne sont pas lisibles
 par FLUXES.
 
-**Ce qui manque** (côté Rithmic, pour un programme maison) :
+**Voie de repli R|Protocol, non engagée** : elle ne servirait que si Quantower devenait insuffisant.
+Il faudrait alors (côté Rithmic, pour un programme maison) :
 1. le kit de développement (R|Protocol API : définitions des messages, documentation) ;
 2. des identifiants **Rithmic Test** pour développer sans toucher au compte réel ;
 3. la procédure de **test de conformité** exigée avant toute connexion à un système de production,

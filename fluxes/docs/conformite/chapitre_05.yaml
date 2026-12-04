@@ -62,7 +62,8 @@ sections:
     - config/costs.yaml
     - src/fluxes/contracts/scenario.py
     - tests/unit/test_contracts.py::test_costs_are_non_negative
-    reste: saisir vos commissions réelles et calibrer le glissement en mode ombre
+    reste: confirmer les commissions relevées (config/costs.yaml) sur un relevé de votre compte et calibrer le glissement
+      en mode ombre
     depend_de:
     - commissions
 - id: '5.2'
@@ -173,7 +174,7 @@ sections:
     preuves:
     - config/costs.yaml
     - tests/unit/test_contracts.py::test_costs_are_non_negative
-    reste: commissions réelles et moteur de validation (phase 6)
+    reste: moteur de validation (phase 6) ; commissions relevées à confirmer sur un relevé
     depend_de:
     - commissions
   - texte: Ne pas comparer directement des résultats calculés avec des hypothèses de frais ou d'exécution différentes.

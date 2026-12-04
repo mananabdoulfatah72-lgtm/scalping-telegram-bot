@@ -29,24 +29,26 @@ sections:
     phase: 0
     preuves:
     - scripts/audit_windows.ps1
-    reste: exécuter l'audit sur votre PC
-    depend_de: &id001
+    essai_reel: '2026-12-04 : installation complète par scripts/installer.ps1 sur votre PC Windows 11 (Python 3.14
+      par bootstrap.ps1, dépendances verrouillées, passerelle compilée et installée dans Quantower), puis recette
+      live exécutée depuis C:\FLUXES\fluxes'
+    reste: exécuter scripts/audit_windows.ps1 sur votre PC (l'audit n'a pas encore tourné)
+    depend_de:
     - pc_windows
   - texte: 2. Vérifie Python, les dépendances et la compatibilité.
-    statut: PARTIEL
+    statut: FAIT
     phase: 0
     preuves:
     - docs/06_environnement_windows.md
-    essai_reel: Python 3.14.6 et dépendances vérifiés depuis Linux ; roues Windows disponibles
-    reste: vérification sur votre PC
-    depend_de: *id001
+    essai_reel: '2026-12-04 : installation complète par scripts/installer.ps1 sur votre PC Windows 11 (Python 3.14
+      par bootstrap.ps1, dépendances verrouillées, passerelle compilée et installée dans Quantower), puis recette
+      live exécutée depuis C:\FLUXES\fluxes'
   - texte: 3. Prépare le dossier `C:\FLUXES`.
-    statut: PARTIEL
+    statut: FAIT
     phase: 0
     preuves:
     - scripts/bootstrap.ps1
-    reste: lancer bootstrap.ps1 sur votre PC
-    depend_de: *id001
+    essai_reel: '2026-12-04 : FLUXES installé et exécuté dans C:\FLUXES\fluxes (installation et recette live)'
   - texte: 4. Construis l'architecture logicielle complète.
     statut: FAIT
     phase: 1
@@ -61,8 +63,9 @@ sections:
     - docs/02_contrats_de_donnees.md
     - tests/unit/test_contracts.py::test_options_snapshot_invariants
     - tests/unit/test_contracts.py::test_trade_aggressor_and_provenance_are_coupled
-    essai_reel: structure FederGEX réelle inventoriée (6 canaux)
-    reste: correspondance FederGEX v1 (phase 2) ; champs Rithmic réels (phase 3)
+    essai_reel: structure FederGEX réelle inventoriée (6 canaux) ; champs réels du flux futures constatés le 2026-12-04
+    reste: correspondance FederGEX v1 (phase 2) ; contrats futures alimentés par les champs réels de la passerelle
+      (phase 4)
     depend_de:
     - rithmic
   - texte: 6. Prépare les interfaces d'intégration.
@@ -138,28 +141,28 @@ sections:
   - texte: Ce qui a été construit.
     statut: FAIT
     phase: 1
-    preuves: &id002
+    preuves: &id001
     - CHANGELOG.md
     controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
   - texte: Les fichiers concernés.
     statut: FAIT
     phase: 1
-    preuves: *id002
+    preuves: *id001
     controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
   - texte: Les tests réalisés et leurs résultats.
     statut: FAIT
     phase: 1
-    preuves: *id002
+    preuves: *id001
     controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
   - texte: Les éventuels blocages.
     statut: FAIT
     phase: 1
-    preuves: *id002
+    preuves: *id001
     controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
   - texte: Les tâches restantes.
     statut: FAIT
     phase: 1
-    preuves: *id002
+    preuves: *id001
     controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
   - texte: La commande PowerShell exacte pour poursuivre.
     statut: FAIT

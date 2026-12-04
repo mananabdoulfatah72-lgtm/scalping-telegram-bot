@@ -25,24 +25,26 @@ sections:
     phase: 0
     preuves:
     - scripts/audit_windows.ps1
-    reste: exécuter l'audit sur votre PC
-    depend_de: &id001
+    essai_reel: '2026-12-04 : installation complète par scripts/installer.ps1 sur votre PC Windows 11 (Python 3.14
+      par bootstrap.ps1, dépendances verrouillées, passerelle compilée et installée dans Quantower), puis recette
+      live exécutée depuis C:\FLUXES\fluxes'
+    reste: exécuter scripts/audit_windows.ps1 sur votre PC (l'audit n'a pas encore tourné)
+    depend_de:
     - pc_windows
   - texte: 2. Examiner Python et les dépendances.
-    statut: PARTIEL
+    statut: FAIT
     phase: 0
     preuves:
     - docs/06_environnement_windows.md
-    essai_reel: compatibilité vérifiée depuis Linux (Python 3.14.6, roues Windows)
-    reste: vérification sur votre PC
-    depend_de: *id001
+    essai_reel: '2026-12-04 : installation complète par scripts/installer.ps1 sur votre PC Windows 11 (Python 3.14
+      par bootstrap.ps1, dépendances verrouillées, passerelle compilée et installée dans Quantower), puis recette
+      live exécutée depuis C:\FLUXES\fluxes'
   - texte: 3. Créer `C:\FLUXES`.
-    statut: PARTIEL
+    statut: FAIT
     phase: 0
     preuves:
     - scripts/bootstrap.ps1
-    reste: lancer bootstrap.ps1 sur votre PC
-    depend_de: *id001
+    essai_reel: '2026-12-04 : FLUXES installé et exécuté dans C:\FLUXES\fluxes (installation et recette live)'
   - texte: 4. Proposer l'architecture détaillée.
     statut: FAIT
     phase: 1
@@ -95,33 +97,33 @@ sections:
   - texte: Fichiers créés ou modifiés.
     statut: FAIT
     phase: 1
-    preuves: &id002
+    preuves: &id001
     - CHANGELOG.md
     controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
   - texte: Fonctionnalités développées.
     statut: FAIT
     phase: 1
-    preuves: *id002
+    preuves: *id001
     controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
   - texte: Tests effectués.
     statut: FAIT
     phase: 1
-    preuves: *id002
+    preuves: *id001
     controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
   - texte: Résultats des tests.
     statut: FAIT
     phase: 1
-    preuves: *id002
+    preuves: *id001
     controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
   - texte: Limites connues.
     statut: FAIT
     phase: 1
-    preuves: *id002
+    preuves: *id001
     controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
   - texte: Tâches restantes.
     statut: FAIT
     phase: 1
-    preuves: *id002
+    preuves: *id001
     controle: rapport de fin d'étape dans la conversation ; trace dans CHANGELOG.md et docs/08
   - texte: Commande PowerShell exacte pour continuer.
     statut: FAIT

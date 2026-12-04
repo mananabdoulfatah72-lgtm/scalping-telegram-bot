@@ -186,7 +186,8 @@ sections:
     - src/fluxes/config/risk_policy.py
     - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_but_is_not_yet_verified
     - tests/unit/test_config.py::test_complete_verified_policy
-    reste: renseigner les valeurs officielles de votre produit Apex
+    reste: 'confirmer dans votre tableau de bord Apex les valeurs relevées le 2026-12-04 (verified: false) et fixer
+      vos limites internes'
     depend_de:
     - apex
   - texte: Ne jamais coder définitivement les règles Apex dans le programme.

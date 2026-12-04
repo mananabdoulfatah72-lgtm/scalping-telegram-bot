@@ -14,10 +14,10 @@ sections:
   defaut:
     statut: PARTIEL
     phase: 0
-    preuves: &id002
+    preuves: &id001
     - scripts/audit_windows.ps1
     reste: exécuter scripts/audit_windows.ps1 sur votre PC
-    depend_de: &id001
+    depend_de: &id002
     - pc_windows
   exigences:
   - texte: Ne pas générer tout le programme dans un seul bloc de code.
@@ -34,45 +34,46 @@ sections:
     controle: phases et état tenus dans docs/08
   - Examiner Windows.
   - texte: Vérifier Python.
-    statut: PARTIEL
+    statut: FAIT
     phase: 0
     preuves:
     - docs/06_environnement_windows.md
     - scripts/audit_windows.ps1
-    essai_reel: 'Python 3.14.6 : suite de tests complète réussie (Linux)'
-    reste: vérification sur votre PC
-    depend_de: *id001
+    essai_reel: '2026-12-04 : installation complète par scripts/installer.ps1 sur votre PC Windows 11 (Python 3.14
+      par bootstrap.ps1, dépendances verrouillées, passerelle compilée et installée dans Quantower), puis recette
+      live exécutée depuis C:\FLUXES\fluxes'
   - texte: Vérifier les dépendances.
-    statut: PARTIEL
+    statut: FAIT
     phase: 0
     preuves:
     - uv.lock
     - docs/06_environnement_windows.md
-    essai_reel: 'résolution pour Windows : 37 paquets, tous en roues binaires Python 3.14'
-    reste: installation réelle sur votre PC
-    depend_de: *id001
+    essai_reel: '2026-12-04 : installation complète par scripts/installer.ps1 sur votre PC Windows 11 (Python 3.14
+      par bootstrap.ps1, dépendances verrouillées, passerelle compilée et installée dans Quantower), puis recette
+      live exécutée depuis C:\FLUXES\fluxes'
   - Examiner l'espace disque.
   - texte: Vérifier la connectivité.
     statut: PARTIEL
     phase: 0
-    preuves: *id002
-    essai_reel: app.federgex.com joignable depuis la session de développement (54 réponses HTTP 200)
-    reste: test depuis votre PC (inclus dans l'audit)
-    depend_de: *id001
+    preuves: *id001
+    essai_reel: '2026-12-04 : installation complète par scripts/installer.ps1 sur votre PC Windows 11 (Python 3.14
+      par bootstrap.ps1, dépendances verrouillées, passerelle compilée et installée dans Quantower), puis recette
+      live exécutée depuis C:\FLUXES\fluxes'
+    reste: exécuter scripts/audit_windows.ps1 sur votre PC (l'audit n'a pas encore tourné)
+    depend_de: *id002
   - texte: Créer le dossier.
-    statut: PARTIEL
+    statut: FAIT
     phase: 0
     preuves:
     - scripts/bootstrap.ps1
-    reste: lancer bootstrap.ps1 sur votre PC
-    depend_de: *id001
+    essai_reel: '2026-12-04 : FLUXES installé et exécuté dans C:\FLUXES\fluxes (installation et recette live)'
   - texte: Vérifier les compatibilités.
-    statut: PARTIEL
+    statut: FAIT
     phase: 0
     preuves:
     - docs/06_environnement_windows.md
-    reste: exécution réelle sous Windows
-    depend_de: *id001
+    essai_reel: '2026-12-04 : installation, compilation de la passerelle et recette live réussies sous Windows 11,
+      avec Quantower 1.147.14 sur .NET 10.0.12'
   - texte: Documenter les hypothèses.
     statut: FAIT
     phase: 0
@@ -213,31 +214,106 @@ sections:
   titre: Phase 3 — Intégration Rithmic
   debut: PHASE 3 — Intégration Rithmic
   defaut:
-    statut: BLOQUE
+    statut: FAIT
     phase: 3
-    depend_de: &id003
-    - rithmic
+    preuves:
+    - bridges/quantower/FluxesDataBridge/FluxesDataBridge.cs
+    - src/fluxes/ingestion/quantower/receiver.py
+    - tests/integration/test_quantower_bridge_dotnet.py::test_real_bridge_streams_to_the_python_receiver
+    - tests/safety/test_quantower_bridge_safety.py::test_no_order_position_or_account_api
+    - tests/safety/test_quantower_bridge_safety.py::test_only_loopback_networking
+    - tests/safety/test_quantower_bridge_safety.py::test_strategy_has_no_account_input
+    essai_reel: '2026-12-04, recette live de 600 s sur votre PC (MESZ6, connexion Rithmic de votre compte Apex dans
+      Quantower) : 8 critères sur 8 ; aucune perte pendant les liaisons ; enregistrement relu à l''identique (rapport
+      complet sur votre PC, reports/quantower, non publié)'
   exigences:
   - texte: Vérifier l'intégration autorisée.
-    statut: PARTIEL
+    statut: FAIT
     phase: 3
     preuves:
     - docs/07_blocages_et_dependances.md
-    reste: kit, identifiants de test et conformité Rithmic ; confirmation écrite d'Apex
-    depend_de: *id003
-  - Connecter le flux réel.
-  - Confirmer les symboles ES/MES.
-  - Confirmer le MBP-10.
-  - Confirmer Time & Sales.
-  - Examiner les champs réels.
-  - Vérifier les timestamps.
-  - texte: Stocker et rejouer les événements lorsque les droits le permettent.
-    statut: BLOQUE
+    - bridges/quantower/README.md
+    - tests/safety/test_quantower_bridge_safety.py::test_no_order_position_or_account_api
+    - tests/safety/test_quantower_bridge_safety.py::test_only_loopback_networking
+    - tests/safety/test_quantower_bridge_safety.py::test_strategy_has_no_account_input
+    controle: 'voie Quantower : API officielle, en local, sans ordre ni accès au compte ; accord officiel d''Apex
+      pour le stockage déclaré par vous le 2026-12-04'
+    note: 'Voie : connexion Rithmic de votre compte Apex dans Quantower -> passerelle de données (API officielle
+      Quantower) -> FLUXES, en local (127.0.0.1). FLUXES ne se connecte pas lui-même à Rithmic et ne détient aucun
+      identifiant de trading. Stockage : accord officiel d''Apex déclaré par vous le 2026-12-04.'
+  - texte: Connecter le flux réel.
+    statut: FAIT
     phase: 3
     preuves:
-    - src/fluxes/storage/raw_archive.py
-    depend_de: *id003
-    note: L'archive brute est prête.
+    - bridges/quantower/FluxesDataBridge/FluxesDataBridge.cs
+    - src/fluxes/ingestion/quantower/receiver.py
+    - tests/integration/test_quantower_bridge_dotnet.py::test_real_bridge_streams_to_the_python_receiver
+    - tests/safety/test_quantower_bridge_safety.py::test_no_order_position_or_account_api
+    - tests/safety/test_quantower_bridge_safety.py::test_only_loopback_networking
+    - tests/safety/test_quantower_bridge_safety.py::test_strategy_has_no_account_input
+    essai_reel: '2026-12-04, recette live de 600 s sur votre PC (MESZ6, connexion Rithmic de votre compte Apex dans
+      Quantower) : 8 critères sur 8 ; aucune perte pendant les liaisons ; enregistrement relu à l''identique (rapport
+      complet sur votre PC, reports/quantower, non publié)'
+  - texte: Confirmer les symboles ES/MES.
+    statut: PARTIEL
+    phase: 3
+    preuves:
+    - config/instruments.yaml
+    - tests/unit/test_quantower_bridge.py::test_announced_tick_size_is_checked_against_the_exchange_specification
+    essai_reel: '2026-12-04 : MESZ6 confirmé, pas de cotation 0,25 conforme à la spécification de la bourse'
+    reste: 'recette live sur le contrat ES actif (ESZ6, puis ESH7 après le roulement de décembre) : même connexion
+      et même passerelle, une deuxième instance de la stratégie suffit'
+    depend_de:
+    - pc_windows
+  - texte: Confirmer le MBP-10.
+    statut: FAIT
+    phase: 3
+    preuves:
+    - tests/unit/test_quantower_bridge.py::test_depth_is_measured_not_assumed
+    - tests/unit/test_quantower_bridge.py::test_mbo_behaviour_is_detected_from_live_order_ids
+    essai_reel: '2026-12-04 (recette live, MESZ6) : 10 niveaux bid et 10 niveaux ask sur 100 % des instantanés agrégés
+      par prix ; comportement par prix (MBP), pas ordre par ordre (MBO) ; heure UTC sur chaque niveau ; aucun carnet
+      croisé'
+  - texte: Confirmer Time & Sales.
+    statut: FAIT
+    phase: 3
+    preuves:
+    - src/fluxes/ingestion/quantower/protocol.py
+    - tests/unit/test_quantower_bridge.py::test_every_message_type_parses
+    essai_reel: '2026-12-04 (recette live, MESZ6) : chaque transaction porte prix, quantité et heure source ; AggressorFlag
+      Buy ou Sell sur 100 % des transactions ; aucun TradeId transmis ; aucun prix hors de la grille de 0,25'
+  - texte: Examiner les champs réels.
+    statut: FAIT
+    phase: 3
+    preuves:
+    - src/fluxes/ingestion/quantower/protocol.py
+    - tests/unit/test_quantower_bridge.py::test_absent_source_time_is_kept_absent
+    essai_reel: '2026-12-04 : champs réellement reçus inventoriés par la recette : côté agresseur présent, TradeId
+      absent, heure UTC par niveau, aucun instantané de carnet poussé par Quantower (le carnet se tient par incréments
+      et par les instantanés agrégés de la passerelle)'
+  - texte: Vérifier les timestamps.
+    statut: FAIT
+    phase: 3
+    preuves:
+    - tests/unit/test_quantower_bridge.py::test_local_time_read_as_utc_fails_criterion_5_with_a_hint
+    - tests/unit/test_quantower_bridge.py::test_missing_source_time_fails_coverage
+    essai_reel: '2026-12-04 (recette live, MESZ6) : heure source en UTC sur 100 % des événements ; écart heure du
+      PC - heure source médian de -220 ms et stable : l''horloge du PC retarde d''au moins 0,22 s ; délai passerelle
+      -> FLUXES médian 0,9 ms, p99 8,7 ms ; quelques dizaines de retours en arrière de l''heure source (carnet,
+      cotations) : l''ordre fait foi par le numéro de séquence'
+    note: 'Horloge du PC à resynchroniser : voir chapitre 8, décalage des horloges.'
+  - texte: Stocker et rejouer les événements lorsque les droits le permettent.
+    statut: FAIT
+    phase: 3
+    preuves:
+    - src/fluxes/ingestion/quantower/recorder.py
+    - config/sources/quantower.yaml
+    - tests/unit/test_quantower_bridge.py::test_recording_keeps_exact_bytes_and_receive_times
+    - tests/unit/test_quantower_bridge.py::test_replay_detects_a_modified_archive
+    - tests/unit/test_quantower_bridge.py::test_live_mode_never_records_a_non_rithmic_connection
+    essai_reel: '2026-12-04 (recette live) : flux enregistré sur votre PC en segment scellé, puis relu : mêmes comptes
+      qu''à la réception en direct'
+    note: 'Droits : accord officiel d''Apex pour le stockage, déclaré par vous le 2026-12-04.'
   - texte: Si aucune intégration Python autorisée n'est disponible, créer une interface d'adaptation et documenter
       la dépendance manquante. Ne pas contourner les restrictions.
     statut: FAIT
@@ -275,4 +351,5 @@ sections:
       statistiques.
     statut: A_FAIRE
     phase: 8
-    depend_de: *id003
+    depend_de:
+    - rithmic

@@ -27,8 +27,9 @@ sections:
     statut: PARTIEL
     preuves:
     - config/sources/federgex.yaml
-    essai_reel: les 6 canaux de l'abonnement FederGEX Elite répondent ; chaque réponse est conservée en entier
-    reste: exploitation analytique (phases 4 et 5) ; Rithmic bloqué
+    essai_reel: les 6 canaux de l'abonnement FederGEX Elite répondent ; chaque réponse est conservée en entier ;
+      flux futures reçu en direct le 2026-12-04 (recette 8/8)
+    reste: exploitation analytique (phases 4 et 5)
     depend_de:
     - rithmic
   - texte: Il doit étudier plusieurs horizons et déterminer, à partir de résultats validés, si le scalping, l'intraday

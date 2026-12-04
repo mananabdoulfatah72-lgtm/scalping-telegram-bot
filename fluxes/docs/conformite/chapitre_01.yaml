@@ -41,8 +41,9 @@ sections:
     - src/fluxes/data_quality/gate.py
     - tests/unit/test_data_quality.py::test_gate_fails_closed_on_missing_feed
     essai_reel: '2026-12-03 : 54 requêtes réelles, 54 réponses HTTP 200 (SPX et SPY pendant la séance et à la clôture
-      ; NDX, QQQ, GLD et USO après la clôture), conservées octet pour octet'
-    reste: synchroniser, traiter, analyser et évaluer (phases 2 à 6) ; collecte Rithmic bloquée
+      ; NDX, QQQ, GLD et USO après la clôture), conservées octet pour octet ; 2026-12-04 : flux futures MESZ6 reçu
+      en direct (recette 8/8)'
+    reste: synchroniser, traiter, analyser et évaluer (phases 2 à 6)
     depend_de: *id001
   - texte: 1. Les expositions options et leur évolution.
     statut: A_FAIRE

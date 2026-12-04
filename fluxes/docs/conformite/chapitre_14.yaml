@@ -65,20 +65,24 @@ sections:
     statut: FAIT
     phase: 1
     preuves:
-    - tests/unit/test_config.py::test_rithmic_blockers_clear_only_when_everything_is_documented
     - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
-    controle: aucune connexion Rithmic tant que l'autorisation n'est pas documentée
+    - tests/safety/test_quantower_bridge_safety.py::test_no_order_position_or_account_api
+    - tests/safety/test_quantower_bridge_safety.py::test_strategy_has_no_account_input
+    - tests/safety/test_quantower_bridge_safety.py::test_only_loopback_networking
+    controle: aucune connexion directe à Rithmic ; données lues par l'API officielle de Quantower, en local ; aucun
+      ordre ni accès au compte ; aucune automatisation, conformément aux règles Apex
   - texte: Vérifier les droits d'intégration et de stockage des données.
-    statut: PARTIEL
+    statut: FAIT
     phase: 3
     preuves:
     - config/sources/federgex.yaml
-    - config/sources/rithmic.yaml
+    - config/sources/quantower.yaml
     - docs/07_blocages_et_dependances.md
-    reste: droits d'intégration et de stockage Rithmic à confirmer
-    depend_de:
-    - rithmic
-    note: 'FederGEX : usage personnel autorisé par sa documentation, sans redistribution.'
+    - tests/unit/test_config.py::test_quantower_bridge_is_loopback_only_and_records_under_a_cited_rights_decision
+    controle: 'FederGEX : usage personnel selon sa documentation, sans redistribution ; flux futures : API officielle
+      de Quantower, stockage selon l''accord officiel d''Apex déclaré par vous le 2026-12-04, inscrit avec sa date
+      ; aucun enregistrement sans droit cité'
+    note: 'L''écrit d''Apex reste sur votre PC, jamais dans Git. FederGEX : aucune redistribution.'
   - texte: Aucune exécution automatique.
     statut: FAIT
     phase: 1

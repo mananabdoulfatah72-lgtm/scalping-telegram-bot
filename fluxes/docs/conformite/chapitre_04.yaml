@@ -139,10 +139,13 @@ sections:
     - rithmic
   exigences:
   - texte: Utiliser les données réelles Rithmic.
-    statut: BLOQUE
+    statut: PARTIEL
+    phase: 4
     preuves:
-    - config/sources/rithmic.yaml
-    depend_de: *id002
+    - src/fluxes/ingestion/quantower/receiver.py
+    - tests/integration/test_quantower_bridge_dotnet.py::test_real_bridge_streams_to_the_python_receiver
+    essai_reel: '2026-12-04 : flux réel MESZ6 reçu par FLUXES via la passerelle Quantower (recette 8/8)'
+    reste: brancher le moteur d'order flow sur ce flux (phase 4)
   - Achats agressifs.
   - Ventes agressives.
   - Volume Bid.
@@ -328,7 +331,8 @@ sections:
     - tests/unit/test_core_time.py::test_epoch_to_ns_is_exact
     - tests/unit/test_core_time.py::test_zone_conversion_follows_dst
     - tests/unit/test_data_quality.py::test_clock_skew_statuses
-    reste: aligner FederGEX et Rithmic sur une même horloge (phases 3 et 4)
+    reste: aligner FederGEX et le flux futures sur une même horloge (phase 4) ; resynchroniser l'horloge du PC (retard
+      d'au moins 0,22 s mesuré le 2026-12-04)
     depend_de: *id002
   - Relation entre les prix.
   - Surveillance du basis ES/SPX.

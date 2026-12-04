@@ -106,22 +106,41 @@ sections:
       la clôture
     reste: contrôle continu de la fraîcheur et du contenu figé (phase 2)
   - texte: 3. Rithmic est connecté par une méthode autorisée.
-    statut: BLOQUE
+    statut: FAIT
     phase: 3
-    depend_de: &id001
-    - rithmic
+    preuves:
+    - bridges/quantower/FluxesDataBridge/FluxesDataBridge.cs
+    - src/fluxes/ingestion/quantower/receiver.py
+    - tests/integration/test_quantower_bridge_dotnet.py::test_real_bridge_streams_to_the_python_receiver
+    - tests/safety/test_quantower_bridge_safety.py::test_no_order_position_or_account_api
+    - tests/safety/test_quantower_bridge_safety.py::test_only_loopback_networking
+    - tests/safety/test_quantower_bridge_safety.py::test_strategy_has_no_account_input
+    essai_reel: '2026-12-04, recette live de 600 s sur votre PC (MESZ6, connexion Rithmic de votre compte Apex dans
+      Quantower) : 8 critères sur 8 ; aucune perte pendant les liaisons ; enregistrement relu à l''identique (rapport
+      complet sur votre PC, reports/quantower, non publié)'
+    note: 'Voie : connexion Rithmic de votre compte Apex dans Quantower -> passerelle de données (API officielle
+      Quantower) -> FLUXES, en local (127.0.0.1). FLUXES ne se connecte pas lui-même à Rithmic et ne détient aucun
+      identifiant de trading. Stockage : accord officiel d''Apex déclaré par vous le 2026-12-04.'
   - texte: 4. Le MBP-10 est réellement disponible.
-    statut: BLOQUE
+    statut: FAIT
     phase: 3
-    depend_de: *id001
+    preuves:
+    - tests/unit/test_quantower_bridge.py::test_depth_is_measured_not_assumed
+    essai_reel: '2026-12-04 (recette live, MESZ6) : 10 niveaux bid et 10 niveaux ask sur 100 % des instantanés agrégés
+      par prix ; comportement par prix (MBP), pas ordre par ordre (MBO) ; heure UTC sur chaque niveau ; aucun carnet
+      croisé'
   - texte: 5. Time & Sales est réellement disponible.
-    statut: BLOQUE
+    statut: FAIT
     phase: 3
-    depend_de: *id001
+    preuves:
+    - tests/unit/test_quantower_bridge.py::test_every_message_type_parses
+    essai_reel: '2026-12-04 (recette live, MESZ6) : chaque transaction porte prix, quantité et heure source ; AggressorFlag
+      Buy ou Sell sur 100 % des transactions ; aucun TradeId transmis ; aucun prix hors de la grille de 0,25'
   - texte: 6. Les données sont synchronisées.
     statut: A_FAIRE
     phase: 4
-    depend_de: *id001
+    depend_de:
+    - rithmic
   - texte: 7. Les données invalides désactivent les calculs dépendants.
     statut: PARTIEL
     preuves:

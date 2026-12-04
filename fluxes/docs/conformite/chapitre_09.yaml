@@ -31,12 +31,17 @@ sections:
     - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
     essai_reel: 54 réponses archivées le 2026-12-03
   - texte: Événements Rithmic, sous réserve des droits de stockage.
-    statut: BLOQUE
+    statut: FAIT
     preuves:
-    - config/sources/rithmic.yaml
-    depend_de: &id001
-    - rithmic
-    note: L'archive brute est prête ; les droits de stockage Rithmic sont à confirmer.
+    - src/fluxes/ingestion/quantower/recorder.py
+    - config/sources/quantower.yaml
+    - tests/unit/test_quantower_bridge.py::test_recording_keeps_exact_bytes_and_receive_times
+    - tests/unit/test_quantower_bridge.py::test_replay_detects_a_modified_archive
+    - tests/unit/test_quantower_bridge.py::test_live_mode_never_records_a_non_rithmic_connection
+    essai_reel: '2026-12-04 (recette live) : flux enregistré sur votre PC en segment scellé, puis relu : mêmes comptes
+      qu''à la réception en direct'
+    note: 'Droits : accord officiel d''Apex pour le stockage, déclaré par vous le 2026-12-04 (config/sources/quantower.yaml).
+      Données sur votre PC uniquement, jamais versionnées.'
   - Données normalisées.
   - texte: Métriques calculées.
     statut: A_FAIRE
@@ -106,7 +111,8 @@ sections:
   - texte: Ne jamais supposer que l'historique MBP-10 existe si le fournisseur ne le fournit pas.
     statut: A_FAIRE
     phase: 3
-    depend_de: *id001
+    depend_de: &id001
+    - rithmic
     note: L'interface Rithmic déclare la profondeur réellement disponible.
 - id: 9-shadow
   titre: Mode ombre (Shadow Mode)

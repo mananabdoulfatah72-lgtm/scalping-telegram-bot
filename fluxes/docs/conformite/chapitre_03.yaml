@@ -126,8 +126,8 @@ sections:
     - tests/unit/test_federgex_ingestion.py::test_429_cooldown_blocks_other_channels
     - tests/unit/test_config.py::test_documented_limits_need_a_source
     essai_reel: '2026-12-03 : 54 requêtes réelles, aucune réponse 429'
-    note: 'Quota de la clé : 30 requêtes par minute, FLUXES s''en réserve au plus 24 (le reste couvre un
-      autre usage éventuel de la même clé).'
+    note: 'Quota de la clé : 30 requêtes par minute, FLUXES s''en réserve au plus 24 (le reste couvre un autre usage
+      éventuel de la même clé).'
   - texte: Tentatives de reconnexion avec temporisation progressive.
     statut: FAIT
     phase: 2
@@ -483,39 +483,78 @@ sections:
     - config/instruments.yaml
     - tests/unit/test_core_instruments.py::test_project_instrument_file_is_consistent
     - tests/unit/test_core_instruments.py::test_dollar_value
-    reste: flux réel (Rithmic)
+    reste: 'recette live sur le contrat ES actif (ESZ6, puis ESH7 après le roulement de décembre) : même connexion
+      et même passerelle, une deuxième instance de la stratégie suffit'
     depend_de: &id004
     - rithmic
   exigences:
-  - ES
-  - MES
-  - texte: Utiliser une intégration Rithmic autorisée.
-    statut: BLOQUE
+  - texte: ES
+    statut: PARTIEL
     phase: 3
     preuves:
-    - config/sources/rithmic.yaml
-    - tests/unit/test_config.py::test_rithmic_blockers_clear_only_when_everything_is_documented
-    depend_de: *id004
+    - config/instruments.yaml
+    - tests/unit/test_core_instruments.py::test_project_instrument_file_is_consistent
+    - tests/unit/test_quantower_bridge.py::test_announced_tick_size_is_checked_against_the_exchange_specification
+    reste: 'recette live sur le contrat ES actif (ESZ6, puis ESH7 après le roulement de décembre) : même connexion
+      et même passerelle, une deuxième instance de la stratégie suffit'
+    depend_de:
+    - pc_windows
+  - texte: MES
+    statut: FAIT
+    phase: 3
+    preuves:
+    - config/instruments.yaml
+    - tests/unit/test_core_instruments.py::test_project_instrument_file_is_consistent
+    - tests/unit/test_quantower_bridge.py::test_announced_tick_size_is_checked_against_the_exchange_specification
+    essai_reel: '2026-12-04 : MESZ6 reçu en direct par la passerelle Quantower (recette 8/8) ; pas de cotation 0,25
+      conforme à la spécification de la bourse'
+  - texte: Utiliser une intégration Rithmic autorisée.
+    statut: FAIT
+    phase: 3
+    preuves:
+    - bridges/quantower/FluxesDataBridge/FluxesDataBridge.cs
+    - src/fluxes/ingestion/quantower/receiver.py
+    - tests/integration/test_quantower_bridge_dotnet.py::test_real_bridge_streams_to_the_python_receiver
+    - tests/safety/test_quantower_bridge_safety.py::test_no_order_position_or_account_api
+    - tests/safety/test_quantower_bridge_safety.py::test_only_loopback_networking
+    - tests/safety/test_quantower_bridge_safety.py::test_strategy_has_no_account_input
+    essai_reel: '2026-12-04, recette live de 600 s sur votre PC (MESZ6, connexion Rithmic de votre compte Apex dans
+      Quantower) : 8 critères sur 8 ; aucune perte pendant les liaisons ; enregistrement relu à l''identique (rapport
+      complet sur votre PC, reports/quantower, non publié)'
+    note: 'Voie : connexion Rithmic de votre compte Apex dans Quantower -> passerelle de données (API officielle
+      Quantower) -> FLUXES, en local (127.0.0.1). FLUXES ne se connecte pas lui-même à Rithmic et ne détient aucun
+      identifiant de trading. Stockage : accord officiel d''Apex déclaré par vous le 2026-12-04.'
   - texte: Avant toute connexion, identifier la méthode officiellement permise et vérifier les conditions Apex et
       Rithmic.
     statut: PARTIEL
     phase: 3
     preuves:
     - docs/07_blocages_et_dependances.md
-    - tests/unit/test_config.py::test_rithmic_blockers_clear_only_when_everything_is_documented
-    reste: obtenir le kit et les identifiants de test Rithmic, la conformité, et une confirmation écrite d'Apex
-    depend_de: *id004
-    note: 'Méthode officielle identifiée : R | Protocol API. Apex n''a pas encore répondu à la demande écrite :
-      aucune autorisation spécifique n''est acquise. Voie prioritaire en test : passerelle de données Quantower.'
+    - bridges/quantower/README.md
+    - config/risk/apex_50k.yaml
+    - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_but_is_not_yet_verified
+    reste: 'confirmer dans votre tableau de bord Apex les règles relevées le 2026-12-04 (config/risk/apex_50k.yaml,
+      verified: false)'
+    depend_de:
+    - apex
+    note: 'Méthode retenue : API officielle Quantower (documentée par Quantower) sur la connexion Rithmic de votre
+      compte Apex. FLUXES ne se connecte pas lui-même à Rithmic : ni kit R | Protocol API ni test de conformité
+      Rithmic ne sont nécessaires. Apex interdit l''automatisation des ordres : FLUXES n''en passe aucun. Accord
+      officiel d''Apex pour le stockage déclaré par vous le 2026-12-04.'
   - texte: Ne pas contourner les restrictions d'une plateforme et ne pas supposer que des données visibles dans
       un logiciel de trading peuvent automatiquement être transmises à une application Python tierce.
     statut: FAIT
     phase: 3
     preuves:
-    - tests/unit/test_config.py::test_rithmic_blockers_clear_only_when_everything_is_documented
     - tests/safety/test_no_order_capability.py::test_outbound_guard_denies_by_default
     - tests/safety/test_no_order_capability.py::test_capabilities_refuse_order_plants
-    controle: aucune connexion Rithmic n'a été tentée ; aucune donnée n'est extraite d'un logiciel de trading
+    - tests/safety/test_quantower_bridge_safety.py::test_no_order_position_or_account_api
+    - tests/safety/test_quantower_bridge_safety.py::test_only_loopback_networking
+    - tests/unit/test_quantower_bridge.py::test_depth_is_measured_not_assumed
+    essai_reel: '2026-12-04 : rien n''a été supposé : la profondeur, les champs et les horodatages transmis ont
+      été mesurés par la recette live avant toute utilisation'
+    controle: aucune connexion directe à Rithmic ; les données de Quantower passent uniquement par son API officielle,
+      en local (127.0.0.1) ; la passerelle n'a accès ni aux ordres ni au compte
 - id: 3.2A
   titre: Profondeur du carnet
   debut: A. Profondeur du carnet
@@ -528,8 +567,13 @@ sections:
     - src/fluxes/contracts/market_data.py
     - tests/unit/test_contracts.py::test_book_snapshot_declares_real_depth
     - tests/unit/test_contracts.py::test_depth_update_actions
-    reste: flux réel Rithmic (phase 3)
-    depend_de: *id004
+    - src/fluxes/ingestion/quantower/protocol.py
+    - tests/unit/test_quantower_bridge.py::test_depth_is_measured_not_assumed
+    reste: reconstruire le carnet dans FLUXES à partir des incréments reçus et compter les ajouts, modifications
+      et retraits réels (moteur d'order flow, phase 4)
+    essai_reel: '2026-12-04 (recette live, MESZ6) : 10 niveaux bid et 10 niveaux ask sur 100 % des instantanés agrégés
+      par prix ; comportement par prix (MBP), pas ordre par ordre (MBO) ; heure UTC sur chaque niveau ; aucun carnet
+      croisé'
   exigences:
   - Jusqu'à dix niveaux Bid.
   - Jusqu'à dix niveaux Ask.
@@ -543,8 +587,8 @@ sections:
     preuves:
     - src/fluxes/contracts/market_data.py
     - tests/unit/test_contracts.py::test_bbo_price_and_size_pairing
-    reste: flux réel Rithmic (phase 3)
-    depend_de: *id004
+    essai_reel: '2026-12-04 (recette live, MESZ6) : meilleur bid et meilleur ask reçus avec leur heure source'
+    reste: exploitation dans le moteur (phase 4)
   - texte: Spread.
     statut: A_FAIRE
     phase: 4
@@ -563,40 +607,72 @@ sections:
     preuves:
     - src/fluxes/contracts/market_data.py
     - tests/unit/test_contracts.py::test_book_snapshot_declares_real_depth
+    - tests/unit/test_quantower_bridge.py::test_depth_is_measured_not_assumed
+    - tests/unit/test_quantower_bridge.py::test_single_level_book_is_flagged_as_probably_l1
+    - tests/unit/test_quantower_bridge.py::test_mbo_behaviour_is_detected_from_live_order_ids
+    essai_reel: '2026-12-04 : profondeur mesurée, non supposée : 10 niveaux constatés des deux côtés sur 100 % des
+      instantanés ; nature MBP établie par les identifiants des incréments'
 - id: 3.2B
   titre: Time & Sales
   debut: B. Time & Sales
   structure:
   - 'Récupérer les champs réellement fournis :'
   defaut:
-    statut: PARTIEL
+    statut: FAIT
     phase: 3
     preuves:
     - src/fluxes/contracts/market_data.py
+    - src/fluxes/ingestion/quantower/protocol.py
     - tests/unit/test_contracts.py::test_trade_aggressor_and_provenance_are_coupled
-    - tests/unit/test_contracts.py::test_header_rejects_bad_timestamps
-    reste: flux réel Rithmic (phase 3)
-    depend_de: *id004
+    - tests/unit/test_quantower_bridge.py::test_every_message_type_parses
+    essai_reel: '2026-12-04 (recette live, MESZ6) : chaque transaction porte prix, quantité et heure source ; AggressorFlag
+      Buy ou Sell sur 100 % des transactions ; aucun TradeId transmis ; aucun prix hors de la grille de 0,25'
   exigences:
-  - Horodatage d'exécution.
-  - Prix.
-  - Volume.
-  - Direction/agresseur si disponible.
-  - Identifiant de transaction si disponible.
-  - texte: Informations de marché si disponibles.
-    statut: A_FAIRE
-    phase: 3
-    depend_de: *id004
-    note: Champs à définir d'après les messages Rithmic réels.
-  - texte: Si le côté agressif n'est pas fourni, documenter la méthode d'estimation utilisée. Ne jamais présenter
-      une estimation comme une information confirmée par la bourse.
+  - texte: Horodatage d'exécution.
     statut: PARTIEL
     phase: 3
     preuves:
+    - src/fluxes/ingestion/quantower/protocol.py
+    - tests/unit/test_quantower_bridge.py::test_absent_source_time_is_kept_absent
+    essai_reel: '2026-12-04 (recette live, MESZ6) : heure source présente sur 100 % des transactions, en UTC, donnée
+      par une horloge distante (pas celle du PC)'
+    reste: 'nature exacte de cette heure (exécution à la bourse ou serveur Rithmic) : non documentée par Quantower
+      ; à établir par comparaison avec une source de référence'
+  - Prix.
+  - Volume.
+  - texte: Direction/agresseur si disponible.
+    statut: FAIT
+    phase: 3
+    preuves:
+    - src/fluxes/ingestion/quantower/protocol.py
     - tests/unit/test_contracts.py::test_trade_aggressor_and_provenance_are_coupled
-    reste: documenter la méthode d'estimation si Rithmic ne fournit pas le côté agresseur
-    depend_de: *id004
-    note: Une estimation est obligatoirement marquée MODEL_ESTIMATED.
+    - tests/unit/test_quantower_bridge.py::test_every_message_type_parses
+    essai_reel: '2026-12-04 (recette live, MESZ6) : AggressorFlag Buy ou Sell sur 100 % des transactions'
+    note: 'Valeur transmise par Quantower : l''API ne dit pas s''il la relaie de Rithmic ou la calcule. Provenance
+      « plateforme », jamais présentée comme une information de la bourse.'
+  - texte: Identifiant de transaction si disponible.
+    statut: FAIT
+    phase: 3
+    preuves:
+    - src/fluxes/ingestion/quantower/protocol.py
+    - tests/unit/test_quantower_bridge.py::test_every_message_type_parses
+    essai_reel: '2026-12-04 (recette live, MESZ6) : aucun TradeId transmis, sur aucune transaction'
+    note: 'Non disponible : chaque transaction est identifiée par son numéro de séquence dans la passerelle.'
+  - texte: Informations de marché si disponibles.
+    statut: A_FAIRE
+    phase: 3
+    note: 'Champs réels constatés le 2026-12-04 : prix, quantité, côté agresseur, heure ; pas d''identifiant de
+      transaction. La passerelle lit aussi la direction du tick (non examinée par la recette).'
+  - texte: Si le côté agressif n'est pas fourni, documenter la méthode d'estimation utilisée. Ne jamais présenter
+      une estimation comme une information confirmée par la bourse.
+    statut: FAIT
+    phase: 3
+    preuves:
+    - tests/unit/test_contracts.py::test_trade_aggressor_and_provenance_are_coupled
+    essai_reel: '2026-12-04 (recette live, MESZ6) : côté agresseur fourni pour 100 % des transactions : aucune estimation
+      n''est utilisée'
+    note: Une estimation serait obligatoirement marquée MODEL_ESTIMATED. Le côté fourni par Quantower est de provenance
+      plateforme, non prouvée bourse.
 - id: 3.2C
   titre: Intégrité des données
   debut: C. Intégrité des données
@@ -605,8 +681,7 @@ sections:
   defaut:
     statut: PARTIEL
     phase: 3
-    reste: branchement sur le flux Rithmic réel (phase 3)
-    depend_de: *id004
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
   exigences:
   - texte: Événements manquants.
     statut: PARTIEL
@@ -615,47 +690,49 @@ sections:
     - src/fluxes/data_quality/sequence.py
     - tests/unit/test_data_quality.py::test_sequence_events
     - tests/unit/test_data_quality.py::test_missing_count_matches_holes
-    reste: branchement sur le flux Rithmic réel (phase 3)
-    depend_de: *id004
+    essai_reel: 'recette du 2026-12-04 : trous de numérotation comptés ; aucune perte pendant les liaisons'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
   - texte: Événements dupliqués.
     statut: PARTIEL
     phase: 3
     preuves:
     - tests/unit/test_data_quality.py::test_sequence_events
     - tests/unit/test_data_quality.py::test_sequence_assessment_statuses
-    reste: branchement sur le flux Rithmic réel (phase 3)
-    depend_de: *id004
+    essai_reel: 'recette du 2026-12-04 : numérotation contrôlée ; aucun événement en double'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
   - texte: Événements désordonnés.
     statut: PARTIEL
     phase: 3
     preuves:
     - tests/unit/test_data_quality.py::test_sequence_events
     - tests/unit/test_data_quality.py::test_timestamp_regression_monitor
-    reste: branchement sur le flux Rithmic réel (phase 3)
-    depend_de: *id004
+    essai_reel: 'recette du 2026-12-04 : aucun événement hors ordre dans la numérotation ; retours en arrière de
+      l''heure source comptés (quelques dizaines, carnet et cotations)'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
   - texte: Déconnexions.
     statut: PARTIEL
     phase: 3
     preuves:
     - src/fluxes/contracts/market_data.py
     - tests/unit/test_contracts.py::test_feed_status_must_explain
-    reste: branchement sur le flux Rithmic réel (phase 3)
-    depend_de: *id004
+    essai_reel: 'recette du 2026-12-04 : arrêt de la stratégie détecté et daté'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
   - texte: Reconnexions.
     statut: PARTIEL
     phase: 3
     preuves:
     - tests/unit/test_data_quality.py::test_sequence_reset_after_resubscription
-    reste: branchement sur le flux Rithmic réel (phase 3)
-    depend_de: *id004
+    essai_reel: 'recette du 2026-12-04 : nouvelle liaison et nouvelle session détectées 5 s après l''arrêt'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
   - texte: Latence du flux.
     statut: PARTIEL
     phase: 3
     preuves:
     - src/fluxes/data_quality/clock.py
     - tests/unit/test_data_quality.py::test_clock_skew_statuses
-    reste: branchement sur le flux Rithmic réel (phase 3)
-    depend_de: *id004
+    essai_reel: 'recette du 2026-12-04 : délai passerelle -> FLUXES médian 0,9 ms, p99 8,7 ms ; écart PC - heure
+      source mesuré'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
   - texte: Incohérences d'horodatage.
     statut: PARTIEL
     phase: 3
@@ -663,8 +740,9 @@ sections:
     - tests/unit/test_data_quality.py::test_future_timestamp_tolerance
     - tests/unit/test_data_quality.py::test_timestamp_regression_monitor
     - tests/unit/test_contracts.py::test_header_rejects_bad_timestamps
-    reste: branchement sur le flux Rithmic réel (phase 3)
-    depend_de: *id004
+    essai_reel: 'recette du 2026-12-04 : heure source UTC sur 100 % des événements ; retours en arrière comptés
+      ; horloge du PC en retard d''au moins 0,22 s'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
   - texte: Carnet périmé.
     statut: PARTIEL
     phase: 3
@@ -672,29 +750,29 @@ sections:
     - src/fluxes/data_quality/freshness.py
     - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
     - tests/unit/test_data_quality.py::test_receipt_reference_detects_silent_feed
-    reste: branchement sur le flux Rithmic réel (phase 3)
-    depend_de: *id004
+    essai_reel: 'recette du 2026-12-04 : silences du flux mesurés (le plus long : moins d''une seconde)'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
   - texte: Carnet croisé ou invalide.
     statut: PARTIEL
     phase: 3
     preuves:
     - src/fluxes/data_quality/book.py
     - tests/unit/test_data_quality.py::test_book_validation
-    reste: branchement sur le flux Rithmic réel (phase 3)
-    depend_de: *id004
+    essai_reel: 'recette du 2026-12-04 : aucun carnet croisé ni niveau mal ordonné'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
   - texte: Incomplétude des données.
     statut: PARTIEL
     phase: 3
     preuves:
     - tests/unit/test_data_quality.py::test_gate_fails_closed_on_missing_feed
     - tests/unit/test_contracts.py::test_unavailable_metrics_are_listed
-    reste: branchement sur le flux Rithmic réel (phase 3)
-    depend_de: *id004
+    essai_reel: 'recette du 2026-12-04 : 10 niveaux sur 100 % des instantanés ; heure source sur 100 % des événements
+      ; absence de TradeId signalée'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
   - texte: Aucun scénario dépendant d'un flux critique défaillant ne doit être généré.
     statut: PARTIEL
     phase: 3
     preuves:
     - tests/unit/test_data_quality.py::test_gate_blocks_unusable_status
     - tests/unit/test_contracts.py::test_candidate_invariants
-    reste: moteur de scénarios (phase 5) et flux Rithmic réel
-    depend_de: *id004
+    reste: moteur de scénarios (phase 5)

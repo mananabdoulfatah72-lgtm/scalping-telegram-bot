@@ -16,18 +16,18 @@ locale `127.0.0.1` uniquement : rien ne sort du PC.
 
 ### Étude : ce que l'API Quantower permet pour FLUXES (2026-12-04)
 
-| Besoin FLUXES | API Quantower (documentation officielle) | Dans la passerelle | À mesurer sur votre flux réel |
+| Besoin FLUXES | API Quantower (documentation officielle) | Dans la passerelle | Mesuré en direct le 2026-12-04 (MESZ6) |
 |---|---|---|---|
-| Time & Sales temps réel | `Symbol.NewLast` → `Last` : prix, taille, `AggressorFlag`, `TradeId` | oui, chaque transaction | cadence, origine du côté agresseur |
+| Time & Sales temps réel | `Symbol.NewLast` → `Last` : prix, taille, `AggressorFlag`, `TradeId` | oui, chaque transaction | `AggressorFlag` Buy ou Sell sur 100 % des transactions (provenance « plateforme ») ; **aucun `TradeId`** |
 | Rattrapage du Time & Sales après une coupure | `Symbol.GetHistory(Period.TICK1, HistoryType.Last, …)` | pas encore | — |
-| Carnet par prix, 10 niveaux | `GetDepthOfMarketAggregatedCollections` (`ByPriceLVL`, `LevelsCount = 10`) : prix, taille, nombre d'ordres, `QuoteTime` | oui, toutes les 250 ms | nombre de niveaux réellement reçus |
-| Mises à jour du DOM | `Symbol.NewLevel2` → `Level2Quote` (côté, prix, taille, `Closed`, `Id`, `NumberOrders`, `ImpliedSize`) et `DOMQuote` | oui, chaque mise à jour | carnet par prix (MBP) ou ordre par ordre (MBO) |
+| Carnet par prix, 10 niveaux | `GetDepthOfMarketAggregatedCollections` (`ByPriceLVL`, `LevelsCount = 10`) : prix, taille, nombre d'ordres, `QuoteTime` | oui, toutes les 250 ms | **10 niveaux des deux côtés sur 100 % des instantanés** |
+| Mises à jour du DOM | `Symbol.NewLevel2` → `Level2Quote` (côté, prix, taille, `Closed`, `Id`, `NumberOrders`, `ImpliedSize`) et `DOMQuote` | oui, chaque mise à jour | **par prix (MBP)**, pas ordre par ordre ; aucun `DOMQuote` complet poussé |
 | Volumes | taille de chaque transaction et de chaque niveau ; `Symbol.Volume` pour la séance | oui (sauf `Symbol.Volume`, recalculable) | — |
-| Horodatages | heure fixée par le connecteur pour chaque message, d'après les exemples officiels ; la propriété `Time` n'est pas documentée | lue si elle existe ; sinon `absent` ; heure passerelle toujours | heure de la bourse ou heure de réception |
+| Horodatages | heure fixée par le connecteur pour chaque message, d'après les exemples officiels ; la propriété `Time` n'est pas documentée | lue si elle existe ; sinon `absent` ; heure passerelle toujours | heure source UTC sur 100 % des événements, donnée par une horloge distante (bourse ou serveur Rithmic : non établi) |
 
-Conclusion : aucune donnée nécessaire à l'order flow ne manque dans l'API documentée. Rien ne
-justifie une autre plateforme (NinjaTrader) tant que la recette sur votre flux réel ne prouve pas
-le contraire.
+Conclusion, confirmée par la recette live du 2026-12-04 (8 critères sur 8) : rien de ce dont l'order
+flow a besoin ne manque, sauf l'identifiant de transaction, non indispensable (le numéro de
+séquence le remplace). Rien ne justifie une autre plateforme (NinjaTrader).
 
 **Elle ne fait jamais** : envoyer, modifier ou annuler un ordre, ouvrir ou fermer une position,
 lire un compte. Elle n'a aucune entrée « Account ». `tests/safety/test_quantower_bridge_safety.py`
@@ -43,11 +43,15 @@ le vérifie à chaque exécution des tests.
 * **Compilation et installation vérifiées hors de votre PC.** La commande du script
   d'installation compile la passerelle sans erreur ni avertissement pour .NET 8 et pour
   .NET Framework 4.8 (tests d'intégration). Le script a été exécuté sous PowerShell 7 contre deux
-  installations Quantower fictives. Il n'a été exécuté ni sous Windows PowerShell 5.1 ni contre
-  votre installation réelle.
-* **Non prouvé : le flux réel.** La profondeur réellement transmise, MBP ou MBO, la présence et
-  la nature des horodatages, et l'origine du côté agresseur (relayé de Rithmic ou calculé par
-  Quantower) ne se constatent que sur votre PC, avec `fluxes quantower recette`.
+  installations Quantower fictives, puis sur votre PC le 2026-12-04 : la passerelle s'est installée
+  dans votre Quantower (1.147.14, .NET 10) et y a fonctionné.
+* **Prouvé en direct le 2026-12-04, sur votre PC** (recette de 600 s, MESZ6, 8 critères sur 8) :
+  transactions avec côté agresseur, MBP-10 complet, horodatages, liaison sans perte, détection de
+  l'arrêt, enregistrement et rejeu. Détails : `docs/07_blocages_et_dependances.md`.
+* **Pas encore prouvé en direct** : ES (deuxième instance de la stratégie), la charge de la séance
+  américaine, une coupure de la connexion Rithmic elle-même. La nature exacte de l'heure source
+  (bourse ou serveur Rithmic) et l'origine du côté agresseur (relayé ou calculé par Quantower) ne
+  sont pas documentées par Quantower.
 * Deux points de l'API ne figurent pas dans la documentation. Ils sont lus par réflexion et
   signalés s'ils manquent, jamais inventés : la propriété `Time` des messages et la liste des
   connexions.

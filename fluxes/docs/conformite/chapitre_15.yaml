@@ -17,13 +17,11 @@ sections:
     phase: 1
   exigences:
   - texte: '`C:\FLUXES\`'
-    statut: PARTIEL
+    statut: FAIT
     phase: 1
     preuves:
     - scripts/bootstrap.ps1
-    reste: lancer bootstrap.ps1 sur votre PC
-    depend_de: &id001
-    - pc_windows
+    essai_reel: '2026-12-04 : FLUXES installé et exécuté dans C:\FLUXES\fluxes (installation et recette live)'
   - texte: config
     statut: FAIT
     phase: 1
@@ -206,8 +204,11 @@ sections:
     preuves:
     - scripts/audit_windows.ps1
     - scripts/bootstrap.ps1
-    reste: première exécution sur votre PC
-    depend_de: *id001
+    essai_reel: '2026-12-04 : installer.ps1, bootstrap.ps1 et build_quantower_bridge.ps1 exécutés avec succès sur
+      votre PC'
+    reste: 'audit_windows.ps1 : pas encore exécuté sur votre PC'
+    depend_de:
+    - pc_windows
   - texte: .env.example
     statut: FAIT
     phase: 1
