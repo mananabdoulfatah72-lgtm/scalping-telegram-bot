@@ -267,8 +267,8 @@ def _engine_banner(mapping: FederGexMapping, settings: MonitorSettings) -> list[
         f"{settings.frozen_after_ns / NS_PER_S:g} s sans changement ; séance régulière "
         f"{settings.session_start:%H:%M}-{settings.session_end:%H:%M} ({settings.session_timezone}, "
         "jours fériés non connus).",
-        "Heures affichées : New York. Valeurs du fournisseur, dans ses unités "
-        "(sens à confirmer par FederGEX).",
+        "Heures affichées : New York. Valeurs du fournisseur, dans son échelle propre (jamais en "
+        "dollars) ; conventions de signe non divulguées : aucun signe n'est lu comme une direction.",
     ]
 
 

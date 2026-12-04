@@ -10,7 +10,8 @@
 ## Politique Apex (`config/risk/apex_50k.yaml`)
 
 Les règles Apex ne sont jamais codées en dur : elles vivent dans ce fichier, avec leur source et
-leur date. Le programme refuse `verified: true` tant qu'un champ manque.
+leur date. Le programme refuse `verified: true` tant qu'un champ manque. Depuis le 2026-12-04, la
+politique est **complète et vérifiée**.
 
 **Règles du compte**, confirmées le 2026-12-04 par le texte officiel que vous avez fourni :
 * seuil suiveur de 2 500 $ sur le plus haut solde atteint en cours de position, gains latents
@@ -19,18 +20,25 @@ leur date. Le programme refuse `verified: true` tant qu'un champ manque.
 * 10 contrats (100 micros), tous instruments confondus ;
 * pas de limite de perte journalière imposée ; tout à plat avant 16:59 ET.
 
-**Vos limites internes**, déclarées le 2026-12-04 :
+**Vos limites internes**, toutes déclarées le 2026-12-04 :
 * au plus 250 $ de perte par position ;
 * au plus 500 $ de perte par jour ;
-* idéal : un rapport gain/risque de 1:2 (500 $ visés pour 250 $ risqués) et 500 $ par jour.
+* au plus 2 pertes consécutives par journée de trading ; c'est le pire scénario, pas un objectif ;
+* une alerte quand la distance au seuil de liquidation passe sous 750 $. C'est le pire cas d'une
+  seule position à vos limites : elle monte jusqu'à +500 $, puis sort au stop à −250 $ ;
+* aucune heure limite interne pour ouvrir une position : seule la règle Apex s'applique (tout à plat
+  avant 16:59 ET). Dans le fichier, `no_new_trades_after: NONE` est une décision, différente d'une
+  valeur manquante ;
+* idéal : un rapport gain/risque de 1:2 (500 $ visés pour 250 $ risqués) ;
+* 500 $ par jour comme repère : l'atteindre n'arrête jamais les nouvelles positions.
 
-FLUXES lit ces pertes commissions et glissement compris : c'est à confirmer. L'objectif journalier
-reste indicatif tant que vous n'avez pas dit s'il arrête les nouvelles positions.
+FLUXES lit ces pertes commissions et glissement compris : c'est à confirmer par vous.
 
-**Encore à fixer par vous** pour que la politique soit complète :
-* la marge d'alerte avant le seuil de liquidation ;
-* l'heure après laquelle aucune nouvelle position n'est proposée ;
-* le nombre de pertes consécutives (facultatif).
+**Ce qu'il faudra au contrôleur de risque (phase 5).** La perte du jour, la distance au seuil et
+les pertes consécutives se calculent à partir du solde, du P&L et du résultat de vos positions. Or
+FLUXES ne voit pas vos ordres, puisque vous exécutez à la main. La source de ces données reste à
+décider avec le contrôleur : soit une saisie par vous, soit une lecture seule du compte, séparée du
+flux de marché.
 
 **Le seuil suiveur et la limite journalière ne mesurent pas la même chose.** La limite journalière
 porte sur le P&L ; le seuil Apex monte avec les gains latents. Exemple : une position qui touche

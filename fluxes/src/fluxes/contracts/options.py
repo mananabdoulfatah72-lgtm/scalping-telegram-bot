@@ -91,7 +91,10 @@ class GreekStrike:
 
 @dataclass(frozen=True, slots=True)
 class GreekExposure:
-    """One block of the provider's ``state`` group (delta, vanna or charm), SPX and SPY only.
+    """One block of the provider's ``state`` group, SPX and SPY only: ``delta`` is the delta
+    exposure (DEX), ``vanna`` and ``charm`` the vanna and charm exposures (confirmed in writing by
+    FederGEX support, 2026-12-04). Values are in the provider's native scale (``declared_units``);
+    formulas and sign conventions are not disclosed, so a sign is never read as a direction.
 
     ``ts_source_ns`` is the provider's own time for this block. It stops advancing when the
     content freezes (observed at the close), which makes it the best freshness evidence.

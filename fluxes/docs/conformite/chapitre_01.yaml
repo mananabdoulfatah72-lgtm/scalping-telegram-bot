@@ -56,9 +56,8 @@ sections:
   - texte: 3. Les Greeks réellement disponibles.
     statut: A_FAIRE
     phase: 4
-    depend_de:
-    - support_federgex
-    note: 'Observés : groupe state (delta, vanna, charm) pour SPX et SPY uniquement ; unités à confirmer.'
+    note: 'Données FederGEX collectées et archivées depuis le 2026-12-03 : DEX, Vanna et Charm (SPX et SPY seulement),
+      IV des calls et des puts ; sens confirmé (support FederGEX, réponse écrite du 2026-12-04 ; voir 3.1).'
   - 4. Le carnet futures et sa profondeur.
   - 5. Les transactions exécutées et leur agressivité.
   - 6. L'Order Flow et la microstructure.

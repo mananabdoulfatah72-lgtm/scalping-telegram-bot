@@ -160,9 +160,10 @@ class FieldVerification(StrEnum):
     REPORTED_UNVERIFIED = "REPORTED_UNVERIFIED"
     """Announced by provider support but absent from the public documentation."""
     OBSERVED = "OBSERVED"
-    """Seen in real payloads; meaning and unit not yet confirmed."""
+    """Seen in real payloads; meaning, unit or timestamp not (fully) stated by the provider."""
     CONFIRMED = "CONFIRMED"
-    """Seen in real payloads AND meaning, unit and timestamp confirmed with a reference."""
+    """Seen in real payloads AND meaning, unit and timestamp confirmed with a reference (for a
+    provider-defined scale, the confirmation that it is one, never a monetary unit)."""
     ABSENT = "ABSENT"
     """Searched for in real payloads and not found."""
 

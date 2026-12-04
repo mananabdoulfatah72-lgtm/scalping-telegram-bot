@@ -38,7 +38,7 @@ from fluxes.core.metrics import MetricValue
 from fluxes.core.time import EpochUnit, epoch_to_ns
 from fluxes.core.units import Unit
 from fluxes.ingestion.federgex.discovery import NonFinite, parse_payload
-from fluxes.ingestion.federgex.field_registry import KNOWN_LIMITATIONS
+from fluxes.ingestion.federgex.field_registry import SOURCE_LIMITATIONS
 from fluxes.normalization.federgex_mapping import FederGexMapping, ValueRule
 
 _ABSENT: Final = object()
@@ -515,7 +515,7 @@ def build_snapshot(
         strikes=_strikes(data, mapping, channel, stamp, issues),
         flow=_pulses(data, "flow", mapping.pulses.flow, mapping, channel, stamp, issues),
         build=_pulses(data, "build", mapping.pulses.build, mapping, channel, stamp, issues),
-        limitations=KNOWN_LIMITATIONS,
+        limitations=SOURCE_LIMITATIONS,
         greeks=greeks,
         provider_status=parsed.provider_status,
         session_id=parsed.session_id,

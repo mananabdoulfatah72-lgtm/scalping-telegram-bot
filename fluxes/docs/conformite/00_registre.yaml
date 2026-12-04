@@ -14,14 +14,15 @@ dependances:
     par la passerelle de données FLUXES (API officielle Quantower, en local). Opérationnelle en direct : recettes
     du 2026-12-04 sur MESZ6 (nuit, 8 critères sur 8) et ESZ6 (séance américaine, 7 sur 8). Restent : l''horloge
     du PC, une coupure de la connexion Rithmic, le roulement de décembre. Voir docs/07.'
-  apex: 'Règles de votre évaluation Apex Legacy 50K confirmées le 2026-12-04 par le texte officiel fourni par
-    vous (config/risk/apex_50k.yaml). Vos limites internes déclarées le 2026-12-04 : 250 $ par position, 500 $
-    par jour, objectif gain/risque 1:2. Restent la marge d''alerte avant le seuil et l''heure limite des nouvelles
-    positions. Voir docs/05.'
+  apex: 'Règles de votre évaluation Apex Legacy 50K confirmées le 2026-12-04 par le texte officiel fourni par vous,
+    et vos limites internes toutes déclarées le même jour : politique complète et vérifiée (config/risk/apex_50k.yaml).
+    Rien n''attend plus de vous sur ce point. Voir docs/05.'
   commissions: 'Commissions Rithmic d''Apex relevées le 2026-12-04 : ES 3,98 $, MES 1,02 $ aller-retour (config/costs.yaml),
     à confirmer sur un relevé de votre compte ; le glissement reste à mesurer.'
-  support_federgex: 'Réponses du support FederGEX : unités des valeurs, signification exacte de certains champs
-    (state.delta, callIv, putIv...), méthodologie. Voir docs/07.'
+  support_federgex: 'Réponse écrite du support FederGEX reçue le 2026-12-04 : sens des champs (DEX, Vanna, Charm,
+    GEX, Flow, Build, horodatages) et règle des unités confirmés. Restent non précisés : unité, échéance et méthode
+    des IV, et quelques champs annexes (priors, providerLevels, minDte) ; formules et conventions de signe non divulguées.
+    Voir docs/07.'
   pc_windows: 'Votre PC Windows 11 : installation, recettes live (MES, ES) et suivi FederGEX en séance faits le
     2026-12-04 ; chaque nouvel essai réel s''y exécute. La session de développement tourne sous Linux et n''a pas
     accès à votre PC.'

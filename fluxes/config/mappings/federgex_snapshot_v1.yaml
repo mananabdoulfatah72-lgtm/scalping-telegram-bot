@@ -2,8 +2,15 @@
 #
 # Ecrite le 2026-12-04 a partir de l'inventaire de 54 reponses REELLES du 2026-12-03
 # (docs/02_contrats_de_donnees.md). Aucun champ n'est invente : chaque chemin ci-dessous a ete vu
-# dans de vraies reponses. Le SENS et l'UNITE des valeurs restent ceux du fournisseur tant que
-# FederGEX ne les a pas confirmes (questions dans docs/07) : verification OBSERVED.
+# dans de vraies reponses.
+#
+# Sens confirmes par la reponse ecrite du support FederGEX du 2026-12-04 (resume dans docs/07,
+# jamais publiee) : horodatages en millisecondes Unix ; niveaux, strikes et spot dans l'echelle de
+# prix du sous-jacent ; state.delta = DEX, state.vanna = Vanna, state.charm = Charm ; champs de Flow
+# et Build. Les expositions (GEX, DEX, Vanna, Charm) restent dans l'echelle propre au fournisseur
+# (PROVIDER_DEFINED) : aucune unite monetaire, aucune comparaison directe entre deux expositions.
+# Non divulgues : formules, conventions de signe, normalisation. Non precises : unite, echeance et
+# methode des IV ; priors, providerLevels, minDte ; entrees au prix 0 et lastPulseTime = 0.
 #
 # Un champ absent d'une reponse devient UNAVAILABLE (avec la raison), un type inattendu INVALID :
 # rien n'est jamais complete ni devine. Tout champ de la reponse qui n'est pas cite ici est
@@ -13,7 +20,8 @@ mapping_version: federgex_snapshot_v1
 written_on: 2026-12-04
 basis: "54 reponses reelles du 2026-12-03 (SPX et SPY en seance et a la cloture ; NDX, QQQ, GLD, USO apres la cloture)"
 
-# Unite des niveaux de prix (spot, zero gamma, niveaux majeurs, strikes) selon le sous-jacent.
+# Unite des niveaux de prix (spot, zero gamma, niveaux majeurs, strikes) selon le sous-jacent :
+# l'echelle de prix du sous-jacent (confirme par le support).
 underlying_units:
   SPX: INDEX_POINTS
   NDX: INDEX_POINTS
@@ -24,11 +32,11 @@ underlying_units:
 
 identity:
   ticker: ticker
-  status: status               # valeurs vues : live, stale
+  status: status               # etat d'actualisation ; valeurs vues : live, stale (liste non publiee)
   session_id: session_id       # date AAAA-MM-JJ
-  timestamp_ms: timestamp      # heure des donnees du snapshot (epoque, millisecondes)
-  fetched_at_ms: fetchedAt     # epoque ms ; observee 0,1 a 2 s APRES timestamp
-  age_ms: age_ms               # age annonce par FederGEX, independant de l'horloge du PC
+  timestamp_ms: timestamp      # heure du snapshot analytique (epoque, millisecondes)
+  fetched_at_ms: fetchedAt     # recuperation par le systeme d'API ; observee 0,1 a 2 s APRES timestamp
+  age_ms: age_ms               # anciennete du snapshot source, independante de l'horloge du PC
 
 # Champs qui changent a chaque reponse meme quand le contenu est fige (constate le 2026-12-03 apres
 # 16:00 New York : seuls ces champs changeaient). Ils sont exclus de l'empreinte du contenu.
@@ -54,36 +62,40 @@ strikes:
     - {key: gammaVol, name: gamma_vol, unit: PROVIDER_DEFINED}
     - {key: gammaOi, name: gamma_oi, unit: PROVIDER_DEFINED}
 
-# Gamma Flow et Gamma Build : une entree par niveau de prix.
+# Gamma Flow (variations les plus significatives du GEX) et Gamma Build (cumul du GEX Volume par
+# strike depuis le debut de la seance reguliere) : une entree par strike. Add, Remove et Pulse sont
+# des classifications du fournisseur, pas des transactions.
 pulses:
   flow: flow
   build: build
-  price_key: price             # une entree de flow au prix 0 a chaque reponse : sens a confirmer
+  price_key: price             # strike de reference ; entree de flow au prix 0 (chaque reponse) : inexpliquee
   values:
     - {key: net, name: net, unit: PROVIDER_DEFINED}
     - {key: maxPos, name: max_pos, unit: PROVIDER_DEFINED}
     - {key: maxNeg, name: max_neg, unit: PROVIDER_DEFINED}
-    - {key: addCount, name: add_count, unit: COUNT}
-    - {key: removeCount, name: remove_count, unit: COUNT}
-    - {key: lastPulseAmt, name: last_pulse_amount, unit: PROVIDER_DEFINED}
+    - {key: addCount, name: add_count, unit: COUNT}         # evenements classes : hausse en valeur absolue
+    - {key: removeCount, name: remove_count, unit: COUNT}   # evenements classes : baisse en valeur absolue
+    - {key: lastPulseAmt, name: last_pulse_amount, unit: PROVIDER_DEFINED}  # amplitude absolue
   last_pulse_time_ms: lastPulseTime   # 0 = aucune impulsion (sentinelle supposee) -> UNAVAILABLE
   last_pulse_is_add: lastPulseIsAdd
 
-# Groupe « state » : Greeks par strike. Vu pour SPX et SPY seulement.
+# Groupe « state » : expositions par strike, agregats, extremes et heures. SPX et SPY seulement
+# (confirme par le support ; extension aux autres canaux annoncee, sans date).
 greeks:
   path: state
-  names: [delta, vanna, charm] # delta : candidat DEX, a confirmer
+  names: [delta, vanna, charm] # delta = DEX, vanna = Vanna, charm = Charm (confirme)
   expected_channels: [SPX, SPY] # present dans toutes leurs reponses ; absent pour NDX, QQQ, GLD, USO
   source_timestamp_ms: sourceTimestamp
   received_at_ms: receivedAt
   min_dte: minDte
   next_min_dte: nextMinDte
-  declared_units: units        # valeur vue : provider_native_unverified
+  declared_units: units        # valeur vue : provider_native_unverified = echelle native du fournisseur
   strikes:
     path: strikes
     strike_key: strike
     value: {key: value, unit: PROVIDER_DEFINED}
-    # IV : ordre de grandeur des valeurs recues compatible avec une fraction decimale (0,15 = 15 %), non confirme.
+    # IV des calls et des puts, fournie quand elle est disponible (confirme). Unite, echeance et methode
+    # non precisees : ordre de grandeur compatible avec une fraction decimale (0,15 = 15 %), non confirme.
     # 0 = IV absente pour ce strike (sentinelle supposee) -> UNAVAILABLE.
     call_iv: {key: callIv, unit: PROVIDER_DEFINED}
     put_iv: {key: putIv, unit: PROVIDER_DEFINED}

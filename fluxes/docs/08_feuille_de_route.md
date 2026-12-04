@@ -1,8 +1,8 @@
 # 08 - Feuille de route
 
 Numérotation du cahier des charges (chapitre 16, phases 0 à 8). Chaque exigence, avec son état et ses
-preuves, est dans `09_matrice_de_conformite.md`. Au 2026-12-04, sur 783 exigences : 259 faites, 193
-partielles, 329 à faire, 2 bloquées.
+preuves, est dans `09_matrice_de_conformite.md`. Au 2026-12-04, sur 783 exigences : 265 faites, 189
+partielles, 329 à faire, aucune bloquée.
 
 « Fait » veut dire : code écrit et testé, et pour une source, essayée sur vos données réelles. Cela ne
 veut jamais dire « rentable ». Une configuration, une formule ou une confluence n'est jugée utile
@@ -23,7 +23,7 @@ L'exécution reste entièrement manuelle : FLUXES ne contient aucune commande d'
 |---|---|---|
 | 0 - Audit de l'environnement | PC Windows 11, Python 3.14, `C:\FLUXES` | **terminée** : installation et recettes faites sur votre PC |
 | 1 - Architecture et contrats | modules, schémas, temps, unités, provenance, erreurs, stockage brut, configuration | **terminée** |
-| 2 - FederGEX | SPX et SPY réels, champs, fraîcheur, limites de requêtes, archive brute | **opérationnelle en direct** ; restent les unités et le sens de quelques champs (support FederGEX) |
+| 2 - FederGEX | SPX et SPY réels, champs, fraîcheur, limites de requêtes, archive brute | **opérationnelle en direct** ; sens des champs et règle des unités confirmés par le support (2026-12-04) ; restent l'unité et l'échéance des IV et quelques champs annexes |
 | 3 - Futures via Quantower (Rithmic) | MBP-10 réel, Time & Sales avec côté agresseur fourni, rejeu | **opérationnelle en direct** ; restent une coupure de la connexion Rithmic et le roulement vers H7 |
 | 4 - Moteurs analytiques | un moteur indépendant et testé par dimension | **en cours** : order flow v0 opérationnel en direct, v1 écrit et testé ; les autres moteurs sont à faire (tableau suivant) |
 | 5 - Multi-couches et multi-horizons | configurations A à F du cahier, contradictions, horizons scalping, intraday et day trading | à faire |
@@ -31,9 +31,10 @@ L'exécution reste entièrement manuelle : FLUXES ne contient aucune commande d'
 | 7 - Interface | terminal en lecture seule | à faire, après des calculs validés |
 | 8 - Mode ombre en direct | scénarios horodatés sans ordre, mesurés après coup | à faire |
 
-Contrôleur de risque (chapitre 11) : les règles du compte Apex sont confirmées dans
-`config/risk/apex_50k.yaml`. Vos limites internes manquent. Le contrôleur sera construit avec le
-moteur de décision.
+Contrôleur de risque (chapitre 11) : la politique Apex est complète et vérifiée dans
+`config/risk/apex_50k.yaml` (règles du texte officiel et vos limites internes, 2026-12-04). Le
+contrôleur sera construit avec le moteur de décision ; il lui faudra le solde et le P&L de votre
+compte, dont la source reste à décider (FLUXES ne voit pas vos ordres).
 
 ## Dimensions à étudier et à combiner
 
@@ -44,20 +45,28 @@ moteur de décision.
 | Carnet MBP-10, liquidité | Quantower, 10 niveaux par prix (MBP, pas MBO) | order flow v0 ; flux du carnet v1 | v0 en direct ; v1 testé, non validé |
 | Absorption, pulling et stacking | dérivés des deux lignes précédentes | order flow v1 | testé, non validé ; les annulations sont estimées |
 | Structure des prix, VWAP | transactions enregistrées | Market Structure (4.5) | à faire |
-| Volatilité et régimes | transactions enregistrées ; volatilité implicite FederGEX une fois son sens confirmé | Volatility & Regime (4.6) | à faire |
+| Volatilité et régimes | transactions enregistrées ; volatilité implicite FederGEX par strike (sens confirmé ; unité et échéance non précisées) | Volatility & Regime (4.6) | à faire |
 | Options SPX et SPY | FederGEX, voir ci-dessous | Options, Gamma Dynamics, Greeks (4.1 à 4.3) | ingestion en direct ; moteurs à faire |
 | Relation ES et SPX | prix ES et spot SPX alignés dans le temps | Cross-Market (4.7) | à faire : basis mesuré avec son incertitude, jamais un strike SPX recopié en niveau ES |
 
-Champs FederGEX observés dans les vraies réponses :
+Champs FederGEX vus dans les vraies réponses, et dont le sens est confirmé par écrit par le support
+(2026-12-04) :
 
 * zero gamma, gamma majeurs positif et négatif, GEX net par volume et par OI ;
 * gamma par strike ;
-* Flow et Build ;
-* fraîcheur.
+* Flow (variations les plus significatives) et Build (cumul du GEX Volume depuis l'ouverture) ;
+* DEX, Vanna et Charm, SPX et SPY seulement : profil par strike, agrégats et extrêmes ;
+* volatilité implicite des calls et des puts par strike, quand elle est disponible ; son unité et
+  son échéance ne sont pas précisées ;
+* fraîcheur et horodatages.
 
-DEX, vanna, charm et volatilités implicites (SPX et SPY seulement) restent hors analyse tant que leur
-sens et leurs unités ne sont pas confirmés par le support FederGEX. Le GEX est une exposition
-modélisée par le fournisseur, pas un relevé des positions des dealers.
+Règles d'usage pour les moteurs options :
+
+* les expositions sont dans l'échelle propre au fournisseur : jamais converties en dollars, jamais
+  comparées ni additionnées d'une exposition à l'autre ;
+* formules et conventions de signe ne sont pas divulguées : aucune lecture directionnelle d'un signe
+  sans validation statistique ;
+* ce sont des expositions modélisées, pas un relevé des positions des teneurs de marché.
 
 Limites de FederGEX :
 

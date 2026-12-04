@@ -56,6 +56,8 @@ sections:
       et SPY, sauf le groupe « state » (Greeks), absent'
     reste: 'réexaminer pendant la séance ; collecte continue non activée : la limite de 30 requêtes par minute ne
       permet pas six canaux toutes les 5 secondes (il en faudrait 72)'
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : DEX, Vanna et Charm sont fournis pour SPX et SPY seulement
+      (extension annoncée, sans date) ; leur absence ici est donc normale.'
   - texte: QQQ
     statut: PARTIEL
     phase: 2
@@ -65,6 +67,8 @@ sections:
       et SPY, sauf le groupe « state » (Greeks), absent'
     reste: 'réexaminer pendant la séance ; collecte continue non activée : la limite de 30 requêtes par minute ne
       permet pas six canaux toutes les 5 secondes (il en faudrait 72)'
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : DEX, Vanna et Charm sont fournis pour SPX et SPY seulement
+      (extension annoncée, sans date) ; leur absence ici est donc normale.'
   - texte: GLD
     statut: PARTIEL
     phase: 2
@@ -74,6 +78,8 @@ sections:
       et SPY, sauf le groupe « state » (Greeks), absent'
     reste: 'réexaminer pendant la séance ; collecte continue non activée : la limite de 30 requêtes par minute ne
       permet pas six canaux toutes les 5 secondes (il en faudrait 72)'
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : DEX, Vanna et Charm sont fournis pour SPX et SPY seulement
+      (extension annoncée, sans date) ; leur absence ici est donc normale.'
   - texte: USO
     statut: PARTIEL
     phase: 2
@@ -83,6 +89,8 @@ sections:
       et SPY, sauf le groupe « state » (Greeks), absent'
     reste: 'réexaminer pendant la séance ; collecte continue non activée : la limite de 30 requêtes par minute ne
       permet pas six canaux toutes les 5 secondes (il en faudrait 72)'
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : DEX, Vanna et Charm sont fournis pour SPX et SPY seulement
+      (extension annoncée, sans date) ; leur absence ici est donc normale.'
   - texte: 'Priorité : SPX et SPY pour le contexte options du marché ES/MES.'
     statut: FAIT
     phase: 2
@@ -232,6 +240,9 @@ sections:
       pendant la séance ; 2026-12-04 en séance (votre PC) : 120 requêtes par canal à 5 s d''intervalle, contenu
       nouveau à chaque fois'
     reste: mesurer la cadence propre à chaque champ (spot, gamma, Greeks) avant de fixer l'intervalle définitif
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : cycles de calcul d''environ 2 s pendant la séance,
+      heures distinctes selon les expositions. Avec SPX et SPY, le quota de 30 requêtes par minute impose au moins
+      4 s entre deux requêtes d''un même canal : FLUXES garde 5 s (24 par minute).'
   - texte: Ne jamais supposer que chaque requête fournit une nouvelle information de marché.
     statut: FAIT
     phase: 2
@@ -265,8 +276,8 @@ sections:
     phase: 2
     preuves: *id001
     essai_reel: trouvé au premier niveau de la réponse réelle, sur les 6 canaux (2026-12-03)
-    note: 'Valeurs observées : « live », puis « stale » à 16 h 02 (New York). « live » ne garantit pas un contenu
-      nouveau.'
+    note: 'État d''actualisation (support) ; valeurs vues : « live », puis « stale » à 16 h 02 (New York), liste
+      complète non publiée. « live » ne garantit pas un contenu nouveau.'
   - texte: session_id
     statut: FAIT
     phase: 2
@@ -278,20 +289,20 @@ sections:
     phase: 2
     preuves: *id001
     essai_reel: trouvé au premier niveau de la réponse réelle, sur les 6 canaux (2026-12-03)
-    note: Millisecondes depuis l'époque Unix.
+    note: Heure du snapshot analytique, en millisecondes Unix (support).
   - spot
   - texte: fetchedAt
     statut: FAIT
     phase: 2
     preuves: *id001
     essai_reel: trouvé au premier niveau de la réponse réelle, sur les 6 canaux (2026-12-03)
-    note: Millisecondes depuis l'époque Unix.
+    note: Récupération par le système d'API de FederGEX, en millisecondes Unix (support).
   - texte: age_ms
     statut: FAIT
     phase: 2
     preuves: *id001
     essai_reel: trouvé au premier niveau de la réponse réelle, sur les 6 canaux (2026-12-03)
-    note: Millisecondes ; 1 à 4 secondes observées pendant la séance.
+    note: Ancienneté du snapshot source, en millisecondes (support) ; 1 à 4 secondes observées pendant la séance.
 - id: 3.1-gamma
   titre: 'Champs FederGEX à détecter : informations Gamma'
   debut: 'Informations Gamma :'
@@ -300,7 +311,8 @@ sections:
     phase: 2
     preuves: *id001
     essai_reel: trouvé au premier niveau de la réponse réelle, sur les 6 canaux (2026-12-03)
-    note: Unité à confirmer par le support (voir les champs avancés).
+    note: Sens confirmé (support FederGEX, réponse écrite du 2026-12-04) ; niveaux dans l'échelle de prix du sous-jacent,
+      GEX dans l'échelle propre au fournisseur, sans unité monétaire.
   exigences:
   - zeroGamma
   - majorPosVol
@@ -312,13 +324,13 @@ sections:
     phase: 2
     preuves: *id001
     essai_reel: trouvé dans strikes[] sur les 6 canaux ; le prix d'exercice y est nommé « spx », même pour SPY (2026-12-03)
-    note: Unité à confirmer par le support (voir les champs avancés).
+    note: GEX Volume par strike, échelle propre au fournisseur (support FederGEX, réponse écrite du 2026-12-04).
   - texte: gammaOi par strike
     statut: FAIT
     phase: 2
     preuves: *id001
     essai_reel: trouvé dans strikes[] sur les 6 canaux ; le prix d'exercice y est nommé « spx », même pour SPY (2026-12-03)
-    note: Unité à confirmer par le support (voir les champs avancés).
+    note: GEX Open Interest par strike, échelle propre au fournisseur (support FederGEX, réponse écrite du 2026-12-04).
 - id: 3.1-flow
   titre: 'Champs FederGEX à détecter : Gamma Flow'
   debut: 'Gamma Flow :'
@@ -327,13 +339,15 @@ sections:
     phase: 2
     preuves: *id001
     essai_reel: trouvé dans flow[] sur les 6 canaux (2026-12-03)
+    note: 'Gamma Flow : variations les plus significatives du GEX ; sens de chaque champ confirmé (support FederGEX,
+      réponse écrite du 2026-12-04).'
   exigences:
   - texte: price
     statut: FAIT
     phase: 2
     preuves: *id001
     essai_reel: trouvé dans flow[] sur les 6 canaux (2026-12-03)
-    note: 'La valeur 0 apparaît sur certaines lignes : signification à confirmer.'
+    note: 'Strike de référence (support) ; une entrée au prix 0 apparaît dans chaque réponse : inexpliquée.'
   - net
   - maxPos
   - maxNeg
@@ -345,7 +359,8 @@ sections:
     phase: 2
     preuves: *id001
     essai_reel: trouvé dans flow[] sur les 6 canaux (2026-12-03)
-    note: Millisecondes depuis l'époque Unix, ou 0.
+    note: Heure du dernier événement significatif, en millisecondes Unix (support) ; la valeur 0 reste inexpliquée
+      et devient non disponible.
   - lastPulseIsAdd
 - id: 3.1-build
   titre: 'Champs FederGEX à détecter : Gamma Build'
@@ -355,6 +370,8 @@ sections:
     phase: 2
     preuves: *id001
     essai_reel: trouvé dans build[] sur les 6 canaux (2026-12-03)
+    note: 'Gamma Build : cumul du GEX Volume par strike depuis la référence du début de séance régulière (GEX Volume
+      seulement) ; sens de chaque champ confirmé (support FederGEX, réponse écrite du 2026-12-04).'
   exigences:
   - price
   - net
@@ -368,7 +385,8 @@ sections:
     phase: 2
     preuves: *id001
     essai_reel: trouvé dans build[] sur les 6 canaux (2026-12-03)
-    note: Millisecondes depuis l'époque Unix, ou 0.
+    note: Heure du dernier événement significatif, en millisecondes Unix (support) ; la valeur 0 reste inexpliquée
+      et devient non disponible.
   - lastPulseIsAdd
 - id: 3.1-avances
   titre: Champs avancés à détecter et valider
@@ -378,61 +396,108 @@ sections:
   defaut:
     statut: PARTIEL
     phase: 2
-    preuves: &id002
+    preuves: &id003
     - docs/02_contrats_de_donnees.md
     - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
   exigences:
   - texte: DEX
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
-    preuves: *id002
-    essai_reel: 'aucun champ nommé DEX ; candidat : state.delta (SPX et SPY seulement)'
-    reste: faire confirmer par le support que state.delta est bien le DEX, et son unité
-    depend_de: &id003
-    - support_federgex
+    preuves:
+    - docs/02_contrats_de_donnees.md
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_normalization.py::test_greek_blocks_are_parsed_with_iv_sentinels
+    essai_reel: 'state.delta : 2026-12-03 et 2026-12-04 : présent dans chaque réponse réelle SPX et SPY (dont 120
+      par canal en séance sur votre PC), absent pour NDX, QQQ, GLD et USO'
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : state.delta est l''exposition delta (DEX) : profil
+      par strike, agrégats, extrêmes et heures ; échelle propre au fournisseur (champ units), sans unité monétaire
+      ; conventions de signe non divulguées.'
   - texte: Vanna
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
-    preuves: *id002
-    essai_reel: 'trouvé : state.vanna (SPX et SPY seulement) ; unité déclarée « provider_native_unverified »'
-    reste: unité et définition à confirmer
-    depend_de: *id003
+    preuves:
+    - docs/02_contrats_de_donnees.md
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_normalization.py::test_greek_blocks_are_parsed_with_iv_sentinels
+    essai_reel: 'state.vanna : 2026-12-03 et 2026-12-04 : présent dans chaque réponse réelle SPX et SPY (dont 120
+      par canal en séance sur votre PC), absent pour NDX, QQQ, GLD et USO'
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : state.vanna est l''exposition Vanna : profil par strike,
+      agrégats, extrêmes et heures ; échelle propre au fournisseur (champ units), sans unité monétaire ; conventions
+      de signe non divulguées.'
   - texte: Charm
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
-    preuves: *id002
-    essai_reel: 'trouvé : state.charm (SPX et SPY seulement) ; unité déclarée « provider_native_unverified »'
-    reste: unité et définition à confirmer
-    depend_de: *id003
+    preuves:
+    - docs/02_contrats_de_donnees.md
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_normalization.py::test_greek_blocks_are_parsed_with_iv_sentinels
+    essai_reel: 'state.charm : 2026-12-03 et 2026-12-04 : présent dans chaque réponse réelle SPX et SPY (dont 120
+      par canal en séance sur votre PC), absent pour NDX, QQQ, GLD et USO'
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : state.charm est l''exposition Charm : profil par strike,
+      agrégats, extrêmes et heures ; échelle propre au fournisseur (champ units), sans unité monétaire ; conventions
+      de signe non divulguées.'
   - texte: IV Calls
     statut: PARTIEL
     phase: 2
-    preuves: *id002
-    essai_reel: 'candidat : callIv dans state.*.strikes[] (SPX et SPY seulement)'
-    reste: confirmer qu'il s'agit de la volatilité implicite des calls, son unité et son échéance
-    depend_de: *id003
+    preuves:
+    - docs/02_contrats_de_donnees.md
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_normalization.py::test_greek_blocks_are_parsed_with_iv_sentinels
+    essai_reel: 'callIv dans state.*.strikes[] : 2026-12-03 et 2026-12-04 : présent dans chaque réponse réelle SPX
+      et SPY (dont 120 par canal en séance sur votre PC), absent pour NDX, QQQ, GLD et USO ; 0 sur certains strikes,
+      traité comme non disponible'
+    reste: 'unité, échéance et méthode non précisées par le support : la valeur reste dans l''échelle du fournisseur
+      (PROVIDER_DEFINED)'
+    depend_de: &id002
+    - support_federgex
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : volatilité implicite des calls, fournie quand elle
+      est disponible.'
   - texte: IV Puts
     statut: PARTIEL
     phase: 2
-    preuves: *id002
-    essai_reel: 'candidat : putIv dans state.*.strikes[] (SPX et SPY seulement)'
-    reste: confirmer qu'il s'agit de la volatilité implicite des puts, son unité et son échéance
-    depend_de: *id003
+    preuves:
+    - docs/02_contrats_de_donnees.md
+    - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_normalization.py::test_greek_blocks_are_parsed_with_iv_sentinels
+    essai_reel: 'putIv dans state.*.strikes[] : 2026-12-03 et 2026-12-04 : présent dans chaque réponse réelle SPX
+      et SPY (dont 120 par canal en séance sur votre PC), absent pour NDX, QQQ, GLD et USO ; 0 sur certains strikes,
+      traité comme non disponible'
+    reste: 'unité, échéance et méthode non précisées par le support : la valeur reste dans l''échelle du fournisseur
+      (PROVIDER_DEFINED)'
+    depend_de: *id002
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : volatilité implicite des puts, fournie quand elle est
+      disponible.'
   - texte: autres Greeks ou métriques de volatilité documentés.
     statut: PARTIEL
     phase: 2
-    preuves: *id002
+    preuves: *id003
     essai_reel: 'autres champs inventoriés : summary, providerLevels, priors, minDte, nextMinDte, category, label,
       schemaVersion, units'
-    reste: faire documenter ces champs par le support
-    depend_de: *id003
+    reste: sens de priors, providerLevels, minDte et nextMinDte non précisé par le support (champs archivés, aucune
+      analyse ne les utilise)
+    depend_de: *id002
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : la liste des métriques fournies ne contient pas d''autre
+      Greek que DEX, Vanna et Charm, ni d''autre volatilité que l''IV des calls et des puts ; summary = agrégats
+      et extrêmes de chaque bloc.'
   - texte: Le support FederGEX a indiqué que DEX, Vanna et Charm étaient disponibles pour SPX/SPY. Cependant, la
       documentation API publique ne les énumère pas tous explicitement.
     statut: FAIT
     phase: 2
-    preuves: *id002
+    preuves: *id003
     essai_reel: '2026-12-03 : groupe state (delta, vanna, charm) présent pour SPX et SPY, absent pour NDX, QQQ,
       GLD et USO (observé après la clôture)'
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : confirmé, avec leurs chemins (state.delta, state.vanna,
+      state.charm).'
   - texte: Inspecter le vrai JSON.
     statut: FAIT
     phase: 2
@@ -443,20 +508,26 @@ sections:
   - texte: Identifier les noms exacts des champs.
     statut: FAIT
     phase: 2
-    preuves: *id002
+    preuves: *id003
     essai_reel: 149 chemins JSON pour SPX et SPY, 41 pour NDX, QQQ, GLD et USO (docs/02)
   - texte: Identifier leurs unités.
     statut: PARTIEL
     phase: 2
     preuves:
     - docs/02_contrats_de_donnees.md
+    - config/mappings/federgex_snapshot_v1.yaml
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
     essai_reel: horodatages en millisecondes ; les Greeks se déclarent eux-mêmes « provider_native_unverified »
-    reste: unités du GEX, des Greeks et des IV à confirmer
-    depend_de: *id003
+    reste: unité des IV non précisée par le support
+    depend_de: *id002
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : horodatages en millisecondes Unix ; niveaux, strikes
+      et spot dans l''échelle de prix du sous-jacent ; expositions (GEX, DEX, Vanna, Charm) dans l''échelle propre
+      au fournisseur, sans unité monétaire, jamais comparées entre elles sans normalisation.'
   - texte: Identifier leurs horodatages.
     statut: FAIT
     phase: 2
-    preuves: *id002
+    preuves: *id003
     essai_reel: timestamp, fetchedAt, age_ms, session_id, state.*.sourceTimestamp (à la seconde), state.*.receivedAt,
       lastPulseTime (millisecondes ou 0)
   - texte: Vérifier leur disponibilité réelle.
@@ -465,7 +536,9 @@ sections:
     preuves:
     - docs/02_contrats_de_donnees.md
     essai_reel: 6 canaux interrogés le 2026-12-03
-    reste: suivre la disponibilité en continu (qualité, phase 2) et revérifier NDX, QQQ, GLD et USO pendant la séance
+    reste: suivre la disponibilité en continu (qualité, phase 2) ; NDX, QQQ, GLD et USO pendant la séance
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : DEX, Vanna et Charm pour SPX et SPY seulement ; GEX
+      volume, GEX OI et Flow sur les 6 canaux ; IV quand elle est disponible.'
   - texte: Ne jamais créer une valeur de remplacement et la présenter comme une donnée FederGEX.
     statut: FAIT
     phase: 2
@@ -508,17 +581,94 @@ sections:
     - src/fluxes/ingestion/federgex/field_registry.py
     - tests/unit/test_contracts.py::test_options_snapshot_invariants
     - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_normalization.py::test_spx_snapshot_is_typed_with_units_and_limitations
     reste: les afficher dans les explications du moteur (phase 5) et dans l'interface (phase 7)
-    note: Les 8 limites sont enregistrées ; tout snapshot options normalisé doit les porter (contrat testé).
+    note: 'Les 8 limites sont enregistrées ; chaque snapshot options normalisé les porte, suivies de 4 précisions
+      du support FederGEX (2026-12-04) : échelle propre au fournisseur, signes et formules non divulgués, expositions
+      modélisées, IV seulement quand elle est disponible (contrat testé).'
   exigences:
   - Le GEX est agrégé sur les échéances incluses dans le modèle du fournisseur.
-  - Aucune séparation complète par échéance n'a été confirmée.
-  - Aucune contribution Calls/Puts séparée par strike n'a été confirmée.
-  - La méthodologie propriétaire n'est pas entièrement divulguée.
-  - Add/Remove dans Flow et Build ne sont pas des relevés directs de contrats achetés ou vendus.
+  - texte: Aucune séparation complète par échéance n'a été confirmée.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_normalization.py::test_spx_snapshot_is_typed_with_units_and_limitations
+    reste: les afficher dans les explications du moteur (phase 5) et dans l'interface (phase 7)
+    note: 'Les 8 limites sont enregistrées ; chaque snapshot options normalisé les porte, suivies de 4 précisions
+      du support FederGEX (2026-12-04) : échelle propre au fournisseur, signes et formules non divulgués, expositions
+      modélisées, IV seulement quand elle est disponible (contrat testé). Support FederGEX (réponse écrite du 2026-12-04)
+      : aucun endpoint ne sépare le GEX par échéance.'
+  - texte: Aucune contribution Calls/Puts séparée par strike n'a été confirmée.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_normalization.py::test_spx_snapshot_is_typed_with_units_and_limitations
+    reste: les afficher dans les explications du moteur (phase 5) et dans l'interface (phase 7)
+    note: 'Les 8 limites sont enregistrées ; chaque snapshot options normalisé les porte, suivies de 4 précisions
+      du support FederGEX (2026-12-04) : échelle propre au fournisseur, signes et formules non divulgués, expositions
+      modélisées, IV seulement quand elle est disponible (contrat testé). Support FederGEX (réponse écrite du 2026-12-04)
+      : aucun endpoint ne sépare les contributions des calls et des puts.'
+  - texte: La méthodologie propriétaire n'est pas entièrement divulguée.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_normalization.py::test_spx_snapshot_is_typed_with_units_and_limitations
+    reste: les afficher dans les explications du moteur (phase 5) et dans l'interface (phase 7)
+    note: 'Les 8 limites sont enregistrées ; chaque snapshot options normalisé les porte, suivies de 4 précisions
+      du support FederGEX (2026-12-04) : échelle propre au fournisseur, signes et formules non divulgués, expositions
+      modélisées, IV seulement quand elle est disponible (contrat testé). Support FederGEX (réponse écrite du 2026-12-04)
+      : formules, conventions de signe, coefficients et normalisation ne sont pas divulgués.'
+  - texte: Add/Remove dans Flow et Build ne sont pas des relevés directs de contrats achetés ou vendus.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_normalization.py::test_spx_snapshot_is_typed_with_units_and_limitations
+    reste: les afficher dans les explications du moteur (phase 5) et dans l'interface (phase 7)
+    note: 'Les 8 limites sont enregistrées ; chaque snapshot options normalisé les porte, suivies de 4 précisions
+      du support FederGEX (2026-12-04) : échelle propre au fournisseur, signes et formules non divulgués, expositions
+      modélisées, IV seulement quand elle est disponible (contrat testé). Support FederGEX (réponse écrite du 2026-12-04)
+      : Add, Remove et Pulse sont des classifications des variations détectées, pas des transactions.'
   - Volume et Open Interest ne sont pas interchangeables.
-  - Une variation d'OI ne prouve pas automatiquement l'ouverture de nouvelles positions intraday.
-  - Le GEX est une exposition modélisée, pas un relevé vérifié des portefeuilles des dealers.
+  - texte: Une variation d'OI ne prouve pas automatiquement l'ouverture de nouvelles positions intraday.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_normalization.py::test_spx_snapshot_is_typed_with_units_and_limitations
+    reste: les afficher dans les explications du moteur (phase 5) et dans l'interface (phase 7)
+    note: 'Les 8 limites sont enregistrées ; chaque snapshot options normalisé les porte, suivies de 4 précisions
+      du support FederGEX (2026-12-04) : échelle propre au fournisseur, signes et formules non divulgués, expositions
+      modélisées, IV seulement quand elle est disponible (contrat testé). Support FederGEX (réponse écrite du 2026-12-04)
+      : le GEX OI n''est pas une reconstruction en temps réel des ouvertures et clôtures ; il peut varier pendant
+      la séance.'
+  - texte: Le GEX est une exposition modélisée, pas un relevé vérifié des portefeuilles des dealers.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/ingestion/federgex/field_registry.py
+    - tests/unit/test_contracts.py::test_options_snapshot_invariants
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - tests/unit/test_federgex_normalization.py::test_spx_snapshot_is_typed_with_units_and_limitations
+    reste: les afficher dans les explications du moteur (phase 5) et dans l'interface (phase 7)
+    note: 'Les 8 limites sont enregistrées ; chaque snapshot options normalisé les porte, suivies de 4 précisions
+      du support FederGEX (2026-12-04) : échelle propre au fournisseur, signes et formules non divulgués, expositions
+      modélisées, IV seulement quand elle est disponible (contrat testé). Support FederGEX (réponse écrite du 2026-12-04)
+      : les expositions sont des représentations analytiques, ni une observation des positions des teneurs de marché
+      ni une classification des intervenants.'
   - Ces limites doivent être visibles dans les données et les explications du moteur.
 - id: '3.2'
   titre: Intégration futures Rithmic
@@ -579,7 +729,7 @@ sections:
     - docs/07_blocages_et_dependances.md
     - bridges/quantower/README.md
     - config/risk/apex_50k.yaml
-    - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_but_is_not_yet_verified
+    - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_and_your_limits
     essai_reel: Règles Apex confirmées le 2026-12-04 par le texte officiel « Règles d'évaluation héritées » et la
       fiche du plan 50K FULL, fournis par vous ; accord officiel d'Apex pour le stockage déclaré par vous le 2026-12-04
     note: 'Méthode retenue : API officielle Quantower (documentée par Quantower) sur la connexion Rithmic de votre

@@ -7,12 +7,12 @@ d'avoir été testée avec les vraies données. Aucun secret n'est écrit dans c
 
 | Dépendance | État | Ce qui manque |
 |---|---|---|
-| API FederGEX Elite | **OPÉRATIONNELLE EN DIRECT** (2026-12-04, votre PC, 600 s en séance : 120 réponses SPX et 120 SPY, toutes nouvelles, normalisées sans champ absent ni inconnu) | Unités et sens de certains champs à confirmer par FederGEX ; cadence propre à chaque champ à mesurer ; Greeks de NDX, QQQ, GLD et USO à revérifier en séance |
+| API FederGEX Elite | **OPÉRATIONNELLE EN DIRECT** (2026-12-04, votre PC, 600 s en séance : 120 réponses SPX et 120 SPY, toutes nouvelles, normalisées sans champ absent ni inconnu) | Sens des champs et règle des unités confirmés par écrit par le support (2026-12-04) ; restent l'unité et l'échéance des IV et quelques champs annexes ; conventions de signe non divulguées ; cadence propre à chaque champ à mesurer |
 | Rithmic via Quantower (voie prioritaire) | **OPÉRATIONNEL EN DIRECT** (recettes du 2026-12-04 : MESZ6 de nuit, 8 critères sur 8 ; ESZ6 en séance américaine, 7 sur 8, la déconnexion n'ayant pas été provoquée) | Horloge du PC à resynchroniser avant chaque séance (retard d'au moins 0,32 s à 10 h, 0,05 s à midi) ; coupure de la connexion Rithmic elle-même ; roulement vers ESH7 et MESH7 vers le 10 décembre ; abonnement DOM à racheter chaque mois s'il passe par Rithmic |
 | Moteur order flow v0 (barres, delta, CVD, footprint, carnet reconstruit) | **OPÉRATIONNEL EN DIRECT** (2026-12-04, 15 min de séance américaine sur ESZ6 : 14 barres complètes, toutes OK ; carnet reconstruit identique à Quantower dans 3 350 comparaisons sur 3 351 ; aucune perte ; délai passerelle → FLUXES p99 5 ms. Puis une heure enregistrée, 13 h 32 à 14 h 32 : aucun écart du carnet à un prix connu en 12 748 comparaisons, aucune perte, rejeu identique au direct (61 barres sur 61) ; 22 barres complètes sur 59 dégradées par des transactions arrivées en retard à la passerelle, retard formé en amont) | Départager Rithmic, le réseau et le traitement dans Quantower pour les retards ; coupure de la connexion Rithmic |
 | Analyse order flow v1 (déséquilibres diagonaux et empilés, enchères potentiellement inachevées, flux du carnet, absorption potentielle et son suivi, retraits et reconstitutions de liquidité) | **CODE ÉCRIT, TESTÉ ET REJOUÉ SUR VOS DONNÉES** (heure enregistrée : aucun arrêt de l'analyse, barres toujours identiques au direct ; un défaut de l'événement de reconstitution corrigé) ; **NON VALIDÉE STATISTIQUEMENT** (seuils de départ, `config/orderflow.yaml`) | Un suivi en direct complet (stabilisation) ; validation statistique sur plusieurs semaines d'historique (phase 6) |
 | Rithmic direct (R\|Protocol, voie de repli) | **NON NÉCESSAIRE** (non engagée : la voie Quantower suffit) | Seulement si Quantower devenait insuffisant : kit R\|Protocol, identifiants Rithmic Test, conformité Rithmic, accord d'Apex pour une application externe |
-| Règles du compte Apex 50k | **CONFIRMÉES** (texte officiel « Règles d'évaluation héritées » et fiche du plan 50K FULL, fournis par vous le 2026-12-04) | Vos limites internes, déclarées le 2026-12-04 : 250 $ par position, 500 $ par jour, objectif gain/risque 1:2 (voir docs/05). Restent la marge d'alerte avant le seuil et l'heure limite des nouvelles positions : tant qu'elles manquent, la politique reste `verified: false` |
+| Règles du compte Apex 50k | **CONFIRMÉES, POLITIQUE COMPLÈTE ET VÉRIFIÉE** (texte officiel « Règles d'évaluation héritées » et fiche du plan 50K FULL, fournis par vous le 2026-12-04 ; vos limites internes du même jour : 250 $ par position, 500 $ par jour, 2 pertes consécutives par jour, alerte à 750 $ du seuil, aucune heure limite interne, objectif 1:2 et repère de 500 $ par jour, voir docs/05) | Le contrôleur de risque (phase 5) aura besoin du solde et du P&L de votre compte, que FLUXES ne voit pas : source à décider |
 | Commissions ES/MES | **RELEVÉES** (Apex, Rithmic : ES 3,98 $, MES 1,02 $ aller-retour) | Confirmation sur un relevé de votre compte |
 | Calendrier des jours fériés CME | **NON VÉRIFIÉ** | Source officielle CME à intégrer (Phase 2) |
 | Historique pour la recherche | **À CONSTITUER** : aucune validation statistique possible avant plusieurs semaines de données réelles | FederGEX ne documente que l'instantané courant (aucun historique) : l'historique options n'existera que si FLUXES le collecte à chaque séance régulière. La passerelle ne transmet que le direct : l'historique MBP-10 de FLUXES est celui qu'il enregistre. Achat d'historique futures à décider (option : Databento GLBX.MDP3, abonnement séparé) : utile pour l'order flow et la structure seuls, jamais pour le contexte options |
@@ -60,35 +60,43 @@ jour vous les utilisiez avec la même clé, ils consommeraient ce quota (réduis
 `local_max_requests_per_minute`). FLUXES n'utilise pas NinjaTrader : son flux de marché passe par
 Quantower.
 
-### Questions à poser au support FederGEX (message type, en anglais)
+### Réponse écrite du support FederGEX (reçue le 2026-12-04)
 
-> Hello, I am an Elite subscriber using the snapshot API for a personal analysis tool. Could you
-> confirm the following about `GET /api/v1/snapshot`?
-> 1. Is `state.delta` the delta exposure (DEX)? What are the units of `state.<greek>.strikes[].value`
->    and of `state.<greek>.summary.*` (`units` currently says `provider_native_unverified`)?
-> 2. Units of `netGexVol`, `netGexOi`, `strikes[].gammaVol` and `strikes[].gammaOi`?
-> 3. Exact meaning of `timestamp`, `fetchedAt`, `age_ms`, and of `state.<greek>.sourceTimestamp`
->    and `receivedAt`. Which one is the time of the market data used for the computation?
-> 4. Which expirations are included in the top-level GEX, and in the `state` greeks
->    (`minDte` = 0, `nextMinDte` = 1)?
-> 5. `callIv` / `putIv`: unit (decimal fraction?) and expiration used?
-> 6. Meaning of `strikes[].priors` (3 values) in the `state` blocks.
-> 7. Definitions of `providerLevels` (`majorLongGamma`, `majorShortGamma`, `majorPositive`,
->    `majorNegative`) versus the top-level `majorPosVol` / `majorNegVol`.
-> 8. Flow/Build: meaning of entries with `price` = 0 and of `lastPulseTime` = 0; units of `net`,
->    `maxPos`, `maxNeg`, `lastPulseAmt`.
-> 9. All possible values of `status`, and the behaviour of the endpoint outside regular hours.
->    (We observed `status` = `live` for about 2.5 minutes after 16:00 ET while the content no longer
->    changed, and `live` on NDX, QQQ, GLD and USO after the close.)
-> 10. How often is a snapshot recomputed?
-> 11. Is the `state` block (delta, vanna, charm, IV per strike) available for NDX, QQQ, GLD and USO,
->     or only for SPX and SPY?
-> 12. Is there a way to retrieve several channels in one request, or is one request per channel the
->     only option within the 30 requests per minute?
-> Thank you.
+Résumé structurel, dans les mots de FLUXES. Le courriel reste chez vous et n'est pas publié.
 
-Tant que ces réponses manquent, les champs concernés restent `OBSERVED` (vus, sens/unité non
-confirmés) et toute analyse qui en dépend l'affiche.
+| Sujet | Réponse du support |
+|---|---|
+| `state.delta`, `state.vanna`, `state.charm` | exposition delta (DEX), vanna et charm ; chaque bloc contient le profil par strike, des agrégats, les extrêmes et ses heures |
+| Canaux | DEX, Vanna et Charm : SPX et SPY seulement (extension aux autres canaux annoncée, sans date) ; GEX volume, GEX OI et Flow : les 6 canaux |
+| Volatilité implicite | IV des calls et des puts fournie quand elle est disponible ; unité, échéance et méthode **non précisées** |
+| Unités | niveaux, strikes et spot dans l'échelle de prix du sous-jacent ; expositions dans l'échelle propre au fournisseur (champ `units`) : ne pas leur attribuer d'unité monétaire, ne pas comparer deux expositions sans normalisation |
+| Horodatages | millisecondes Unix ; `timestamp` : heure du snapshot analytique ; `fetchedAt` : récupération par le système d'API ; `age_ms` : ancienneté du snapshot source ; `sourceTimestamp` et `receivedAt` : heure source et heure de réception de chaque exposition avancée |
+| Cadence | cycles de calcul d'environ 2 s pendant la séance ; heures distinctes possibles selon les expositions |
+| Flow et Build | Flow : variations les plus significatives du GEX ; Build : cumul du GEX Volume par strike depuis la référence du début de séance régulière (GEX Volume seulement) ; Add, Remove et Pulse : classifications du fournisseur, pas des transactions |
+| Échéances, calls et puts | aucun endpoint ne sépare le GEX par échéance, ni les contributions des calls et des puts |
+| GEX OI | pas une reconstruction en temps réel des ouvertures et clôtures de positions, mais il peut varier pendant la séance |
+| Méthodologie | formules, conventions de signe, coefficients et normalisation **non divulgués** ; les expositions ne sont ni une observation des positions des teneurs de marché ni une classification des intervenants |
+| Usage | personnel uniquement ; accès à l'API surveillés ; partage ou redistribution, même retraités, soumis à une licence commerciale |
+
+Conséquences dans FLUXES :
+
+* DEX, Vanna, Charm, le GEX, Flow, Build et les horodatages sont **confirmés** (`CONFIRMED`) dans le
+  registre des champs ; l'IV reste `OBSERVED` ;
+* toutes les expositions restent en `PROVIDER_DEFINED` : jamais converties en dollars, jamais
+  additionnées ni comparées entre elles ; une comparaison porte sur la même exposition du même
+  canal, dans le temps ou d'un strike à l'autre ;
+* aucun signe n'est lu comme une direction de marché sans validation statistique (phase 6) ;
+* ces précisions voyagent avec chaque snapshot normalisé, après les 8 limites du cahier des charges.
+
+Restent sans réponse ; rien de cela ne bloque la collecte :
+
+* unité, échéance et méthode des IV ;
+* sens de `priors`, de `providerLevels` (face à `majorPosVol` / `majorNegVol`), de `minDte` et
+  `nextMinDte` ;
+* entrées Flow au prix 0 et `lastPulseTime` = 0, traitées comme sentinelles supposées (non disponibles) ;
+* liste complète des valeurs de `status` ;
+* échéances incluses dans le GEX (« celles de la méthodologie ») ;
+* plusieurs canaux en une requête.
 
 ## Flux futures : Rithmic via Apex, lu dans Quantower
 
@@ -282,7 +290,7 @@ avec sa date, dans `config/sources/quantower.yaml` (`rights_reference`).
 
 | Catégorie | État établi | Reste à établir |
 |---|---|---|
-| Règles générales d'Apex | **Confirmées le 2026-12-04** par le texte officiel « Règles d'évaluation héritées » et la fiche du plan 50K FULL, fournis par vous (`config/risk/apex_50k.yaml`) : seuil suiveur de 2 500 $ sur le plus haut solde latent, qui cesse de monter quand il atteint 53 000 $ (Rithmic) ; objectif de 3 000 $ net des commissions ; 7 jours de trading au minimum ; 10 contrats (100 micros) tous instruments confondus ; pas de perte maximale journalière ; tout fermé avant 16:59 ET ; aucune automatisation | Marge d'alerte et heure limite (vos autres limites internes sont déclarées) ; le seuil affiché dans R\|Trader Pro au départ (47 500 $) |
+| Règles générales d'Apex | **Confirmées le 2026-12-04** par le texte officiel « Règles d'évaluation héritées » et la fiche du plan 50K FULL, fournis par vous (`config/risk/apex_50k.yaml`) : seuil suiveur de 2 500 $ sur le plus haut solde latent, qui cesse de monter quand il atteint 53 000 $ (Rithmic) ; objectif de 3 000 $ net des commissions ; 7 jours de trading au minimum ; 10 contrats (100 micros) tous instruments confondus ; pas de perte maximale journalière ; tout fermé avant 16:59 ET ; aucune automatisation | Le seuil affiché dans R\|Trader Pro au départ (47 500 $) |
 | Capacités techniques de la plateforme | API Quantower Algo (documentation officielle). Mesuré en direct le 2026-12-04 sur MESZ6 (nuit) et ESZ6 (séance américaine) : MBP-10 complet, côté agresseur sur toutes les transactions, heure source partout, pas de `TradeId` | Coupure de la connexion Rithmic |
 | Droits d'accès aux données | Abonnement CME Level 2 souscrit (selon vous) ; profondeur reçue en direct le 2026-12-04 | Selon Apex, un DOM acheté via Rithmic expire le dernier jour du mois sans renouvellement automatique : s'il a été acheté ainsi, le racheter début janvier, sinon la profondeur disparaît (FLUXES le signale) |
 | Autorisation spécifique d'Apex | Accord pour le **stockage**, déclaré par vous le 2026-12-04 | Conserver l'écrit d'Apex sur votre PC (jamais dans Git) |

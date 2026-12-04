@@ -39,14 +39,15 @@ sections:
   - texte: DEX, Vanna et Charm disponibles.
     statut: A_FAIRE
     phase: 4
-    depend_de: &id001
-    - support_federgex
-    note: SPX et SPY uniquement.
+    note: SPX et SPY uniquement ; sens confirmé (support FederGEX, réponse écrite du 2026-12-04) ; échelle propre
+      au fournisseur (champ units), sans unité monétaire ; conventions de signe non divulguées.
   - texte: Volatilité implicite.
     statut: A_FAIRE
     phase: 4
-    depend_de: *id001
-    note: Candidats callIv et putIv (SPX et SPY uniquement).
+    depend_de: &id001
+    - support_federgex
+    note: callIv et putIv par strike (SPX et SPY uniquement) ; sens confirmé (support FederGEX, réponse écrite du
+      2026-12-04) ; unité, échéance et méthode non précisées.
   - texte: Fraîcheur des données options.
     statut: FAIT
     preuves:
@@ -107,27 +108,44 @@ sections:
   defaut:
     statut: A_FAIRE
     phase: 4
-    depend_de: *id001
-    note: Données disponibles pour SPX et SPY uniquement (groupe state).
+    note: 'Données SPX et SPY uniquement (groupe state) ; sens confirmé (support FederGEX, réponse écrite du 2026-12-04)
+      ; échelle propre au fournisseur (champ units), sans unité monétaire ; conventions de signe non divulguées
+      : aucun signe lu comme une direction sans validation statistique.'
   exigences:
   - Delta Exposure.
   - Vanna Exposure.
   - Charm Exposure.
-  - Volatilité implicite.
+  - texte: Volatilité implicite.
+    statut: A_FAIRE
+    phase: 4
+    depend_de:
+    - support_federgex
+    note: callIv et putIv par strike (SPX et SPY uniquement) ; sens confirmé (support FederGEX, réponse écrite du
+      2026-12-04) ; unité, échéance et méthode non précisées.
   - Variations de ces métriques.
   - texte: Relations avec le prix et les régimes de volatilité.
     statut: A_FAIRE
     phase: 4
     depend_de:
-    - support_federgex
     - rithmic
-    note: Données disponibles pour SPX et SPY uniquement (groupe state).
+    - historique
+    note: 'Données SPX et SPY uniquement (groupe state) ; sens confirmé (support FederGEX, réponse écrite du 2026-12-04)
+      ; échelle propre au fournisseur (champ units), sans unité monétaire ; conventions de signe non divulguées
+      : aucun signe lu comme une direction sans validation statistique.'
   - texte: Documenter les unités et formules exactes.
-    statut: BLOQUE
+    statut: PARTIEL
+    phase: 4
     preuves:
     - docs/07_blocages_et_dependances.md
+    - docs/02_contrats_de_donnees.md
+    - config/mappings/federgex_snapshot_v1.yaml
+    - src/fluxes/ingestion/federgex/field_registry.py
+    reste: 'formules exactes et conventions de signe non divulguées par FederGEX (méthodologie propriétaire) : elles
+      ne pourront pas être documentées ; unité des IV non précisée'
     depend_de: *id001
-    note: Les données se déclarent elles-mêmes « provider_native_unverified ».
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : unités documentées (niveaux dans l''échelle du sous-jacent,
+      expositions dans l''échelle propre au fournisseur, sans unité monétaire) ; définitions descriptives de DEX,
+      Vanna et Charm (docs/02, docs/07).'
   - texte: Ne pas supposer que toutes les métriques sont actualisées à la même fréquence.
     statut: FAIT
     preuves:

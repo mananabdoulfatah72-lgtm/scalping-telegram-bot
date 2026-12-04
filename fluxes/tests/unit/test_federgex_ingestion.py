@@ -19,7 +19,7 @@ import httpx
 import pytest
 
 from fluxes.config.models import FederGexSettings
-from fluxes.core.enums import DataMode
+from fluxes.core.enums import DataMode, FieldVerification
 from fluxes.core.errors import (
     AuthenticationError,
     ConfigurationError,
@@ -41,7 +41,13 @@ from fluxes.ingestion.federgex.client import (
     key_injection_from_env,
 )
 from fluxes.ingestion.federgex.discovery import discover, parse_payload, render_markdown
-from fluxes.ingestion.federgex.field_registry import EXPECTED_FIELDS, KNOWN_LIMITATIONS, normalize_name
+from fluxes.ingestion.federgex.field_registry import (
+    EXPECTED_FIELDS,
+    KNOWN_LIMITATIONS,
+    SOURCE_LIMITATIONS,
+    SUPPORT_LIMITATIONS,
+    normalize_name,
+)
 from fluxes.ingestion.federgex.probe import run_probe
 from fluxes.ingestion.federgex.throttle import RateLimiter, RetryPolicy, parse_retry_after
 from fluxes.storage.raw_archive import RawArchiveWriter, iter_records
@@ -526,8 +532,15 @@ def test_parse_payload_reports_anomalies() -> None:
 def test_registry_comes_from_the_specification() -> None:
     names = [f.name for f in EXPECTED_FIELDS]
     assert "zeroGamma" in names and "lastPulseIsAdd" in names and "IV Calls" in names
-    assert {f.verification.value for f in EXPECTED_FIELDS} == {"DOCUMENTED_UNVERIFIED", "REPORTED_UNVERIFIED"}
-    assert len(KNOWN_LIMITATIONS) == 8
+    # Evidence after the provider's written support reply (2026-12-04): confirmed meaning, unit
+    # and timestamp, except the implied volatilities (unit, expiration and method not stated).
+    evidence = {f.name: f.verification for f in EXPECTED_FIELDS}
+    confirmed = ("DEX", "Vanna", "Charm", "zeroGamma", "netGexOi", "gammaVol", "lastPulseTime", "age_ms")
+    assert {evidence[name] for name in confirmed} == {FieldVerification.CONFIRMED}
+    assert evidence["IV Calls"] is evidence["IV Puts"] is FieldVerification.OBSERVED
+    assert evidence["ticker"] is FieldVerification.OBSERVED
+    assert len(KNOWN_LIMITATIONS) == 8 and len(SUPPORT_LIMITATIONS) == 4
+    assert SOURCE_LIMITATIONS == KNOWN_LIMITATIONS + SUPPORT_LIMITATIONS
     assert normalize_name("IV Calls") == normalize_name("iv_calls") == normalize_name("ivCalls")
 
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Literal, Self
+from typing import Final, Literal, Self
 
 from pydantic import Field, field_validator, model_validator
 
@@ -17,6 +17,10 @@ from fluxes.config.models import Strict, check_hhmm, check_timezone
 from fluxes.core.canonical import canonical_hash
 
 TrailingMode = Literal["INTRADAY_UNREALIZED", "END_OF_DAY"]
+
+NO_CUTOFF: Final = "NONE"
+"""``session.no_new_trades_after`` value for an explicit decision: no internal cut-off time for new
+positions, only ``flat_by`` (the provider's rule) applies. Different from null, which is undecided."""
 
 
 class AccountRules(Strict):
@@ -57,11 +61,13 @@ class InternalLimits(Strict):
     daily_loss_limit_usd: Decimal | None = Field(default=None, gt=0)
     max_risk_per_trade_usd: Decimal | None = Field(default=None, gt=0)
     max_consecutive_losses: int | None = Field(default=None, ge=1)
+    """Losing positions in a row after which no new position is recommended, per trading day."""
     emergency_margin_usd: Decimal | None = Field(default=None, gt=0)
+    """Alert when the distance between the balance and the liquidation threshold falls below it."""
     reward_risk_target: Decimal | None = Field(default=None, gt=0)
     """Target gain / risk of a position (2: aim at twice the risk). A target, not a filter."""
     daily_profit_target_usd: Decimal | None = Field(default=None, gt=0)
-    """Daily gain target: informational until the user decides that it stops new positions."""
+    """Daily gain reference. Informational: reaching it never blocks new positions."""
 
     @model_validator(mode="after")
     def _one_loss_within_the_day(self) -> Self:
@@ -74,6 +80,7 @@ class InternalLimits(Strict):
 class SessionLimits(Strict):
     timezone: str
     no_new_trades_after: str | None = None
+    """Internal cut-off "HH:MM" for new positions, or NO_CUTOFF (decided: none); null = undecided."""
     flat_by: str | None = None
 
     @field_validator("timezone")
@@ -81,14 +88,20 @@ class SessionLimits(Strict):
     def _valid_tz(cls, value: str) -> str:
         return check_timezone(value)
 
-    @field_validator("no_new_trades_after", "flat_by")
+    @field_validator("no_new_trades_after")
+    @classmethod
+    def _valid_cutoff(cls, value: str | None) -> str | None:
+        return value if value == NO_CUTOFF else check_hhmm(value)
+
+    @field_validator("flat_by")
     @classmethod
     def _valid_time(cls, value: str | None) -> str | None:
         return check_hhmm(value)
 
     @model_validator(mode="after")
     def _order(self) -> Self:
-        if self.no_new_trades_after and self.flat_by and self.no_new_trades_after >= self.flat_by:
+        cutoff = self.no_new_trades_after
+        if cutoff is not None and cutoff != NO_CUTOFF and self.flat_by and cutoff >= self.flat_by:
             raise ValueError("no_new_trades_after must be earlier than flat_by")
         return self
 
@@ -105,7 +118,8 @@ class RiskPolicy(Strict):
     session: SessionLimits
 
     def missing_fields(self) -> list[str]:
-        """Required fields still null. Product-dependent optional fields are not listed."""
+        """Required fields still null (undecided). An explicit NO_CUTOFF is a decision, not a gap.
+        Product-dependent optional fields are not listed."""
         required: dict[str, object] = {
             "product_reference": self.product_reference,
             "account.starting_balance_usd": self.account.starting_balance_usd,

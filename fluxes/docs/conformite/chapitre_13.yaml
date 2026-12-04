@@ -48,7 +48,9 @@ sections:
     statut: A_FAIRE
     phase: 7
     depend_de:
-    - support_federgex
+    - historique
+    note: Sens confirmé (support FederGEX, réponse écrite du 2026-12-04) ; leur validation statistique exige l'historique
+      collecté (phase 6).
   - Historique des snapshots.
 - id: 13-orderflow
   titre: 'Interface : Order Flow Intelligence'

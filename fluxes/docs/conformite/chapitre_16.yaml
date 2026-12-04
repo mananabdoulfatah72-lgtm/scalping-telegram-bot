@@ -163,12 +163,20 @@ sections:
     essai_reel: '2026-12-03, 15 h 51 à 16 h 03 (New York) : 23 réponses valides par canal, structure inventoriée
       (docs/02)'
   - texte: Valider les schémas.
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
     preuves:
     - tests/unit/test_federgex_ingestion.py::test_parse_payload_reports_anomalies
     - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
-    reste: correspondance v1 versionnée et validation de chaque snapshot (prochaine étape)
+    - config/mappings/federgex_snapshot_v1.yaml
+    - src/fluxes/normalization/federgex.py
+    - tests/unit/test_federgex_normalization.py::test_real_archive_is_fully_mapped
+    - tests/unit/test_federgex_normalization.py::test_unknown_fields_are_reported_never_dropped
+    - tests/unit/test_federgex_normalization.py::test_schema_change_is_flagged_on_the_line
+    essai_reel: '2026-12-04 : 46 réponses réelles du 2026-12-03 rejouées contre la correspondance v1, aucun champ
+      absent ni inconnu ; votre PC, en séance : 240 réponses SPX et SPY normalisées sans champ absent ni inconnu'
+    note: Correspondance v1 versionnée ; chaque réponse est confrontée à elle, un champ absent ou inconnu est signalé
+      sur sa ligne.
   - texte: Identifier les champs réellement disponibles.
     statut: FAIT
     phase: 2
@@ -181,10 +189,14 @@ sections:
     phase: 2
     preuves:
     - docs/02_contrats_de_donnees.md
-    essai_reel: horodatages identifiés (millisecondes) ; unités des expositions non confirmées
-    reste: confirmation des unités par le support
+    - config/mappings/federgex_snapshot_v1.yaml
+    - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    essai_reel: horodatages identifiés (millisecondes) sur les réponses réelles
+    reste: unité des IV non précisée par le support
     depend_de:
     - support_federgex
+    note: 'Support FederGEX (réponse écrite du 2026-12-04) : horodatages en millisecondes Unix, niveaux dans l''échelle
+      du sous-jacent, expositions dans l''échelle propre au fournisseur.'
   - texte: Stocker les snapshots bruts.
     statut: FAIT
     phase: 2

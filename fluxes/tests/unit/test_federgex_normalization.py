@@ -25,7 +25,11 @@ from fluxes.core.errors import AuthenticationError, ConfigurationError, SourceEr
 from fluxes.core.ids import IdSequence
 from fluxes.core.time import EpochUnit, datetime_to_ns, epoch_to_ns
 from fluxes.core.units import Unit
-from fluxes.ingestion.federgex.field_registry import KNOWN_LIMITATIONS
+from fluxes.ingestion.federgex.field_registry import (
+    KNOWN_LIMITATIONS,
+    SOURCE_LIMITATIONS,
+    SUPPORT_LIMITATIONS,
+)
 from fluxes.ingestion.federgex.follow import (
     archived_records,
     build_monitors,
@@ -263,7 +267,8 @@ def test_spx_snapshot_is_typed_with_units_and_limitations(mapping: FederGexMappi
     assert snap.header.instrument == "SPX" and snap.underlying == "SPX"
     assert snap.header.ts_source_ns == source_ns
     assert snap.mapping_version == "federgex_snapshot_v1"
-    assert snap.limitations == KNOWN_LIMITATIONS
+    assert snap.limitations == SOURCE_LIMITATIONS  # the specification's limits, then the provider's
+    assert set(KNOWN_LIMITATIONS) | set(SUPPORT_LIMITATIONS) == set(snap.limitations)
     assert snap.provider_status == "live" and snap.session_id == "2026-12-03"
     assert snap.provider_age_ms == 400
     assert snap.fetched_at_ns == source_ns + 300 * MS

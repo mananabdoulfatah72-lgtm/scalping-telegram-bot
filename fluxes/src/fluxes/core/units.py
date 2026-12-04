@@ -26,7 +26,9 @@ class Unit(StrEnum):
     TEXT = "TEXT"
     PROVIDER_DEFINED = "PROVIDER_DEFINED"
     """Magnitude defined by the provider's undisclosed methodology (e.g. a proprietary GEX
-    scale). Comparable only within the same provider series; never converted to dollars."""
+    scale). Comparable only within the same provider series; never converted to dollars. FederGEX
+    stated in writing (2026-12-04) that its exposures use their native scale, carry no monetary
+    unit, and are not directly comparable with one another without a normalisation."""
     UNKNOWN = "UNKNOWN"
     """Unit not determined yet. Metrics with this unit are excluded from any computation
     that combines units (and flagged in every report)."""

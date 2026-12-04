@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from fluxes.config.loader import find_project_root, load_config, load_secrets
 from fluxes.config.models import FederGexSettings, RithmicSettings
-from fluxes.config.risk_policy import RiskPolicy
+from fluxes.config.risk_policy import NO_CUTOFF, RiskPolicy
 from fluxes.config.secrets import ENV_NAMES, Secrets
 from fluxes.config.yaml_strict import load_yaml_text
 from fluxes.core.errors import ConfigurationError, SecretMissingError
@@ -71,7 +71,7 @@ def test_documented_limits_need_a_source(project_root: Path) -> None:
         FederGexSettings.model_validate(data)
 
 
-def test_apex_policy_holds_the_legacy_50k_rules_but_is_not_yet_verified(project_root: Path) -> None:
+def test_apex_policy_holds_the_legacy_50k_rules_and_your_limits(project_root: Path) -> None:
     policy = load_config(project_root, environ={}).risk_policy
     account = policy.account
     assert "Legacy 50K" in (policy.product_reference or "")
@@ -81,15 +81,26 @@ def test_apex_policy_holds_the_legacy_50k_rules_but_is_not_yet_verified(project_
     assert account.provider_daily_loss_limit_usd is None and account.min_trading_days == 7
     assert account.max_contracts == {"ES": 10, "MES": 100}
     assert policy.session.flat_by == "16:59"
-    # Apex rules confirmed by the official text the user provided (2026-12-04); "verified" stays
-    # false only because the user's internal limits are not set yet (a policy must be complete)
-    assert not policy.verified and "fournis par vous" in (policy.verified_source or "")
-    # the user's internal limits (declared 2026-12-04): two remain to be decided
+    # Apex rules confirmed by the official text the user provided, internal limits all declared by
+    # the user (2026-12-04): the policy is complete, hence it can be and is verified
+    assert policy.verified and policy.is_complete and policy.missing_fields() == []
+    source = policy.verified_source or ""
+    assert "fournis par vous" in source and "limites internes declarees par vous" in source
     limits = policy.internal_limits
     assert (limits.max_risk_per_trade_usd, limits.daily_loss_limit_usd) == (Decimal(250), Decimal(500))
     assert (limits.reward_risk_target, limits.daily_profit_target_usd) == (Decimal(2), Decimal(500))
-    assert limits.max_consecutive_losses is None
-    assert policy.missing_fields() == ["internal_limits.emergency_margin_usd", "session.no_new_trades_after"]
+    assert (limits.max_consecutive_losses, limits.emergency_margin_usd) == (2, Decimal(750))
+    # no internal cut-off: an explicit decision, not a missing value; only Apex's flat_by applies
+    assert policy.session.no_new_trades_after == NO_CUTOFF
+
+
+def test_no_cutoff_is_a_decision_and_null_is_not(project_root: Path) -> None:
+    data = yaml.safe_load((project_root / "config/risk/apex_50k.yaml").read_text(encoding="utf-8"))
+    data["session"].update(no_new_trades_after=NO_CUTOFF, flat_by="16:55")
+    assert RiskPolicy.model_validate(data).is_complete  # NONE never compared with flat_by
+    data.update(verified=False)
+    data["session"].update(no_new_trades_after=None)
+    assert RiskPolicy.model_validate(data).missing_fields() == ["session.no_new_trades_after"]
 
 
 def test_reference_cost_model_uses_the_apex_rithmic_commissions(project_root: Path) -> None:
@@ -147,8 +158,10 @@ def test_find_project_root(project_copy: Path) -> None:
         ("sources/federgex.yaml", lambda d: d["retry"].update(retry_on_status=[401]), "401"),
         ("sources/federgex.yaml", lambda d: d["polling"].update(intervall_seconds=4), "intervall"),
         ("fluxes.yaml", lambda d: d["runtime"].update(display_timezone="Mars/Olympus"), "time zone"),
-        ("risk/apex_50k.yaml", lambda d: d.update(verified=True), "verified"),
+        ("risk/apex_50k.yaml", lambda d: d["internal_limits"].update(emergency_margin_usd=None), "verified"),
         ("risk/apex_50k.yaml", lambda d: d["session"].update(no_new_trades_after="25:00"), "HH:MM"),
+        ("risk/apex_50k.yaml", lambda d: d["session"].update(no_new_trades_after="none"), "HH:MM"),
+        ("risk/apex_50k.yaml", lambda d: d["session"].update(flat_by=NO_CUTOFF), "HH:MM"),
         ("risk/apex_50k.yaml", lambda d: d["account"].update(trailing_threshold_cap_usd=47000), "cap"),
         ("costs.yaml", lambda d: d.update(reference_model="missing"), "reference_model"),
         ("sources/quantower.yaml", lambda d: d["bridge"].update(host="0.0.0.0"), "127.0.0.1"),  # noqa: S104 - must be refused

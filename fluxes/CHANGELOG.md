@@ -30,6 +30,14 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
   elle est inhabituelle par rapport aux barres précédentes.
 * Vos limites de risque internes déclarées (250 $ par position, 500 $ par jour, objectif gain/risque
   1:2) inscrites dans `config/risk/apex_50k.yaml`, avec un contrôle de cohérence.
+* Politique Apex complète et vérifiée : alerte à 750 $ du seuil de liquidation, au plus 2 pertes
+  consécutives par jour, aucune heure limite interne (`NONE`, une décision distincte d'une valeur
+  manquante), 500 $ par jour comme simple repère.
+* Réponse écrite du support FederGEX (résumée dans `docs/07`, jamais publiée) : DEX, Vanna, Charm,
+  GEX, Flow, Build et horodatages confirmés dans le registre des champs ; l'IV reste « observée »
+  (unité, échéance et méthode non précisées). Quatre précisions du fournisseur accompagnent
+  désormais chaque snapshot : échelle propre au fournisseur, signes et formules non divulgués,
+  expositions modélisées, IV seulement quand elle est disponible.
 
 ## Phase 2 (2026-12-03)
 

@@ -29,7 +29,7 @@ from fluxes.core.errors import ContractViolationError
 from fluxes.core.time import parse_iso8601_to_ns, suggest_epoch_unit
 from fluxes.ingestion.federgex.field_registry import (
     EXPECTED_FIELDS,
-    KNOWN_LIMITATIONS,
+    SOURCE_LIMITATIONS,
     ExpectedField,
     normalize_name,
 )
@@ -239,7 +239,7 @@ class SchemaReport:
     paths: tuple[PathSummary, ...]
     matches: tuple[FieldMatch, ...]
     unexpected: tuple[str, ...]
-    limitations: tuple[str, ...] = KNOWN_LIMITATIONS
+    limitations: tuple[str, ...] = SOURCE_LIMITATIONS
 
 
 def _single_scalar_path(path: str) -> bool:
@@ -390,8 +390,7 @@ def render_markdown(report: SchemaReport) -> str:
         "",
         "## Champs attendus (cahier des charges §3.1)",
         "",
-        "| Nom | Groupe | Statut d'origine | Trouvé comme clé | Nom voisin (à confirmer) "
-        "| Trouvé comme valeur |",
+        "| Nom | Groupe | Preuve | Trouvé comme clé | Nom voisin (à confirmer) | Trouvé comme valeur |",
         "|---|---|---|---|---|---|",
     ]
     for m in report.matches:
