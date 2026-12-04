@@ -13,6 +13,7 @@ from typing import Any, Final
 
 from fluxes.core.enums import BookSide, QualityStatus
 from fluxes.core.instruments import InstrumentSpec
+from fluxes.core.text import percent
 from fluxes.core.time import NS_PER_MS, NS_PER_S, format_ns_iso, ns_to_zone
 from fluxes.orderflow.bars import FlowBar
 from fluxes.orderflow.book import Level, LevelDifference
@@ -88,10 +89,6 @@ def book_text(bar: FlowBar, spec: InstrumentSpec, settings: OrderFlowSettings) -
     return text
 
 
-def _percent(part: int, whole: int) -> str:
-    return "-" if whole <= 0 else f"{100.0 * part / whole:.1f} %"
-
-
 def _quantile(counter: Counter[int], q: float) -> int | None:
     total = sum(counter.values())
     if not total:
@@ -128,12 +125,12 @@ def summary_lines(flow: SymbolFlow) -> list[str]:
     )
     known = t.buy_volume + t.sell_volume
     lines.append(
-        f"Côté agresseur : {AGGRESSOR_PROVENANCE} ; présent sur {_percent(known, t.volume)} du volume"
+        f"Côté agresseur : {AGGRESSOR_PROVENANCE} ; présent sur {percent(known, t.volume)} du volume"
     )
     checked = sum(t.aggressor_check.values())
     if checked:
         detail = ", ".join(
-            f"{what} {_percent(n, checked)}"
+            f"{what} {percent(n, checked)}"
             for what, n in sorted(t.aggressor_check.items(), key=lambda kv: -kv[1])
         )
         lines.append(
@@ -144,11 +141,25 @@ def summary_lines(flow: SymbolFlow) -> list[str]:
     book = (
         f"Carnet : {t.snapshots} instantané(s) Quantower ({t.rejected_snapshots} rejeté(s)), "
         f"{t.initial_syncs} synchronisation(s) initiale(s) ; {t.compared} comparaison(s) avec le carnet "
-        f"reconstruit : {t.agreed} identique(s) ({_percent(t.agreed, t.compared)})"
+        f"reconstruit : {t.agreed} identique(s) ({percent(t.agreed, t.compared)})"
     )
     if t.first_difference is not None:
         book += f" ; premier écart : {difference_text(spec, t.first_difference)}"
     lines.append(book)
+    if t.differences:
+        where = ", ".join(
+            f"{_SIDE_FR[side]} niveau {index + 1} : {n}"
+            for (side, index), n in sorted(t.differences.items(), key=lambda kv: (kv[0][0].value, kv[0][1]))
+        )
+        lines.append(
+            f"  écarts, au premier niveau différent de chaque instantané (bid examiné d'abord) : {where}"
+        )
+    if t.compared:
+        lines.append(
+            f"  profondeur du carnet reconstruit avant chaque comparaison : jusqu'à "
+            f"{t.max_depth[BookSide.BID]} niveau(x) bid et {t.max_depth[BookSide.ASK]} ask "
+            f"({s.book_levels} demandés dans les instantanés)"
+        )
     lines.append(f"  nature observée : {nature} ; carnets complets poussés : {t.dom_books}")
     lines.append(f"Messages perdus : {t.lost_messages} ; hors séquence ignorés : {t.out_of_order}")
     silence = f"Silences : plus long {t.max_silence_ns / NS_PER_S:.2f} s"

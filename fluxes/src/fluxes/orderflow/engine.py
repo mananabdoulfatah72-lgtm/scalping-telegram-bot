@@ -143,6 +143,10 @@ class FlowTotals:
     compared: int = 0
     agreed: int = 0
     first_difference: LevelDifference | None = None
+    differences: Counter[tuple[BookSide, int]] = field(default_factory=Counter)
+    """Disagreeing snapshots, by side and index (0 = best) of their first differing level."""
+    max_depth: dict[BookSide, int] = field(default_factory=lambda: {BookSide.BID: 0, BookSide.ASK: 0})
+    """Most levels the rebuilt book held on each side just before a comparison."""
     dom_books: int = 0
     lost_messages: int = 0
     out_of_order: int = 0
@@ -581,6 +585,9 @@ class SymbolFlow:
             bar.sample_snapshot(bids, asks, self.settings.book_levels)
         if self.mbo_observed:
             return
+        if self.book.synced:
+            for side in (BookSide.BID, BookSide.ASK):
+                self.totals.max_depth[side] = max(self.totals.max_depth[side], self.book.depth(side))
         check = self.book.check_and_sync(bids, asks, int(message.fields["req"]))
         if not check.was_synced:
             self.totals.initial_syncs += 1
@@ -593,6 +600,8 @@ class SymbolFlow:
             if bar is not None:
                 bar.snapshots_agreed += 1
             return
+        if check.difference is not None:
+            self.totals.differences[(check.difference.side, check.difference.index)] += 1
         if self.totals.first_difference is None:
             self.totals.first_difference = check.difference
         if bar is not None and bar.first_difference is None:

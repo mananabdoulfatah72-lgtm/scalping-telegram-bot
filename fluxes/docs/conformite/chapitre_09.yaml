@@ -38,10 +38,18 @@ sections:
     - tests/unit/test_quantower_bridge.py::test_recording_keeps_exact_bytes_and_receive_times
     - tests/unit/test_quantower_bridge.py::test_replay_detects_a_modified_archive
     - tests/unit/test_quantower_bridge.py::test_live_mode_never_records_a_non_rithmic_connection
+    - src/fluxes/ingestion/quantower/orderflow_feed.py
+    - tests/unit/test_orderflow.py::test_a_recorded_live_follow_replays_to_the_bars_shown_live
+    - tests/unit/test_orderflow.py::test_cli_follow_records_and_its_replay_gives_the_same_bars
+    - tests/unit/test_orderflow.py::test_cli_follow_without_recording_stores_nothing
+    - tests/unit/test_orderflow.py::test_live_mode_never_uses_nor_records_a_link_that_is_not_rithmic
     essai_reel: '2026-12-04 (recette live) : flux enregistré sur votre PC en segment scellé, puis relu : mêmes comptes
       qu''à la réception en direct'
     note: 'Droits : accord officiel d''Apex pour le stockage, déclaré par vous le 2026-12-04 (config/sources/quantower.yaml).
-      Données sur votre PC uniquement, jamais versionnées.'
+      Données sur votre PC uniquement, jamais versionnées. Depuis le 2026-12-04, « fluxes orderflow suivre » enregistre
+      aussi le flux brut (actif par défaut, --sans-enregistrement pour ne rien stocker ; liaisons Rithmic seulement
+      en mode LIVE) ; le rejeu d''un suivi enregistré redonne les barres affichées en direct (testé sur données
+      synthétiques ; premier essai réel à la prochaine séance).'
   - Données normalisées.
   - texte: Métriques calculées.
     statut: A_FAIRE

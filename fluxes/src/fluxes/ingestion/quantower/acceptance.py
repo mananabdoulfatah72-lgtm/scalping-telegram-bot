@@ -25,6 +25,7 @@ from typing import Any, Final
 
 from fluxes.config.models import QuantowerSettings
 from fluxes.core.errors import SchemaError
+from fluxes.core.text import percent
 from fluxes.core.time import NS_PER_MS, NS_PER_S, format_ns_iso
 from fluxes.ingestion.quantower.protocol import (
     SOURCE_TIMED_TYPES,
@@ -32,6 +33,7 @@ from fluxes.ingestion.quantower.protocol import (
     BridgeMessage,
     MessageType,
     TimeKind,
+    is_rithmic_vendor,
     parse_message,
 )
 
@@ -626,7 +628,7 @@ class AcceptanceTracker:
             if not h.get("conn_found"):
                 ok = False
                 details.append(f"{s.symbol} : connexion du symbole introuvable par la passerelle")
-            if "rithmic" not in vendor.lower():
+            if not is_rithmic_vendor(vendor):
                 ok = False
                 details.append(
                     f"{s.symbol} : le fournisseur n'est pas Rithmic : ce n'est pas le flux Apex/Rithmic"
@@ -694,7 +696,7 @@ class AcceptanceTracker:
                 f"{s.symbol} : {s.mbp_count} instantané(s), {req} niveau(x) demandé(s) ; "
                 f"bids reçus {_dist(s.bid_levels)} (max {bid_max}) ; "
                 f"asks reçus {_dist(s.ask_levels)} (max {ask_max}) ; "
-                f"{100.0 * s.full_both_sides / s.mbp_count:.1f} % des instantanés "
+                f"{percent(s.full_both_sides, s.mbp_count)} des instantanés "
                 f"ont {req} niveaux des deux côtés"
             )
             if bid_max <= 1 and ask_max <= 1:
@@ -727,7 +729,7 @@ class AcceptanceTracker:
             coverage = with_time / events
             kinds = ", ".join(f"{k}={v}" for k, v in sorted(s.source_kinds.items()))
             details.append(
-                f"{s.symbol} : heure source présente sur {100 * coverage:.2f} % "
+                f"{s.symbol} : heure source présente sur {percent(with_time, events)} "
                 f"des {events} événements ({kinds})"
             )
             if coverage < acc.min_source_time_coverage:

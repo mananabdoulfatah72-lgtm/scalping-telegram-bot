@@ -24,6 +24,14 @@ data/audit/<mode>/<AAAA-MM-JJ>.audit.jsonl           journal de décision chaîn
   laissé par un arrêt brutal est revalidé ligne par ligne au démarrage suivant.
 * FederGEX : flux `<TICKER>` (HTTP 200 + JSON lisible), `<TICKER>.invalid` (vide, non UTF-8, non
   JSON) et `<TICKER>.http-error` (429, 5xx, 4xx...). Les doublons octet pour octet sont signalés.
+* Passerelle Quantower (flux `bridge`) : enregistrée par la recette et par `fluxes orderflow suivre`,
+  par défaut quand `config/sources/quantower.yaml` le prévoit (droits de stockage cités),
+  `--sans-enregistrement` pour ne rien stocker. En mode LIVE, seules les liaisons d'une connexion
+  Rithmic sont enregistrées (et utilisées par le moteur order flow). Les heures de réception sont
+  prises à la microseconde, la précision de l'archive : le rejeu d'un suivi enregistré
+  (`fluxes orderflow rejouer --enregistrement <identifiant>`) redonne les barres affichées en direct.
+  Le scellement final ignore Ctrl+C pendant ses quelques secondes : interrompu, il laisserait un
+  segment invérifiable, jamais rejoué.
 * Les données FederGEX sont à usage personnel : elles ne quittent pas votre machine et ne sont
   jamais committées.
 

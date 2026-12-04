@@ -10,7 +10,7 @@
     fluxes conformite             compliance with the specification: status of every requirement
     fluxes quantower recette      live acceptance test of the Quantower data bridge (8 criteria)
     fluxes orderflow rejouer      order-flow bars (delta, CVD, footprint, book) over the recorded bridge
-    fluxes orderflow suivre       the same bars live, from the Quantower bridge
+    fluxes orderflow suivre       the same bars live, from the Quantower bridge (raw stream recorded)
 
 Messages are in French (the user's language); exceptions keep their English technical text.
 """
@@ -19,11 +19,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import json
 import os
+import shutil
+import signal
 import sys
+import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from fluxes import __version__
@@ -46,6 +50,7 @@ from fluxes.ingestion.quantower.orderflow_feed import (
     replay_orderflow,
 )
 from fluxes.ingestion.quantower.recette import run_recette
+from fluxes.ingestion.quantower.recorder import BridgeRecording, open_bridge_recording
 from fluxes.normalization.federgex_mapping import FederGexMapping, load_mapping
 from fluxes.normalization.federgex_monitor import FieldAudit, MonitorSettings, settings_from_hhmm
 from fluxes.observability.logging_setup import configure_logging
@@ -393,6 +398,11 @@ def _orderflow_report(engine: OrderFlowEngine, stats: FeedStats, output: _BarOut
         print(f"  {count} x {reason}")
     if engine.ignored:
         print("Messages ignorés : " + ", ".join(f"{n} {why}" for why, n in engine.ignored.most_common()))
+    if stats.ignored:
+        print(
+            "Liaisons écartées (ni barres ni enregistrement) : "
+            + ", ".join(f"{n} ligne(s), {why}" for why, n in stats.ignored.most_common())
+        )
     if output.path is not None and output.bars:
         print(f"Barres détaillées (footprint compris) : {output.path}")
     print("Ces résultats décrivent vos données de marché : usage personnel, ne pas les publier.")
@@ -403,7 +413,10 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
     settings = _orderflow_settings(cfg, args)
     test_data = bool(args.donnees_de_test)
     archive = bridge_archive(
-        cfg.paths.data_dir, mode=DataMode.SYNTHETIC_TEST if test_data else DataMode.LIVE, day=args.jour
+        cfg.paths.data_dir,
+        mode=DataMode.SYNTHETIC_TEST if test_data else DataMode.LIVE,
+        day=args.jour,
+        run_id=args.enregistrement,
     )
     if archive.unsealed:
         print(
@@ -411,9 +424,11 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
             "son intégrité ne peut pas être vérifiée)."
         )
     if not archive.manifests:
+        which = f" pour l'enregistrement {args.enregistrement}" if args.enregistrement else ""
         print(
-            f"Aucune archive scellée de la passerelle Quantower sous {cfg.paths.data_dir} : enregistrez "
-            "d'abord une séance avec « fluxes quantower recette --enregistrer »."
+            f"Aucune archive scellée de la passerelle Quantower{which} sous {cfg.paths.data_dir} : "
+            "enregistrez d'abord une séance avec « fluxes orderflow suivre » (enregistrement actif par "
+            "défaut) ou « fluxes quantower recette »."
         )
         return 1
     mode = DataMode.SYNTHETIC_TEST if test_data else DataMode.REPLAY
@@ -421,7 +436,9 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
     path = (
         None
         if args.sans_fichier
-        else cfg.paths.report_dir / "orderflow" / f"barres_rejeu_{args.jour or 'tout'}.jsonl"
+        else cfg.paths.report_dir
+        / "orderflow"
+        / f"barres_rejeu_{args.enregistrement or args.jour or 'tout'}.jsonl"
     )
     output = _BarOutput(engine, path, quiet=args.resume)
     print(f"Rejeu order flow : {len(archive.manifests)} segment(s) scellé(s), chacun vérifié avant lecture.")
@@ -434,23 +451,109 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
     return 0
 
 
+@contextlib.contextmanager
+def _ctrl_c_ignored() -> Iterator[None]:
+    """Ctrl+C is ignored inside (main thread only): for the few seconds of a final seal, which an
+    interruption would leave unverifiable, hence never replayed."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, previous)
+
+
+def _free_space(path: Path) -> str:
+    folder = path
+    while not folder.exists() and folder != folder.parent:
+        folder = folder.parent
+    try:
+        return f"{shutil.disk_usage(folder).free / 1e9:.0f} Go libres"
+    except OSError:
+        return "espace libre inconnu"
+
+
+def _seal_recording(recording: BridgeRecording | None) -> str | None:
+    """Seal what was recorded; returns the error, if any (the report reads the archive from disk)."""
+    if recording is None or recording.recorder is None:
+        return None
+    print("Scellement de l'archive brute (Ctrl+C est ignoré pendant ce temps)...", flush=True)
+    with _ctrl_c_ignored():
+        try:
+            recording.close()
+        except (FluxesError, OSError) as exc:
+            return f"{type(exc).__name__} : {exc}"
+    return None
+
+
+def _recording_report(data_dir: Path, recording: BridgeRecording | None, error: str | None) -> None:
+    if recording is None:
+        print("Archive brute : désactivée pour ce suivi (--sans-enregistrement) : rien n'a été stocké.")
+        return
+    archive = bridge_archive(data_dir, mode=recording.data_mode, run_id=recording.run_id)
+    if error is not None:
+        print(f"Archive brute : ÉCHEC du scellement ({error}).")
+    if not archive.manifests and not archive.unsealed:
+        vendors = ", ".join(sorted(recording.not_recorded_vendors))
+        why = f"aucune liaison Rithmic ; fournisseur(s) : {vendors}" if vendors else "aucune passerelle reçue"
+        print(f"Archive brute : rien n'a été enregistré ({why}).")
+        return
+    compressed = 0
+    for manifest_path in archive.manifests:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        compressed += manifest_path.with_name(manifest["segment"]).stat().st_size
+    folders = sorted({str(m.parent) for m in (*archive.manifests, *archive.unsealed)})
+    print(
+        f"Archive brute {recording.run_id} : {len(archive.manifests)} segment(s) scellé(s), "
+        f"{compressed / 1e6:.1f} Mo sur le disque, dans {', '.join(folders)}"
+    )
+    if archive.unsealed:
+        print(
+            f"  ATTENTION : {len(archive.unsealed)} segment(s) NON scellé(s) (intégrité non vérifiable, "
+            "jamais rejoués) : " + ", ".join(p.name for p in archive.unsealed)
+        )
+    test = " --donnees-de-test" if recording.data_mode is DataMode.SYNTHETIC_TEST else ""
+    command = f"uv run fluxes orderflow rejouer --enregistrement {recording.run_id}{test}"
+    print(f"  Rejouer exactement ce suivi : {command}")
+
+
 def cmd_orderflow_suivre(args: argparse.Namespace) -> int:
     cfg = _setup(args)
     settings = _orderflow_settings(cfg, args)
-    port = args.port if args.port is not None else cfg.quantower.bridge.port
-    engine = OrderFlowEngine(settings, cfg.instruments, data_mode=DataMode.LIVE, symbols=args.symboles)
-    path = (
-        None
-        if args.sans_fichier
-        else cfg.paths.report_dir / "orderflow" / f"barres_direct_{time.strftime('%Y%m%dT%H%M%S')}.jsonl"
+    qt = cfg.quantower
+    port = args.port if args.port is not None else qt.bridge.port
+    mode = DataMode.SYNTHETIC_TEST if args.donnees_de_test else DataMode.LIVE
+    run_id = new_run_id(mode, time.time_ns())
+    engine = OrderFlowEngine(settings, cfg.instruments, data_mode=mode, symbols=args.symboles)
+    record = (bool(args.enregistrer) or qt.recording.default_enabled) and not args.sans_enregistrement
+    recording = (
+        open_bridge_recording(
+            cfg.paths.data_dir, cfg.general.storage.raw, qt.recording, data_mode=mode, run_id=run_id
+        )
+        if record
+        else None
     )
+    path = None if args.sans_fichier else cfg.paths.report_dir / "orderflow" / f"barres_direct_{run_id}.jsonl"
     output = _BarOutput(engine, path, quiet=False)
     print(
-        f"Order flow en direct : écoute sur 127.0.0.1:{port} pendant {args.duree:g} s (Ctrl+C pour arrêter)."
+        f"Order flow en direct {run_id} : écoute sur 127.0.0.1:{port} pendant {args.duree:g} s "
+        "(Ctrl+C pour arrêter)."
     )
     print(
         "Dans Quantower : lancez la stratégie « FLUXES - passerelle de donnees » sur ES ou MES avec ce port. "
-        "Ce suivi n'enregistre rien (la recette enregistre)."
+        "Seules les liaisons d'une connexion Rithmic sont utilisées."
+    )
+    print(
+        "Enregistrement brut : "
+        + (
+            f"ACTIVÉ, en local ({qt.recording.rights_reference or 'votre décision explicite'}) ; "
+            f"{cfg.paths.data_dir} ({_free_space(cfg.paths.data_dir)}) ; --sans-enregistrement pour ne rien "
+            "stocker"
+            if record
+            else "désactivé (rien n'est stocké)"
+        )
     )
     print(_orderflow_banner(settings))
     stats = FeedStats()
@@ -461,13 +564,14 @@ def cmd_orderflow_suivre(args: argparse.Namespace) -> int:
     try:
         asyncio.run(
             follow_orderflow(
-                cfg.quantower.bridge,
+                qt.bridge,
                 engine,
                 duration_s=args.duree,
                 on_bar=output,
                 on_event=event,
                 port=port,
                 stats=stats,
+                recording=recording,
             )
         )
     except KeyboardInterrupt:
@@ -476,8 +580,10 @@ def cmd_orderflow_suivre(args: argparse.Namespace) -> int:
             output(bar)
     finally:
         output.close()
+        error = _seal_recording(recording)
     _orderflow_report(engine, stats, output)
-    return 0
+    _recording_report(cfg.paths.data_dir, recording, error)
+    return 0 if error is None else 1
 
 
 # ------------------------------------------------------------------------------- conformite
@@ -700,6 +806,11 @@ def build_parser() -> argparse.ArgumentParser:
     of_rejouer.add_argument(
         "--resume", action="store_true", help="seulement le bilan, sans une ligne par barre"
     )
+    of_rejouer.add_argument(
+        "--enregistrement",
+        metavar="IDENTIFIANT",
+        help="un seul enregistrement (identifiant affiché à la fin de « suivre » ; défaut : tous)",
+    )
     of_rejouer.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
     of_suivre = ofl.add_parser("suivre", help="barres order flow en direct depuis la passerelle Quantower")
     of_suivre.add_argument(
@@ -708,6 +819,17 @@ def build_parser() -> argparse.ArgumentParser:
     of_suivre.add_argument(
         "--port", type=int, default=None, help="port local (défaut : config/sources/quantower.yaml)"
     )
+    of_stockage = of_suivre.add_mutually_exclusive_group()
+    of_stockage.add_argument(
+        "--enregistrer",
+        action="store_true",
+        help="enregistrer le flux brut (liaisons Rithmic) ; actif par défaut si "
+        "config/sources/quantower.yaml le prévoit",
+    )
+    of_stockage.add_argument(
+        "--sans-enregistrement", action="store_true", help="ne rien stocker pendant ce suivi"
+    )
+    of_suivre.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
     for command in (of_rejouer, of_suivre):
         command.add_argument("--symboles", nargs="+", metavar="SYMBOLE", help="ex. ESZ6 (défaut : tous)")
         command.add_argument(

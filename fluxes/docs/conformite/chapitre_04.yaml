@@ -149,7 +149,7 @@ sections:
     - rithmic
   exigences:
   - texte: Utiliser les données réelles Rithmic.
-    statut: PARTIEL
+    statut: FAIT
     phase: 4
     preuves:
     - src/fluxes/ingestion/quantower/receiver.py
@@ -158,11 +158,15 @@ sections:
     - src/fluxes/ingestion/quantower/orderflow_feed.py
     - tests/unit/test_orderflow.py::test_replay_of_the_recorded_bridge_gives_the_same_bars
     - tests/unit/test_orderflow.py::test_live_follow_over_the_local_socket
+    - tests/unit/test_orderflow.py::test_a_recorded_live_follow_replays_to_the_bars_shown_live
+    - tests/unit/test_orderflow.py::test_live_mode_never_uses_nor_records_a_link_that_is_not_rithmic
     essai_reel: '2026-12-04 : flux réel MESZ6 reçu par FLUXES via la passerelle Quantower (recette 8/8) ; 2026-12-04,
       votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10 h 07 New York,
       séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume ; aucune transaction
-      écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
-    reste: essai en direct pendant une séance (« fluxes orderflow suivre »)
+      écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04, votre PC :
+      essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine) :
+      16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
   - texte: Achats agressifs.
     statut: FAIT
     phase: 4
@@ -174,7 +178,11 @@ sections:
     essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
       h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
       ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; côté
-      agresseur cohérent avec le meilleur prix reçu juste avant sur 100 % des transactions'
+      agresseur cohérent avec le meilleur prix reçu juste avant sur 100 % des transactions ; 2026-12-04, votre PC
+      : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
+      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; côté agresseur cohérent avec le meilleur prix
+      reçu juste avant sur 100 % des transactions'
     note: 'Côté agresseur tel que fourni par Quantower (AggressorFlag), jamais estimé : une transaction sans côté
       compte dans le volume, hors delta, et la barre le signale.'
   - texte: Ventes agressives.
@@ -188,7 +196,11 @@ sections:
     essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
       h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
       ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; côté
-      agresseur cohérent avec le meilleur prix reçu juste avant sur 100 % des transactions'
+      agresseur cohérent avec le meilleur prix reçu juste avant sur 100 % des transactions ; 2026-12-04, votre PC
+      : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
+      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; côté agresseur cohérent avec le meilleur prix
+      reçu juste avant sur 100 % des transactions'
     note: 'Côté agresseur tel que fourni par Quantower (AggressorFlag), jamais estimé : une transaction sans côté
       compte dans le volume, hors delta, et la barre le signale.'
   - texte: Volume Bid.
@@ -199,7 +211,10 @@ sections:
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
     essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
       h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
-      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04,
+      votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
+      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
     note: Volume Bid = volume des transactions dont l'agresseur est vendeur (il frappe le bid).
   - texte: Volume Ask.
     statut: FAIT
@@ -209,7 +224,10 @@ sections:
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
     essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
       h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
-      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04,
+      votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
+      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
     note: Volume Ask = volume des transactions dont l'agresseur est acheteur (il lève l'offre).
   - texte: Delta.
     statut: FAIT
@@ -220,7 +238,10 @@ sections:
     - tests/unit/test_orderflow.py::test_missing_aggressor_is_never_estimated
     essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
       h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
-      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04,
+      votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
+      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
     note: Delta = volume Ask - volume Bid, par barre.
   - texte: Cumulative Delta.
     statut: FAIT
@@ -233,7 +254,10 @@ sections:
     - tests/unit/test_orderflow.py::test_grace_period_and_late_trades
     essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
       h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
-      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04,
+      votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
+      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
     note: Somme des deltas des barres closes de la journée de négociation CME (remise à zéro à 17 h, heure de Chicago)
       ; une transaction arrivée après la clôture de sa barre est comptée à part, hors CVD.
   - Imbalances.
@@ -245,7 +269,10 @@ sections:
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
     essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
       h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
-      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04,
+      votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
+      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
     reste: accélérations (événements horodatés, section F)
     depend_de:
     - rithmic
@@ -258,7 +285,10 @@ sections:
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
     essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
       h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
-      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04,
+      votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
+      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
     reste: zones de concentration sur plusieurs barres
     depend_de:
     - rithmic
@@ -281,9 +311,13 @@ sections:
     - tests/unit/test_orderflow.py::test_rebuilt_book_is_checked_against_quantower_snapshots
     - tests/unit/test_orderflow.py::test_order_by_order_book_is_never_rebuilt_by_price
     - tests/unit/test_orderflow.py::test_sequence_gap_degrades_the_bar_and_unsyncs_the_book
+    - tests/unit/test_orderflow.py::test_a_level_entering_the_snapshot_window_unseen_is_a_difference_at_its_edge
     essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
       des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
-      par prix (MBP) confirmé'
+      par prix (MBP) confirmé ; 2026-12-04, essai en direct ESZ6 (séance américaine) : carnet reconstruit identique
+      aux instantanés MBP-10 de Quantower dans 3 350 comparaisons sur 3 351 ; le seul écart, au 10e niveau ask (bord
+      de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
+      instantané'
     note: Carnet reconstruit par prix à partir des incréments, comparé puis réaligné à chaque instantané MBP-10
       de Quantower ; déclaré inutilisable, avec sa raison, après une perte, une déconnexion ou un comportement ordre
       par ordre. Jamais plus de niveaux que le carnet n'en contient.
@@ -296,7 +330,10 @@ sections:
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
     essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
       des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
-      par prix (MBP) confirmé'
+      par prix (MBP) confirmé ; 2026-12-04, essai en direct ESZ6 (séance américaine) : carnet reconstruit identique
+      aux instantanés MBP-10 de Quantower dans 3 350 comparaisons sur 3 351 ; le seul écart, au 10e niveau ask (bord
+      de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
+      instantané'
     note: Somme des quantités affichées des k meilleurs niveaux en fin de barre (k annoncé, 10 au plus). Liquidité
       affichée, jamais garantie.
   - texte: Liquidité totale affichée côté Ask.
@@ -308,7 +345,10 @@ sections:
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
     essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
       des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
-      par prix (MBP) confirmé'
+      par prix (MBP) confirmé ; 2026-12-04, essai en direct ESZ6 (séance américaine) : carnet reconstruit identique
+      aux instantanés MBP-10 de Quantower dans 3 350 comparaisons sur 3 351 ; le seul écart, au 10e niveau ask (bord
+      de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
+      instantané'
     note: Somme des quantités affichées des k meilleurs niveaux en fin de barre (k annoncé, 10 au plus). Liquidité
       affichée, jamais garantie.
   - texte: Déséquilibre de profondeur.
@@ -319,7 +359,10 @@ sections:
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
     essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
       des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
-      par prix (MBP) confirmé'
+      par prix (MBP) confirmé ; 2026-12-04, essai en direct ESZ6 (séance américaine) : carnet reconstruit identique
+      aux instantanés MBP-10 de Quantower dans 3 350 comparaisons sur 3 351 ; le seul écart, au 10e niveau ask (bord
+      de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
+      instantané'
     note: '(liquidité bid - liquidité ask) / (bid + ask) sur le même nombre k de niveaux des deux côtés : en fin
       de barre et en moyenne des instantanés de la barre.'
   - texte: Changements de liquidité.
@@ -331,7 +374,10 @@ sections:
     - tests/unit/test_orderflow.py::test_rebuilt_book_is_checked_against_quantower_snapshots
     essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
       des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
-      par prix (MBP) confirmé'
+      par prix (MBP) confirmé ; 2026-12-04, essai en direct ESZ6 (séance américaine) : carnet reconstruit identique
+      aux instantanés MBP-10 de Quantower dans 3 350 comparaisons sur 3 351 ; le seul écart, au 10e niveau ask (bord
+      de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
+      instantané'
     note: 'Liquidité ajoutée et retirée par côté et par barre, d''après les incréments, tant que le carnet est synchronisé.
       Un retrait mêle annulations et exécutions : les incréments ne permettent pas de les distinguer.'
   - Concentration par niveau de prix.
@@ -345,7 +391,10 @@ sections:
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
     essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
       des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
-      par prix (MBP) confirmé'
+      par prix (MBP) confirmé ; 2026-12-04, essai en direct ESZ6 (séance américaine) : carnet reconstruit identique
+      aux instantanés MBP-10 de Quantower dans 3 350 comparaisons sur 3 351 ; le seul écart, au 10e niveau ask (bord
+      de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
+      instantané'
     note: Écart moyen des instantanés de la barre et écart en fin de barre, en ticks.
   - Pression du carnet.
   - Instabilité de liquidité.
@@ -406,7 +455,10 @@ sections:
     - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
     essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
       h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
-      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04,
+      votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
+      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
   - texte: Volume Bid/Ask par niveau.
     statut: FAIT
     phase: 4
@@ -417,7 +469,10 @@ sections:
     - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
     essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
       h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
-      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04,
+      votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
+      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
   - texte: Delta par niveau.
     statut: FAIT
     phase: 4
@@ -428,7 +483,10 @@ sections:
     - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
     essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
       h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
-      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04,
+      votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
+      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
   - Imbalances.
   - Imbalances empilés.
   - Zones de volume élevé.

@@ -616,11 +616,15 @@ sections:
     - tests/unit/test_quantower_bridge.py::test_depth_is_measured_not_assumed
     - src/fluxes/orderflow/book.py
     - tests/unit/test_orderflow.py::test_rebuilt_book_is_checked_against_quantower_snapshots
+    - tests/unit/test_orderflow.py::test_a_level_entering_the_snapshot_window_unseen_is_a_difference_at_its_edge
     essai_reel: '2026-12-04 (recette live, MESZ6) : 10 niveaux bid et 10 niveaux ask sur 100 % des instantanés agrégés
       par prix ; comportement par prix (MBP), pas ordre par ordre (MBO) ; heure UTC sur chaque niveau ; aucun carnet
       croisé ; 2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
       des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
-      par prix (MBP) confirmé'
+      par prix (MBP) confirmé ; 2026-12-04, essai en direct ESZ6 (séance américaine) : carnet reconstruit identique
+      aux instantanés MBP-10 de Quantower dans 3 350 comparaisons sur 3 351 ; le seul écart, au 10e niveau ask (bord
+      de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
+      instantané'
   exigences:
   - Jusqu'à dix niveaux Bid.
   - Jusqu'à dix niveaux Ask.
@@ -639,7 +643,11 @@ sections:
       2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10
       h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume ; aucune
       transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; côté agresseur
-      cohérent avec le meilleur prix reçu juste avant sur 100 % des transactions'
+      cohérent avec le meilleur prix reçu juste avant sur 100 % des transactions ; 2026-12-04, votre PC : essai
+      en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine) : 16 barres
+      d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume ; aucun message
+      perdu ni hors séquence ; aucune ligne rejetée ; côté agresseur cohérent avec le meilleur prix reçu juste avant
+      sur 100 % des transactions'
   - texte: Spread.
     statut: FAIT
     phase: 4
@@ -648,7 +656,10 @@ sections:
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
     essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
       des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
-      par prix (MBP) confirmé'
+      par prix (MBP) confirmé ; 2026-12-04, essai en direct ESZ6 (séance américaine) : carnet reconstruit identique
+      aux instantanés MBP-10 de Quantower dans 3 350 comparaisons sur 3 351 ; le seul écart, au 10e niveau ask (bord
+      de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
+      instantané'
   - texte: Déséquilibre de profondeur.
     statut: FAIT
     phase: 4
@@ -657,7 +668,10 @@ sections:
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
     essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
       des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
-      par prix (MBP) confirmé'
+      par prix (MBP) confirmé ; 2026-12-04, essai en direct ESZ6 (séance américaine) : carnet reconstruit identique
+      aux instantanés MBP-10 de Quantower dans 3 350 comparaisons sur 3 351 ; le seul écart, au 10e niveau ask (bord
+      de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
+      instantané'
   - texte: Évolution de la liquidité affichée.
     statut: FAIT
     phase: 4
@@ -667,7 +681,10 @@ sections:
     - tests/unit/test_orderflow.py::test_rebuilt_book_is_checked_against_quantower_snapshots
     essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
       des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
-      par prix (MBP) confirmé'
+      par prix (MBP) confirmé ; 2026-12-04, essai en direct ESZ6 (séance américaine) : carnet reconstruit identique
+      aux instantanés MBP-10 de Quantower dans 3 350 comparaisons sur 3 351 ; le seul écart, au 10e niveau ask (bord
+      de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
+      instantané'
   - texte: Ne jamais prétendre disposer du MBP-10 si seul le L1 ou une profondeur réduite est accessible.
     statut: FAIT
     phase: 3
@@ -763,7 +780,10 @@ sections:
     essai_reel: 'recette du 2026-12-04 : trous de numérotation comptés ; aucune perte pendant les liaisons ; 2026-12-04,
       votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10 h 07 New York,
       séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume ; aucune transaction
-      écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04, votre PC :
+      essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine) :
+      16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
   - texte: Événements dupliqués.
     statut: FAIT
     phase: 3
@@ -774,7 +794,10 @@ sections:
     essai_reel: 'recette du 2026-12-04 : numérotation contrôlée ; aucun événement en double ; 2026-12-04, votre
       PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10 h 07 New York, séance
       américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume ; aucune transaction écartée
-      ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04, votre PC : essai en
+      direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine) : 16 barres
+      d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume ; aucun message
+      perdu ni hors séquence ; aucune ligne rejetée'
   - texte: Événements désordonnés.
     statut: FAIT
     phase: 3
@@ -786,7 +809,10 @@ sections:
       l''heure source comptés (quelques dizaines, carnet et cotations) ; 2026-12-04, votre PC : rejeu par « fluxes
       orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10 h 07 New York, séance américaine, 1,48 million
       de lignes) : côté agresseur fourni sur 100 % du volume ; aucune transaction écartée ni tardive ; aucun message
-      perdu ni hors séquence ; aucune ligne rejetée'
+      perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04, votre PC : essai en direct par « fluxes orderflow
+      suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine) : 16 barres d''une minute, les 14 complètes
+      toutes de qualité OK ; côté agresseur fourni sur 100 % du volume ; aucun message perdu ni hors séquence ;
+      aucune ligne rejetée'
   - texte: Déconnexions.
     statut: PARTIEL
     phase: 3
@@ -823,7 +849,9 @@ sections:
     essai_reel: 'recette du 2026-12-04 : délai passerelle -> FLUXES médian 0,9 ms, p99 8,7 ms ; écart PC - heure
       source mesuré ; 2026-12-04, rejeu ESZ6 : retard des transactions au-delà du délai le plus court mesuré en
       continu (médiane 30 ms, p99 122 ms, maximum 2,1 s) ; 152 transactions au-delà de 500 ms signalées dans leur
-      barre'
+      barre ; 2026-12-04, essai en direct ESZ6 : retard des transactions au-delà du délai le plus court (médiane
+      5 ms, p99 117 ms, maximum 436 ms), aucune au-delà de 500 ms ; délai passerelle -> FLUXES médian 0 ms, p99
+      5 ms, maximum 49 ms'
   - texte: Incohérences d'horodatage.
     statut: PARTIEL
     phase: 3

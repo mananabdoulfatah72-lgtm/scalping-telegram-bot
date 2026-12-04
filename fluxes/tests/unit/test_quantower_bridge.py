@@ -173,7 +173,7 @@ def test_active_synthetic_session_meets_criteria_2_to_6_but_not_1(settings: Quan
     assert verdicts[7] is Verdict.NON_TESTE and verdicts[8] is Verdict.NON_TESTE
     assert report.overall is Verdict.ECHEC
     depth = next(c for c in report.criteria if c.number == 4)
-    assert any("100.0 % des instantanés ont 10 niveaux" in d for d in depth.details)
+    assert any("; 100 % des instantanés ont 10 niveaux" in d for d in depth.details)
     assert any("PAR PRIX (MBP)" in d for d in depth.details)
     assert "RECETTE EN ÉCHEC" in report.render()
 
@@ -191,7 +191,7 @@ def test_depth_is_measured_not_assumed(settings: QuantowerSettings) -> None:
     feed(tracker, [(T0_NS, b.hello(T0_NS)), (T0_NS, b.mbp(T0_NS, bid_levels=5, ask_levels=1))])
     details = tracker.report(T0_NS, T0_NS + NS, NOT_RECORDED).criteria[3].details
     assert any("bids reçus {5: 1} (max 5)" in d and "asks reçus {1: 1} (max 1)" in d for d in details)
-    assert any("0.0 % des instantanés ont 10 niveaux" in d for d in details)
+    assert any("; 0 % des instantanés ont 10 niveaux" in d for d in details)
 
 
 def test_single_level_book_is_flagged_as_probably_l1(settings: QuantowerSettings) -> None:
@@ -277,7 +277,8 @@ def test_missing_source_time_fails_coverage(settings: QuantowerSettings) -> None
     absent = _mutate(b.trade(T0_NS), ts=None, tk="absent")
     feed(tracker, [(T0_NS, b.hello(T0_NS)), (T0_NS, absent)])
     criterion = tracker.report(T0_NS, T0_NS + NS, NOT_RECORDED).criteria[4]
-    assert criterion.verdict is Verdict.ECHEC and any("0.00 %" in d for d in criterion.details)
+    assert criterion.verdict is Verdict.ECHEC
+    assert any("heure source présente sur 0 % " in d for d in criterion.details)
 
 
 def test_silence_during_active_session_fails_continuity(settings: QuantowerSettings) -> None:

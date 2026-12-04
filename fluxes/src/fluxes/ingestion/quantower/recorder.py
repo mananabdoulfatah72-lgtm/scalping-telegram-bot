@@ -4,6 +4,9 @@ Lines are grouped per link into one raw record every ``batch_max_seconds`` (or `
 to keep the archive compact: the record body is the verbatim concatenation of the received lines
 (newlines included) and ``meta.recv_offsets_us`` keeps each line's receive time (microseconds
 after the record's ``ts_recv_ns``). Replay yields the same (link, line, receive time) triples.
+
+``BridgeRecording`` decides which links are recorded (in LIVE mode, Rithmic connections only); the
+acceptance test and the live order-flow follow both use it.
 """
 
 from __future__ import annotations
@@ -14,10 +17,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
 
+from fluxes.config.models import QuantowerRecording, RawStorageSettings
 from fluxes.core.enums import DataMode, Source
 from fluxes.core.errors import IntegrityError
 from fluxes.core.ids import IdSequence
 from fluxes.core.time import NS_PER_S, NS_PER_US
+from fluxes.ingestion.quantower.protocol import BridgeMessage, MessageType, is_rithmic_vendor
+from fluxes.storage.compression import zstd_available
 from fluxes.storage.raw_archive import RawArchiveWriter, RawRecord, iter_records, verify_sealed
 
 STREAM: Final = "bridge"
@@ -93,6 +99,108 @@ class BridgeRecorder:
         for link_id in list(self._batches):
             self.flush_link(link_id)
         return self._writer.close()
+
+
+class BridgeRecording:
+    """Which bridge links are recorded, and their recording.
+
+    A link is decided on its hello: in LIVE mode only a link whose Quantower connection is a Rithmic
+    one is recorded (the storage rights cover the Apex/Rithmic data, and data of another nature never
+    enters the live archive). Lines received before the hello are not recorded. The archive is opened
+    at the first recorded link: a run that records nothing leaves nothing on disk."""
+
+    def __init__(
+        self,
+        open_writer: Callable[[], RawArchiveWriter],
+        *,
+        data_mode: DataMode,
+        run_id: str,
+        batch_max_seconds: float,
+        batch_max_bytes: int,
+    ) -> None:
+        self.data_mode = DataMode(data_mode)
+        self.run_id = run_id
+        self._open_writer = open_writer
+        self._batch_max_seconds = batch_max_seconds
+        self._batch_max_bytes = batch_max_bytes
+        self._decisions: dict[int, bool] = {}
+        self.recorder: BridgeRecorder | None = None
+        self.not_recorded_vendors: set[str] = set()
+
+    def _decide(self, hello: BridgeMessage) -> bool:
+        vendor = hello.fields.get("conn_vendor")
+        if self.data_mode is DataMode.LIVE and not is_rithmic_vendor(vendor):
+            self.not_recorded_vendors.add(str(vendor or "") or "inconnu")
+            return False
+        if self.recorder is None:
+            self.recorder = BridgeRecorder(
+                self._open_writer(),
+                data_mode=self.data_mode,
+                run_id=self.run_id,
+                batch_max_seconds=self._batch_max_seconds,
+                batch_max_bytes=self._batch_max_bytes,
+            )
+        return True
+
+    def line(self, link_id: int, raw: bytes, t_recv_ns: int, message: BridgeMessage | None) -> bool:
+        """Record ``raw`` (exact bytes, rejected lines included) if its link is recorded: True then."""
+        decision = self._decisions.get(link_id)
+        if decision is None and message is not None and message.type is MessageType.HELLO:
+            decision = self._decisions[link_id] = self._decide(message)
+        if not decision or self.recorder is None:
+            return False
+        self.recorder.add(link_id, raw, t_recv_ns)
+        return True
+
+    def is_recorded(self, link_id: int) -> bool:
+        return bool(self._decisions.get(link_id))
+
+    def flush_link(self, link_id: int) -> None:
+        if self.recorder is not None:
+            self.recorder.flush_link(link_id)
+
+    def flush_due(self, now_ns: int) -> None:
+        if self.recorder is not None:
+            self.recorder.flush_due(now_ns)
+
+    def close(self) -> list[Path]:
+        """Flush and seal; the MANIFEST paths of the sealed segments (none if nothing was recorded)."""
+        return self.recorder.close() if self.recorder is not None else []
+
+
+def open_bridge_recording(
+    data_dir: Path,
+    raw_storage: RawStorageSettings,
+    recording: QuantowerRecording,
+    *,
+    data_mode: DataMode,
+    run_id: str,
+) -> BridgeRecording:
+    """Recording of the bridge with the project's archive settings. zstd needs Python 3.14
+    (``compression.zstd``): gzip is used otherwise, never an uncompressed archive by surprise."""
+    compression = raw_storage.compression_on_seal
+    if compression == "zstd" and not zstd_available():
+        compression = "gzip"
+
+    def open_writer() -> RawArchiveWriter:
+        return RawArchiveWriter(
+            data_dir,
+            data_mode=data_mode,
+            run_id=run_id,
+            rotation=raw_storage.rotation,
+            max_segment_bytes=raw_storage.max_segment_mb * 1024 * 1024,
+            fsync_every_records=raw_storage.fsync_every_records,
+            fsync_every_seconds=raw_storage.fsync_every_seconds,
+            compression=compression,
+        )
+
+    return BridgeRecording(
+        open_writer,
+        data_mode=data_mode,
+        run_id=run_id,
+        batch_max_seconds=recording.batch_max_seconds,
+        batch_max_bytes=recording.batch_max_bytes,
+    )
 
 
 def replay_lines(manifests: Iterable[Path]) -> Iterator[tuple[int, bytes, int]]:

@@ -8,8 +8,8 @@ d'avoir été testée avec les vraies données. Aucun secret n'est écrit dans c
 | Dépendance | État | Ce qui manque |
 |---|---|---|
 | API FederGEX Elite | **OPÉRATIONNELLE EN DIRECT** (2026-12-04, votre PC, 600 s en séance : 120 réponses SPX et 120 SPY, toutes nouvelles, normalisées sans champ absent ni inconnu) | Unités et sens de certains champs à confirmer par FederGEX ; cadence propre à chaque champ à mesurer ; Greeks de NDX, QQQ, GLD et USO à revérifier en séance |
-| Rithmic via Quantower (voie prioritaire) | **OPÉRATIONNEL EN DIRECT** (recettes du 2026-12-04 : MESZ6 de nuit, 8 critères sur 8 ; ESZ6 en séance américaine, 7 sur 8, la déconnexion n'ayant pas été provoquée) | Horloge du PC (retard d'au moins 0,32 s, qui augmente) ; coupure de la connexion Rithmic elle-même ; roulement vers ESH7 et MESH7 vers le 10 décembre ; abonnement DOM à racheter chaque mois s'il passe par Rithmic |
-| Moteur order flow v0 (barres, delta, CVD, footprint, carnet reconstruit) | **TESTÉ SUR VOS DONNÉES RÉELLES** (rejeu de l'enregistrement ES du 2026-12-04 : carnet reconstruit identique à Quantower dans 2 320 comparaisons sur 2 320, côté agresseur sur 100 % du volume, aucune perte) | Essai en direct pendant une séance (`fluxes orderflow suivre`) |
+| Rithmic via Quantower (voie prioritaire) | **OPÉRATIONNEL EN DIRECT** (recettes du 2026-12-04 : MESZ6 de nuit, 8 critères sur 8 ; ESZ6 en séance américaine, 7 sur 8, la déconnexion n'ayant pas été provoquée) | Horloge du PC à resynchroniser avant chaque séance (retard d'au moins 0,32 s à 10 h, 0,05 s à midi) ; coupure de la connexion Rithmic elle-même ; roulement vers ESH7 et MESH7 vers le 10 décembre ; abonnement DOM à racheter chaque mois s'il passe par Rithmic |
+| Moteur order flow v0 (barres, delta, CVD, footprint, carnet reconstruit) | **OPÉRATIONNEL EN DIRECT** (2026-12-04, 15 min de séance américaine sur ESZ6 : 14 barres complètes, toutes OK ; carnet reconstruit identique à Quantower dans 3 350 comparaisons sur 3 351 ; aucune perte ; délai passerelle → FLUXES p99 5 ms. Rejeu de l'enregistrement du matin : 2 320 sur 2 320) | Expliquer le seul écart du carnet (10e niveau ask) : le suivi enregistre désormais le flux brut pour l'examiner ; coupure de la connexion Rithmic |
 | Rithmic direct (R\|Protocol, voie de repli) | **NON NÉCESSAIRE** (non engagée : la voie Quantower suffit) | Seulement si Quantower devenait insuffisant : kit R\|Protocol, identifiants Rithmic Test, conformité Rithmic, accord d'Apex pour une application externe |
 | Règles du compte Apex 50k | **CONFIRMÉES** (texte officiel « Règles d'évaluation héritées » et fiche du plan 50K FULL, fournis par vous le 2026-12-04) | Vos limites internes (perte journalière, risque par position, pertes consécutives, marge d'alerte, heure limite des nouvelles positions) : tant qu'elles manquent, la politique reste `verified: false` |
 | Commissions ES/MES | **RELEVÉES** (Apex, Rithmic : ES 3,98 $, MES 1,02 $ aller-retour) | Confirmation sur un relevé de votre compte |
@@ -147,7 +147,7 @@ pas publiés.
 Conclusion de l'étude demandée : Quantower fournit tout ce dont l'order flow a besoin, sauf
 l'identifiant de transaction (non indispensable). **NinjaTrader n'est pas justifié.**
 
-### Moteur order flow v0 (testé sur vos données réelles, en rejeu)
+### Moteur order flow v0 (opérationnel en direct)
 
 Il lit les lignes brutes de la passerelle, enregistrées (`fluxes orderflow rejouer`) ou en direct
 (`fluxes orderflow suivre`) ; le rejeu et le direct donnent les mêmes barres. Par barre d'une
@@ -172,7 +172,28 @@ Rejeu de l'enregistrement ES du 2026-12-04 (10 minutes de séance américaine, 1
 lignes) : carnet reconstruit identique aux instantanés de Quantower dans 2 320 comparaisons sur
 2 320 ; côté agresseur sur 100 % du volume, cohérent avec le meilleur prix sur 100 % des
 transactions ; aucun message perdu, hors séquence ou rejeté ; horloge du PC en retard d'au moins
-319 ms, signalée. Reste l'essai en direct (`fluxes orderflow suivre`) pendant une séance.
+319 ms, signalée.
+
+Essai en direct (`fluxes orderflow suivre`, 2026-12-04, 12 h 00 à 12 h 15 New York, ESZ6) :
+16 barres, dont les 14 complètes toutes de qualité OK ; côté agresseur sur 100 % du volume, cohérent
+avec le meilleur prix sur 100 % des transactions ; aucun message perdu, hors séquence ou rejeté ;
+plus long silence 0,44 s ; retard au-delà du délai le plus court : médiane 5 ms, p99 117 ms, maximum
+436 ms, aucune transaction au-delà de 500 ms ; délai passerelle → FLUXES médian 0 ms, p99 5 ms,
+maximum 49 ms ; horloge du PC en retard d'au moins 50 ms, sous le seuil de 250 ms. Carnet
+reconstruit identique aux instantanés de Quantower dans 3 350 comparaisons sur 3 351 (le bilan
+affichait « 100,0 % » : l'arrondi est corrigé, il affiche désormais 99,97 %). Le seul écart est au
+10e niveau ask, le bord de la fenêtre de 10 niveaux : un prix affiché par Quantower manquait au
+carnet reconstruit ; l'instantané l'a réaligné aussitôt. Cause à établir : niveau entré dans la
+fenêtre sans incrément reçu, ou incrément et instantané croisés. Pour l'examiner au prochain cas :
+
+* le suivi enregistre désormais le flux brut (actif par défaut, `--sans-enregistrement` pour ne rien
+  stocker) et indique à la fin la commande qui le rejoue, `fluxes orderflow rejouer --enregistrement
+  <identifiant>` ;
+* le bilan compte les écarts par niveau et donne la profondeur du carnet reconstruit avant chaque
+  comparaison (au-delà de 10 niveaux, des incréments arrivent hors de la fenêtre des instantanés).
+
+En mode LIVE, le suivi n'utilise que les liaisons d'une connexion Rithmic : une autre connexion
+(simulation, autre courtier) est signalée et écartée, ni barres ni enregistrement.
 
 Les barres sont écrites dans `reports\orderflow\` (non publié : elles décrivent vos données de
 marché).

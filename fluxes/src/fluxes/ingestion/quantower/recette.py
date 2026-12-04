@@ -1,9 +1,9 @@
 """``fluxes quantower recette``: listen to the bridge for a given duration, then report the 8 criteria.
 
-Recording (criterion 7) is OFF unless explicitly requested: the specification stores Rithmic events
-only "subject to storage rights". When requested, in LIVE mode only links whose Quantower
-connection is a Rithmic one are recorded (data modes never mix), and the run is replayed from the
-sealed archive to prove the recording is complete and readable.
+Recording (criterion 7) follows the command line and config/sources/quantower.yaml: the specification
+stores Rithmic events only "subject to storage rights". When on, in LIVE mode only links whose
+Quantower connection is a Rithmic one are recorded (``BridgeRecording``; data modes never mix), and
+the run is replayed from the sealed archive to prove the recording is complete and readable.
 """
 
 from __future__ import annotations
@@ -20,11 +20,8 @@ from fluxes.core.errors import FluxesError, SourceUnavailableError
 from fluxes.core.ids import new_run_id
 from fluxes.core.time import NS_PER_S
 from fluxes.ingestion.quantower.acceptance import AcceptanceReport, AcceptanceTracker, RecordingOutcome
-from fluxes.ingestion.quantower.protocol import BridgeMessage, MessageType
 from fluxes.ingestion.quantower.receiver import run_bridge_server
-from fluxes.ingestion.quantower.recorder import BridgeRecorder, replay_lines
-from fluxes.storage.compression import zstd_available
-from fluxes.storage.raw_archive import RawArchiveWriter
+from fluxes.ingestion.quantower.recorder import BridgeRecording, open_bridge_recording, replay_lines
 
 StatusCallback = Callable[[int, AcceptanceTracker], None]
 
@@ -42,46 +39,19 @@ class _RecetteSink:
         self,
         settings: QuantowerSettings,
         *,
-        data_mode: DataMode,
-        record: bool,
-        open_writer: Callable[[], RawArchiveWriter],
-        run_id: str,
+        recording: BridgeRecording | None,
         expected_tick_sizes: Mapping[str, float],
         on_status: StatusCallback | None,
         status_every_s: float,
     ) -> None:
         self.settings = settings
-        self.data_mode = data_mode
-        self.record = record
-        self._open_writer = open_writer
-        self._run_id = run_id
+        self.recording = recording
         self.tracker = AcceptanceTracker(settings, expected_tick_sizes=expected_tick_sizes)
         self.recorded = AcceptanceTracker(settings, expected_tick_sizes=expected_tick_sizes)
-        self.recorder: BridgeRecorder | None = None
-        self.recordable: dict[int, bool] = {}
-        self.not_recorded_vendors: set[str] = set()
+        """The same criteria over the recorded lines only, compared with their replay."""
         self._on_status = on_status
         self._status_every_ns = int(status_every_s * NS_PER_S)
         self._next_status_ns: int | None = None
-
-    def _decide(self, message: BridgeMessage) -> bool:
-        if not self.record:
-            return False
-        if self.data_mode is DataMode.LIVE:
-            vendor = str(message.fields.get("conn_vendor") or "")
-            if "rithmic" not in vendor.lower():
-                self.not_recorded_vendors.add(vendor or "inconnu")
-                return False
-        if self.recorder is None:
-            raw = self.settings.recording
-            self.recorder = BridgeRecorder(
-                self._open_writer(),
-                data_mode=self.data_mode,
-                run_id=self._run_id,
-                batch_max_seconds=raw.batch_max_seconds,
-                batch_max_bytes=raw.batch_max_bytes,
-            )
-        return True
 
     def open_link(self, link_id: int, t_ns: int, peer: str) -> None:
         self.tracker.open_link(link_id, t_ns, peer)
@@ -91,24 +61,19 @@ class _RecetteSink:
 
     def line(self, link_id: int, raw: bytes, t_recv_ns: int) -> object:
         message = self.tracker.line(link_id, raw, t_recv_ns)
-        decision = self.recordable.get(link_id)
-        if decision is None and message is not None and message.type is MessageType.HELLO:
-            decision = self._decide(message)
-            self.recordable[link_id] = decision
-        if decision and self.recorder is not None:
-            self.recorder.add(link_id, raw, t_recv_ns)
+        if self.recording is not None and self.recording.line(link_id, raw, t_recv_ns, message):
             self.recorded.line(link_id, raw, t_recv_ns)
         return message
 
     def close_link(self, link_id: int, t_ns: int, reason: str, *, by_receiver: bool) -> None:
         self.tracker.close_link(link_id, t_ns, reason, by_receiver=by_receiver)
-        if self.recorder is not None:
-            self.recorder.flush_link(link_id)
+        if self.recording is not None:
+            self.recording.flush_link(link_id)
 
     def tick(self, t_ns: int) -> None:
         self.tracker.tick(t_ns)
-        if self.recorder is not None:
-            self.recorder.flush_due(t_ns)
+        if self.recording is not None:
+            self.recording.flush_due(t_ns)
         if self._on_status is not None:
             if self._next_status_ns is None:
                 self._next_status_ns = t_ns + self._status_every_ns
@@ -156,28 +121,14 @@ async def run_recette(
     if data_mode not in (DataMode.LIVE, DataMode.SYNTHETIC_TEST):
         raise FluxesError(f"recette in {data_mode} mode is not supported")
     run_id = new_run_id(data_mode, clock_ns())
-    compression = raw_storage.compression_on_seal
-    if compression == "zstd" and not zstd_available():
-        compression = "gzip"
-
-    def open_writer() -> RawArchiveWriter:
-        return RawArchiveWriter(
-            data_dir,
-            data_mode=data_mode,
-            run_id=run_id,
-            rotation=raw_storage.rotation,
-            max_segment_bytes=raw_storage.max_segment_mb * 1024 * 1024,
-            fsync_every_records=raw_storage.fsync_every_records,
-            fsync_every_seconds=raw_storage.fsync_every_seconds,
-            compression=compression,
-        )
-
+    recording = (
+        open_bridge_recording(data_dir, raw_storage, settings.recording, data_mode=data_mode, run_id=run_id)
+        if record
+        else None
+    )
     sink = _RecetteSink(
         settings,
-        data_mode=data_mode,
-        record=record,
-        open_writer=open_writer,
-        run_id=run_id,
+        recording=recording,
         expected_tick_sizes=expected_tick_sizes or {},
         on_status=on_status,
         status_every_s=status_every_s,
@@ -202,9 +153,9 @@ async def run_recette(
     links = await server
     ended_ns = clock_ns()
 
-    segments: list[Path] = sink.recorder.close() if sink.recorder is not None else []
+    segments: list[Path] = recording.close() if recording is not None else []
     rights = settings.recording.rights_reference
-    if not record:
+    if recording is None:
         outcome = RecordingOutcome(
             False,
             "enregistrement désactivé pour cette recette (--sans-enregistrement, ou aucun droit de "
@@ -217,7 +168,7 @@ async def run_recette(
             + " ; usage personnel local, sans redistribution"
         )
         if not segments:
-            skipped = ", ".join(sorted(sink.not_recorded_vendors))
+            skipped = ", ".join(sorted(recording.not_recorded_vendors))
             outcome = RecordingOutcome(
                 True,
                 reason,

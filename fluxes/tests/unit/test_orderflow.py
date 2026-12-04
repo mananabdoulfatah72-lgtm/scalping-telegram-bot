@@ -6,7 +6,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import shutil
+import socket
+import threading
+import time
 from collections import Counter
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -16,11 +20,20 @@ import pytest
 from fluxes import cli
 from fluxes.config.loader import FluxesConfig, load_config
 from fluxes.core.enums import BookSide, DataMode, QualityStatus
+from fluxes.core.errors import ContractViolationError
+from fluxes.core.ids import new_run_id
 from fluxes.core.time import NS_PER_MS, datetime_to_ns
 from fluxes.data_quality.clock import RollingMinimum
-from fluxes.ingestion.quantower.orderflow_feed import bridge_archive, follow_orderflow, replay_orderflow
+from fluxes.ingestion.quantower.orderflow_feed import (
+    BridgeArchive,
+    FeedStats,
+    OrderFlowSink,
+    bridge_archive,
+    follow_orderflow,
+    replay_orderflow,
+)
 from fluxes.ingestion.quantower.protocol import parse_message
-from fluxes.ingestion.quantower.recorder import BridgeRecorder
+from fluxes.ingestion.quantower.recorder import BridgeRecorder, BridgeRecording, open_bridge_recording
 from fluxes.orderflow.bars import FlowBar
 from fluxes.orderflow.book import LevelDifference, PriceBook
 from fluxes.orderflow.calendar import CmeCalendar
@@ -393,9 +406,47 @@ def test_rebuilt_book_is_checked_against_quantower_snapshots(engine: OrderFlowEn
     assert bar.book_end.bids[0] == (24000, 30) and bar.book_end.asks[0] == (24001, 4)
     assert bar.liquidity_added[BID] == 15 and bar.liquidity_removed[BID] == 0
     assert bar.liquidity_added[ASK] == 0 and bar.liquidity_removed[ASK] == 6
+    assert totals.differences == Counter({(BID, 0): 1})
+    assert totals.max_depth == {BID: 10, ASK: 10}
     text = "\n".join(summary_lines(engine.flows["ESZ6"]))
+    assert "2 identique(s) (66.7 %)" in text
     assert "premier écart : bid niveau 1 : reconstruit 6000.00 x 25, Quantower 6000.00 x 30" in text
+    assert "écarts, au premier niveau différent de chaque instantané (bid examiné d'abord) : " in text
+    assert "(bid examiné d'abord) : bid niveau 1 : 1" in text
+    assert "jusqu'à 10 niveau(x) bid et 10 ask (10 demandés dans les instantanés)" in text
     assert "par prix (MBP)" in text
+
+
+def test_a_level_entering_the_snapshot_window_unseen_is_a_difference_at_its_edge(
+    engine: OrderFlowEngine,
+) -> None:
+    """A level that becomes the last of the window with no increment ever received for it: the rebuilt
+    book shows the next price it knows there, the snapshot wins, and the summary says where and how deep."""
+    b = SyntheticBridge()
+    lines = opening(b)
+    t1 = RTH + NS  # an increment beyond the 10-level window: the rebuilt book holds 11 ask levels
+    lines += [
+        (t1, b.l2(t1, "Ask", 6003.0, 7, "A6003")),
+        (t1, mbp(b, t1, DEFAULT_BIDS, DEFAULT_ASKS)),
+    ]
+    t2 = RTH + 2 * NS  # the 4th offer goes; Quantower shows 6002.75 as its 10th, never sent as an increment
+    lines += [
+        (t2, b.l2(t2, "Ask", 6001.0, 0, "A6001")),
+        (t2, mbp(b, t2, DEFAULT_BIDS, [*DEFAULT_ASKS[:3], *DEFAULT_ASKS[4:], (6002.75, 5)])),
+    ]
+    t3 = RTH + 3 * NS
+    lines.append((t3, mbp(b, t3, DEFAULT_BIDS, [*DEFAULT_ASKS[:3], *DEFAULT_ASKS[4:], (6002.75, 5)])))
+    (bar,) = run(engine, lines)
+    totals = engine.flows["ESZ6"].totals
+    assert (totals.compared, totals.agreed) == (3, 2)
+    assert totals.first_difference == LevelDifference(ASK, 9, (24012, 7), (24011, 5))
+    assert totals.differences == Counter({(ASK, 9): 1})
+    assert totals.max_depth == {BID: 10, ASK: 11}
+    assert bar.book_end.asks[-1] == (24011, 5) and len(bar.book_end.asks) == 10
+    text = "\n".join(summary_lines(engine.flows["ESZ6"]))
+    assert "premier écart : ask niveau 10 : reconstruit 6003.00 x 7, Quantower 6002.75 x 5" in text
+    assert "(bid examiné d'abord) : ask niveau 10 : 1" in text
+    assert "jusqu'à 10 niveau(x) bid et 11 ask (10 demandés dans les instantanés)" in text
 
 
 def test_order_by_order_book_is_never_rebuilt_by_price(engine: OrderFlowEngine) -> None:
@@ -462,20 +513,23 @@ def test_replay_of_the_recorded_bridge_gives_the_same_bars(
     assert stats.lines == len(lines) and not stats.rejected
     assert replayed == run(engine, lines)
     assert len(replayed) == 3 and sum(bar.volume for bar in replayed) > 0
+    assert bridge_archive(tmp_path, mode=DataMode.SYNTHETIC_TEST, run_id="test") == archive
+    assert bridge_archive(tmp_path, mode=DataMode.SYNTHETIC_TEST, run_id="autre") == BridgeArchive((), ())
     stray = archive.manifests[0].parent / "bridge_interrompu.jsonl"
     stray.write_bytes(b"")
     assert bridge_archive(tmp_path, mode=DataMode.SYNTHETIC_TEST).unsealed == (stray,)
 
 
-def test_live_follow_over_the_local_socket(cfg: FluxesConfig, settings: OrderFlowSettings) -> None:
-    b = SyntheticBridge()
-    lines = [*opening(b), *((RTH + i * NS, b.trade(RTH + i * NS, 6000.25, 1)) for i in range(1, 5))]
-    lines.append((RTH + 5 * NS, b.bye(RTH + 5 * NS)))
-    engine = OrderFlowEngine(settings, cfg.instruments, data_mode=DataMode.SYNTHETIC_TEST)
+def _follow(
+    cfg: FluxesConfig,
+    engine: OrderFlowEngine,
+    lines: list[tuple[int, bytes]],
+    recording: BridgeRecording | None = None,
+) -> tuple[FeedStats, list[FlowBar], list[str]]:
     bars: list[FlowBar] = []
     events: list[str] = []
 
-    async def main():  # type: ignore[no-untyped-def]
+    async def main() -> FeedStats:
         port: asyncio.Future[int] = asyncio.get_running_loop().create_future()
         task = asyncio.create_task(
             follow_orderflow(
@@ -486,6 +540,7 @@ def test_live_follow_over_the_local_socket(cfg: FluxesConfig, settings: OrderFlo
                 on_event=events.append,
                 port=0,
                 on_listening=port.set_result,
+                recording=recording,
             )
         )
         _, writer = await asyncio.open_connection("127.0.0.1", await port)
@@ -496,11 +551,73 @@ def test_live_follow_over_the_local_socket(cfg: FluxesConfig, settings: OrderFlo
         await writer.wait_closed()
         return await task
 
-    stats = asyncio.run(main())
-    assert stats.links == 1 and stats.lines == len(lines) and not stats.rejected
+    return asyncio.run(main()), bars, events
+
+
+def _recording(cfg: FluxesConfig, data_dir: Path, mode: DataMode) -> BridgeRecording:
+    return open_bridge_recording(
+        data_dir,
+        cfg.general.storage.raw,
+        cfg.quantower.recording,
+        data_mode=mode,
+        run_id=new_run_id(mode, RTH),
+    )
+
+
+def test_live_follow_over_the_local_socket(cfg: FluxesConfig, settings: OrderFlowSettings) -> None:
+    b = SyntheticBridge()
+    lines = [*opening(b), *((RTH + i * NS, b.trade(RTH + i * NS, 6000.25, 1)) for i in range(1, 5))]
+    lines.append((RTH + 5 * NS, b.bye(RTH + 5 * NS)))
+    engine = OrderFlowEngine(settings, cfg.instruments, data_mode=DataMode.SYNTHETIC_TEST)
+    stats, bars, events = _follow(cfg, engine, lines)
+    assert stats.links == 1 and stats.lines == len(lines) and not stats.rejected and not stats.ignored
     assert [bar.volume for bar in bars] == [4]
     assert any("arrêtée" in reason for reason in bars[0].reasons)
     assert any("ouverte" in event for event in events) and any("fermée" in event for event in events)
+    hello = "liaison 1 : ESZ6, connexion 'SYNTHETIC', fournisseur 'SYNTHETIC_TEST', état 'Connected'"
+    assert f"{hello} ; non enregistrée" in events
+
+
+def test_a_recorded_live_follow_replays_to_the_bars_shown_live(
+    tmp_path: Path, cfg: FluxesConfig, settings: OrderFlowSettings
+) -> None:
+    lines = _session(SyntheticBridge())
+    engine = OrderFlowEngine(settings, cfg.instruments, data_mode=DataMode.SYNTHETIC_TEST)
+    recording = _recording(cfg, tmp_path, DataMode.SYNTHETIC_TEST)
+    stats, bars, events = _follow(cfg, engine, lines, recording)
+    assert any(event.endswith(" ; enregistrée") for event in events)
+    manifests = recording.close()
+    archive = bridge_archive(tmp_path, mode=DataMode.SYNTHETIC_TEST, run_id=recording.run_id)
+    assert archive.manifests == tuple(manifests) and len(manifests) == 1 and not archive.unsealed
+    replay_engine = OrderFlowEngine(settings, cfg.instruments, data_mode=DataMode.SYNTHETIC_TEST)
+    replayed: list[FlowBar] = []
+    replay_stats = replay_orderflow(archive.manifests, replay_engine, replayed.append)
+    assert replay_stats.lines == stats.lines == len(lines) and not replay_stats.rejected
+    assert len(bars) == 3 and replayed == bars
+    assert summary_lines(replay_engine.flows["ESZ6"]) == summary_lines(engine.flows["ESZ6"])
+
+
+def test_live_mode_never_uses_nor_records_a_link_that_is_not_rithmic(
+    tmp_path: Path, cfg: FluxesConfig, settings: OrderFlowSettings
+) -> None:
+    b = SyntheticBridge()  # its connection vendor is SYNTHETIC_TEST, not Rithmic
+    lines = [*opening(b), (RTH + NS, b.trade(RTH + NS, 6000.25, 1))]
+    engine = OrderFlowEngine(settings, cfg.instruments, data_mode=DataMode.LIVE)
+    recording = _recording(cfg, tmp_path, DataMode.LIVE)
+    stats, bars, events = _follow(cfg, engine, lines, recording)
+    assert not bars and not engine.flows
+    assert stats.ignored == Counter({"ESZ6 : fournisseur 'SYNTHETIC_TEST', pas une connexion Rithmic": 4})
+    assert any("PAS une connexion Rithmic, ignorée (ni barres ni enregistrement)" in e for e in events)
+    assert recording.close() == [] and recording.not_recorded_vendors == {"SYNTHETIC_TEST"}
+    assert not any(tmp_path.iterdir())
+
+
+def test_a_recording_never_mixes_data_modes(
+    tmp_path: Path, cfg: FluxesConfig, settings: OrderFlowSettings
+) -> None:
+    engine = OrderFlowEngine(settings, cfg.instruments, data_mode=DataMode.SYNTHETIC_TEST)
+    with pytest.raises(ContractViolationError, match="modes never mix"):
+        OrderFlowSink(engine, print, print, recording=_recording(cfg, tmp_path, DataMode.LIVE))
 
 
 @pytest.fixture
@@ -531,6 +648,73 @@ def test_cli_replay_prints_bars_and_writes_the_footprint(
     path = project_copy / "reports" / "orderflow" / "barres_rejeu_tout.jsonl"
     records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     assert len(records) == 3 and records[0]["footprint"] and records[0]["mode"] == "SYNTHETIC_TEST"
+
+
+def _send_when_listening(port: int, lines: list[bytes]) -> threading.Thread:
+    def send() -> None:
+        deadline = time.monotonic() + 10.0
+        while True:
+            try:
+                with socket.create_connection(("127.0.0.1", port), timeout=1.0) as sock:
+                    for raw in lines:
+                        sock.sendall(raw)
+                return
+            except OSError:
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(0.05)
+
+    thread = threading.Thread(target=send, daemon=True)
+    thread.start()
+    return thread
+
+
+def test_cli_follow_records_and_its_replay_gives_the_same_bars(
+    project_copy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = int(probe.getsockname()[1])
+    sender = _send_when_listening(port, [raw for _, raw in _session(SyntheticBridge())])
+    assert cli.main(["orderflow", "suivre", "--donnees-de-test", "--duree", "2", "--port", str(port)]) == 0
+    sender.join(timeout=5)
+    out = capsys.readouterr().out
+    assert "Enregistrement brut : ACTIVÉ, en local (Accord officiel d'Apex pour le stockage" in out
+    assert "Scellement de l'archive brute (Ctrl+C est ignoré pendant ce temps)..." in out
+    found = re.search(r"Archive brute (SYNTHETIC_TEST-\S+) : 1 segment\(s\) scellé\(s\), ", out)
+    assert found is not None
+    run_id = found.group(1)
+    assert f"uv run fluxes orderflow rejouer --enregistrement {run_id} --donnees-de-test" in out
+    assert cli.main(["orderflow", "rejouer", "--donnees-de-test", "--enregistrement", run_id]) == 0
+    folder = project_copy / "reports" / "orderflow"
+    live = (folder / f"barres_direct_{run_id}.jsonl").read_text(encoding="utf-8")
+    replayed = (folder / f"barres_rejeu_{run_id}.jsonl").read_text(encoding="utf-8")
+    assert len(live.splitlines()) == 3 and replayed == live
+
+
+def test_cli_follow_without_recording_stores_nothing(
+    project_copy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = int(probe.getsockname()[1])
+    sender = _send_when_listening(port, [raw for _, raw in _session(SyntheticBridge())])
+    argv = [
+        "orderflow",
+        "suivre",
+        "--donnees-de-test",
+        "--duree",
+        "1",
+        "--port",
+        str(port),
+        "--sans-enregistrement",
+    ]
+    assert cli.main(argv) == 0
+    sender.join(timeout=5)
+    out = capsys.readouterr().out
+    assert "Enregistrement brut : désactivé (rien n'est stocké)" in out
+    assert "Archive brute : désactivée pour ce suivi (--sans-enregistrement) : rien n'a été stocké." in out
+    assert not (project_copy / "data" / "raw").exists()
 
 
 # ================================================================== real recordings (local only)

@@ -84,6 +84,13 @@ COUNTER_FIELDS: Final = (
 )
 
 
+def is_rithmic_vendor(vendor: object) -> bool:
+    """True when the vendor of a Quantower connection (``conn_vendor`` of the hello) names Rithmic,
+    the only live futures source of FLUXES (Apex account). Any other connection (simulation, another
+    broker) is never taken for it."""
+    return isinstance(vendor, str) and "rithmic" in vendor.lower()
+
+
 def ticks_to_ns(ticks: int) -> int:
     """.NET ticks -> nanoseconds since the Unix epoch (exact integer arithmetic)."""
     return (ticks - DOTNET_UNIX_EPOCH_TICKS) * 100
