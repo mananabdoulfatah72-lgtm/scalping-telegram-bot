@@ -499,9 +499,13 @@ def analysis_summary_lines(analyzer: SymbolAnalyzer) -> list[str]:
         f"extrême(s) examiné(s) avec une référence complète ({p.baseline_bars} barres) ; suivis : "
         f"{e[EventKind.CONTINUATION]} continuation(s), {e[EventKind.ECHEC_CONTINUATION]} échec(s) de "
         f"continuation, {e[EventKind.SUIVI_INDETERMINE]} indéterminé(s)",
-        f"Liquidité à moins de {analyzer.settings.book_near_ticks} ticks du meilleur prix : "
-        f"{e[EventKind.RETRAIT_LIQUIDITE]} retrait(s) net(s) inhabituel(s) (estimation), "
-        f"{e[EventKind.RECONSTITUTION_LIQUIDITE]} reconstitution(s) observée(s)",
+        f"Liquidité : {e[EventKind.RETRAIT_LIQUIDITE]} retrait(s) net(s) inhabituel(s) à moins de "
+        f"{analyzer.settings.book_near_ticks} ticks du meilleur prix (estimation) ; reconstitution observée "
+        f"à un prix (exécuté >= {p.liquidity.reconstitution_multiple:g} x l'affiché, au moins "
+        f"{analyzer.reconstitution_min} au-delà) sur {t.reconstitutions_observed} côté(s) de barre sur "
+        f"{2 * t.book_complete}, dont {e[EventKind.RECONSTITUTION_LIQUIDITE]} inhabituelle(s) (>= "
+        f"{p.liquidity.reconstitution_reference_multiple:g} x la médiane des {p.baseline_bars} barres "
+        "précédentes)",
         f"Révisions (transactions arrivées après la clôture d'une barre déjà analysée) : {t.revisions}",
     ]
 

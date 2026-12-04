@@ -40,3 +40,6 @@ liquidity:
   reconstitution_min:           # et au moins ce nombre de contrats executes au-dela de l'affiche
     ES: 20
     MES: 20
+  # Evenement seulement si la plus forte reconstitution du cote est >= 3 x la mediane des barres
+  # precedentes : sur ES, les deux conditions ci-dessus sont remplies presque a chaque barre.
+  reconstitution_reference_multiple: 3.0

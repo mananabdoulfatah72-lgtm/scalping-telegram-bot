@@ -9,9 +9,9 @@
 #   - 2026-12-04 : CONFIRME par le texte officiel « Regles d'evaluation heritees » (Legacy
 #     Evaluation Rules) et par la fiche du plan 50K FULL (capture du site Apex), fournis par vous.
 #     Les chiffres ci-dessous sont identiques a ce texte.
-# verified reste false pour une seule raison : VOS limites internes (internal_limits et
-# no_new_trades_after) ne sont pas encore fixees ; une politique incomplete ne peut pas etre
-# declaree verifiee.
+# verified reste false pour une seule raison : VOS limites internes ne sont pas toutes fixees
+# (marge d'alerte emergency_margin_usd et heure limite no_new_trades_after) ; une politique
+# incomplete ne peut pas etre declaree verifiee.
 #
 # Regles du texte officiel que FLUXES ne calcule pas (a respecter par vous, rappelees par FLUXES) :
 #   - 7 jours de trading minimum, non consecutifs, sans duree maximale ; une journee de trading
@@ -56,11 +56,20 @@ account:
     ES: 10
     MES: 100
 
-internal_limits:               # VOS limites internes, plus strictes que celles d'Apex : a decider
-  daily_loss_limit_usd: null
-  max_risk_per_trade_usd: null
-  max_consecutive_losses: null
-  emergency_margin_usd: null   # alerte quand la distance au seuil de liquidation passe sous ce montant
+# VOS limites internes, plus strictes que celles d'Apex. Declarees par vous le 2026-12-04 : ne pas
+# perdre plus de 250 $ par position, 500 $ par jour ; ideal : gain/risque 1:2, 500 $ par jour.
+# Pertes comprises commissions et glissement (lecture de FLUXES, a confirmer par vous).
+# Votre remarque : le seuil Apex suit le plus haut solde atteint EN COURS de position (gains latents
+# compris). Une position qui touche +450 $ puis sort au stop a -250 $ rapproche le seuil de 700 $ :
+# la limite journaliere (sur le P&L) ne le couvre pas, le controleur de risque suivra aussi la
+# distance au seuil.
+internal_limits:
+  daily_loss_limit_usd: 500
+  max_risk_per_trade_usd: 250
+  max_consecutive_losses: null  # a decider (facultatif)
+  emergency_margin_usd: null    # a decider : alerte quand la distance au seuil de liquidation passe sous ce montant
+  reward_risk_target: 2         # objectif 1:2 (un ideal, pas un filtre) : 500 $ vises pour 250 $ risques
+  daily_profit_target_usd: 500  # indicatif tant que vous n'avez pas dit s'il arrete les nouvelles positions
 
 session:
   timezone: America/New_York

@@ -110,14 +110,23 @@ barres précédentes au flux du carnet complet. Pas d'événement tant que la r�
 
 ## 8. Reconstitution de liquidité (événement)
 
-À un prix du côté passif : `volume_execute_au_prix >= reconstitution_multiple x
+**Observée** à un prix du côté passif quand `volume_execute_au_prix >= reconstitution_multiple x
 quantite_affichee_maximale_au_prix` **et** `execute_au_dela_de_l_affiche >= reconstitution_min`
 (contrats, par racine). Plus de contrats ont été exécutés à ce prix qu'il n'en a jamais été affiché
 à la fois : la liquidité affichée y a été renouvelée pendant la barre (nouveaux ordres, ou ordres à
-quantité partiellement affichée : les données ne permettent pas de distinguer).
-`RECONSTITUTION_LIQUIDITE`, nature fait observé, un événement au plus par côté et par barre (le prix
-au plus grand dépassement) ; tous les prix au-delà de l'affiché sont dans le détail par prix,
-avec `ajoute_au_prix_pres_du_meilleur`.
+quantité partiellement affichée : les données ne permettent pas de distinguer). Chaque côté retient
+le prix au plus grand dépassement ; tous les prix au-delà de l'affiché sont dans le détail par prix
+de la barre, avec `ajoute_au_prix_pres_du_meilleur`.
+
+**Événement** `RECONSTITUTION_LIQUIDITE` (fait observé, au plus un par côté et par barre) seulement
+si ce dépassement est **inhabituel** : `execute_au_dela_de_l_affiche >=
+reconstitution_reference_multiple x reference_mediane_au_dela_de_l_affiche`, la référence étant la
+médiane, sur les `baseline_bars` barres précédentes au flux du carnet complet, du plus grand
+dépassement observé de ce côté (0 pour une barre sans reconstitution). Aucun événement tant que la
+fenêtre n'est pas pleine. Raison : sur l'heure ES enregistrée, une reconstitution était observée des
+deux côtés de toutes les barres complètes ; un événement présent à chaque barre n'apporte aucune
+information. Le bilan donne ce taux de base (côtés de barre où elle est observée) à côté du nombre
+d'événements.
 
 ## 9. Absorption potentielle (indice)
 
@@ -203,6 +212,7 @@ Provenance : `INTERNALLY_CALCULATED` (calcul fixe sur des données observées) s
 | reconstitution | `prix` | points | calculé |
 | | `volume_execute_au_prix`, `quantite_affichee_maximale_au_prix` | contrats | calculé |
 | | `execute_au_dela_de_l_affiche`, `ajoute_au_prix_pres_du_meilleur` | contrats | calculé |
+| | `reference_mediane_au_dela_de_l_affiche` | contrats | calculé |
 
 Le test `tests/unit/test_orderflow_analysis.py` vérifie que chaque fait d'un événement figure dans
 ce tableau et cite la formule `orderflow_v1`.

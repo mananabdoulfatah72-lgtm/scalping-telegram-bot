@@ -14,9 +14,10 @@ dependances:
     par la passerelle de données FLUXES (API officielle Quantower, en local). Opérationnelle en direct : recettes
     du 2026-12-04 sur MESZ6 (nuit, 8 critères sur 8) et ESZ6 (séance américaine, 7 sur 8). Restent : l''horloge
     du PC, une coupure de la connexion Rithmic, le roulement de décembre. Voir docs/07.'
-  apex: Règles de votre évaluation Apex Legacy 50K confirmées le 2026-12-04 par le texte officiel fourni par vous
-    (config/risk/apex_50k.yaml) ; vos limites personnelles (perte journalière, risque par position...) restent à
-    fixer. Voir docs/05.
+  apex: 'Règles de votre évaluation Apex Legacy 50K confirmées le 2026-12-04 par le texte officiel fourni par
+    vous (config/risk/apex_50k.yaml). Vos limites internes déclarées le 2026-12-04 : 250 $ par position, 500 $
+    par jour, objectif gain/risque 1:2. Restent la marge d''alerte avant le seuil et l''heure limite des nouvelles
+    positions. Voir docs/05.'
   commissions: 'Commissions Rithmic d''Apex relevées le 2026-12-04 : ES 3,98 $, MES 1,02 $ aller-retour (config/costs.yaml),
     à confirmer sur un relevé de votre compte ; le glissement reste à mesurer.'
   support_federgex: 'Réponses du support FederGEX : unités des valeurs, signification exacte de certains champs

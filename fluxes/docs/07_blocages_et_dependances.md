@@ -10,9 +10,9 @@ d'avoir été testée avec les vraies données. Aucun secret n'est écrit dans c
 | API FederGEX Elite | **OPÉRATIONNELLE EN DIRECT** (2026-12-04, votre PC, 600 s en séance : 120 réponses SPX et 120 SPY, toutes nouvelles, normalisées sans champ absent ni inconnu) | Unités et sens de certains champs à confirmer par FederGEX ; cadence propre à chaque champ à mesurer ; Greeks de NDX, QQQ, GLD et USO à revérifier en séance |
 | Rithmic via Quantower (voie prioritaire) | **OPÉRATIONNEL EN DIRECT** (recettes du 2026-12-04 : MESZ6 de nuit, 8 critères sur 8 ; ESZ6 en séance américaine, 7 sur 8, la déconnexion n'ayant pas été provoquée) | Horloge du PC à resynchroniser avant chaque séance (retard d'au moins 0,32 s à 10 h, 0,05 s à midi) ; coupure de la connexion Rithmic elle-même ; roulement vers ESH7 et MESH7 vers le 10 décembre ; abonnement DOM à racheter chaque mois s'il passe par Rithmic |
 | Moteur order flow v0 (barres, delta, CVD, footprint, carnet reconstruit) | **OPÉRATIONNEL EN DIRECT** (2026-12-04, 15 min de séance américaine sur ESZ6 : 14 barres complètes, toutes OK ; carnet reconstruit identique à Quantower dans 3 350 comparaisons sur 3 351 ; aucune perte ; délai passerelle → FLUXES p99 5 ms. Puis une heure enregistrée, 13 h 32 à 14 h 32 : aucun écart du carnet à un prix connu en 12 748 comparaisons, aucune perte, rejeu identique au direct (61 barres sur 61) ; 22 barres complètes sur 59 dégradées par des transactions arrivées en retard à la passerelle, retard formé en amont) | Départager Rithmic, le réseau et le traitement dans Quantower pour les retards ; coupure de la connexion Rithmic |
-| Analyse order flow v1 (déséquilibres diagonaux et empilés, enchères potentiellement inachevées, flux du carnet, absorption potentielle et son suivi, retraits et reconstitutions de liquidité) | **CODE ÉCRIT ET TESTÉ SUR DONNÉES SYNTHÉTIQUES** ; pas encore essayée sur vos données ; **NON VALIDÉE STATISTIQUEMENT** (seuils de départ, `config/orderflow.yaml`) | Rejeu de l'heure enregistrée puis un suivi en direct (stabilisation) ; validation statistique sur plusieurs semaines d'historique (phase 6) |
+| Analyse order flow v1 (déséquilibres diagonaux et empilés, enchères potentiellement inachevées, flux du carnet, absorption potentielle et son suivi, retraits et reconstitutions de liquidité) | **CODE ÉCRIT, TESTÉ ET REJOUÉ SUR VOS DONNÉES** (heure enregistrée : aucun arrêt de l'analyse, barres toujours identiques au direct ; un défaut de l'événement de reconstitution corrigé) ; **NON VALIDÉE STATISTIQUEMENT** (seuils de départ, `config/orderflow.yaml`) | Un suivi en direct complet (stabilisation) ; validation statistique sur plusieurs semaines d'historique (phase 6) |
 | Rithmic direct (R\|Protocol, voie de repli) | **NON NÉCESSAIRE** (non engagée : la voie Quantower suffit) | Seulement si Quantower devenait insuffisant : kit R\|Protocol, identifiants Rithmic Test, conformité Rithmic, accord d'Apex pour une application externe |
-| Règles du compte Apex 50k | **CONFIRMÉES** (texte officiel « Règles d'évaluation héritées » et fiche du plan 50K FULL, fournis par vous le 2026-12-04) | Vos limites internes (perte journalière, risque par position, pertes consécutives, marge d'alerte, heure limite des nouvelles positions) : tant qu'elles manquent, la politique reste `verified: false` |
+| Règles du compte Apex 50k | **CONFIRMÉES** (texte officiel « Règles d'évaluation héritées » et fiche du plan 50K FULL, fournis par vous le 2026-12-04) | Vos limites internes, déclarées le 2026-12-04 : 250 $ par position, 500 $ par jour, objectif gain/risque 1:2 (voir docs/05). Restent la marge d'alerte avant le seuil et l'heure limite des nouvelles positions : tant qu'elles manquent, la politique reste `verified: false` |
 | Commissions ES/MES | **RELEVÉES** (Apex, Rithmic : ES 3,98 $, MES 1,02 $ aller-retour) | Confirmation sur un relevé de votre compte |
 | Calendrier des jours fériés CME | **NON VÉRIFIÉ** | Source officielle CME à intégrer (Phase 2) |
 | Historique pour la recherche | **À CONSTITUER** : aucune validation statistique possible avant plusieurs semaines de données réelles | FederGEX ne documente que l'instantané courant (aucun historique) : l'historique options n'existera que si FLUXES le collecte à chaque séance régulière. La passerelle ne transmet que le direct : l'historique MBP-10 de FLUXES est celui qu'il enregistre. Achat d'historique futures à décider (option : Databento GLBX.MDP3, abonnement séparé) : utile pour l'order flow et la structure seuls, jamais pour le contexte options |
@@ -242,7 +242,9 @@ Méthode et liste des faits : `docs/formulas/orderflow_v1.md`.
   sans événement.
 * Flux du carnet près du meilleur prix, par côté : ajouts, retraits et exécutions. Les annulations
   sont **estimées** (retraits moins exécutions au même prix), la reconstitution est **observée**
-  (volume exécuté au-delà de la quantité affichée).
+  (volume exécuté au-delà de la quantité affichée). Sur ES, une reconstitution s'observe presque à
+  chaque barre : elle ne devient un événement que si elle est inhabituelle par rapport aux barres
+  précédentes.
 * Absorption potentielle aux extrêmes de la barre. C'est un **indice**, jamais une preuve de
   retournement. Elle est suivie sur les barres suivantes : continuation, échec de continuation, ou
   indéterminé.
@@ -264,8 +266,12 @@ Méthode et liste des faits : `docs/formulas/orderflow_v1.md`.
 **Stabilisation** (ensuite le v1 est gelé ; seules des corrections y entrent) :
 
 * le rejeu de l'heure enregistrée, sans arrêt de l'analyse et avec des barres toujours identiques au
-  direct ;
-* un suivi en direct complet, l'analyse active.
+  direct : **fait le 2026-12-04**. Il a révélé un défaut : telle que définie, une reconstitution
+  était observée des deux côtés de toutes les barres complètes, soit un événement à chaque barre,
+  qui n'apporte aucune information. Corrigé : l'événement exige désormais une reconstitution
+  inhabituelle (au moins 3 fois la médiane des barres précédentes, valeur de départ) ; le bilan
+  donne le taux de base à côté ;
+* un suivi en direct complet, l'analyse active : à faire.
 
 Seule la validation statistique (phase 6) dira si un événement apporte quelque chose.
 
@@ -276,7 +282,7 @@ avec sa date, dans `config/sources/quantower.yaml` (`rights_reference`).
 
 | Catégorie | État établi | Reste à établir |
 |---|---|---|
-| Règles générales d'Apex | **Confirmées le 2026-12-04** par le texte officiel « Règles d'évaluation héritées » et la fiche du plan 50K FULL, fournis par vous (`config/risk/apex_50k.yaml`) : seuil suiveur de 2 500 $ sur le plus haut solde latent, qui cesse de monter quand il atteint 53 000 $ (Rithmic) ; objectif de 3 000 $ net des commissions ; 7 jours de trading au minimum ; 10 contrats (100 micros) tous instruments confondus ; pas de perte maximale journalière ; tout fermé avant 16:59 ET ; aucune automatisation | Vos limites internes ; le seuil affiché dans R\|Trader Pro au départ (47 500 $) |
+| Règles générales d'Apex | **Confirmées le 2026-12-04** par le texte officiel « Règles d'évaluation héritées » et la fiche du plan 50K FULL, fournis par vous (`config/risk/apex_50k.yaml`) : seuil suiveur de 2 500 $ sur le plus haut solde latent, qui cesse de monter quand il atteint 53 000 $ (Rithmic) ; objectif de 3 000 $ net des commissions ; 7 jours de trading au minimum ; 10 contrats (100 micros) tous instruments confondus ; pas de perte maximale journalière ; tout fermé avant 16:59 ET ; aucune automatisation | Marge d'alerte et heure limite (vos autres limites internes sont déclarées) ; le seuil affiché dans R\|Trader Pro au départ (47 500 $) |
 | Capacités techniques de la plateforme | API Quantower Algo (documentation officielle). Mesuré en direct le 2026-12-04 sur MESZ6 (nuit) et ESZ6 (séance américaine) : MBP-10 complet, côté agresseur sur toutes les transactions, heure source partout, pas de `TradeId` | Coupure de la connexion Rithmic |
 | Droits d'accès aux données | Abonnement CME Level 2 souscrit (selon vous) ; profondeur reçue en direct le 2026-12-04 | Selon Apex, un DOM acheté via Rithmic expire le dernier jour du mois sans renouvellement automatique : s'il a été acheté ainsi, le racheter début janvier, sinon la profondeur disparaît (FLUXES le signale) |
 | Autorisation spécifique d'Apex | Accord pour le **stockage**, déclaré par vous le 2026-12-04 | Conserver l'écrit d'Apex sur votre PC (jamais dans Git) |

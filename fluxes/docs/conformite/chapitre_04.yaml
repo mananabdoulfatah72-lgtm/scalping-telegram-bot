@@ -277,9 +277,10 @@ sections:
     - tests/unit/test_orderflow_analysis.py::test_stacked_zones_need_consecutive_prices
     - tests/unit/test_orderflow_analysis.py::test_bars_whose_content_is_incomplete_are_not_analysed_and_say_why
     - tests/unit/test_orderflow_analysis.py::test_thresholds_are_read_per_root
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -425,9 +426,10 @@ sections:
     - tests/unit/test_orderflow.py::test_book_flow_gaps_and_interruptions_are_counted
     - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
     - tests/unit/test_orderflow_analysis.py::test_no_withdrawal_event_before_a_full_reference
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -444,15 +446,20 @@ sections:
     - config/orderflow.yaml
     - tests/unit/test_orderflow.py::test_trades_per_side_and_book_flow_near_the_best_price
     - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    - tests/unit/test_orderflow_analysis.py::test_a_reconstitution_seen_in_every_bar_is_not_an_event
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct. Reconstitution observée des deux côtés de toutes les barres complètes : l''événement exige désormais
+      une reconstitution inhabituelle.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
-    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Fait
-      observé : volume exécuté à un prix supérieur à la quantité maximale affichée à ce prix pendant la barre ;
-      les données ne disent pas s''il s''agit d''ordres renouvelés ou d''ordres cachés. §8.'
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Observée
+      quand le volume exécuté à un prix dépasse la quantité maximale affichée à ce prix pendant la barre (multiple
+      et minimum configurables) ; événement seulement si ce dépassement est inhabituel par rapport à la médiane
+      des barres précédentes. Les données ne disent pas s''il s''agit d''ordres renouvelés ou d''ordres cachés.
+      §8.'
   - texte: Évolution du spread.
     statut: FAIT
     phase: 4
@@ -490,9 +497,10 @@ sections:
     - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
     - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
     - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct. Aucun indice d''absorption sur cette heure : le suivi n''a pas encore tourné sur données réelles.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -511,9 +519,10 @@ sections:
     - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
     - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
     - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct. Aucun indice d''absorption sur cette heure : le suivi n''a pas encore tourné sur données réelles.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -531,9 +540,10 @@ sections:
     - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
     - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
     - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct. Aucun indice d''absorption sur cette heure : le suivi n''a pas encore tourné sur données réelles.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -548,9 +558,10 @@ sections:
     - config/orderflow.yaml
     - tests/unit/test_orderflow_analysis.py::test_absorption_then_failure_to_continue
     - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct. Aucun indice d''absorption sur cette heure : le suivi n''a pas encore tourné sur données réelles.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -568,9 +579,10 @@ sections:
     - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
     - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
     - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct. Aucun indice d''absorption sur cette heure : le suivi n''a pas encore tourné sur données réelles.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -614,9 +626,10 @@ sections:
     - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
     - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
     - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct. Aucun indice d''absorption sur cette heure : le suivi n''a pas encore tourné sur données réelles.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -695,9 +708,10 @@ sections:
     - tests/unit/test_orderflow_analysis.py::test_diagonal_and_stacked_imbalances
     - tests/unit/test_orderflow_analysis.py::test_bars_whose_content_is_incomplete_are_not_analysed_and_say_why
     - tests/unit/test_orderflow_analysis.py::test_thresholds_are_read_per_root
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -714,9 +728,10 @@ sections:
     - tests/unit/test_orderflow_analysis.py::test_diagonal_and_stacked_imbalances
     - tests/unit/test_orderflow_analysis.py::test_stacked_zones_need_consecutive_prices
     - tests/unit/test_orderflow_analysis.py::test_late_trades_revise_the_analysis_of_their_bar
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -732,9 +747,10 @@ sections:
     - docs/formulas/orderflow_v1.md
     - config/orderflow.yaml
     - tests/unit/test_orderflow_analysis.py::test_diagonal_and_stacked_imbalances
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -766,9 +782,10 @@ sections:
     - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
     - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
     - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct. Aucun indice d''absorption sur cette heure : le suivi n''a pas encore tourné sur données réelles.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -783,9 +800,10 @@ sections:
     - config/orderflow.yaml
     - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
     - tests/unit/test_orderflow_analysis.py::test_no_withdrawal_event_before_a_full_reference
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -799,14 +817,20 @@ sections:
     - docs/formulas/orderflow_v1.md
     - config/orderflow.yaml
     - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    - tests/unit/test_orderflow_analysis.py::test_a_reconstitution_seen_in_every_bar_is_not_an_event
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct. Reconstitution observée des deux côtés de toutes les barres complètes : l''événement exige désormais
+      une reconstitution inhabituelle.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
-    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Fait
-      observé, au plus un par côté et par barre. §8.'
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Observée
+      quand le volume exécuté à un prix dépasse la quantité maximale affichée à ce prix pendant la barre (multiple
+      et minimum configurables) ; événement seulement si ce dépassement est inhabituel par rapport à la médiane
+      des barres précédentes. Les données ne disent pas s''il s''agit d''ordres renouvelés ou d''ordres cachés.
+      §8.'
   - Changements de déséquilibre du carnet.
   - texte: Échec de continuation du prix.
     statut: PARTIEL
@@ -819,9 +843,10 @@ sections:
     - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
     - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
     - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
-    reste: essai sur vos données réelles (rejeu de l'heure enregistrée, puis en direct) ; validation statistique
-      indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique,
-      hors échantillon (phase 6)
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct. Aucun indice d''absorption sur cette heure : le suivi n''a pas encore tourné sur données réelles.'
+    reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -839,7 +864,9 @@ sections:
     - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
     - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
     - tests/unit/test_orderflow_analysis.py::test_late_trades_revise_the_analysis_of_their_bar
-    reste: événements des autres moteurs (options, structure, volatilité) ; essai réel du rejeu de l'analyse v1
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
+      du direct. Fichier d''analyse (barres, événements, faits, source) produit sur votre PC.'
+    reste: événements des autres moteurs (options, structure, volatilité)
     depend_de: *id002
     note: 'Événements order flow v1 : faits calculés (valeur, unité, provenance, formule), valeurs par prix, paramètres,
       fenêtre, qualité et lacunes de la barre, référence de l''enregistrement brut rejouable ; révision signalée

@@ -220,6 +220,8 @@ class AnalysisTotals:
     unfinished_low: int = 0
     absorption_checks: int = 0
     """Extremes checked with a complete reference."""
+    reconstitutions_observed: int = 0
+    """Sides of complete book flows with a reconstitution observed at a price, unusual or not."""
     events: Counter[EventKind] = field(default_factory=Counter)
     revisions: int = 0
 
@@ -332,6 +334,12 @@ class SymbolAnalyzer:
         """Aggressive volumes per price (> 0) against each side, in the previous complete bars."""
         self._net: dict[BookSide, deque[int]] = {BookSide.BID: deque(maxlen=n), BookSide.ASK: deque(maxlen=n)}
         """Absolute net withdrawal estimate of each side, in the previous complete book flows."""
+        self._refills: dict[BookSide, deque[int]] = {
+            BookSide.BID: deque(maxlen=n),
+            BookSide.ASK: deque(maxlen=n),
+        }
+        """Largest reconstitution observed on each side (contracts beyond the displayed size, 0 when
+        none), in the previous complete book flows."""
         self._pending: list[_FollowUp] = []
         self._events_by_bar: dict[int, tuple[str, ...]] = {}
         self._rank = 0
@@ -822,19 +830,24 @@ class SymbolAnalyzer:
                             bar, EventKind.RETRAIT_LIQUIDITE, Nature.ESTIMATION, text, facts, (), params, None
                         )
                     )
-            candidates = [
-                (done - shown, price, done, shown, added)
-                for price, done, shown, added in flow.beyond_displayed
-                if done >= q.reconstitution_multiple * shown and done - shown >= self.reconstitution_min
-            ]
-            if candidates:
-                beyond, price, done, shown, added = max(candidates)
+            best = self._refill(flow)
+            refills = self._refills[flow.side]
+            if best is not None:
+                self.totals.reconstitutions_observed += 1
+            if best is not None and len(refills) >= self.params.baseline_bars:
+                beyond, price, done, shown, added = best
+                median = _median(refills)
+                if beyond < q.reconstitution_reference_multiple * median:
+                    continue  # observed, as in almost every bar: kept in the bar record, not an event
                 who = "acheteurs passifs (bid)" if flow.side is BookSide.BID else "vendeurs passifs (ask)"
+                ratio_text = f"{beyond / median:.1f} x" if median else "au-dessus de"
                 text = (
-                    f"reconstitution de liquidité des {who} à {self._px(price)} : {done} contrats exécutés "
-                    f"pour au plus {shown} affichés à la fois ({beyond} au-delà ; {added} ajoutés à ce prix "
-                    "près du meilleur) : liquidité affichée renouvelée pendant la barre (nouveaux ordres ou "
-                    "ordres à quantité partiellement affichée : les données ne permettent pas de distinguer)"
+                    f"reconstitution de liquidité inhabituelle des {who} à {self._px(price)} : {done} "
+                    f"contrats exécutés pour au plus {shown} affichés à la fois ({beyond} au-delà, "
+                    f"{ratio_text} la médiane {median:g} des {len(refills)} barres précédentes ; {added} "
+                    "ajoutés à ce prix près du meilleur) : liquidité affichée renouvelée pendant la barre "
+                    "(nouveaux ordres ou ordres à quantité partiellement affichée : les données ne "
+                    "permettent pas de distinguer)"
                 )
                 facts = (
                     self._fact(bar, "prix", self._points(price), Unit.INDEX_POINTS),
@@ -842,6 +855,7 @@ class SymbolAnalyzer:
                     self._fact(bar, "quantite_affichee_maximale_au_prix", shown, Unit.CONTRACTS),
                     self._fact(bar, "execute_au_dela_de_l_affiche", beyond, Unit.CONTRACTS),
                     self._fact(bar, "ajoute_au_prix_pres_du_meilleur", added, Unit.CONTRACTS),
+                    self._fact(bar, "reference_mediane_au_dela_de_l_affiche", median, Unit.CONTRACTS),
                 )
                 per_price = [
                     (p, {"volume_execute": d, "affiche_max": s, "ajoute_pres_du_meilleur": a})
@@ -850,6 +864,8 @@ class SymbolAnalyzer:
                 params = {
                     "multiple_reconstitution": q.reconstitution_multiple,
                     "au_dela_min": self.reconstitution_min,
+                    "multiple_reference": q.reconstitution_reference_multiple,
+                    "barres_reference": self.params.baseline_bars,
                 }
                 out.append(
                     self._event(
@@ -865,6 +881,17 @@ class SymbolAnalyzer:
                 )
         return out
 
+    def _refill(self, flow: SideFlow) -> tuple[int, int, int, int, int] | None:
+        """The price of the side with the largest reconstitution observed in the bar, if any:
+        (beyond, price, executed, max displayed, added near the best)."""
+        q = self.params.liquidity
+        candidates = [
+            (done - shown, price, done, shown, added)
+            for price, done, shown, added in flow.beyond_displayed
+            if done >= q.reconstitution_multiple * shown and done - shown >= self.reconstitution_min
+        ]
+        return max(candidates) if candidates else None
+
     # ------------------------------------------------------------------ history
     def _remember(
         self, bar: FlowBar, flows: Sequence[SideFlow], content: Sequence[str], traded: bool
@@ -877,6 +904,8 @@ class SymbolAnalyzer:
                 self._levels[side].append(values)
         for flow in flows:
             self._net[flow.side].append(abs(flow.net_withdrawal))
+            best = self._refill(flow)
+            self._refills[flow.side].append(best[0] if best is not None else 0)
 
     def _revisions(self, bar: FlowBar) -> tuple[Revision, ...]:
         out = []

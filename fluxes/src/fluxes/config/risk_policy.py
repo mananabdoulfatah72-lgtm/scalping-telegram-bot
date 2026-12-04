@@ -58,6 +58,17 @@ class InternalLimits(Strict):
     max_risk_per_trade_usd: Decimal | None = Field(default=None, gt=0)
     max_consecutive_losses: int | None = Field(default=None, ge=1)
     emergency_margin_usd: Decimal | None = Field(default=None, gt=0)
+    reward_risk_target: Decimal | None = Field(default=None, gt=0)
+    """Target gain / risk of a position (2: aim at twice the risk). A target, not a filter."""
+    daily_profit_target_usd: Decimal | None = Field(default=None, gt=0)
+    """Daily gain target: informational until the user decides that it stops new positions."""
+
+    @model_validator(mode="after")
+    def _one_loss_within_the_day(self) -> Self:
+        risk, day = self.max_risk_per_trade_usd, self.daily_loss_limit_usd
+        if risk is not None and day is not None and risk > day:
+            raise ValueError("max_risk_per_trade_usd cannot exceed daily_loss_limit_usd")
+        return self
 
 
 class SessionLimits(Strict):

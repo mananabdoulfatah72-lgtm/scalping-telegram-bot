@@ -9,25 +9,39 @@
 
 ## Politique Apex (`config/risk/apex_50k.yaml`)
 
-Toutes les valeurs sont **vides** et `verified: false`. Le programme refuse `verified: true` tant
-qu'un champ manque ou que la source et la date de vérification ne sont pas renseignées. Les règles
-Apex ne sont jamais codées en dur : elles changent, et une nouvelle version de fichier est créée à
-chaque changement, avec son empreinte.
+Les règles Apex ne sont jamais codées en dur : elles vivent dans ce fichier, avec leur source et
+leur date. Le programme refuse `verified: true` tant qu'un champ manque.
 
-À fournir depuis votre tableau de bord Apex (valeurs exactes de VOTRE compte) :
+**Règles du compte**, confirmées le 2026-12-04 par le texte officiel que vous avez fourni :
+* seuil suiveur de 2 500 $ sur le plus haut solde atteint en cours de position, gains latents
+  compris ; il cesse de monter à 53 000 $ (Rithmic) ;
+* objectif de 3 000 $ net de frais, 7 jours de trading au minimum ;
+* 10 contrats (100 micros), tous instruments confondus ;
+* pas de limite de perte journalière imposée ; tout à plat avant 16:59 ET.
 
-* solde de départ, drawdown suiveur (montant, mode, seuil où il s'arrête) ;
-* limite de perte journalière du fournisseur (s'il y en a une) ;
-* nombre maximal de contrats ES et MES ;
-* heures limites (dernière entrée, position à plat).
+**Vos limites internes**, déclarées le 2026-12-04 :
+* au plus 250 $ de perte par position ;
+* au plus 500 $ de perte par jour ;
+* idéal : un rapport gain/risque de 1:2 (500 $ visés pour 250 $ risqués) et 500 $ par jour.
 
-Limites internes à choisir par vous (plus strictes que celles d'Apex) : perte journalière interne,
-risque maximal par trade, pertes consécutives maximales, marge de sécurité.
+FLUXES lit ces pertes commissions et glissement compris : c'est à confirmer. L'objectif journalier
+reste indicatif tant que vous n'avez pas dit s'il arrête les nouvelles positions.
+
+**Encore à fixer par vous** pour que la politique soit complète :
+* la marge d'alerte avant le seuil de liquidation ;
+* l'heure après laquelle aucune nouvelle position n'est proposée ;
+* le nombre de pertes consécutives (facultatif).
+
+**Le seuil suiveur et la limite journalière ne mesurent pas la même chose.** La limite journalière
+porte sur le P&L ; le seuil Apex monte avec les gains latents. Exemple : une position qui touche
++450 $ puis sort au stop à −250 $ rapproche le seuil de 700 $ alors que la journée n'a perdu que
+250 $. Le contrôleur de risque suivra donc les deux : la perte du jour et la distance au seuil.
 
 ## Coûts (`config/costs.yaml`)
 
-Commissions ES/MES : **inconnues** (à reprendre de vos relevés). Slippage : hypothèses à calibrer
-(marché 1 tick, stop 1 tick, limite 0). Aucun résultat n'est présenté sans coûts.
+Commissions Rithmic d'Apex, aller-retour : 3,98 $ par ES, 1,02 $ par MES (relevées le 2026-12-04, à
+confirmer sur un relevé de votre compte). Glissement : hypothèses à calibrer en mode ombre. Aucun
+résultat n'est présenté sans coûts.
 
 ## Méthodologie de validation (Phases 5-6)
 

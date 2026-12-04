@@ -84,13 +84,12 @@ def test_apex_policy_holds_the_legacy_50k_rules_but_is_not_yet_verified(project_
     # Apex rules confirmed by the official text the user provided (2026-12-04); "verified" stays
     # false only because the user's internal limits are not set yet (a policy must be complete)
     assert not policy.verified and "fournis par vous" in (policy.verified_source or "")
-    # only YOUR internal limits remain to be decided
-    assert policy.missing_fields() == [
-        "internal_limits.daily_loss_limit_usd",
-        "internal_limits.max_risk_per_trade_usd",
-        "internal_limits.emergency_margin_usd",
-        "session.no_new_trades_after",
-    ]
+    # the user's internal limits (declared 2026-12-04): two remain to be decided
+    limits = policy.internal_limits
+    assert (limits.max_risk_per_trade_usd, limits.daily_loss_limit_usd) == (Decimal(250), Decimal(500))
+    assert (limits.reward_risk_target, limits.daily_profit_target_usd) == (Decimal(2), Decimal(500))
+    assert limits.max_consecutive_losses is None
+    assert policy.missing_fields() == ["internal_limits.emergency_margin_usd", "session.no_new_trades_after"]
 
 
 def test_reference_cost_model_uses_the_apex_rithmic_commissions(project_root: Path) -> None:
@@ -165,6 +164,16 @@ def test_find_project_root(project_copy: Path) -> None:
         ("orderflow.yaml", lambda d: d.update(status="CALIBRATED"), "status"),  # no calibration documented
         ("orderflow.yaml", lambda d: d["imbalance"]["min_volume"].pop("MES"), "min_volume.MES"),
         ("orderflow.yaml", lambda d: d["absorption"].update(zone_ticks=0), "zone_ticks"),
+        (
+            "orderflow.yaml",
+            lambda d: d["liquidity"].update(reconstitution_reference_multiple=1.0),
+            "reconstitution_reference_multiple",
+        ),
+        (
+            "risk/apex_50k.yaml",
+            lambda d: d["internal_limits"].update(max_risk_per_trade_usd=600),
+            "cannot exceed daily_loss_limit_usd",
+        ),
     ],
 )
 def test_invalid_configuration_is_refused(project_copy: Path, rel: str, mutation: Any, message: str) -> None:

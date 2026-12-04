@@ -25,6 +25,11 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
   - retraits (estimation) et reconstitutions (fait observé) de liquidité.
 
   Son code est isolé des barres et de l'enregistrement. Méthode : `docs/formulas/orderflow_v1.md`.
+* Rejeu de l'heure enregistrée avec l'analyse v1 : aucun arrêt, barres identiques au direct. Il a
+  révélé que la reconstitution était observée à chaque barre : elle n'est plus un événement que si
+  elle est inhabituelle par rapport aux barres précédentes.
+* Vos limites de risque internes déclarées (250 $ par position, 500 $ par jour, objectif gain/risque
+  1:2) inscrites dans `config/risk/apex_50k.yaml`, avec un contrôle de cohérence.
 
 ## Phase 2 (2026-12-03)
 

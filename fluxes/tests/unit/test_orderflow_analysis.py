@@ -60,6 +60,7 @@ PARAMS = OrderFlowAnalysisSettings.model_validate(
             "withdrawal_min": {"ES": 50, "MES": 50},
             "reconstitution_multiple": 2.0,
             "reconstitution_min": {"ES": 10, "MES": 10},
+            "reconstitution_reference_multiple": 3.0,
         },
     }
 )
@@ -395,6 +396,7 @@ def test_withdrawal_is_an_estimate_and_reconstitution_an_observation(
     assert (
         observed["execute_au_dela_de_l_affiche"] == 22 and observed["ajoute_au_prix_pres_du_meilleur"] == 25
     )
+    assert observed["reference_mediane_au_dela_de_l_affiche"] == 0  # none in the 5 reference bars
     assert "les données ne permettent pas de distinguer" in refill.text
     for event in step.events:
         check_event_contract(event)
@@ -412,7 +414,36 @@ def test_withdrawal_is_an_estimate_and_reconstitution_an_observation(
     json.dumps(records)  # serialisable as is
     lines = analysis_summary_lines(analyzer)
     assert lines[0].startswith("--- Analyse order flow v1 ESZ6 : NON VALIDÉE STATISTIQUEMENT")
-    assert "1 retrait(s) net(s) inhabituel(s) (estimation), 1 reconstitution(s) observée(s)" in lines[5]
+    assert lines[5] == (
+        "Liquidité : 1 retrait(s) net(s) inhabituel(s) à moins de 10 ticks du meilleur prix (estimation) ; "
+        "reconstitution observée à un prix (exécuté >= 2 x l'affiché, au moins 10 au-delà) sur 1 côté(s) "
+        "de barre sur 12, dont 1 inhabituelle(s) (>= 3 x la médiane des 5 barres précédentes)"
+    )
+
+
+def test_a_reconstitution_seen_in_every_bar_is_not_an_event(analyzer: SymbolAnalyzer) -> None:
+    """In ES, more is executed at some price than was ever displayed there in almost every bar: the
+    observation stays in the bar record; only an unusual one (vs the previous bars) is an event."""
+    quiet = {P + 1: (0, 30, 0, 3), P: (5, 0, 1, 0)}  # 30 bought where at most 8 were shown: 22 beyond
+    usual = _flow(LevelFlow(0, 0, 30), LevelFlow(0, 0, 8))
+    steps = [analyzer.on_bar(bar(i, quiet, level_flow=usual)) for i in range(6)]
+    assert all(step.events == () for step in steps)  # 5 bars of reference, then the same: not unusual
+    assert all(step.bar.flows[1].beyond_displayed == ((P + 1, 30, 8, 0),) for step in steps)
+    busy = {P + 1: (0, 80, 0, 6), P: (5, 0, 1, 0)}  # 72 beyond: >= 3 x the median 22
+    (event,) = analyzer.on_bar(bar(6, busy, level_flow=usual)).events
+    assert (event.kind, event.nature, event.zone) == (
+        EventKind.RECONSTITUTION_LIQUIDITE,
+        Nature.FAIT_OBSERVE,
+        (P + 1, P + 1),
+    )
+    facts = {f.name: f.value for f in event.facts}
+    assert facts["execute_au_dela_de_l_affiche"] == 72
+    assert facts["reference_mediane_au_dela_de_l_affiche"] == 22
+    assert "reconstitution de liquidité inhabituelle des vendeurs passifs (ask)" in event.text
+    assert "3.3 x la médiane 22 des 5 barres précédentes" in event.text
+    check_event_contract(event)
+    assert analyzer.totals.reconstitutions_observed == 7
+    assert analyzer.totals.events[EventKind.RECONSTITUTION_LIQUIDITE] == 1
 
 
 def test_no_withdrawal_event_before_a_full_reference(analyzer: SymbolAnalyzer) -> None:

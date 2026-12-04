@@ -376,6 +376,9 @@ class LiquidityAnalysis(Strict):
     withdrawal_min: PerRoot
     reconstitution_multiple: float = Field(ge=1)
     reconstitution_min: PerRoot
+    reconstitution_reference_multiple: float = Field(gt=1)
+    """An observed reconstitution becomes an event only when it is this multiple of the median of the
+    previous complete book flows: in ES it is observed almost every bar."""
 
 
 class OrderFlowAnalysisSettings(Strict):

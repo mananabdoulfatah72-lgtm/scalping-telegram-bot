@@ -131,7 +131,15 @@ sections:
     - src/fluxes/core/instruments.py
     - tests/unit/test_core_instruments.py::test_dollar_value
     reste: calcul par le contrôleur de risque (phase 5) et affichage (phase 7)
-  - Rapport rendement/risque.
+  - texte: Rapport rendement/risque.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/contracts/scenario.py
+    - src/fluxes/contracts/risk.py
+    - tests/unit/test_contracts.py::test_valid_candidate
+    reste: calcul par le contrôleur de risque (phase 5) et affichage (phase 7)
+    note: Objectif gain/risque 1:2 (un idéal, pas un filtre), déclarés par vous le 2026-12-04 (config/risk/apex_50k.yaml).
   - texte: Commissions estimées.
     statut: PARTIEL
     phase: 5
@@ -154,18 +162,16 @@ sections:
     preuves:
     - config/risk/apex_50k.yaml
     - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_but_is_not_yet_verified
-    reste: saisir votre limite de risque par position
-    depend_de:
-    - apex
+    reste: affiché avec chaque plan par le contrôleur de risque (phase 5)
+    note: 250 $ par position, déclarés par vous le 2026-12-04 (config/risk/apex_50k.yaml).
   - texte: Limite de perte journalière configurée.
     statut: PARTIEL
     phase: 5
     preuves:
     - config/risk/apex_50k.yaml
     - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_but_is_not_yet_verified
-    reste: saisir votre limite de perte journalière
-    depend_de:
-    - apex
+    reste: suivie en direct par le contrôleur de risque (phase 5)
+    note: 500 $ par jour, déclarés par vous le 2026-12-04 (config/risk/apex_50k.yaml).
   - texte: Nombre de pertes consécutives.
     statut: PARTIEL
     phase: 5
@@ -188,8 +194,8 @@ sections:
     - tests/unit/test_config.py::test_complete_verified_policy
     essai_reel: Règles Apex confirmées le 2026-12-04 par le texte officiel « Règles d'évaluation héritées » et la
       fiche du plan 50K FULL, fournis par vous
-    reste: 'fixer vos limites internes (perte journalière, risque par position, marge d''alerte, heure limite) :
-      la politique ne peut être déclarée vérifiée qu''une fois complète'
+    reste: 'fixer la marge d''alerte avant le seuil et l''heure limite des nouvelles positions (vos autres limites
+      internes sont déclarées) : la politique ne peut être déclarée vérifiée qu''une fois complète'
     depend_de:
     - apex
   - texte: Ne jamais coder définitivement les règles Apex dans le programme.
