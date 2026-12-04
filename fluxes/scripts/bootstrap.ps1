@@ -1,13 +1,15 @@
 # FLUXES - installation sur Windows 11 (a lancer depuis le dossier du projet, ex. C:\FLUXES\fluxes).
 # Compatible Windows PowerShell 5.1 et PowerShell 7.
 # Usage : powershell -ExecutionPolicy Bypass -File .\scripts\bootstrap.ps1 [-InstallUv] [-SkipTests]
+#         (scripts\installer.ps1 l'appelle avec -FromInstaller : il affiche alors lui-meme la suite)
 #
 # Ce script : verifie/installe uv, installe Python 3.14 via uv, cree l'environnement .venv a partir
 # de uv.lock, copie .env.example en .env (sans valeur), lance l'audit, les tests et "fluxes status".
 # Il ne demande, n'affiche et n'envoie aucun secret. FLUXES ne transmet jamais d'ordre.
 param(
     [switch]$InstallUv,
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [switch]$FromInstaller
 )
 
 $ErrorActionPreference = 'Stop'
@@ -68,6 +70,7 @@ if (-not $SkipTests) {
 Step 'Etat de FLUXES'
 Invoke-Checked 'fluxes status' { uv run --locked fluxes status }
 
+if ($FromInstaller) { exit 0 }
 Write-Host ''
 Write-Host 'Installation terminee.' -ForegroundColor Green
 Write-Host 'Etape suivante : ouvrez .env avec le Bloc-notes (notepad .env), collez votre cle FederGEX'

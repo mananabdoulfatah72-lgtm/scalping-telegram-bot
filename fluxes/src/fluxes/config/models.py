@@ -306,6 +306,12 @@ class QuantowerRecording(Strict):
     batch_max_seconds: float = Field(gt=0, le=10)
     batch_max_bytes: int = Field(ge=4096, le=64 * 1024 * 1024)
 
+    @model_validator(mode="after")
+    def _rights_are_cited(self) -> Self:
+        if self.default_enabled and not (self.rights_reference or "").strip():
+            raise ValueError("default_enabled: true requires rights_reference (the storage rights decision)")
+        return self
+
 
 class QuantowerAcceptance(Strict):
     min_duration_seconds: float = Field(ge=10)

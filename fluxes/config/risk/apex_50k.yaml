@@ -1,29 +1,50 @@
-# FLUXES - politique de risque configurable pour une evaluation Apex 50K.
+# FLUXES - politique de risque configurable : evaluation Apex Legacy 50K (Rithmic).
 #
-# AUCUNE regle Apex n'est codee dans le programme. Toutes les valeurs ci-dessous sont
-# volontairement null : elles doivent etre relevees sur le produit EXACT (tableau de bord
-# Apex / page des regles du produit), puis verified: true avec la source et la date.
-# Tant qu'un champ requis est null ou que verified est false, le controleur de risque
-# renvoie RISK_REJECTED (champ manquant) ou RISK_WARNING (non verifie).
+# AUCUNE regle Apex n'est codee dans le programme : elles sont toutes ici, avec leur source.
 # FLUXES ne passe aucun ordre : ces limites encadrent des RECOMMANDATIONS.
+#
+# Releve du 2026-12-04, a partir des pages officielles du centre d'aide Apex :
+#   - https://apextraderfunding.com/help-center/evaluation-accounts-ea/legacy-evaluation-rules/
+#   - https://apextraderfunding.com/legacy-products/
+#   - https://apextraderfunding.com/help-center/legacy-trailing-drawdown/legacy-trailing-drawdown-rule/
+#   - https://apextraderfunding.com/help-center/getting-started/prohibited-activities/
+# Ces pages refusent la lecture par programme (protection Cloudflare). Les valeurs ont ete
+# relevees dans l'index de recherche de ces pages officielles. Elles restent donc NON VERIFIEES
+# (verified: false) tant que vous ne les avez pas confirmees dans votre tableau de bord Apex.
+#
+# Rappels issus des memes pages (non utilises par le calcul, a respecter par vous) :
+#   - aucune automatisation : bots, algorithmes, ordres places ou modifies automatiquement
+#     interdits. FLUXES ne fait que recommander ; vous executez a la main ;
+#   - journee de trading : 18:00 ET la veille -> 16:59 ET ; dimanche compte pour lundi ;
+#     les demi-journees feriees ne comptent pas ;
+#   - trading des annonces : les pages Apex se contredisent ; jamais de positions opposees
+#     sur une meme annonce.
 schema_version: 1
 policy_id: apex_50k_evaluation
-product_reference: null        # nom exact du produit / version des regles
-verified: false
-verified_on: null              # AAAA-MM-JJ
-verified_source: null          # page ou document consulte
+product_reference: "Apex Trader Funding - evaluation Legacy 50K Full - Rithmic"
+verified: false                # passera a true apres confirmation dans votre tableau de bord
+verified_on: 2026-12-04        # date du releve
+verified_source: "Centre d'aide Apex, pages listees en tete de fichier (lues via l'index de recherche)"
 
 account:
-  starting_balance_usd: null
-  trailing_drawdown_usd: null
-  trailing_mode: null          # INTRADAY_UNREALIZED | END_OF_DAY (depend du produit)
-  trailing_stops_at_balance_usd: null   # niveau ou le seuil cesse de suivre, si le produit le prevoit
-  provider_daily_loss_limit_usd: null   # limite journaliere imposee par le produit, s'il en a une
+  starting_balance_usd: 50000
+  profit_target_usd: 3000
+  min_trading_days: 7          # jours non consecutifs, sans limite de temps
+  trailing_drawdown_usd: 2500
+  # Le seuil suit le plus haut solde ATTEINT EN COURS DE POSITION (gains latents compris),
+  # pas le solde des positions cloturees.
+  trailing_mode: INTRADAY_UNREALIZED
+  # Rithmic, evaluation : le seuil cesse de suivre quand il atteint le solde objectif
+  # (50 000 + 3 000). Sur Tradovate il ne s'arrete pas : ne vaut que pour Rithmic.
+  trailing_stops_at_balance_usd: 53000
+  # Aucune limite de perte journaliere imposee par Apex sur les evaluations Legacy.
+  provider_daily_loss_limit_usd: null
+  # Page produit : "10 (100 Micros)". La regle de cumul ES + MES n'est pas precisee : a confirmer.
   max_contracts:
-    ES: null
-    MES: null
+    ES: 10
+    MES: 100
 
-internal_limits:               # VOS limites internes, plus strictes que celles du produit
+internal_limits:               # VOS limites internes, plus strictes que celles d'Apex : a decider
   daily_loss_limit_usd: null
   max_risk_per_trade_usd: null
   max_consecutive_losses: null
@@ -31,5 +52,7 @@ internal_limits:               # VOS limites internes, plus strictes que celles 
 
 session:
   timezone: America/New_York
-  no_new_trades_after: null    # "HH:MM"
-  flat_by: null                # "HH:MM" - heure limite du produit pour les positions ouvertes
+  no_new_trades_after: null    # "HH:MM" - votre choix, avant flat_by
+  # Apex : toutes les positions fermees et tous les ordres annules a 16:59 ET (la cloture
+  # automatique d'Apex est un dernier recours, a ne pas utiliser).
+  flat_by: "16:59"

@@ -23,11 +23,12 @@ liveness:
 
 recording:
   # Enregistrement brut des messages (critere 7 de la recette). Cahier des charges : les
-  # evenements Rithmic ne sont stockes que "sous reserve des droits de stockage". Il reste donc
-  # desactive par defaut et ne s'active que par votre decision explicite (option --enregistrer).
-  # rights_reference : reference ecrite de vos droits de stockage, si vous l'obtenez.
-  default_enabled: false
-  rights_reference: null
+  # evenements Rithmic ne sont stockes que "sous reserve des droits de stockage".
+  # Le 2026-12-04, vous avez declare l'accord officiel d'Apex pour le stockage : enregistrement
+  # active par defaut, en local sur votre PC uniquement. Option --sans-enregistrement pour un essai
+  # sans rien stocker. default_enabled: true exige rights_reference (controle de la configuration).
+  default_enabled: true
+  rights_reference: "Accord officiel d'Apex pour le stockage, declare par l'utilisateur le 2026-12-04"
   batch_max_seconds: 0.25
   batch_max_bytes: 4194304
 

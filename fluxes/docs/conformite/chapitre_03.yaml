@@ -126,8 +126,8 @@ sections:
     - tests/unit/test_federgex_ingestion.py::test_429_cooldown_blocks_other_channels
     - tests/unit/test_config.py::test_documented_limits_need_a_source
     essai_reel: '2026-12-03 : 54 requêtes réelles, aucune réponse 429'
-    note: 'Les 30 requêtes par minute de la clé sont partagées avec les indicateurs NinjaTrader qui utilisent la
-      même clé : FLUXES s''en réserve au plus 24.'
+    note: 'Quota de la clé : 30 requêtes par minute, FLUXES s''en réserve au plus 24 (le reste couvre un
+      autre usage éventuel de la même clé).'
   - texte: Tentatives de reconnexion avec temporisation progressive.
     statut: FAIT
     phase: 2

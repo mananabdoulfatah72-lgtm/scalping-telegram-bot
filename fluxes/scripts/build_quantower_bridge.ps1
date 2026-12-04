@@ -48,7 +48,7 @@ if ($QuantowerBin) {
 } else {
     if (-not $QuantowerRoot) { $QuantowerRoot = Find-QuantowerRoot }
     if (-not $QuantowerRoot) {
-        Fail 'installation Quantower introuvable : relancez avec -QuantowerRoot "<dossier d''installation de Quantower>"'
+        Fail 'installation Quantower introuvable : ouvrez Quantower puis relancez (le script le trouve quand il est ouvert), ou indiquez -QuantowerRoot "<dossier d''installation de Quantower>"'
     }
     $platform = Join-Path $QuantowerRoot 'TradingPlatform'
     $versions = @(Get-ChildItem $platform -Directory | Where-Object { $_.Name -match '^v\d+(\.\d+)+$' } |
@@ -108,12 +108,16 @@ if ($NoInstall) {
 Step 'Installation dans Quantower'
 $target = Join-Path $QuantowerRoot 'Settings\Scripts\Strategies\FluxesDataBridge'
 New-Item -ItemType Directory -Force -Path $target | Out-Null
-Copy-Item $built $target -Force
-$pdb = Join-Path $out 'FluxesDataBridge.pdb'
-if (Test-Path $pdb) { Copy-Item $pdb $target -Force }
+try {
+    Copy-Item $built $target -Force
+    $pdb = Join-Path $out 'FluxesDataBridge.pdb'
+    if (Test-Path $pdb) { Copy-Item $pdb $target -Force }
+} catch {
+    Fail ("copie impossible dans {0} : la passerelle est probablement en cours d'utilisation. Fermez Quantower puis relancez. ({1})" -f $target, $_.Exception.Message)
+}
 Write-Host ("Installee : {0}" -f (Join-Path $target 'FluxesDataBridge.dll'))
 Write-Host ''
 Write-Host 'Suite :'
 Write-Host '  1. Quantower : Strategies manager > + > "FLUXES - passerelle de donnees" (redemarrez Quantower si elle n''apparait pas).'
 Write-Host '  2. Symbol = contrat ES actif ; Port local FLUXES = 47011 ; Run. Une 2e instance pour MES si vous le souhaitez.'
-Write-Host '  3. Recette : .\.venv\Scripts\fluxes.exe quantower recette --duree 600 --enregistrer'
+Write-Host '  3. Recette : .\.venv\Scripts\fluxes.exe quantower recette --duree 600'

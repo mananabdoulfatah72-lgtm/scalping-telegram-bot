@@ -9,7 +9,7 @@ d'avoir été testée avec les vraies données. Aucun secret n'est écrit dans c
 |---|---|---|
 | API FederGEX Elite | **CONNECTÉE** (54 requêtes réelles, les 6 canaux répondent) | Correspondance versionnée ; unités et sens de certains champs à confirmer par FederGEX ; Greeks de NDX, QQQ, GLD et USO à revérifier en séance |
 | Rithmic via Quantower (voie prioritaire) | **CODE ÉCRIT, NON TESTÉ EN DIRECT** | Compilation et recette live sur votre PC (`fluxes quantower recette`) |
-| Rithmic direct (R\|Protocol, voie de repli) | **BLOQUÉE** | Kit R\|Protocol + identifiants Rithmic Test + procédure de conformité (Rithmic) ; réponse écrite d'Apex (demande envoyée, **sans réponse à ce jour**) |
+| Rithmic direct (R\|Protocol, voie de repli) | **BLOQUÉE** | Kit R\|Protocol + identifiants Rithmic Test + procédure de conformité (Rithmic) ; accord d'Apex pour une application externe via Rithmic (l'accord déclaré le 2026-12-04 porte sur le stockage) |
 | Règles du compte Apex 50k | **INCOMPLÈTE** | Valeurs officielles de votre compte (drawdown, limite journalière, contrats max, horaires) |
 | Commissions ES/MES | **INCOMPLÈTE** | Vos commissions réelles par contrat (relevé Apex/Rithmic) |
 | Calendrier des jours fériés CME | **NON VÉRIFIÉ** | Source officielle CME à intégrer (Phase 2) |
@@ -41,11 +41,13 @@ Bilan : 54 requêtes, 54 réponses HTTP 200, aucune réponse 429.
   injecté par le proxy (le programme envoie la valeur factice `proxy-injected`) ;
 * jamais dans la conversation, un fichier YAML, un journal ou un commit. La clé collée dans la
   conversation le 2026-12-03 doit être considérée comme exposée : régénérez-la si la zone
-  personnelle le permet (et mettez à jour vos indicateurs NinjaTrader).
+  personnelle le permet.
 
-**Budget de requêtes partagé** : vos indicateurs NinjaTrader qui utilisent la même clé consomment
-le même quota de 30 requêtes/min. FLUXES s'arrête à 24/min (SPX + SPY toutes les 5 s) ; réduisez
-`local_max_requests_per_minute` si NinjaTrader en consomme davantage.
+**Budget de requêtes partagé** : la clé FederGEX a un quota de 30 requêtes/min. FLUXES s'arrête à
+24/min (SPX + SPY toutes les 5 s). FederGEX fournit aussi des indicateurs pour NinjaTrader 8 : si un
+jour vous les utilisiez avec la même clé, ils consommeraient ce quota (réduisez alors
+`local_max_requests_per_minute`). FLUXES n'utilise pas NinjaTrader : son flux de marché passe par
+Quantower.
 
 ### Questions à poser au support FederGEX (message type, en anglais)
 
@@ -80,18 +82,20 @@ confirmés) et toute analyse qui en dépend l'affiche.
 ## Rithmic via Apex
 
 **Correction (2026-12-04)** : une version précédente de ce document affirmait qu'Apex avait confirmé
-l'accès. C'était faux. Apex n'a **pas encore répondu** à votre demande écrite, et aucune
-autorisation écrite spécifique pour une application externe utilisant Rithmic n'a été reçue.
+l'accès alors que vous n'aviez pas encore de réponse. Plus tard le même jour, **vous avez déclaré
+avoir reçu l'accord officiel d'Apex pour le stockage**. Il est inscrit comme votre déclaration,
+avec sa date, dans `config/sources/quantower.yaml` (`rights_reference`).
 
 | Catégorie | État établi | Reste à établir |
 |---|---|---|
-| Règles générales d'Apex | Non citées ici | Texte des conditions Apex applicables, avec sa source |
+| Règles générales d'Apex | Évaluation Legacy 50K relevée le 2026-12-04 sur le centre d'aide Apex (sources dans `config/risk/apex_50k.yaml`) : seuil suiveur 2 500 $, objectif 3 000 $, 10 ES ou 100 MES, tout fermé à 16:59 ET, aucune automatisation | Confirmation des chiffres dans votre tableau de bord Apex (`verified: true`) |
 | Capacités techniques de la plateforme | L'API Quantower Algo (documentation officielle) donne accès aux transactions, au carnet et à l'état de connexion | Profondeur et champs réellement transmis : mesurés par la recette live |
-| Droits d'accès aux données | Abonnement CME Level 2 souscrit dans Quantower (selon vous) | Traitement de ces données par un programme local : à confirmer dans les conditions Apex, Rithmic et CME |
-| Autorisation spécifique d'Apex | Aucune | Réponse écrite d'Apex à votre demande |
+| Droits d'accès aux données | Abonnement CME Level 2 souscrit dans Quantower (selon vous) | — |
+| Autorisation spécifique d'Apex | Accord pour le **stockage**, déclaré par vous le 2026-12-04 | Conserver l'écrit d'Apex sur votre PC (jamais dans Git) |
 
-Quand une réponse écrite arrivera, seules sa **date et sa référence** seront inscrites dans
-`config/sources/rithmic.yaml`. Ce point ne bloque ni FederGEX ni les modules indépendants.
+Décision du 2026-12-04 sur le **canal des signaux** : écran local et Telegram. Le jeton du bot
+Telegram ira dans `C:\FLUXES\fluxes\.env`, jamais dans Git ; les secrets GitHub ne sont pas lisibles
+par FLUXES.
 
 **Ce qui manque** (côté Rithmic, pour un programme maison) :
 1. le kit de développement (R|Protocol API : définitions des messages, documentation) ;

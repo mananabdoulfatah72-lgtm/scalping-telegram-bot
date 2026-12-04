@@ -227,7 +227,7 @@ def cmd_quantower_recette(args: argparse.Namespace) -> int:
     cfg = _setup(args)
     qt = cfg.quantower
     port = args.port if args.port is not None else qt.bridge.port
-    record = bool(args.enregistrer) or qt.recording.default_enabled
+    record = (bool(args.enregistrer) or qt.recording.default_enabled) and not args.sans_enregistrement
     if args.duree < qt.acceptance.min_duration_seconds:
         print(
             f"Attention : {args.duree:g} s < {qt.acceptance.min_duration_seconds:g} s : le critère 6 "
@@ -243,7 +243,11 @@ def cmd_quantower_recette(args: argparse.Namespace) -> int:
     print("la connexion Rithmic dans Quantower.")
     print(
         "Enregistrement brut : "
-        + ("ACTIVÉ (votre décision, usage personnel local)" if record else "désactivé (option --enregistrer)")
+        + (
+            f"ACTIVÉ, en local ({qt.recording.rights_reference or 'votre décision explicite'})"
+            if record
+            else "désactivé"
+        )
     )
 
     def status(now_ns: int, tracker: AcceptanceTracker) -> None:
@@ -390,10 +394,17 @@ def build_parser() -> argparse.ArgumentParser:
     recette.add_argument(
         "--port", type=int, default=None, help="port local (défaut : config/sources/quantower.yaml)"
     )
-    recette.add_argument(
+    stockage = recette.add_mutually_exclusive_group()
+    stockage.add_argument(
         "--enregistrer",
         action="store_true",
-        help="enregistrer les messages bruts puis les rejouer (critère 7) : votre décision explicite",
+        help="enregistrer les messages bruts puis les rejouer (critère 7) ; "
+        "actif par défaut si config/sources/quantower.yaml le prévoit",
+    )
+    stockage.add_argument(
+        "--sans-enregistrement",
+        action="store_true",
+        help="ne rien stocker pendant cette recette (le critère 7 reste alors NON TESTÉ)",
     )
     recette.set_defaults(func=cmd_quantower_recette)
 

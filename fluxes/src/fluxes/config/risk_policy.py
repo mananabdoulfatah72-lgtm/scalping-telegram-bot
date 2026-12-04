@@ -21,6 +21,8 @@ TrailingMode = Literal["INTRADAY_UNREALIZED", "END_OF_DAY"]
 
 class AccountRules(Strict):
     starting_balance_usd: Decimal | None = Field(default=None, gt=0)
+    profit_target_usd: Decimal | None = Field(default=None, gt=0)
+    min_trading_days: int | None = Field(default=None, ge=1)
     trailing_drawdown_usd: Decimal | None = Field(default=None, gt=0)
     trailing_mode: TrailingMode | None = None
     trailing_stops_at_balance_usd: Decimal | None = Field(default=None, gt=0)

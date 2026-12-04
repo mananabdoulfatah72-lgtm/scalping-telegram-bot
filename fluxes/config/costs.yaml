@@ -7,12 +7,14 @@ reference_model: reference_v1
 
 models:
   reference_v1:
-    status: INCOMPLETE              # INCOMPLETE tant que les commissions reelles ne sont pas saisies
-    # Commission tout compris par contrat aller-retour (courtage + bourse + NFA + plateforme),
-    # a relever sur vos releves Apex / Rithmic. Null = inconnue => aucun backtest possible.
+    status: COMPLETE                # INCOMPLETE tant qu'une commission est inconnue (null)
+    # Commission tout compris par contrat aller-retour, prelevee par Apex sur le solde.
+    # Bareme Apex pour Rithmic, releve le 2026-12-04 (page officielle lue via l'index de
+    # recherche) : https://apextraderfunding.com/help-center/rithmic/rithmic-commissions-instruments/
+    #   ES 1,99 $ par cote, MES 0,51 $ par cote. A recouper avec vos premiers releves de transactions.
     commission_round_turn_usd:
-      ES: null
-      MES: null
+      ES: "3.98"
+      MES: "1.02"
     # Hypotheses de glissement (ticks par cote). HYPOTHESES a calibrer en Shadow Mode.
     slippage_ticks_per_side:
       market: 1

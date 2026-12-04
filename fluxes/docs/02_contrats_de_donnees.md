@@ -91,7 +91,7 @@ reçoit FLUXES :
 | « Freshness » : statut, horodatages, heure de récupération, âge | présents ; insuffisants seuls pour prouver qu'une donnée est nouvelle (voir ci-dessus) |
 | DEX, Vanna, Charm, IV calls / puts (annoncés par le support pour SPX et SPY) | présents pour SPX et SPY dans `state` ; unités et sens à confirmer |
 | Champs absents de la documentation (`summary`, `providerLevels`, `priors`, `minDte`...) | archivés et inventoriés ; inutilisés tant que leur sens n'est pas confirmé |
-| Indicateurs officiels NinjaTrader 8, canal Telegram Elite, zone personnelle | hors API : FLUXES ne les lit pas ; les indicateurs consomment le même quota que FLUXES |
+| Indicateurs FederGEX pour NinjaTrader 8, canal Telegram Elite, zone personnelle | hors API : FLUXES ne les lit pas ; s'ils étaient utilisés avec la même clé, ils consommeraient le même quota (FLUXES n'utilise pas NinjaTrader) |
 | Futures ES, NQ, GC, CL | non distribués par cette API (documentation FederGEX) : ES et MES viendront de Rithmic |
 | Données hors séance régulière US | non fournies : contenu figé après 16 h 00 (New York) |
 

@@ -449,7 +449,7 @@ def test_live_mode_never_records_a_non_rithmic_connection(
     assert not result.segments and not any(tmp_path.rglob("*.jsonl*"))
 
 
-def test_recording_is_off_unless_requested(settings: QuantowerSettings, tmp_path: Path) -> None:
+def test_nothing_is_stored_when_recording_is_off(settings: QuantowerSettings, tmp_path: Path) -> None:
     b = SyntheticBridge()
 
     async def client(port: int) -> None:
@@ -457,7 +457,7 @@ def test_recording_is_off_unless_requested(settings: QuantowerSettings, tmp_path
 
     result = _recette(settings, tmp_path, DataMode.SYNTHETIC_TEST, False, 0.8, client)
     c7 = result.report.criteria[6]
-    assert c7.verdict is Verdict.NON_TESTE and "droits de stockage" in c7.details[0]
+    assert c7.verdict is Verdict.NON_TESTE and "enregistrement désactivé" in c7.details[0]
     assert not any(tmp_path.rglob("*.jsonl*"))
     # The bridge was cut without 'bye': reported as a lost link (criterion 8 detects it).
     assert any(e.kind is EventKind.LINK_LOST for e in result.report.events)

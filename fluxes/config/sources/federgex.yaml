@@ -16,7 +16,7 @@ api:
     name: x-api-key
     scheme: null                 # aucun prefixe : « x-api-key: YOUR_API_KEY »
   documented_rate_limit:
-    max_requests_per_minute: 30          # par cle API (partage avec les indicateurs NinjaTrader de la meme cle)
+    max_requests_per_minute: 30          # par cle API (partage avec les indicateurs FederGEX pour NinjaTrader, si vous les utilisez)
     max_requests_per_minute_per_ip: 60   # par adresse IP publique (outils sur la meme IP)
     burst_max_requests: 3                # au plus 3 requetes...
     burst_window_seconds: 5.0            # ...en 5 secondes
@@ -31,7 +31,7 @@ polling:
   interval_seconds: 5.0          # cahier des charges : 3 a 5 s, sous reserve des limites API
   min_interval_seconds: 3.0      # plancher impose par le client, par canal
   # Plafond local de FLUXES : 24/min = SPX + SPY toutes les 5 s. Il laisse 6 requetes/min aux
-  # indicateurs NinjaTrader qui utiliseraient la meme cle. A reduire s'ils en consomment davantage.
+  # indicateurs FederGEX pour NinjaTrader, si vous les utilisez avec la meme cle. FLUXES n'utilise pas NinjaTrader.
   local_max_requests_per_minute: 24
   timeout_seconds: 10.0
 

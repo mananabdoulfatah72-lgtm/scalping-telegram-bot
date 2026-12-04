@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -70,19 +71,42 @@ def test_documented_limits_need_a_source(project_root: Path) -> None:
         FederGexSettings.model_validate(data)
 
 
-def test_apex_policy_is_incomplete_and_unverified(project_root: Path) -> None:
+def test_apex_policy_holds_the_legacy_50k_rules_but_is_not_yet_verified(project_root: Path) -> None:
     policy = load_config(project_root, environ={}).risk_policy
+    account = policy.account
+    assert "Legacy 50K" in (policy.product_reference or "")
+    assert (account.starting_balance_usd, account.profit_target_usd) == (50000, 3000)
+    assert (account.trailing_drawdown_usd, account.trailing_mode) == (2500, "INTRADAY_UNREALIZED")
+    assert account.trailing_stops_at_balance_usd == 53000
+    assert account.provider_daily_loss_limit_usd is None and account.min_trading_days == 7
+    assert account.max_contracts == {"ES": 10, "MES": 100}
+    assert policy.session.flat_by == "16:59"
+    # read through the search index of the official pages: confirmed by the user before "verified"
     assert not policy.verified
-    assert not policy.is_complete
-    assert "account.trailing_drawdown_usd" in policy.missing_fields()
-    assert "account.max_contracts.ES" in policy.missing_fields()
+    # only YOUR internal limits remain to be decided
+    assert policy.missing_fields() == [
+        "internal_limits.daily_loss_limit_usd",
+        "internal_limits.max_risk_per_trade_usd",
+        "internal_limits.emergency_margin_usd",
+        "session.no_new_trades_after",
+    ]
 
 
-def test_quantower_bridge_is_loopback_only_and_records_nothing_by_default(project_root: Path) -> None:
+def test_reference_cost_model_uses_the_apex_rithmic_commissions(project_root: Path) -> None:
+    costs = load_config(project_root, environ={}).costs
+    model = costs.models[costs.reference_model]
+    assert model.status == "COMPLETE" and model.missing() == []
+    assert model.commission_round_turn_usd == {"ES": Decimal("3.98"), "MES": Decimal("1.02")}
+
+
+def test_quantower_bridge_is_loopback_only_and_records_under_a_cited_rights_decision(
+    project_root: Path,
+) -> None:
     qt = load_config(project_root, environ={}).quantower
     assert (qt.bridge.host, qt.bridge.port) == ("127.0.0.1", 47011)
     assert qt.instruments == ["ES", "MES"] and qt.depth.requested_levels == 10
-    assert qt.recording.default_enabled is False and qt.recording.rights_reference is None
+    assert qt.recording.default_enabled is True
+    assert "2026-12-04" in (qt.recording.rights_reference or "")
 
 
 def test_config_hash_is_stable(project_root: Path) -> None:
@@ -129,6 +153,12 @@ def test_find_project_root(project_copy: Path) -> None:
         ("sources/quantower.yaml", lambda d: d["bridge"].update(host="0.0.0.0"), "127.0.0.1"),  # noqa: S104 - must be refused
         ("sources/quantower.yaml", lambda d: d.update(instruments=["ES", "NQ"]), "instruments"),
         ("sources/quantower.yaml", lambda d: d["depth"].update(requested_levels=0), "requested_levels"),
+        ("sources/quantower.yaml", lambda d: d["recording"].update(rights_reference=" "), "rights_reference"),
+        (
+            "costs.yaml",
+            lambda d: d["models"]["reference_v1"]["commission_round_turn_usd"].update(ES=None),
+            "COMPLETE",
+        ),
     ],
 )
 def test_invalid_configuration_is_refused(project_copy: Path, rel: str, mutation: Any, message: str) -> None:

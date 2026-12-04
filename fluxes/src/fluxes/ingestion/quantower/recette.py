@@ -207,13 +207,13 @@ async def run_recette(
     if not record:
         outcome = RecordingOutcome(
             False,
-            "enregistrement désactivé : le cahier des charges ne stocke les événements Rithmic que sous "
-            "réserve des droits de stockage ; relancez avec --enregistrer si vous le décidez",
+            "enregistrement désactivé pour cette recette (--sans-enregistrement, ou aucun droit de "
+            "stockage inscrit dans config/sources/quantower.yaml)",
         )
     else:
         reason = (
-            "enregistrement activé par votre décision explicite (--enregistrer) ; droits de stockage : "
-            + (rights or "non confirmés par écrit")
+            "enregistrement activé ; droits de stockage : "
+            + (rights or "aucune référence inscrite (activé par --enregistrer, votre décision explicite)")
             + " ; usage personnel local, sans redistribution"
         )
         if not segments:

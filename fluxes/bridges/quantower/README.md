@@ -14,6 +14,21 @@ locale `127.0.0.1` uniquement : rien ne sort du PC.
 | Carnet agrégé par prix, N niveaux demandés (10 par défaut), heure par niveau | `DepthOfMarket.GetDepthOfMarketAggregatedCollections` (`ByPriceLVL`) |
 | État de la connexion Quantower (Connected…), nom, fournisseur, ping | `Connection.State`, `StateChanged` |
 
+### Étude : ce que l'API Quantower permet pour FLUXES (2026-12-04)
+
+| Besoin FLUXES | API Quantower (documentation officielle) | Dans la passerelle | À mesurer sur votre flux réel |
+|---|---|---|---|
+| Time & Sales temps réel | `Symbol.NewLast` → `Last` : prix, taille, `AggressorFlag`, `TradeId` | oui, chaque transaction | cadence, origine du côté agresseur |
+| Rattrapage du Time & Sales après une coupure | `Symbol.GetHistory(Period.TICK1, HistoryType.Last, …)` | pas encore | — |
+| Carnet par prix, 10 niveaux | `GetDepthOfMarketAggregatedCollections` (`ByPriceLVL`, `LevelsCount = 10`) : prix, taille, nombre d'ordres, `QuoteTime` | oui, toutes les 250 ms | nombre de niveaux réellement reçus |
+| Mises à jour du DOM | `Symbol.NewLevel2` → `Level2Quote` (côté, prix, taille, `Closed`, `Id`, `NumberOrders`, `ImpliedSize`) et `DOMQuote` | oui, chaque mise à jour | carnet par prix (MBP) ou ordre par ordre (MBO) |
+| Volumes | taille de chaque transaction et de chaque niveau ; `Symbol.Volume` pour la séance | oui (sauf `Symbol.Volume`, recalculable) | — |
+| Horodatages | heure fixée par le connecteur pour chaque message, d'après les exemples officiels ; la propriété `Time` n'est pas documentée | lue si elle existe ; sinon `absent` ; heure passerelle toujours | heure de la bourse ou heure de réception |
+
+Conclusion : aucune donnée nécessaire à l'order flow ne manque dans l'API documentée. Rien ne
+justifie une autre plateforme (NinjaTrader) tant que la recette sur votre flux réel ne prouve pas
+le contraire.
+
 **Elle ne fait jamais** : envoyer, modifier ou annuler un ordre, ouvrir ou fermer une position,
 lire un compte. Elle n'a aucune entrée « Account ». `tests/safety/test_quantower_bridge_safety.py`
 le vérifie à chaque exécution des tests.
@@ -55,16 +70,17 @@ Autre méthode officielle : Visual Studio 2022 avec l'extension Quantower Algo. 
 
 ## Recette live (les 8 critères)
 
-1. Lancez la recette : `.\.venv\Scripts\fluxes.exe quantower recette --duree 600 --enregistrer`.
+1. Lancez la recette : `.\.venv\Scripts\fluxes.exe quantower recette --duree 600`.
 2. Dans Quantower : *Strategies manager* → `+` → « FLUXES - passerelle de donnees ». Réglez
    Symbol = contrat ES actif et Port = 47011, puis cliquez Run. Ajoutez une deuxième instance pour MES.
 3. Pendant la recette, cliquez une fois Stop puis Run (critère 8). Vous pouvez aussi déconnecter
    puis reconnecter la connexion Rithmic.
 4. Le rapport s'affiche, puis il est écrit dans `reports\quantower\` (fichier local, à ne pas publier).
 
-`--enregistrer` est votre décision explicite. Le cahier des charges ne stocke les événements
-Rithmic que sous réserve des droits de stockage. Sans cette option, le critère 7 reste NON TESTÉ.
-En mode réel, seule une connexion Rithmic est enregistrée.
+L'enregistrement est actif par défaut, car vous avez déclaré l'accord d'Apex pour le stockage
+(`config/sources/quantower.yaml`). Il reste local, sur votre PC. Pour un essai sans rien stocker,
+ajoutez `--sans-enregistrement` (le critère 7 reste alors NON TESTÉ). En mode réel, seule une
+connexion Rithmic est enregistrée.
 
 ## Protocole (v1)
 
