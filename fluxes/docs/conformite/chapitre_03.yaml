@@ -154,8 +154,8 @@ sections:
     - src/fluxes/ingestion/federgex/follow.py
     - tests/unit/test_federgex_normalization.py::test_follow_polls_every_channel_each_interval
     - tests/unit/test_federgex_normalization.py::test_follow_stops_on_authentication_error
-    reste: lancer « fluxes federgex suivre » pendant une séance US réelle (jamais encore lancé en direct) ; publier
-      l'état de chaque canal vers les moteurs (phase 4)
+    reste: lancer « fluxes federgex suivre » pendant une séance US réelle (lancé en direct le 2026-12-04 avant l'ouverture
+      seulement) ; publier l'état de chaque canal vers les moteurs (phase 4)
   - texte: Validation du schéma JSON.
     statut: FAIT
     phase: 2
@@ -170,8 +170,12 @@ sections:
     - tests/unit/test_federgex_normalization.py::test_unknown_fields_are_reported_never_dropped
     - tests/unit/test_federgex_normalization.py::test_schema_change_is_flagged_on_the_line
     - tests/unit/test_federgex_normalization.py::test_real_archive_is_fully_mapped
+    - tests/unit/test_federgex_normalization.py::test_pre_market_shape
     essai_reel: '2026-12-04 : rejeu par « fluxes federgex rejouer » des 46 réponses réelles SPX et SPY archivées
-      le 2026-12-03 : chaque réponse confrontée à la correspondance v1, aucun champ absent, aucun champ inconnu'
+      le 2026-12-03 : chaque réponse confrontée à la correspondance v1, aucun champ absent, aucun champ inconnu
+      ; 2026-12-04, 08:33 New York (avant l''ouverture) : « fluxes federgex suivre » en direct, 8 réponses réelles
+      SPX et SPY archivées puis normalisées ; verdict HORS_SEANCE ; champs null restés non disponibles, groupe state
+      vide signalé'
     note: Un champ absent ou inconnu est signalé sur la ligne de la réponse et compté dans l'audit des champs.
   - texte: Conservation de la réponse brute originale.
     statut: FAIT
@@ -480,8 +484,11 @@ sections:
     - tests/unit/test_federgex_normalization.py::test_pulse_levels_keep_price_zero_and_sentinel_times
     - tests/unit/test_federgex_normalization.py::test_greek_blocks_are_parsed_with_iv_sentinels
     - tests/unit/test_federgex_normalization.py::test_compare_skips_unavailable_values
+    - tests/unit/test_federgex_normalization.py::test_pre_market_shape
     essai_reel: '2026-12-04 : rejeu des réponses réelles du 2026-12-03 : les zéros sentinelles (lastPulseTime, callIv,
-      putIv) restent non disponibles, avec leur raison ; aucune valeur complétée'
+      putIv) restent non disponibles, avec leur raison ; aucune valeur complétée ; 2026-12-04, 08:33 New York (avant
+      l''ouverture) : « fluxes federgex suivre » en direct, 8 réponses réelles SPX et SPY archivées puis normalisées
+      ; verdict HORS_SEANCE ; champs null restés non disponibles, groupe state vide signalé'
 - id: 3.1-limites
   titre: Limites analytiques FederGEX
   debut: Limites analytiques FederGEX

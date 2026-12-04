@@ -394,6 +394,27 @@ def test_greeks_expected_for_spx_and_spy_only(mapping: FederGexMapping) -> None:
     assert snap.metrics["underlying.spot"].unit is Unit.INDEX_POINTS
 
 
+def test_pre_market_shape(mapping: FederGexMapping, settings: MonitorSettings) -> None:
+    """Shape observed live on 2026-12-04 at 08:33 New York (values here are fictitious):
+    empty state, null gamma levels, empty Build, only the price-0 Flow entry, status still live."""
+    at = datetime_to_ns(datetime(2026, 12, 4, 13, 33, tzinfo=UTC))
+    data = payload(ts_ms=at // MS, greeks=False)
+    data.update(zeroGamma=None, majorPosVol=None, majorNegVol=None, netGexVol=None, build=[], state={})
+    data["flow"] = [_pulse(0)]
+    obs = observe(monitor("SPX", mapping, settings), data, at)
+    assert obs.freshness is Freshness.HORS_SEANCE and obs.assessment.status is QualityStatus.STALE
+    assert obs.issues == ("groupe state (Greeks) vide, attendu pour SPX",)  # once, not per block
+    assert obs.missing_paths == () and obs.unknown_paths == ()  # an empty list is a state, not a gap
+    snap = obs.snapshot
+    assert snap is not None and snap.greeks == {} and snap.build is not None and snap.build.levels == ()
+    for name in ("gamma.zero_gamma", "gamma.major_positive_vol", "gamma.net_gex_vol"):
+        assert snap.metrics[name].note == "null dans la réponse" and snap.metrics[name].value is None
+    assert snap.metrics["gamma.net_gex_oi"].provenance is Provenance.SOURCE_PROVIDED
+    assert not snap.metrics["gamma.net_gex_oi"].usable  # outside the session: STALE
+    line = format_observation(obs)
+    assert "zéro γ n/d" in line and line.endswith("!! groupe state (Greeks) vide, attendu pour SPX")
+
+
 def test_missing_greek_block_is_reported(mapping: FederGexMapping) -> None:
     data = payload()
     del data["state"]["vanna"]

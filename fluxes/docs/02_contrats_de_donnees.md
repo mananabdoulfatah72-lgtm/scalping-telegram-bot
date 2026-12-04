@@ -64,6 +64,10 @@ QQQ, GLD et USO (après la clôture). Aucune valeur de marché n'est recopiée i
   `status` reste `live` et `timestamp` continue d'avancer pendant environ 2 min 30 s, puis `status`
   passe à `stale`. Sur NDX, QQQ, GLD et USO, après la clôture, `status` vaut encore `live` alors que
   seuls `age_ms`, `fetchedAt` et `timestamp` changent.
+* Avant l'ouverture (2026-12-04, 08:33 New York, SPX et SPY) : `state` est un objet vide (aucun
+  Greek), `zeroGamma`, `majorPosVol`, `majorNegVol` et `netGexVol` valent `null`, `build` est vide
+  et `flow` ne contient que l'entrée au prix 0 ; `spot`, `netGexOi` et les strikes sont remplis,
+  `session_id` porte déjà la date du jour et `status` vaut `live`.
 * Conséquence : **ni `status` ni un horodatage récent ne prouvent une donnée nouvelle**. D'où le
   détecteur de contenu figé décrit plus bas (empreinte du contenu hors horodatages), en plus du
   contrôle de fraîcheur.
@@ -117,10 +121,14 @@ Commandes :
   ligne par réponse (verdict, valeurs du fournisseur, variations) et l'audit des champs ;
 * `fluxes federgex rejouer` : le même moteur sur l'archive locale, hors connexion.
 
-Essai sur données réelles : le rejeu des 46 réponses SPX et SPY du 2026-12-03 ne trouve aucun
-champ absent ni inconnu. Pendant la séance, chaque réponse est jugée nouvelle ; après 16 h 00, le
-contenu figé est reconnu. `fluxes federgex suivre` n'a pas encore tourné en direct pendant une
-séance.
+Essais sur données réelles :
+
+* rejeu des 46 réponses SPX et SPY du 2026-12-03 : aucun champ absent ni inconnu ; pendant la
+  séance, chaque réponse est jugée nouvelle ; après 16 h 00, le contenu figé est reconnu ;
+* `fluxes federgex suivre` en direct le 2026-12-04 à 08:33 New York, avant l'ouverture (20 s,
+  8 réponses) : chaîne complète vérifiée (requête, archive, normalisation, verdict) ; verdict
+  `HORS_SEANCE` ; les `null` sont restés non disponibles et le groupe `state` vide a été signalé.
+  **Pas encore lancé pendant une séance.**
 
 ### Couverture de l'abonnement FederGEX Elite
 

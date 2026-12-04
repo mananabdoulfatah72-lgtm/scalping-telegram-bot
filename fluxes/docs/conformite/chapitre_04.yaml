@@ -56,7 +56,8 @@ sections:
     essai_reel: '2026-12-04 : rejeu des réponses réelles SPX et SPY du 2026-12-03 : 17 réponses nouvelles par canal
       pendant la séance, puis contenu figé reconnu après 16 h 00 (New York) ; avec la séance prolongée pour l''essai,
       verdict « périmé » par l''heure source des Greeks alors que FederGEX annonçait encore « live »'
-    reste: lancer « fluxes federgex suivre » pendant une séance US réelle (jamais encore lancé en direct)
+    reste: lancer « fluxes federgex suivre » pendant une séance US réelle (lancé en direct le 2026-12-04 avant l'ouverture
+      seulement)
   - Contexte d'exposition statique.
   - Variations intraday.
   - Variations significatives.

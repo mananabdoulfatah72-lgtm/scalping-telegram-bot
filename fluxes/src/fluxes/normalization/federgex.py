@@ -251,7 +251,9 @@ def _audit(
     state_prefix = mapping.greeks.path + "."
     has_state = any(path.startswith(state_prefix) for path in present)
     if not has_state and channel in mapping.greeks.expected_channels:
-        issues.append(f"groupe {mapping.greeks.path} (Greeks) absent, attendu pour {channel}")
+        # Observed: absent after the close on some channels, empty object before the open.
+        what = "absent" if _get(data, mapping.greeks.path) is _ABSENT else "vide"
+        issues.append(f"groupe {mapping.greeks.path} (Greeks) {what}, attendu pour {channel}")
     missing = []
     for path in sorted(mapped - present):
         if path.startswith(state_prefix) and not has_state:
@@ -487,9 +489,10 @@ def build_snapshot(
     }
     greeks: dict[str, GreekExposure] = {}
     state = _get(data, mapping.greeks.path)
-    if isinstance(state, dict):
-        for name in mapping.greeks.names:
-            block = _get(state, name)
+    blocks = {name: _get(state, name) for name in mapping.greeks.names}
+    if any(isinstance(block, dict) for block in blocks.values()):
+        # A wholly empty or absent group is reported once by the audit (parse_snapshot).
+        for name, block in blocks.items():
             if isinstance(block, dict):
                 greeks[name] = _greek(block, name, mapping, channel, stamp, issues)
             else:
