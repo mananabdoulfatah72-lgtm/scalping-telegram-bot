@@ -60,7 +60,7 @@ sections:
     reste: 'surveillance continue du flux futures Quantower dans le moteur order flow (phase 4), mesurée à ce jour
       par les recettes du 2026-12-04 ; FederGEX : surveillé en direct depuis le 2026-12-04'
   - texte: Décalage des horloges.
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
     preuves:
     - tests/unit/test_data_quality.py::test_clock_skew_statuses
@@ -68,13 +68,12 @@ sections:
     - tests/unit/test_orderflow.py::test_rolling_minimum_follows_its_window
     - tests/unit/test_orderflow.py::test_clock_lag_is_reported_and_excess_delay_degrades_the_bar
     essai_reel: '2026-12-04 : recette MESZ6 de nuit, écart heure du PC - heure source médian de -220 ms ; recette
-      ESZ6 en séance, médiane -283 ms et minimum -320 ms : l''horloge du PC retarde d''au moins 0,32 s et dérive'
-    reste: 'estimation continue écrite dans le moteur order flow ; reste l''essai sur vos données réelles : rejeu
-      de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer »), puis en direct (« fluxes orderflow suivre
-      ») ; resynchroniser Windows avant chaque séance'
+      ESZ6 en séance, médiane -283 ms et minimum -320 ms : l''horloge du PC retarde d''au moins 0,32 s et dérive
+      ; 2026-12-04, rejeu ESZ6 : écart minimal heure du PC - heure source de -319 ms mesuré en continu sur toutes
+      les transactions et signalé (seuil 250 ms)'
     note: 'Le moteur suit le plus petit écart heure de la passerelle - heure source sur 5 minutes : négatif, il
       prouve que l''horloge du PC retarde. Le retard au-delà de ce minimum (le décalage s''y annule) dégrade la
-      barre au-delà de 500 ms.'
+      barre au-delà de 500 ms. Resynchroniser l''heure de Windows avant chaque séance.'
   - texte: Champs manquants.
     statut: PARTIEL
     phase: 2
@@ -84,49 +83,47 @@ sections:
     reste: 'surveillance continue du flux futures Quantower dans le moteur order flow (phase 4), mesurée à ce jour
       par les recettes du 2026-12-04 ; FederGEX : surveillé en direct depuis le 2026-12-04'
   - texte: Événements manquants.
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
     preuves:
     - tests/unit/test_data_quality.py::test_missing_count_matches_holes
     - tests/unit/test_orderflow.py::test_sequence_gap_degrades_the_bar_and_unsyncs_the_book
     - tests/unit/test_orderflow.py::test_lost_messages_between_two_links_are_counted
-    reste: 'surveillance du flux futures Quantower écrite dans le moteur order flow et testée sur données synthétiques
-      ; reste l''essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow
-      rejouer »), puis en direct (« fluxes orderflow suivre ») ; FederGEX : surveillé en direct depuis le 2026-12-04'
-    depend_de: &id001
-    - rithmic
+    essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
+      h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
+      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
   - texte: Doublons.
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
     preuves:
     - tests/unit/test_data_quality.py::test_sequence_events
     - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
     - tests/unit/test_orderflow.py::test_sequence_gap_degrades_the_bar_and_unsyncs_the_book
-    reste: 'surveillance du flux futures Quantower écrite dans le moteur order flow et testée sur données synthétiques
-      ; reste l''essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow
-      rejouer »), puis en direct (« fluxes orderflow suivre ») ; FederGEX : surveillé en direct depuis le 2026-12-04'
+    essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
+      h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
+      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
   - texte: Événements désordonnés.
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
     preuves:
     - tests/unit/test_data_quality.py::test_sequence_events
     - tests/unit/test_data_quality.py::test_timestamp_regression_monitor
     - tests/unit/test_orderflow.py::test_sequence_gap_degrades_the_bar_and_unsyncs_the_book
-    reste: 'surveillance du flux futures Quantower écrite dans le moteur order flow et testée sur données synthétiques
-      ; reste l''essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow
-      rejouer »), puis en direct (« fluxes orderflow suivre ») ; FederGEX : surveillé en direct depuis le 2026-12-04'
-    depend_de: *id001
+    essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
+      h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
+      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
   - texte: Interruptions de flux.
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
     preuves:
     - tests/unit/test_data_quality.py::test_receipt_reference_detects_silent_feed
     - tests/unit/test_orderflow.py::test_silence_thresholds_depend_on_the_session
     - tests/unit/test_orderflow.py::test_platform_disconnection
     - tests/unit/test_orderflow.py::test_trading_day_resets_the_cvd_and_the_daily_closure_is_not_a_silence
-    reste: 'surveillance du flux futures Quantower écrite dans le moteur order flow et testée sur données synthétiques
-      ; reste l''essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow
-      rejouer »), puis en direct (« fluxes orderflow suivre ») ; FederGEX : surveillé en direct depuis le 2026-12-04'
+    - tests/unit/test_storage.py::test_rotation_never_waits_for_the_seal
+    essai_reel: '2026-12-04, rejeu ESZ6 : silences mesurés en continu ; le plus long, 2,95 s à 10:00:03 New York,
+      sous le seuil de séance (5 s), venait de FLUXES lui-même (scellement de l''archive dans la boucle de réception),
+      corrigé le même jour'
   - texte: Changements de schéma.
     statut: FAIT
     phase: 2
@@ -164,7 +161,8 @@ sections:
     - tests/unit/test_contracts.py::test_book_snapshot_declares_real_depth
     reste: 'surveillance continue du flux futures Quantower dans le moteur order flow (phase 4), mesurée à ce jour
       par les recettes du 2026-12-04 ; FederGEX : surveillé en direct depuis le 2026-12-04'
-    depend_de: *id001
+    depend_de:
+    - rithmic
   - texte: Snapshots options périmés.
     statut: FAIT
     phase: 2

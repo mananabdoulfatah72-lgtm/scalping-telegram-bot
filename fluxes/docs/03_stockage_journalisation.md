@@ -18,6 +18,10 @@ data/audit/<mode>/<AAAA-MM-JJ>.audit.jsonl           journal de décision chaîn
 * Segments horaires (ou quotidiens) ; à la fermeture, scellement : compression zstd (Python 3.14),
   manifeste (`.manifest.json`, empreintes, nombre d'enregistrements). Un segment scellé n'est
   jamais rouvert. Une fin de fichier tronquée (crash) est isolée dans `.corrupt-tail`.
+* Le scellement d'un segment qui vient d'être écrit se fait en arrière-plan : la réception
+  n'attend jamais. L'empreinte est calculée pendant l'écriture, puis vérifiée sur le fichier
+  pendant la compression ; un écart refuse le scellement et laisse le fichier en place. Un segment
+  laissé par un arrêt brutal est revalidé ligne par ligne au démarrage suivant.
 * FederGEX : flux `<TICKER>` (HTTP 200 + JSON lisible), `<TICKER>.invalid` (vide, non UTF-8, non
   JSON) et `<TICKER>.http-error` (429, 5xx, 4xx...). Les doublons octet pour octet sont signalés.
 * Les données FederGEX sont à usage personnel : elles ne quittent pas votre machine et ne sont

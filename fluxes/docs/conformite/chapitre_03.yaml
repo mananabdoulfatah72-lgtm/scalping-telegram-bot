@@ -533,7 +533,7 @@ sections:
     - tests/unit/test_core_instruments.py::test_project_instrument_file_is_consistent
     - tests/unit/test_core_instruments.py::test_dollar_value
     reste: 'roulement vers ESH7 et MESH7 (vers le 10 décembre) : changer le symbole dans Quantower'
-    depend_de: &id004
+    depend_de:
     - rithmic
   exigences:
   - texte: ES
@@ -606,7 +606,7 @@ sections:
   structure:
   - 'Exploiter les données réellement disponibles :'
   defaut:
-    statut: PARTIEL
+    statut: FAIT
     phase: 3
     preuves:
     - src/fluxes/contracts/market_data.py
@@ -616,12 +616,11 @@ sections:
     - tests/unit/test_quantower_bridge.py::test_depth_is_measured_not_assumed
     - src/fluxes/orderflow/book.py
     - tests/unit/test_orderflow.py::test_rebuilt_book_is_checked_against_quantower_snapshots
-    reste: 'carnet reconstruit dans FLUXES (ajouts, modifications et retraits par prix) et vérifié contre les instantanés
-      de Quantower, testé sur données synthétiques ; reste l''essai sur vos données réelles : rejeu de l''enregistrement
-      ES du 2026-12-04 (« fluxes orderflow rejouer »), puis en direct (« fluxes orderflow suivre »)'
     essai_reel: '2026-12-04 (recette live, MESZ6) : 10 niveaux bid et 10 niveaux ask sur 100 % des instantanés agrégés
       par prix ; comportement par prix (MBP), pas ordre par ordre (MBO) ; heure UTC sur chaque niveau ; aucun carnet
-      croisé'
+      croisé ; 2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
+      des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
+      par prix (MBP) confirmé'
   exigences:
   - Jusqu'à dix niveaux Bid.
   - Jusqu'à dix niveaux Ask.
@@ -630,43 +629,45 @@ sections:
   - Modifications des niveaux.
   - Ajouts et retraits.
   - texte: Meilleur Bid et meilleur Ask.
-    statut: PARTIEL
+    statut: FAIT
     phase: 3
     preuves:
     - src/fluxes/contracts/market_data.py
     - tests/unit/test_contracts.py::test_bbo_price_and_size_pairing
     - tests/unit/test_orderflow.py::test_aggressor_is_compared_with_the_last_best_quote
-    essai_reel: '2026-12-04 (recette live, MESZ6) : meilleur bid et meilleur ask reçus avec leur heure source'
-    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
-      »), puis en direct (« fluxes orderflow suivre »)'
+    essai_reel: '2026-12-04 (recette live, MESZ6) : meilleur bid et meilleur ask reçus avec leur heure source ;
+      2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10
+      h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume ; aucune
+      transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; côté agresseur
+      cohérent avec le meilleur prix reçu juste avant sur 100 % des transactions'
   - texte: Spread.
-    statut: PARTIEL
+    statut: FAIT
     phase: 4
     preuves:
     - src/fluxes/orderflow/bars.py
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
-    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
-      »), puis en direct (« fluxes orderflow suivre »)'
-    depend_de: *id004
+    essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
+      des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
+      par prix (MBP) confirmé'
   - texte: Déséquilibre de profondeur.
-    statut: PARTIEL
+    statut: FAIT
     phase: 4
     preuves:
     - src/fluxes/orderflow/bars.py
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
-    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
-      »), puis en direct (« fluxes orderflow suivre »)'
-    depend_de: *id004
+    essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
+      des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
+      par prix (MBP) confirmé'
   - texte: Évolution de la liquidité affichée.
-    statut: PARTIEL
+    statut: FAIT
     phase: 4
     preuves:
     - src/fluxes/orderflow/bars.py
     - src/fluxes/orderflow/engine.py
     - tests/unit/test_orderflow.py::test_rebuilt_book_is_checked_against_quantower_snapshots
-    reste: 'essai sur vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer
-      »), puis en direct (« fluxes orderflow suivre »)'
-    depend_de: *id004
+    essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
+      des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
+      par prix (MBP) confirmé'
   - texte: Ne jamais prétendre disposer du MBP-10 si seul le L1 ou une profondeur réduite est accessible.
     statut: FAIT
     phase: 3
@@ -751,7 +752,7 @@ sections:
       (MES de nuit, ES en séance américaine)'
   exigences:
   - texte: Événements manquants.
-    statut: PARTIEL
+    statut: FAIT
     phase: 3
     preuves:
     - src/fluxes/data_quality/sequence.py
@@ -759,36 +760,33 @@ sections:
     - tests/unit/test_data_quality.py::test_missing_count_matches_holes
     - tests/unit/test_orderflow.py::test_sequence_gap_degrades_the_bar_and_unsyncs_the_book
     - tests/unit/test_orderflow.py::test_lost_messages_between_two_links_are_counted
-    essai_reel: 'recette du 2026-12-04 : trous de numérotation comptés ; aucune perte pendant les liaisons'
-    reste: 'contrôle continu écrit dans le moteur order flow, testé sur données synthétiques ; reste l''essai sur
-      vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer »), puis en
-      direct (« fluxes orderflow suivre ») ; mesuré à ce jour par les recettes du 2026-12-04 (MES de nuit, ES en
-      séance américaine)'
+    essai_reel: 'recette du 2026-12-04 : trous de numérotation comptés ; aucune perte pendant les liaisons ; 2026-12-04,
+      votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10 h 07 New York,
+      séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume ; aucune transaction
+      écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
   - texte: Événements dupliqués.
-    statut: PARTIEL
+    statut: FAIT
     phase: 3
     preuves:
     - tests/unit/test_data_quality.py::test_sequence_events
     - tests/unit/test_data_quality.py::test_sequence_assessment_statuses
     - tests/unit/test_orderflow.py::test_sequence_gap_degrades_the_bar_and_unsyncs_the_book
-    essai_reel: 'recette du 2026-12-04 : numérotation contrôlée ; aucun événement en double'
-    reste: 'contrôle continu écrit dans le moteur order flow, testé sur données synthétiques ; reste l''essai sur
-      vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer »), puis en
-      direct (« fluxes orderflow suivre ») ; mesuré à ce jour par les recettes du 2026-12-04 (MES de nuit, ES en
-      séance américaine)'
+    essai_reel: 'recette du 2026-12-04 : numérotation contrôlée ; aucun événement en double ; 2026-12-04, votre
+      PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10 h 07 New York, séance
+      américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume ; aucune transaction écartée
+      ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
   - texte: Événements désordonnés.
-    statut: PARTIEL
+    statut: FAIT
     phase: 3
     preuves:
     - tests/unit/test_data_quality.py::test_sequence_events
     - tests/unit/test_data_quality.py::test_timestamp_regression_monitor
     - tests/unit/test_orderflow.py::test_sequence_gap_degrades_the_bar_and_unsyncs_the_book
     essai_reel: 'recette du 2026-12-04 : aucun événement hors ordre dans la numérotation ; retours en arrière de
-      l''heure source comptés (quelques dizaines, carnet et cotations)'
-    reste: 'contrôle continu écrit dans le moteur order flow, testé sur données synthétiques ; reste l''essai sur
-      vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer »), puis en
-      direct (« fluxes orderflow suivre ») ; mesuré à ce jour par les recettes du 2026-12-04 (MES de nuit, ES en
-      séance américaine)'
+      l''heure source comptés (quelques dizaines, carnet et cotations) ; 2026-12-04, votre PC : rejeu par « fluxes
+      orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10 h 07 New York, séance américaine, 1,48 million
+      de lignes) : côté agresseur fourni sur 100 % du volume ; aucune transaction écartée ni tardive ; aucun message
+      perdu ni hors séquence ; aucune ligne rejetée'
   - texte: Déconnexions.
     statut: PARTIEL
     phase: 3
@@ -796,35 +794,36 @@ sections:
     - src/fluxes/contracts/market_data.py
     - tests/unit/test_contracts.py::test_feed_status_must_explain
     - tests/unit/test_orderflow.py::test_platform_disconnection
-    essai_reel: 'recette du 2026-12-04 : arrêt de la stratégie détecté et daté'
-    reste: 'contrôle continu écrit dans le moteur order flow, testé sur données synthétiques ; reste l''essai sur
-      vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer »), puis en
-      direct (« fluxes orderflow suivre ») ; mesuré à ce jour par les recettes du 2026-12-04 (MES de nuit, ES en
-      séance américaine)'
+    essai_reel: 'recette du 2026-12-04 : arrêt de la stratégie détecté et daté ; 2026-12-04, votre PC : rejeu par
+      « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10 h 07 New York, séance américaine,
+      1,48 million de lignes) : côté agresseur fourni sur 100 % du volume ; aucune transaction écartée ni tardive
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+    reste: 'coupure de la connexion Rithmic elle-même, à provoquer sans position ouverte (le moteur la signale :
+      test_platform_disconnection)'
   - texte: Reconnexions.
     statut: PARTIEL
     phase: 3
     preuves:
     - tests/unit/test_data_quality.py::test_sequence_reset_after_resubscription
     - tests/unit/test_orderflow.py::test_lost_messages_between_two_links_are_counted
-    essai_reel: 'recette du 2026-12-04 : nouvelle liaison et nouvelle session détectées 5 s après l''arrêt'
-    reste: 'contrôle continu écrit dans le moteur order flow, testé sur données synthétiques ; reste l''essai sur
-      vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer »), puis en
-      direct (« fluxes orderflow suivre ») ; mesuré à ce jour par les recettes du 2026-12-04 (MES de nuit, ES en
-      séance américaine)'
+    essai_reel: 'recette du 2026-12-04 : nouvelle liaison et nouvelle session détectées 5 s après l''arrêt ; 2026-12-04,
+      votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10 h 07 New York,
+      séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume ; aucune transaction
+      écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+    reste: 'coupure de la connexion Rithmic elle-même, à provoquer sans position ouverte (le moteur la signale :
+      test_platform_disconnection)'
   - texte: Latence du flux.
-    statut: PARTIEL
+    statut: FAIT
     phase: 3
     preuves:
     - src/fluxes/data_quality/clock.py
     - tests/unit/test_data_quality.py::test_clock_skew_statuses
     - tests/unit/test_orderflow.py::test_clock_lag_is_reported_and_excess_delay_degrades_the_bar
+    - tests/unit/test_storage.py::test_rotation_never_waits_for_the_seal
     essai_reel: 'recette du 2026-12-04 : délai passerelle -> FLUXES médian 0,9 ms, p99 8,7 ms ; écart PC - heure
-      source mesuré'
-    reste: 'contrôle continu écrit dans le moteur order flow, testé sur données synthétiques ; reste l''essai sur
-      vos données réelles : rejeu de l''enregistrement ES du 2026-12-04 (« fluxes orderflow rejouer »), puis en
-      direct (« fluxes orderflow suivre ») ; mesuré à ce jour par les recettes du 2026-12-04 (MES de nuit, ES en
-      séance américaine)'
+      source mesuré ; 2026-12-04, rejeu ESZ6 : retard des transactions au-delà du délai le plus court mesuré en
+      continu (médiane 30 ms, p99 122 ms, maximum 2,1 s) ; 152 transactions au-delà de 500 ms signalées dans leur
+      barre'
   - texte: Incohérences d'horodatage.
     statut: PARTIEL
     phase: 3

@@ -6,15 +6,22 @@
 * Active segments (``.jsonl``) rotate by UTC hour/day or size, then are SEALED: compressed,
   hashed and described by a manifest. Segments left open by a crash are sealed at the next
   start; a truncated last line is moved to ``.corrupt-tail`` (never silently dropped).
+* A segment written by this writer is sealed in a background thread, without parsing its lines
+  again: its count, times and SHA-256 are known from the writing, and the file is checked against
+  that hash while it is compressed. The writer is called from live receivers that must never wait
+  (a synchronous seal froze the Quantower reception for 2.95 s at the top of an hour). Segments
+  left by a crash are fully re-validated, line by line (``recover_unsealed``).
 """
 
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import time
 from collections.abc import Callable, Iterator, Mapping
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
@@ -109,6 +116,10 @@ class _Segment:
     bytes_written: int = 0
     unsynced: int = 0
     last_sync_mono: int = 0
+    first_ts: int | None = None
+    last_ts: int | None = None
+    digest: Any = field(default_factory=hashlib.sha256)
+    """SHA-256 of every byte written, checked against the file when it is sealed."""
 
 
 def _period(ts_ns: int, rotation: str) -> tuple[str, str]:
@@ -146,6 +157,9 @@ class RawArchiveWriter:
         self._mono = monotonic_ns
         self._open: dict[tuple[Source, str], _Segment] = {}
         self._sealed: list[Path] = []
+        self._sealer: ThreadPoolExecutor | None = None
+        self._pending: list[Future[Path]] = []
+        self._failures: list[Exception] = []
 
     def __enter__(self) -> RawArchiveWriter:
         return self
@@ -167,7 +181,7 @@ class RawArchiveWriter:
             segment.period != period or segment.bytes_written + len(line) > self._max_bytes
         ):
             next_part = segment.part + 1 if segment.period == period else 1
-            self._seal(key)
+            self._rotate(key)
             segment = None
         else:
             next_part = 1
@@ -175,6 +189,10 @@ class RawArchiveWriter:
             segment = self._open_segment(record, day, period, next_part)
             self._open[key] = segment
         segment.handle.write(line)
+        segment.digest.update(line)
+        if segment.first_ts is None:
+            segment.first_ts = record.ts_recv_ns
+        segment.last_ts = record.ts_recv_ns
         segment.records += 1
         segment.bytes_written += len(line)
         segment.unsynced += 1
@@ -202,58 +220,151 @@ class RawArchiveWriter:
             segment.unsynced = 0
             segment.last_sync_mono = now
 
-    def _seal(self, key: tuple[Source, str]) -> None:
+    def _close_segment(self, key: tuple[Source, str]) -> _Segment:
         segment = self._open.pop(key)
         segment.handle.flush()
         os.fsync(segment.handle.fileno())
         segment.handle.close()
-        self._sealed.append(seal_segment(segment.path, self._codec))
+        return segment
+
+    def _seal_args(self, segment: _Segment) -> tuple[Path, Codec, int, int | None, int | None, str]:
+        return (
+            segment.path,
+            self._codec,
+            segment.records,
+            segment.first_ts,
+            segment.last_ts,
+            segment.digest.hexdigest(),
+        )
+
+    def _rotate(self, key: tuple[Source, str]) -> None:
+        """Close the active segment and seal it in the background. A failed seal never interrupts
+        the recording: it is kept, raised by ``close()``, and its active file stays on disk for
+        ``recover_unsealed``."""
+        args = self._seal_args(self._close_segment(key))
+        if self._sealer is None:
+            self._sealer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="fluxes-seal")
+        self._pending.append(self._sealer.submit(seal_written_segment, *args))
+        self._harvest(wait=False)
+
+    def _harvest(self, *, wait: bool) -> None:
+        """Collect the finished background seals, oldest first."""
+        while self._pending and (wait or self._pending[0].done()):
+            future = self._pending.pop(0)
+            try:
+                self._sealed.append(future.result())
+            except Exception as exc:  # noqa: BLE001 - kept, raised by close()
+                self._failures.append(exc)
+
+    @property
+    def seal_failures(self) -> tuple[Exception, ...]:
+        """Seals that failed so far; ``close()`` raises the first one."""
+        return tuple(self._failures)
 
     def close(self) -> list[Path]:
-        for key in list(self._open):
-            self._seal(key)
+        """Wait for the background seals, seal the open segments, return the manifests (oldest
+        first). The first failed seal is raised once every segment has been dealt with."""
+        try:
+            self._harvest(wait=True)
+            for key in list(self._open):
+                try:
+                    self._sealed.append(seal_written_segment(*self._seal_args(self._close_segment(key))))
+                except Exception as exc:  # noqa: BLE001 - raised below, once the others are sealed
+                    self._failures.append(exc)
+        finally:
+            if self._sealer is not None:
+                self._sealer.shutdown(wait=True)
+                self._sealer = None
+        if self._failures:
+            raise self._failures[0]
         return list(self._sealed)
 
 
 def seal_segment(path: Path, codec: Codec) -> Path:
-    """Validate, compress and describe an active segment. Returns the manifest path."""
-    data = path.read_bytes()
-    lines = data.split(b"\n")
-    tail = lines.pop()  # bytes after the last newline: b"" when the file ends cleanly
-    good: list[bytes] = []
+    """Validate, compress and describe an active segment. Returns the manifest path.
+
+    The segment is read line by line, never whole: sealing runs beside live receivers, and one
+    operation over a whole segment (hundreds of MB) would hold the interpreter for a long time."""
+    digest = hashlib.sha256()  # of the segment as sealed (every record followed by a newline)
+    records = 0
     first_ts = last_ts = None
-    for number, raw_line in enumerate(lines, start=1):
-        try:
-            record = RawRecord.from_line(raw_line)
-        except IntegrityError as exc:
-            raise IntegrityError(f"{path} line {number}: {exc}") from exc
-        first_ts = record.ts_recv_ns if first_ts is None else first_ts
-        last_ts = record.ts_recv_ns
-        good.append(raw_line)
+    tail = b""  # bytes after the last newline: b"" when the file ends cleanly
+    complete_bytes = 0
+    with path.open("rb") as handle:
+        for number, raw_line in enumerate(handle, start=1):
+            if not raw_line.endswith(b"\n"):
+                tail = raw_line
+                break
+            try:
+                record = RawRecord.from_line(raw_line[:-1])
+            except IntegrityError as exc:
+                raise IntegrityError(f"{path} line {number}: {exc}") from exc
+            first_ts = record.ts_recv_ns if first_ts is None else first_ts
+            last_ts = record.ts_recv_ns
+            digest.update(raw_line)
+            records += 1
+            complete_bytes += len(raw_line)
     if tail:
         try:  # a complete record whose newline was not written is still a valid record
             record = RawRecord.from_line(tail)
         except IntegrityError:
             Path(str(path) + ".corrupt-tail").write_bytes(tail)
+            os.truncate(path, complete_bytes)
         else:
             first_ts = record.ts_recv_ns if first_ts is None else first_ts
             last_ts = record.ts_recv_ns
-            good.append(tail)
+            with path.open("ab") as handle:
+                handle.write(b"\n")
+            digest.update(tail + b"\n")
+            records += 1
             tail = b""
-        path.write_bytes(b"".join(line + b"\n" for line in good))
     final = Path(str(path) + SUFFIX[codec])
-    if codec != "none":
-        compress_file(path, final, codec)
+    if codec != "none" and compress_file(path, final, codec) != digest.hexdigest():
+        final.unlink(missing_ok=True)
+        raise IntegrityError(f"{path}: content changed while it was being sealed")
+    return _finish_seal(path, final, codec, records, first_ts, last_ts, digest.hexdigest(), len(tail))
+
+
+def seal_written_segment(
+    path: Path,
+    codec: Codec,
+    records: int,
+    first_ts: int | None,
+    last_ts: int | None,
+    sha256_uncompressed: str,
+) -> Path:
+    """Seal a segment this writer has just closed. Its count, times and hash are known from the
+    writing; the file is checked against that hash in the same pass as its compression (nothing
+    is parsed again), so the file sealed is exactly what was written, or IntegrityError."""
+    final = Path(str(path) + SUFFIX[codec])
+    read = compress_file(path, final, codec) if codec != "none" else sha256_file(path)
+    if read != sha256_uncompressed:
+        if final != path:
+            final.unlink(missing_ok=True)
+        raise IntegrityError(f"{path}: content differs from what was written (hash mismatch)")
+    return _finish_seal(path, final, codec, records, first_ts, last_ts, sha256_uncompressed, 0)
+
+
+def _finish_seal(
+    path: Path,
+    final: Path,
+    codec: Codec,
+    records: int,
+    first_ts: int | None,
+    last_ts: int | None,
+    sha256_uncompressed: str,
+    corrupt_tail_bytes: int,
+) -> Path:
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "segment": final.name,
         "codec": codec,
-        "records": len(good),
+        "records": records,
         "first_ts_recv_ns": first_ts,
         "last_ts_recv_ns": last_ts,
-        "sha256_uncompressed": sha256_hex(b"".join(line + b"\n" for line in good)),
+        "sha256_uncompressed": sha256_uncompressed,
         "sha256_file": sha256_file(final),
-        "corrupt_tail_bytes": len(tail),
+        "corrupt_tail_bytes": corrupt_tail_bytes,
         "sealed_at_ns": time.time_ns(),
     }
     manifest_path = Path(str(path) + MANIFEST_SUFFIX)

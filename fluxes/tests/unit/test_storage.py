@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import json
+import threading
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from fluxes.core.enums import DataMode, Source
 from fluxes.core.errors import ConfigurationError, ContractViolationError, DataModeError, IntegrityError
-from fluxes.storage import compression
+from fluxes.storage import compression, raw_archive
 from fluxes.storage.audit_log import AuditKind, AuditLog, verify_chain, verify_directory
 from fluxes.storage.layout import raw_stream_dir, safe_component
 from fluxes.storage.raw_archive import (
@@ -123,6 +125,57 @@ def test_clock_stepping_back_never_reopens_a_sealed_segment(tmp_path: Path) -> N
         w.append(rec(3, ts=T0 + 29 * 60 * NS + 1))  # clock stepped back into 14h
     names = sorted(p.name for p in tmp_path.rglob("*" + MANIFEST_SUFFIX))
     assert any("T14_" in n and "_p0002" in n for n in names)
+
+
+def test_rotation_never_waits_for_the_seal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Checking and compressing a segment takes seconds: a live receiver calling ``append`` must not
+    wait for it (a synchronous seal froze the Quantower reception for 2.95 s at 10:00:00 New York)."""
+    release = threading.Event()
+    real_seal = raw_archive.seal_written_segment
+
+    def slow_seal(*args: Any) -> Path:
+        assert release.wait(10), "the test never released the seal"
+        return real_seal(*args)
+
+    monkeypatch.setattr(raw_archive, "seal_written_segment", slow_seal)
+    with writer(tmp_path) as w:
+        w.append(rec(1, ts=T0 + 29 * 60 * NS))  # 14:59
+        w.append(rec(2, ts=T0 + 30 * 60 * NS))  # 15:00: the 14h segment is sealed in the background...
+        w.append(rec(3, ts=T0 + 30 * 60 * NS + 1))  # ... while recording goes on
+        assert not list(tmp_path.rglob("*" + MANIFEST_SUFFIX))  # the seal is still waiting
+        release.set()
+        manifests = w.close()  # waits for it, then seals the 15h segment
+    assert [m.name.split("_")[1] for m in manifests] == ["20261203T14", "20261203T15"]
+    assert [verify_sealed(m)["records"] for m in manifests] == [1, 2]
+    assert not list(tmp_path.rglob("*.jsonl"))
+
+
+def test_a_failed_background_seal_is_raised(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken_seal(path: Path, *args: Any) -> Path:
+        raise IntegrityError(f"{path.name}: unreadable (synthetic failure)")
+
+    monkeypatch.setattr(raw_archive, "seal_written_segment", broken_seal)
+    w = writer(tmp_path)
+    w.append(rec(1, ts=T0 + 29 * 60 * NS))
+    w.append(rec(2, ts=T0 + 30 * 60 * NS))  # rotation: the failure must not cost this record
+    w.append(rec(3, ts=T0 + 90 * 60 * NS))  # 16:00: another rotation, still no exception here
+    with pytest.raises(IntegrityError, match="synthetic failure"):
+        w.close()
+    assert len(w.seal_failures) == 3  # 14h and 15h in the background, 16h at close
+    active = sorted(tmp_path.rglob("*.jsonl"))  # all left on disk for recover_unsealed
+    assert [sum(1 for _ in iter_records(path)) for path in active] == [1, 1, 1]
+
+
+def test_a_segment_altered_after_writing_is_never_sealed(tmp_path: Path) -> None:
+    """The seal checks the file against the hash of what was written: an alteration is refused."""
+    w = writer(tmp_path)
+    w.append(rec(1))
+    (active,) = tmp_path.rglob("*.jsonl")
+    w._open[(Source.FEDERGEX, "SPX")].handle.flush()
+    active.write_bytes(active.read_bytes().replace(b"synthetic", b"SYNTHETIC"))
+    with pytest.raises(IntegrityError, match="differs from what was written"):
+        w.close()
+    assert active.exists() and not list(tmp_path.rglob("*" + MANIFEST_SUFFIX))
 
 
 def test_missing_zstd_is_an_explicit_error(monkeypatch: pytest.MonkeyPatch) -> None:
