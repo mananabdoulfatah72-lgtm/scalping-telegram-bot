@@ -5,6 +5,8 @@
     fluxes federgex status        FederGEX API configuration and request budget
     fluxes federgex probe         a few REAL snapshots, archived byte for byte, then a discovery report
     fluxes federgex discover      discovery report from snapshots already archived
+    fluxes federgex suivre        REAL snapshots polled, archived, normalised and graded, one line each
+    fluxes federgex rejouer       the same engine over the local archive (offline), then the field audit
     fluxes conformite             compliance with the specification: status of every requirement
     fluxes quantower recette      live acceptance test of the Quantower data bridge (8 criteria)
 
@@ -27,14 +29,17 @@ from fluxes.config.loader import FluxesConfig, find_project_root, load_config, l
 from fluxes.core.canonical import to_jsonable
 from fluxes.core.enums import DataMode, Source
 from fluxes.core.errors import FluxesError
-from fluxes.core.ids import IdSequence, new_run_id
+from fluxes.core.ids import IdSequence, deterministic_run_id, new_run_id
 from fluxes.core.time import NS_PER_S
 from fluxes.ingestion.federgex.capture import Classification, SnapshotCapture
 from fluxes.ingestion.federgex.client import FederGexClient, key_injection_from_env, limiter_windows
 from fluxes.ingestion.federgex.discovery import discover, render_markdown
+from fluxes.ingestion.federgex.follow import archived_records, build_monitors, follow, replay
 from fluxes.ingestion.federgex.probe import run_probe
 from fluxes.ingestion.quantower.acceptance import AcceptanceTracker, Verdict
 from fluxes.ingestion.quantower.recette import run_recette
+from fluxes.normalization.federgex_mapping import FederGexMapping, load_mapping
+from fluxes.normalization.federgex_monitor import FieldAudit, MonitorSettings, settings_from_hhmm
 from fluxes.observability.logging_setup import configure_logging
 from fluxes.storage.layout import raw_stream_dir
 from fluxes.storage.raw_archive import RawArchiveWriter, iter_records
@@ -212,6 +217,116 @@ def cmd_federgex_discover(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------------------------ suivre / rejouer
+def _federgex_engine(cfg: FluxesConfig) -> tuple[FederGexMapping, MonitorSettings]:
+    mapping = load_mapping(cfg.paths.config_dir / cfg.federgex.mapping_file)
+    fresh = cfg.federgex.freshness
+    cash = cfg.sessions.us_cash_equities
+    settings = settings_from_hhmm(
+        fresh.max_snapshot_age_seconds,
+        fresh.frozen_after_seconds,
+        cash.timezone,
+        cash.regular_session.start,
+        cash.regular_session.end,
+    )
+    return mapping, settings
+
+
+def _engine_banner(mapping: FederGexMapping, settings: MonitorSettings) -> list[str]:
+    return [
+        f"Correspondance {mapping.mapping_version} ({mapping.basis}).",
+        f"Fraîcheur : âge maximal {settings.max_age_ns / NS_PER_S:g} s ; contenu figé au-delà de "
+        f"{settings.frozen_after_ns / NS_PER_S:g} s sans changement ; séance régulière "
+        f"{settings.session_start:%H:%M}-{settings.session_end:%H:%M} ({settings.session_timezone}, "
+        "jours fériés non connus).",
+        "Heures affichées : New York. Valeurs du fournisseur, dans ses unités "
+        "(sens à confirmer par FederGEX).",
+    ]
+
+
+def cmd_federgex_rejouer(args: argparse.Namespace) -> int:
+    cfg = _setup(args)
+    mapping, settings = _federgex_engine(cfg)
+    channels: list[str] = args.canaux or list(cfg.federgex.channels.enabled)
+    records = {ch: list(archived_records(cfg.paths.data_dir, ch, args.jour)) for ch in channels}
+    found = {ch: len(recs) for ch, recs in records.items()}
+    print(f"Rejeu FederGEX : {', '.join(f'{ch} {n} réponse(s)' for ch, n in found.items())}")
+    if not any(found.values()):
+        print(
+            f"Aucune réponse archivée sous {cfg.paths.data_dir} : lancez d'abord « fluxes federgex suivre »."
+        )
+        return 1
+    first = min(r.ts_recv_ns for recs in records.values() for r in recs)
+    run_id = deterministic_run_id(DataMode.REPLAY, first, mapping.mapping_version, *channels)
+    monitors = build_monitors(channels, mapping, settings, run_id=run_id, data_mode=DataMode.REPLAY)
+    print("\n".join(_engine_banner(mapping, settings)))
+    audit = replay(records, monitors, out=print, quiet=args.resume)
+    print(audit.render(mapping.mapping_version))
+    print("Ces lignes décrivent vos données FederGEX : usage personnel, ne pas les publier.")
+    return 0
+
+
+def cmd_federgex_suivre(args: argparse.Namespace) -> int:
+    cfg = _setup(args)
+    fgx = cfg.federgex
+    mapping, settings = _federgex_engine(cfg)
+    injection = key_injection_from_env(os.environ)
+    api_key = (
+        load_secrets(cfg.paths.project_root).require("federgex_api_key") if injection == "client" else None
+    )
+    channels: list[str] = args.canaux or list(fgx.channels.enabled)
+    interval = args.intervalle if args.intervalle is not None else fgx.polling.interval_seconds
+    if interval < fgx.polling.min_interval_seconds:
+        print(f"Intervalle porté à {fgx.polling.min_interval_seconds:g} s (minimum de la configuration).")
+        interval = fgx.polling.min_interval_seconds
+    run_id = new_run_id(DataMode.LIVE, time.time_ns())
+    raw = cfg.general.storage.raw
+    print(
+        f"Suivi FederGEX {run_id} : {', '.join(channels)} toutes les {interval:g} s pendant "
+        f"{args.duree:g} s (Ctrl+C pour arrêter). Chaque réponse est archivée telle quelle."
+    )
+    print("\n".join(_engine_banner(mapping, settings)))
+    monitors = build_monitors(channels, mapping, settings, run_id=run_id, data_mode=DataMode.LIVE)
+    audit = FieldAudit()
+    with RawArchiveWriter(
+        cfg.paths.data_dir,
+        data_mode=DataMode.LIVE,
+        run_id=run_id,
+        rotation=raw.rotation,
+        max_segment_bytes=raw.max_segment_mb * 1024 * 1024,
+        fsync_every_records=raw.fsync_every_records,
+        fsync_every_seconds=raw.fsync_every_seconds,
+        compression=raw.compression_on_seal,
+    ) as writer:
+        capture = SnapshotCapture(writer, ids=IdSequence("fgx", run_id), data_mode=DataMode.LIVE)
+
+        async def main() -> None:
+            async with FederGexClient(
+                fgx, api_key=api_key, key_injection=injection, on_response=capture
+            ) as client:
+                await follow(
+                    client,
+                    capture,
+                    monitors,
+                    duration_s=args.duree,
+                    interval_s=interval,
+                    out=print,
+                    audit=audit,
+                )
+
+        try:
+            asyncio.run(main())
+        except KeyboardInterrupt:
+            print("Arrêt demandé.")
+    print(audit.render(mapping.mapping_version))
+    print(
+        f"Réponses archivées : {len(capture.captured)} sous {cfg.paths.data_dir} "
+        "(rejouables : fluxes federgex rejouer)."
+    )
+    print("Ces lignes décrivent vos données FederGEX : usage personnel, ne pas les publier.")
+    return 0
+
+
 # ------------------------------------------------------------------------------- conformite
 _LARGEUR = 46
 
@@ -385,6 +500,20 @@ def build_parser() -> argparse.ArgumentParser:
     disc.add_argument("--channels", nargs="+", metavar="CANAL")
     disc.add_argument("--last", type=int, default=500, help="nombre maximal de snapshots récents par canal")
     disc.set_defaults(func=cmd_federgex_discover)
+    suivre = fgx.add_parser("suivre", help="snapshots réels normalisés et contrôlés, une ligne par réponse")
+    suivre.add_argument("--canaux", nargs="+", metavar="CANAL", help="par défaut : canaux actifs (SPX SPY)")
+    suivre.add_argument("--duree", type=float, default=600.0, help="durée en secondes (défaut 600)")
+    suivre.add_argument("--intervalle", type=float, default=None, help="secondes entre deux tours (défaut 5)")
+    suivre.set_defaults(func=cmd_federgex_suivre)
+    rejouer = fgx.add_parser(
+        "rejouer", help="le même moteur sur les réponses archivées, puis l'audit des champs"
+    )
+    rejouer.add_argument("--canaux", nargs="+", metavar="CANAL", help="par défaut : canaux actifs (SPX SPY)")
+    rejouer.add_argument("--jour", metavar="AAAA-MM-JJ", help="un seul jour d'archive (défaut : tous)")
+    rejouer.add_argument(
+        "--resume", action="store_true", help="seulement l'audit des champs, sans les lignes"
+    )
+    rejouer.set_defaults(func=cmd_federgex_rejouer)
 
     qtw = sub.add_parser("quantower", help="passerelle de données Quantower (ES/MES)").add_subparsers(
         dest="quantower_command", required=True

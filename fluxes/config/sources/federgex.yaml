@@ -42,5 +42,13 @@ retry:
   retry_on_status: [429, 500, 502, 503, 504]
 
 freshness:
-  # Provisoire : a calibrer en Phase 2 a partir de la frequence reelle de mise a jour mesuree.
+  # Provisoire, a calibrer sur plusieurs seances. Mesures du 2026-12-03 en seance : age annonce
+  # (age_ms) de 1 a 4 s, heure des Greeks (sourceTimestamp) en retard de 2 a 6 s, contenu nouveau
+  # a chaque requete (5 s et 30 s d'intervalle).
   max_snapshot_age_seconds: 30.0
+  # Contenu identique (hors champs d'horodatage) depuis plus longtemps que cela, pendant la
+  # seance reguliere : FIGE, meme si FederGEX annonce encore « live » (vu a la cloture).
+  frozen_after_seconds: 30.0
+
+# Correspondance versionnee reponse brute -> contrat FLUXES (dossier config/).
+mapping_file: mappings/federgex_snapshot_v1.yaml

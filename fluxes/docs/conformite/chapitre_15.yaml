@@ -40,7 +40,8 @@ sections:
     phase: 1
     preuves:
     - src/fluxes/storage/layout.py
-    reste: rempli par la normalisation (phase 2)
+    reste: les snapshots FederGEX normalisés existent en mémoire ; leur enregistrement en colonnes reste à faire
+      (phase 2)
   - texte: data\historical
     statut: PARTIEL
     phase: 1
@@ -101,7 +102,10 @@ sections:
     phase: 1
     preuves:
     - src/fluxes/normalization/__init__.py
-    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 2)
+    - src/fluxes/normalization/federgex.py
+    - src/fluxes/normalization/federgex_monitor.py
+    - tests/unit/test_federgex_normalization.py::test_spx_snapshot_is_typed_with_units_and_limitations
+    reste: normalisation FederGEX écrite et testée ; normalisation des flux futures (phase 4)
   - texte: src\options
     statut: PARTIEL
     phase: 1

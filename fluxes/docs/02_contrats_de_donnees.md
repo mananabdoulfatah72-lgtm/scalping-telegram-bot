@@ -64,9 +64,9 @@ QQQ, GLD et USO (après la clôture). Aucune valeur de marché n'est recopiée i
   `status` reste `live` et `timestamp` continue d'avancer pendant environ 2 min 30 s, puis `status`
   passe à `stale`. Sur NDX, QQQ, GLD et USO, après la clôture, `status` vaut encore `live` alors que
   seuls `age_ms`, `fetchedAt` et `timestamp` changent.
-* Conséquence : **ni `status` ni un horodatage récent ne prouvent une donnée nouvelle**. La phase 2
-  ajoute un détecteur de contenu figé (empreinte du contenu hors horodatages) en plus du contrôle
-  de fraîcheur.
+* Conséquence : **ni `status` ni un horodatage récent ne prouvent une donnée nouvelle**. D'où le
+  détecteur de contenu figé décrit plus bas (empreinte du contenu hors horodatages), en plus du
+  contrôle de fraîcheur.
 
 Correspondance avec la liste du cahier des charges : tous les champs « principaux », « gamma »,
 « Flow » et « Build » sont présents sous les noms attendus. DEX, Vanna et Charm sont présents sous
@@ -74,8 +74,53 @@ Correspondance avec la liste du cahier des charges : tous les champs « principa
 `callIv` / `putIv` (à confirmer). Les questions ouvertes sont listées dans
 `07_blocages_et_dependances.md`.
 
-Le mapping versionné (brut -> canonique) sera écrit en Phase 2 dans `config/mappings/`, avec des
-tests exécutés sur des réponses réelles archivées localement (jamais committées).
+### Correspondance v1 et contrôle de fraîcheur (2026-12-04)
+
+La correspondance brut -> canonique est écrite dans `config/mappings/federgex_snapshot_v1.yaml`, à
+partir des seuls champs vus dans les vraies réponses. Le normaliseur
+(`src/fluxes/normalization/federgex.py`) en tire un `OptionsExposureSnapshot` typé :
+
+* unités : niveaux de prix en points d'indice (SPX, NDX) ou en dollars (SPY, QQQ, GLD, USO) ;
+  GEX, Greeks et IV dans l'unité du fournisseur (`PROVIDER_DEFINED`) tant qu'elle n'est pas
+  confirmée ; heures en nanosecondes UTC ;
+* champ absent ou `null` : `UNAVAILABLE`, avec la raison ; type inattendu ou NaN : `INVALID` ;
+* zéros sentinelles supposés (`lastPulseTime` = 0, `callIv` / `putIv` = 0) : `UNAVAILABLE`, jamais
+  1970 ni une volatilité de 0 % ; le niveau Flow au prix 0 est conservé, marqué « sans prix » ;
+* tout champ reçu mais inconnu de la correspondance, ou attendu mais absent, est signalé sur la
+  ligne de la réponse et compté dans l'audit des champs : un changement de schéma se voit ;
+* chaque valeur Greek porte l'heure source de son bloc (`sourceTimestamp`).
+
+Verdict de fraîcheur de chaque réponse (`src/fluxes/normalization/federgex_monitor.py`), dans cet
+ordre :
+
+| Verdict | Règle | Qualité des valeurs |
+|---|---|---|
+| `HORS_SEANCE` | hors séance régulière US (09:30-16:00 New York, jours fériés non connus) | STALE |
+| `PERIME` | `status` différent de `live`, `age_ms` absent ou > 30 s, ou heure source des Greeks vieille de plus de 30 s | STALE |
+| `FIGE` | contenu identique (empreinte) depuis plus de 30 s | STALE |
+| `A_CONFIRMER` | première réponse sans heure source des Greeks (NDX, QQQ, GLD, USO) | DEGRADED |
+| `FRAIS` | contenu changé depuis la réponse précédente | OK |
+| `INCHANGE` | même contenu, depuis moins de 30 s | OK |
+| `INVALIDE` | pas un snapshot (pas du JSON, pas un objet, autre ticker) | INVALID |
+
+Les seuils sont dans `config/sources/federgex.yaml` (`freshness`). L'heure source des Greeks est
+comparée à l'heure du PC : une horloge Windows décalée fausse ce contrôle, d'où la synchronisation
+demandée dans `07_blocages_et_dependances.md`.
+
+Deux réponses successives d'un canal sont comparées : variations des métriques générales, strikes
+apparus ou disparus, plus fortes variations de gamma par strike, niveaux Flow et Build dont la
+dernière impulsion a avancé, avance de l'heure source de chaque Greek.
+
+Commandes :
+
+* `fluxes federgex suivre` : interroge l'API, archive chaque réponse telle quelle, puis affiche une
+  ligne par réponse (verdict, valeurs du fournisseur, variations) et l'audit des champs ;
+* `fluxes federgex rejouer` : le même moteur sur l'archive locale, hors connexion.
+
+Essai sur données réelles : le rejeu des 46 réponses SPX et SPY du 2026-12-03 ne trouve aucun
+champ absent ni inconnu. Pendant la séance, chaque réponse est jugée nouvelle ; après 16 h 00, le
+contenu figé est reconnu. `fluxes federgex suivre` n'a pas encore tourné en direct pendant une
+séance.
 
 ### Couverture de l'abonnement FederGEX Elite
 

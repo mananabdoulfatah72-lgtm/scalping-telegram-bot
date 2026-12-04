@@ -151,17 +151,28 @@ sections:
     preuves:
     - tests/unit/test_data_quality.py::test_receipt_reference_detects_silent_feed
     - tests/unit/test_federgex_ingestion.py::test_network_error_retried_then_unavailable
-    reste: boucle de collecte continue (phase 2) qui publie l'état de chaque canal et détecte le contenu figé
+    - src/fluxes/ingestion/federgex/follow.py
+    - tests/unit/test_federgex_normalization.py::test_follow_polls_every_channel_each_interval
+    - tests/unit/test_federgex_normalization.py::test_follow_stops_on_authentication_error
+    reste: lancer « fluxes federgex suivre » pendant une séance US réelle (jamais encore lancé en direct) ; publier
+      l'état de chaque canal vers les moteurs (phase 4)
   - texte: Validation du schéma JSON.
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
     preuves:
     - src/fluxes/ingestion/federgex/discovery.py
     - tests/unit/test_federgex_ingestion.py::test_parse_payload_reports_anomalies
     - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
-    essai_reel: structure réelle des 6 canaux inventoriée le 2026-12-03 (docs/02)
-    reste: schéma versionné (correspondance v1) appliqué à chaque snapshot, avec alerte en cas de changement (phase
-      2)
+    - config/mappings/federgex_snapshot_v1.yaml
+    - src/fluxes/normalization/federgex.py
+    - tests/unit/test_federgex_normalization.py::test_mapping_covers_every_observed_field
+    - tests/unit/test_federgex_normalization.py::test_mapping_refuses_incoherent_files
+    - tests/unit/test_federgex_normalization.py::test_unknown_fields_are_reported_never_dropped
+    - tests/unit/test_federgex_normalization.py::test_schema_change_is_flagged_on_the_line
+    - tests/unit/test_federgex_normalization.py::test_real_archive_is_fully_mapped
+    essai_reel: '2026-12-04 : rejeu par « fluxes federgex rejouer » des 46 réponses réelles SPX et SPY archivées
+      le 2026-12-03 : chaque réponse confrontée à la correspondance v1, aucun champ absent, aucun champ inconnu'
+    note: Un champ absent ou inconnu est signalé sur la ligne de la réponse et compté dans l'audit des champs.
   - texte: Conservation de la réponse brute originale.
     statut: FAIT
     phase: 2
@@ -171,15 +182,19 @@ sections:
     - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
     essai_reel: 54 réponses réelles conservées octet pour octet ; segments scellés et vérifiés par empreinte SHA-256
   - texte: Conservation des horodatages source et récupération.
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
     preuves:
     - src/fluxes/ingestion/federgex/capture.py
     - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
-    reste: extraire et normaliser les horodatages source (timestamp, fetchedAt, state.*.sourceTimestamp) dans la
-      correspondance v1 (phase 2)
-    note: L'heure de réception (en nanosecondes) est enregistrée pour chaque réponse ; les horodatages source restent
-      intacts dans la réponse brute.
+    - src/fluxes/normalization/federgex.py
+    - tests/unit/test_federgex_normalization.py::test_spx_snapshot_is_typed_with_units_and_limitations
+    - tests/unit/test_federgex_normalization.py::test_greek_blocks_are_parsed_with_iv_sentinels
+    essai_reel: '2026-12-04 : rejeu par « fluxes federgex rejouer » des 46 réponses réelles SPX et SPY archivées
+      le 2026-12-03 : chaque réponse confrontée à la correspondance v1, aucun champ absent, aucun champ inconnu'
+    note: 'timestamp (heure du snapshot), fetchedAt, sourceTimestamp et receivedAt de chaque bloc Greek et heure
+      de réception FLUXES : tous convertis en nanosecondes UTC ; chaque valeur Greek porte l''heure source de son
+      bloc.'
   - texte: Enregistrement des snapshots valides.
     statut: FAIT
     phase: 2
@@ -192,7 +207,10 @@ sections:
     preuves:
     - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
     - tests/unit/test_federgex_ingestion.py::test_stream_names_are_path_safe
-    reste: « incomplet » (champ attendu absent) ne pourra être jugé qu'avec la correspondance v1 (phase 2)
+    - tests/unit/test_federgex_normalization.py::test_absent_null_and_wrong_types_are_never_filled_in
+    - tests/unit/test_federgex_normalization.py::test_not_a_snapshot_is_invalid
+    reste: les snapshots incomplets sont maintenant reconnus (champ absent signalé à chaque réponse) ; leur rangement
+      séparé viendra avec l'enregistrement des données normalisées (phase 2)
     note: Les réponses illisibles et les erreurs HTTP sont déjà rangées dans des flux séparés.
   - texte: 'Fréquence initiale envisagée : une requête toutes les 3 à 5 secondes, sous réserve des limites API et
       de la fréquence réelle de mise à jour.'
@@ -204,13 +222,18 @@ sections:
       pendant la séance'
     reste: mesurer la cadence réelle fine sur une séance complète avant de fixer l'intervalle définitif
   - texte: Ne jamais supposer que chaque requête fournit une nouvelle information de marché.
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
     preuves:
-    - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
-    essai_reel: '2026-12-03 : après 16 h 00 (New York), statut « live » et horodatage récent pendant 2 minutes alors
-      que le contenu ne changeait plus'
-    reste: détecteur de contenu figé dans la qualité des données (phase 2)
+    - src/fluxes/normalization/federgex_monitor.py
+    - tests/unit/test_federgex_normalization.py::test_fingerprint_ignores_only_the_volatile_fields
+    - tests/unit/test_federgex_normalization.py::test_fresh_then_unchanged_then_fresh_again
+    - tests/unit/test_federgex_normalization.py::test_frozen_content_without_greeks
+    - tests/unit/test_federgex_normalization.py::test_old_greek_time_beats_frozen_check
+    - tests/unit/test_federgex_normalization.py::test_stale_whatever_the_status_says
+    essai_reel: '2026-12-04 : rejeu des réponses réelles SPX et SPY du 2026-12-03 : 17 réponses nouvelles par canal
+      pendant la séance, puis contenu figé reconnu après 16 h 00 (New York) ; avec la séance prolongée pour l''essai,
+      verdict « périmé » par l''heure source des Greeks alors que FederGEX annonçait encore « live »'
 - id: 3.1-principales
   titre: 'Champs FederGEX à détecter : informations principales'
   debut: Champs FederGEX à détecter
@@ -433,20 +456,32 @@ sections:
     essai_reel: 6 canaux interrogés le 2026-12-03
     reste: suivre la disponibilité en continu (qualité, phase 2) et revérifier NDX, QQQ, GLD et USO pendant la séance
   - texte: Ne jamais créer une valeur de remplacement et la présenter comme une donnée FederGEX.
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
     preuves:
     - tests/unit/test_core_metrics_canonical_ids.py::test_unavailable_metric_carries_reason_and_no_value
     - tests/unit/test_core_metrics_canonical_ids.py::test_computed_metric_needs_formula_and_fluxes_source
     - tests/unit/test_contracts.py::test_options_snapshot_invariants
-    reste: normalisation FederGEX (phase 2)
+    - src/fluxes/normalization/federgex.py
+    - tests/unit/test_federgex_normalization.py::test_absent_null_and_wrong_types_are_never_filled_in
+    - tests/unit/test_federgex_normalization.py::test_pulse_levels_keep_price_zero_and_sentinel_times
+    - tests/unit/test_federgex_normalization.py::test_greek_blocks_are_parsed_with_iv_sentinels
+    - tests/unit/test_federgex_normalization.py::test_compare_skips_unavailable_values
+    essai_reel: '2026-12-04 : rejeu des réponses réelles du 2026-12-03 : les zéros sentinelles (lastPulseTime, callIv,
+      putIv) restent non disponibles, avec leur raison ; aucune valeur complétée'
   - texte: Si un champ est absent, le signaler comme UNAVAILABLE.
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
     preuves:
     - tests/unit/test_contracts.py::test_unavailable_metrics_are_listed
     - tests/unit/test_core_metrics_canonical_ids.py::test_unavailable_metric_carries_reason_and_no_value
-    reste: appliquer dans la correspondance v1 (phase 2)
+    - src/fluxes/normalization/federgex.py
+    - tests/unit/test_federgex_normalization.py::test_absent_null_and_wrong_types_are_never_filled_in
+    - tests/unit/test_federgex_normalization.py::test_pulse_levels_keep_price_zero_and_sentinel_times
+    - tests/unit/test_federgex_normalization.py::test_greek_blocks_are_parsed_with_iv_sentinels
+    - tests/unit/test_federgex_normalization.py::test_compare_skips_unavailable_values
+    essai_reel: '2026-12-04 : rejeu des réponses réelles du 2026-12-03 : les zéros sentinelles (lastPulseTime, callIv,
+      putIv) restent non disponibles, avec leur raison ; aucune valeur complétée'
 - id: 3.1-limites
   titre: Limites analytiques FederGEX
   debut: Limites analytiques FederGEX

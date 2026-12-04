@@ -181,6 +181,8 @@ class RetrySettings(Strict):
 
 class FederGexFreshness(Strict):
     max_snapshot_age_seconds: float = Field(gt=0)
+    frozen_after_seconds: float = Field(gt=0)
+    """Content unchanged for longer than this, during the regular session, is FROZEN."""
 
 
 class FederGexSettings(Strict):
@@ -190,6 +192,8 @@ class FederGexSettings(Strict):
     polling: FederGexPolling
     retry: RetrySettings
     freshness: FederGexFreshness
+    mapping_file: str = Field(pattern=r"^mappings/[A-Za-z0-9_.-]+\.yaml$")
+    """Versioned raw -> canonical mapping, relative to the config directory."""
 
     def missing_api_fields(self) -> list[str]:
         fields = {

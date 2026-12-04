@@ -78,7 +78,8 @@ def settings(**api_overrides: Any) -> FederGexSettings:
                 "max_delay_seconds": 60.0,
                 "retry_on_status": [429, 500, 502, 503, 504],
             },
-            "freshness": {"max_snapshot_age_seconds": 30.0},
+            "freshness": {"max_snapshot_age_seconds": 30.0, "frozen_after_seconds": 30.0},
+            "mapping_file": "mappings/federgex_snapshot_v1.yaml",
         }
     )
 

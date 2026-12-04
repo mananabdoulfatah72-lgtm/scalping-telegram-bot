@@ -20,7 +20,9 @@ sections:
     - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
     - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
     - tests/unit/test_data_quality.py::test_nothing_received_is_unknown_not_ok
-    reste: à vérifier dans la normalisation FederGEX (phase 2) et dans chaque moteur
+    - tests/unit/test_federgex_normalization.py::test_absent_null_and_wrong_types_are_never_filled_in
+    - tests/unit/test_federgex_normalization.py::test_pulse_levels_keep_price_zero_and_sentinel_times
+    reste: fait pour la normalisation FederGEX ; à vérifier dans chaque moteur (phases 4 et 5)
   - texte: Ne jamais remplacer silencieusement une donnée réelle par une donnée simulée.
     statut: FAIT
     preuves:
@@ -69,8 +71,10 @@ sections:
     - tests/unit/test_data_quality.py::test_gate_blocks_unusable_status
     - tests/unit/test_data_quality.py::test_gate_blocks_outdated_assessment
     - tests/unit/test_contracts.py::test_candidate_invariants
-    reste: brancher la qualité sur la collecte continue ; détecter le contenu FederGEX figé alors que le statut
-      reste « live » (observé après la clôture du 2026-12-03)
+    - tests/unit/test_federgex_normalization.py::test_stale_whatever_the_status_says
+    - tests/unit/test_federgex_normalization.py::test_quality_is_stamped_on_every_metric
+    reste: le verdict de fraîcheur FederGEX fixe la qualité de chaque valeur (périmée ou figée = inutilisable) ;
+      à brancher sur les moteurs et la porte d'analyse (phases 4 et 5)
   - texte: Ne jamais optimiser une stratégie sur les mêmes données que celles utilisées pour annoncer sa performance
       finale.
     statut: A_FAIRE

@@ -56,6 +56,7 @@ sections:
     phase: 2
     preuves:
     - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
+    - tests/unit/test_federgex_normalization.py::test_stale_whatever_the_status_says
     reste: 'surveillance continue en direct dans le moteur : FederGEX (phase 2) ; flux futures Quantower (phase
       4), mesuré à ce jour par la seule recette du 2026-12-04'
   - texte: Décalage des horloges.
@@ -110,17 +111,24 @@ sections:
     reste: 'surveillance continue en direct dans le moteur : FederGEX (phase 2) ; flux futures Quantower (phase
       4), mesuré à ce jour par la seule recette du 2026-12-04'
   - texte: Changements de schéma.
-    statut: PARTIEL
+    statut: FAIT
     phase: 2
     preuves:
     - tests/unit/test_federgex_ingestion.py::test_discovery_inventory_and_matching
-    reste: comparer chaque snapshot à la correspondance v1 et alerter (phase 2)
+    - config/mappings/federgex_snapshot_v1.yaml
+    - tests/unit/test_federgex_normalization.py::test_unknown_fields_are_reported_never_dropped
+    - tests/unit/test_federgex_normalization.py::test_schema_change_is_flagged_on_the_line
+    - tests/unit/test_federgex_normalization.py::test_field_audit_counts_problems
+    essai_reel: '2026-12-04 : rejeu par « fluxes federgex rejouer » des 46 réponses réelles SPX et SPY archivées
+      le 2026-12-03 : chaque réponse confrontée à la correspondance v1, aucun champ absent, aucun champ inconnu'
   - texte: Valeurs numériques invalides.
     statut: PARTIEL
     phase: 2
     preuves:
     - tests/unit/test_federgex_ingestion.py::test_parse_payload_reports_anomalies
     - tests/unit/test_core_metrics_canonical_ids.py::test_metric_invariants
+    - tests/unit/test_federgex_normalization.py::test_non_finite_token_is_invalid_and_reported
+    - tests/unit/test_federgex_normalization.py::test_absent_null_and_wrong_types_are_never_filled_in
     reste: 'surveillance continue en direct dans le moteur : FederGEX (phase 2) ; flux futures Quantower (phase
       4), mesuré à ce jour par la seule recette du 2026-12-04'
   - texte: Unités inattendues.
@@ -128,6 +136,7 @@ sections:
     phase: 2
     preuves:
     - tests/unit/test_core_metrics_canonical_ids.py::test_unknown_unit_is_not_usable
+    - tests/unit/test_federgex_normalization.py::test_unlisted_channel_has_unknown_price_unit
     reste: 'surveillance continue en direct dans le moteur : FederGEX (phase 2) ; flux futures Quantower (phase
       4), mesuré à ce jour par la seule recette du 2026-12-04'
   - texte: Profondeur périmée.
@@ -145,10 +154,14 @@ sections:
     preuves:
     - config/quality.yaml
     - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
-    essai_reel: '2026-12-03 : après la clôture, statut « live » et horodatage récent alors que le contenu ne changeait
-      plus'
-    reste: détecter le contenu figé (comparaison du contenu hors horodatages) et brancher la collecte continue (phase
-      2)
+    - src/fluxes/normalization/federgex_monitor.py
+    - tests/unit/test_federgex_normalization.py::test_stale_whatever_the_status_says
+    - tests/unit/test_federgex_normalization.py::test_frozen_content_without_greeks
+    - tests/unit/test_federgex_normalization.py::test_outside_session
+    essai_reel: '2026-12-04 : rejeu des réponses réelles SPX et SPY du 2026-12-03 : 17 réponses nouvelles par canal
+      pendant la séance, puis contenu figé reconnu après 16 h 00 (New York) ; avec la séance prolongée pour l''essai,
+      verdict « périmé » par l''heure source des Greeks alors que FederGEX annonçait encore « live »'
+    reste: lancer « fluxes federgex suivre » pendant une séance US réelle (jamais encore lancé en direct)
   - texte: Définir des règles de fraîcheur distinctes pour chaque source.
     statut: FAIT
     phase: 2
@@ -189,4 +202,5 @@ sections:
     preuves:
     - tests/unit/test_core_metrics_canonical_ids.py::test_unavailable_metric_carries_reason_and_no_value
     - tests/unit/test_data_quality.py::test_nothing_received_is_unknown_not_ok
-    reste: à vérifier dans la normalisation (phase 2) et dans chaque moteur
+    - tests/unit/test_federgex_normalization.py::test_absent_null_and_wrong_types_are_never_filled_in
+    reste: fait pour la normalisation FederGEX ; à vérifier dans chaque moteur (phases 4 et 5)
