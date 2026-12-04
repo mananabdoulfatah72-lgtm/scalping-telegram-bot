@@ -20,6 +20,7 @@ from fluxes.config.models import (
     FederGexSettings,
     GeneralSettings,
     QualitySettings,
+    QuantowerSettings,
     RithmicSettings,
     SessionsSettings,
 )
@@ -37,6 +38,7 @@ CONFIG_FILES: Final = {
     "sessions": "sessions.yaml",
     "federgex": "sources/federgex.yaml",
     "rithmic": "sources/rithmic.yaml",
+    "quantower": "sources/quantower.yaml",
     "quality": "quality.yaml",
     "costs": "costs.yaml",
     "risk": "risk/apex_50k.yaml",
@@ -60,6 +62,7 @@ class FluxesConfig:
     sessions: SessionsSettings
     federgex: FederGexSettings
     rithmic: RithmicSettings
+    quantower: QuantowerSettings
     quality: QualitySettings
     costs: CostSettings
     risk_policy: RiskPolicy
@@ -117,6 +120,7 @@ def load_config(project_root: Path | None = None, environ: Mapping[str, str] | N
         sessions=_validate(SessionsSettings, raw["sessions"], CONFIG_FILES["sessions"]),
         federgex=_validate(FederGexSettings, raw["federgex"], CONFIG_FILES["federgex"]),
         rithmic=_validate(RithmicSettings, raw["rithmic"], CONFIG_FILES["rithmic"]),
+        quantower=_validate(QuantowerSettings, raw["quantower"], CONFIG_FILES["quantower"]),
         quality=_validate(QualitySettings, raw["quality"], CONFIG_FILES["quality"]),
         costs=_validate(CostSettings, raw["costs"], CONFIG_FILES["costs"]),
         risk_policy=_validate(RiskPolicy, raw["risk"], CONFIG_FILES["risk"]),

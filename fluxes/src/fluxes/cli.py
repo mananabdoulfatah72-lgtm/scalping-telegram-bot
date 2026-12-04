@@ -6,6 +6,7 @@
     fluxes federgex probe         a few REAL snapshots, archived byte for byte, then a discovery report
     fluxes federgex discover      discovery report from snapshots already archived
     fluxes conformite             compliance with the specification: status of every requirement
+    fluxes quantower recette      live acceptance test of the Quantower data bridge (8 criteria)
 
 Messages are in French (the user's language); exceptions keep their English technical text.
 """
@@ -32,6 +33,8 @@ from fluxes.ingestion.federgex.capture import Classification, SnapshotCapture
 from fluxes.ingestion.federgex.client import FederGexClient, key_injection_from_env, limiter_windows
 from fluxes.ingestion.federgex.discovery import discover, render_markdown
 from fluxes.ingestion.federgex.probe import run_probe
+from fluxes.ingestion.quantower.acceptance import AcceptanceTracker, Verdict
+from fluxes.ingestion.quantower.recette import run_recette
 from fluxes.observability.logging_setup import configure_logging
 from fluxes.storage.layout import raw_stream_dir
 from fluxes.storage.raw_archive import RawArchiveWriter, iter_records
@@ -220,6 +223,69 @@ def _ligne_comptes(titre: str, exigences: tuple[conf.Exigence, ...]) -> str:
     return f"  {titre:<{_LARGEUR}}{len(exigences):>6}{cellules}"
 
 
+def cmd_quantower_recette(args: argparse.Namespace) -> int:
+    cfg = _setup(args)
+    qt = cfg.quantower
+    port = args.port if args.port is not None else qt.bridge.port
+    record = bool(args.enregistrer) or qt.recording.default_enabled
+    if args.duree < qt.acceptance.min_duration_seconds:
+        print(
+            f"Attention : {args.duree:g} s < {qt.acceptance.min_duration_seconds:g} s : le critère 6 "
+            "(continuité) sera NON TESTÉ."
+        )
+    ticks = {
+        root: float(spec.tick_size) for root, spec in cfg.instruments.items() if spec.tick_size is not None
+    }
+    print(f"Recette de la passerelle Quantower : écoute sur 127.0.0.1:{port} pendant {args.duree:g} s.")
+    print("Dans Quantower : Strategies manager > + > « FLUXES - passerelle de donnees » ; Symbol = contrat")
+    print(f"ES (et une 2e instance pour MES) ; Port local FLUXES = {port} ; puis Run.")
+    print("Pour le critère 8 : pendant la recette, cliquez Stop puis Run, ou déconnectez puis reconnectez")
+    print("la connexion Rithmic dans Quantower.")
+    print(
+        "Enregistrement brut : "
+        + ("ACTIVÉ (votre décision, usage personnel local)" if record else "désactivé (option --enregistrer)")
+    )
+
+    def status(now_ns: int, tracker: AcceptanceTracker) -> None:
+        parts = []
+        for session in tracker.sessions.values():
+            c = session.counts
+            parts.append(
+                f"{session.symbol}: {c.get('trade', 0)} trades, {c.get('l2', 0)} L2, "
+                f"{c.get('mbp', 0)} carnets, état {session.conn_state}"
+            )
+        print(
+            f"  [{time.strftime('%H:%M:%S')}] liaisons {len(tracker.links)} ; "
+            + (" | ".join(parts) or "en attente")
+        )
+
+    result = asyncio.run(
+        run_recette(
+            qt,
+            duration_s=args.duree,
+            record=record,
+            data_dir=cfg.paths.data_dir,
+            raw_storage=cfg.general.storage.raw,
+            port=port,
+            expected_tick_sizes=ticks,
+            on_status=status,
+        )
+    )
+    text = result.report.render()
+    print()
+    print(text)
+    out_dir = cfg.paths.report_dir / "quantower"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"recette_{result.run_id}.txt").write_text(text + "\n", encoding="utf-8")
+    (out_dir / f"recette_{result.run_id}.json").write_text(
+        json.dumps(to_jsonable(result.report.to_dict()), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(f"\nRapport : {out_dir / f'recette_{result.run_id}.txt'} (et .json)")
+    print("Ce rapport décrit vos données de marché : usage personnel, ne pas le publier.")
+    return {Verdict.OK: 0, Verdict.NON_TESTE: 2, Verdict.ECHEC: 1}[result.report.overall]
+
+
 def cmd_conformite(args: argparse.Namespace) -> int:
     racine = find_project_root()
     registre = conf.charger_registre(racine)
@@ -315,6 +381,21 @@ def build_parser() -> argparse.ArgumentParser:
     disc.add_argument("--channels", nargs="+", metavar="CANAL")
     disc.add_argument("--last", type=int, default=500, help="nombre maximal de snapshots récents par canal")
     disc.set_defaults(func=cmd_federgex_discover)
+
+    qtw = sub.add_parser("quantower", help="passerelle de données Quantower (ES/MES)").add_subparsers(
+        dest="quantower_command", required=True
+    )
+    recette = qtw.add_parser("recette", help="recette live en 8 critères de la passerelle Quantower")
+    recette.add_argument("--duree", type=float, default=300.0, help="durée d'écoute en secondes (défaut 300)")
+    recette.add_argument(
+        "--port", type=int, default=None, help="port local (défaut : config/sources/quantower.yaml)"
+    )
+    recette.add_argument(
+        "--enregistrer",
+        action="store_true",
+        help="enregistrer les messages bruts puis les rejouer (critère 7) : votre décision explicite",
+    )
+    recette.set_defaults(func=cmd_quantower_recette)
 
     conformite = sub.add_parser("conformite", help="état de chaque exigence du cahier des charges")
     conformite.add_argument("--details", action="store_true", help="lister chaque exigence")

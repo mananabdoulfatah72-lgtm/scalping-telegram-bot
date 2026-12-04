@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- COPIE DE TEST de l'API Quantower (voir QuantowerApiStub.cs). Jamais livree a Quantower. -->
+  <!-- -p:FluxesTargetFramework=net48 : meme cible que la passerelle (voir FluxesDataBridge.csproj). -->
+  <PropertyGroup>
+    <FluxesTargetFramework Condition="'$(FluxesTargetFramework)' == ''">net8.0</FluxesTargetFramework>
+    <TargetFramework>$(FluxesTargetFramework)</TargetFramework>
+    <AssemblyName>TradingPlatform.BusinessLayer</AssemblyName>
+    <RootNamespace>TradingPlatform.BusinessLayer</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

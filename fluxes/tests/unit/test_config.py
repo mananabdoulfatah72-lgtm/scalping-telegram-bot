@@ -78,6 +78,13 @@ def test_apex_policy_is_incomplete_and_unverified(project_root: Path) -> None:
     assert "account.max_contracts.ES" in policy.missing_fields()
 
 
+def test_quantower_bridge_is_loopback_only_and_records_nothing_by_default(project_root: Path) -> None:
+    qt = load_config(project_root, environ={}).quantower
+    assert (qt.bridge.host, qt.bridge.port) == ("127.0.0.1", 47011)
+    assert qt.instruments == ["ES", "MES"] and qt.depth.requested_levels == 10
+    assert qt.recording.default_enabled is False and qt.recording.rights_reference is None
+
+
 def test_config_hash_is_stable(project_root: Path) -> None:
     assert (
         load_config(project_root, environ={}).config_hash == load_config(project_root, environ={}).config_hash
@@ -119,6 +126,9 @@ def test_find_project_root(project_copy: Path) -> None:
         ("risk/apex_50k.yaml", lambda d: d.update(verified=True), "verified"),
         ("risk/apex_50k.yaml", lambda d: d["session"].update(no_new_trades_after="25:00"), "HH:MM"),
         ("costs.yaml", lambda d: d.update(reference_model="missing"), "reference_model"),
+        ("sources/quantower.yaml", lambda d: d["bridge"].update(host="0.0.0.0"), "127.0.0.1"),  # noqa: S104 - must be refused
+        ("sources/quantower.yaml", lambda d: d.update(instruments=["ES", "NQ"]), "instruments"),
+        ("sources/quantower.yaml", lambda d: d["depth"].update(requested_levels=0), "requested_levels"),
     ],
 )
 def test_invalid_configuration_is_refused(project_copy: Path, rel: str, mutation: Any, message: str) -> None:

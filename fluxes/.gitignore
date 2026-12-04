@@ -22,6 +22,10 @@ secrets/
 /research/private/
 /docs/private/
 
+# --- .NET builds of the Quantower bridge (compiled on the user's PC)
+bridges/**/bin/
+bridges/**/obj/
+
 # --- Python / tooling
 .venv/
 __pycache__/

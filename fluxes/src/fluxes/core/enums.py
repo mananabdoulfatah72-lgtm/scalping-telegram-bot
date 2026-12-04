@@ -39,6 +39,9 @@ class Source(StrEnum):
 
     FEDERGEX = "FEDERGEX"
     RITHMIC = "RITHMIC"
+    QUANTOWER = "QUANTOWER"
+    """ES/MES market data from the Rithmic connection AS EXPOSED BY the Quantower platform API,
+    serialized by the FLUXES data bridge. The bytes are produced by the bridge, not by Rithmic."""
     FLUXES = "FLUXES"
     """Values computed by FLUXES itself."""
     MANUAL = "MANUAL"

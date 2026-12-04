@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    FLUXES - passerelle de donnees Quantower (strategie "donnees seules", aucun ordre).
+    Compilation sur votre PC : scripts\build_quantower_bridge.ps1, qui trouve votre installation
+    Quantower, lit le framework .NET qu'elle utilise et passe QuantowerBin / TargetFramework.
+    TradingPlatform.BusinessLayer.dll est reference sans etre copie (Quantower le fournit).
+  -->
+
+  <!--
+    Framework cible : -p:FluxesTargetFramework=net8.0 (defaut) ou net48, etc.
+    Ne pas passer -p:TargetFramework a "dotnet build" : la restauration NuGet implicite ne le recoit
+    pas (elle restaurerait net8.0 et la compilation net48 echouerait, MSB3644).
+  -->
+  <PropertyGroup>
+    <FluxesTargetFramework Condition="'$(FluxesTargetFramework)' == ''">net8.0</FluxesTargetFramework>
+    <TargetFramework>$(FluxesTargetFramework)</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>FluxesDataBridge</AssemblyName>
+    <RootNamespace>FluxesDataBridge</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="TradingPlatform.BusinessLayer">
+      <HintPath>$(QuantowerBin)\TradingPlatform.BusinessLayer.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- Quantower sous .NET Framework 4.8 (anciennes versions) : assemblages de reference. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Target Name="FluxesCheckQuantowerBin" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(QuantowerBin)' == '' Or !Exists('$(QuantowerBin)\TradingPlatform.BusinessLayer.dll')"
+           Text="QuantowerBin doit designer le dossier bin de Quantower qui contient TradingPlatform.BusinessLayer.dll. Utilisez scripts\build_quantower_bridge.ps1." />
+  </Target>
+
+</Project>

@@ -283,6 +283,47 @@ class RithmicSettings(Strict):
         return blockers
 
 
+# =============================================================================== sources/quantower.yaml
+class QuantowerBridgeEndpoint(Strict):
+    host: Literal["127.0.0.1"]
+    """Loopback only: market data never leaves the PC through the bridge."""
+    port: int = Field(ge=1024, le=65535)
+    max_clients: int = Field(ge=1, le=16)
+    max_line_bytes: int = Field(ge=64 * 1024, le=64 * 1024 * 1024)
+
+
+class QuantowerDepth(Strict):
+    requested_levels: int = Field(ge=1, le=50)
+
+
+class QuantowerLiveness(Strict):
+    heartbeat_timeout_seconds: float = Field(gt=1.0, le=60.0)
+
+
+class QuantowerRecording(Strict):
+    default_enabled: bool
+    rights_reference: str | None = None
+    batch_max_seconds: float = Field(gt=0, le=10)
+    batch_max_bytes: int = Field(ge=4096, le=64 * 1024 * 1024)
+
+
+class QuantowerAcceptance(Strict):
+    min_duration_seconds: float = Field(ge=10)
+    max_market_data_gap_seconds: float = Field(gt=0)
+    max_abs_clock_offset_ms: float = Field(gt=0)
+    min_source_time_coverage: float = Field(gt=0, le=1)
+
+
+class QuantowerSettings(Strict):
+    schema_version: Literal[1]
+    bridge: QuantowerBridgeEndpoint
+    instruments: list[Literal["ES", "MES"]] = Field(min_length=1)
+    depth: QuantowerDepth
+    liveness: QuantowerLiveness
+    recording: QuantowerRecording
+    acceptance: QuantowerAcceptance
+
+
 # =============================================================================== quality.yaml
 class FederGexSnapshotQuality(Strict):
     max_age_seconds: float = Field(gt=0)

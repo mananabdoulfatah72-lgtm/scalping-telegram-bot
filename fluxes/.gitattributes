@@ -3,3 +3,5 @@
 *.ps1 text eol=crlf
 *.yaml text eol=lf
 *.md text eol=lf
+*.cs text eol=crlf
+*.csproj text eol=crlf

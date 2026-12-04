@@ -505,8 +505,8 @@ sections:
     - tests/unit/test_config.py::test_rithmic_blockers_clear_only_when_everything_is_documented
     reste: obtenir le kit et les identifiants de test Rithmic, la conformité, et une confirmation écrite d'Apex
     depend_de: *id004
-    note: 'Méthode officielle identifiée : R | Protocol API. Apex vous a indiqué que la connexion à Rithmic est
-      possible ; une référence écrite reste à conserver.'
+    note: 'Méthode officielle identifiée : R | Protocol API. Apex n''a pas encore répondu à la demande écrite :
+      aucune autorisation spécifique n''est acquise. Voie prioritaire en test : passerelle de données Quantower.'
   - texte: Ne pas contourner les restrictions d'une plateforme et ne pas supposer que des données visibles dans
       un logiciel de trading peuvent automatiquement être transmises à une application Python tierce.
     statut: FAIT

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Banc d'essai SYNTHETIC_TEST : execute la VRAIE source de la passerelle (FluxesDataBridge.cs)
+    contre la copie de test de l'API et publie des evenements synthetiques. Sert au test de bout
+    en bout du protocole avec le recepteur Python. Aucune donnee de marche reelle.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\FluxesDataBridge\FluxesDataBridge.cs" Link="FluxesDataBridge.cs" />
+    <ProjectReference Include="..\ApiStub\QuantowerApiStub.csproj" />
+  </ItemGroup>
+
+</Project>

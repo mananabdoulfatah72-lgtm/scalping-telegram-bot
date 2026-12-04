@@ -1,0 +1,39 @@
+# FLUXES - passerelle de DONNEES Quantower (ES / MES via la connexion Rithmic de votre Quantower).
+#
+# Voie prioritaire pour les donnees futures : la strategie "FLUXES - passerelle de donnees"
+# (bridges/quantower) tourne DANS Quantower et transmet transactions, meilleur bid/ask et carnet
+# a FLUXES, sur l'adresse de boucle locale uniquement. Elle n'a aucun acces aux ordres.
+#
+# Statut : code ecrit et teste avec des donnees synthetiques ; NON TESTE sur le flux reel tant
+# que "fluxes quantower recette" n'a pas ete executee avec succes sur votre PC.
+schema_version: 1
+
+bridge:
+  host: 127.0.0.1               # boucle locale imposee : toute autre adresse est refusee
+  port: 47011                   # meme valeur que le parametre "Port local FLUXES" de la strategie
+  max_clients: 4                # une instance de strategie par symbole (ES, MES)
+  max_line_bytes: 16777216      # un instantane de carnet ordre par ordre peut etre volumineux
+
+instruments: [ES, MES]
+depth:
+  requested_levels: 10          # demande ; la profondeur REELLE est mesuree, jamais supposee
+
+liveness:
+  heartbeat_timeout_seconds: 3.0  # la passerelle emet un battement par seconde
+
+recording:
+  # Enregistrement brut des messages (critere 7 de la recette). Cahier des charges : les
+  # evenements Rithmic ne sont stockes que "sous reserve des droits de stockage". Il reste donc
+  # desactive par defaut et ne s'active que par votre decision explicite (option --enregistrer).
+  # rights_reference : reference ecrite de vos droits de stockage, si vous l'obtenez.
+  default_enabled: false
+  rights_reference: null
+  batch_max_seconds: 0.25
+  batch_max_bytes: 4194304
+
+acceptance:
+  # Seuils de la recette (PROVISOIRES : controles de securite, pas des parametres de signal).
+  min_duration_seconds: 60
+  max_market_data_gap_seconds: 5.0     # silence maximal du flux pendant une seance active
+  max_abs_clock_offset_ms: 1000.0      # |heure passerelle - heure source| median
+  min_source_time_coverage: 0.99       # part des evenements portant une heure source

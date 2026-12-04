@@ -1,6 +1,6 @@
 # 07 - Blocages et dépendances (identifiants, données réelles, autorisations)
 
-Mis à jour le 2026-12-03. Règle : aucune intégration n'est considérée comme fonctionnelle avant
+Mis à jour le 2026-12-04. Règle : aucune intégration n'est considérée comme fonctionnelle avant
 d'avoir été testée avec les vraies données. Aucun secret n'est écrit dans ce dépôt.
 
 ## Tableau de bord
@@ -8,7 +8,8 @@ d'avoir été testée avec les vraies données. Aucun secret n'est écrit dans c
 | Dépendance | État | Ce qui manque |
 |---|---|---|
 | API FederGEX Elite | **CONNECTÉE** (54 requêtes réelles, les 6 canaux répondent) | Correspondance versionnée ; unités et sens de certains champs à confirmer par FederGEX ; Greeks de NDX, QQQ, GLD et USO à revérifier en séance |
-| Rithmic (via Apex) | **BLOQUÉE** | Kit R\|Protocol + identifiants Rithmic Test + procédure de conformité (Rithmic) ; référence écrite de l'accord Apex |
+| Rithmic via Quantower (voie prioritaire) | **CODE ÉCRIT, NON TESTÉ EN DIRECT** | Compilation et recette live sur votre PC (`fluxes quantower recette`) |
+| Rithmic direct (R\|Protocol, voie de repli) | **BLOQUÉE** | Kit R\|Protocol + identifiants Rithmic Test + procédure de conformité (Rithmic) ; réponse écrite d'Apex (demande envoyée, **sans réponse à ce jour**) |
 | Règles du compte Apex 50k | **INCOMPLÈTE** | Valeurs officielles de votre compte (drawdown, limite journalière, contrats max, horaires) |
 | Commissions ES/MES | **INCOMPLÈTE** | Vos commissions réelles par contrat (relevé Apex/Rithmic) |
 | Calendrier des jours fériés CME | **NON VÉRIFIÉ** | Source officielle CME à intégrer (Phase 2) |
@@ -78,9 +79,19 @@ confirmés) et toute analyse qui en dépend l'affiche.
 
 ## Rithmic via Apex
 
-**Ce qui est acquis** : Apex vous a confirmé que vous pouvez vous connecter au système Rithmic
-(accès API sur votre identifiant). Conservez cette confirmation écrite (e-mail ou ticket) ; seule
-sa **date et sa référence** seront inscrites dans `config/sources/rithmic.yaml`.
+**Correction (2026-12-04)** : une version précédente de ce document affirmait qu'Apex avait confirmé
+l'accès. C'était faux. Apex n'a **pas encore répondu** à votre demande écrite, et aucune
+autorisation écrite spécifique pour une application externe utilisant Rithmic n'a été reçue.
+
+| Catégorie | État établi | Reste à établir |
+|---|---|---|
+| Règles générales d'Apex | Non citées ici | Texte des conditions Apex applicables, avec sa source |
+| Capacités techniques de la plateforme | L'API Quantower Algo (documentation officielle) donne accès aux transactions, au carnet et à l'état de connexion | Profondeur et champs réellement transmis : mesurés par la recette live |
+| Droits d'accès aux données | Abonnement CME Level 2 souscrit dans Quantower (selon vous) | Traitement de ces données par un programme local : à confirmer dans les conditions Apex, Rithmic et CME |
+| Autorisation spécifique d'Apex | Aucune | Réponse écrite d'Apex à votre demande |
+
+Quand une réponse écrite arrivera, seules sa **date et sa référence** seront inscrites dans
+`config/sources/rithmic.yaml`. Ce point ne bloque ni FederGEX ni les modules indépendants.
 
 **Ce qui manque** (côté Rithmic, pour un programme maison) :
 1. le kit de développement (R|Protocol API : définitions des messages, documentation) ;
@@ -100,7 +111,8 @@ le garde-fou de sortie.
 > Subject: R|Protocol API access for a personal, read-only market-data application
 >
 > Hello, I trade an Apex Trader Funding account on Rithmic (user ID: <your Rithmic user ID>).
-> Apex has confirmed that API access is enabled on my user ID.
+> I have asked Apex in writing about using an external application with this account and I am
+> waiting for their answer.
 > I am building a personal, read-only analysis application. It only needs live market data
 > (last trade, best bid/offer, depth by price) for ES and MES, and historical data. It will never
 > send, modify or cancel orders and does not need the order or PnL infrastructure.
