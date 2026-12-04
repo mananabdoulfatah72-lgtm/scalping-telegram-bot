@@ -58,6 +58,7 @@ def test_roundtrip_preserves_exact_bytes(tmp_path: Path) -> None:
     assert len(manifests) == 1
     manifest = verify_sealed(manifests[0])
     assert manifest["records"] == 3 and manifest["codec"] == CODEC
+    assert 0 < manifest["seal_started_ns"] <= manifest["sealed_at_ns"]  # PC clock: when it was sealed
     segment = manifests[0].with_name(manifest["segment"])
     assert [r.body for r in iter_records(segment)] == bodies
     assert not list(tmp_path.rglob("*.jsonl"))  # active file removed after sealing

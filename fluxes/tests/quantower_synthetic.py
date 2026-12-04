@@ -159,9 +159,10 @@ class SyntheticBridge:
         )
         return self._line(data)
 
-    def heartbeat(self, t_ns: int) -> bytes:
+    def heartbeat(self, t_ns: int, *, ping: float | None = 1.5, queue: int = 0) -> bytes:
         data = self._base("hb", t_ns)
-        data.update(t_qt=ticks(t_ns), t_qt_kind="U", queue=0, last_error=None, **self._conn(), **COUNTERS)
+        data.update(t_qt=ticks(t_ns), t_qt_kind="U", queue=queue, last_error=None, **self._conn(), **COUNTERS)
+        data["conn_ping"] = ping
         return self._line(data)
 
     def connection(self, t_ns: int, state: str) -> bytes:

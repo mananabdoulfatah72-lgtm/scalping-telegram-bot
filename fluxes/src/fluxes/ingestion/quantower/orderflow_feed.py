@@ -12,6 +12,7 @@ that were shown live.
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable
@@ -72,6 +73,21 @@ def bridge_archive(
             p for p in names if p.name.endswith(".jsonl") and not Path(str(p) + MANIFEST_SUFFIX).exists()
         )
     return BridgeArchive(tuple(manifests), tuple(unsealed))
+
+
+def seal_intervals(manifests: Iterable[Path]) -> list[tuple[int, int]]:
+    """When FLUXES sealed each segment (PC clock), from the start to the end of its seal: the seal
+    compresses in the background, and a delay episode during one may come from the PC's load.
+    Manifests written before ``seal_started_ns`` existed start at their last record instead (for a
+    segment sealed during the follow, when it was closed)."""
+    out: list[tuple[int, int]] = []
+    for path in manifests:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        start = manifest.get("seal_started_ns", manifest.get("last_ts_recv_ns"))
+        end = manifest.get("sealed_at_ns")
+        if isinstance(start, int) and isinstance(end, int) and end >= start:
+            out.append((start, end))
+    return out
 
 
 def _parse(raw: bytes, stats: FeedStats) -> BridgeMessage | None:

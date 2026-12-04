@@ -43,13 +43,18 @@ sections:
     - tests/unit/test_orderflow.py::test_cli_follow_records_and_its_replay_gives_the_same_bars
     - tests/unit/test_orderflow.py::test_cli_follow_without_recording_stores_nothing
     - tests/unit/test_orderflow.py::test_live_mode_never_uses_nor_records_a_link_that_is_not_rithmic
+    - tests/unit/test_orderflow.py::test_the_replay_of_a_follow_reports_where_it_differs_from_the_live_bars
+    - tests/unit/test_orderflow.py::test_seal_intervals_come_from_the_manifests
     essai_reel: '2026-12-04 (recette live) : flux enregistré sur votre PC en segment scellé, puis relu : mêmes comptes
-      qu''à la réception en direct'
+      qu''à la réception en direct ; 2026-12-04, votre PC : premier suivi enregistré en direct (ESZ6, 13 h 32 à
+      14 h 32 New York, séance américaine) : 4 segments scellés, 42,3 Mo sur le disque pour l''heure ; son rejeu,
+      à faire, compare ses barres à celles du direct'
     note: 'Droits : accord officiel d''Apex pour le stockage, déclaré par vous le 2026-12-04 (config/sources/quantower.yaml).
       Données sur votre PC uniquement, jamais versionnées. Depuis le 2026-12-04, « fluxes orderflow suivre » enregistre
       aussi le flux brut (actif par défaut, --sans-enregistrement pour ne rien stocker ; liaisons Rithmic seulement
       en mode LIVE) ; le rejeu d''un suivi enregistré redonne les barres affichées en direct (testé sur données
-      synthétiques ; premier essai réel à la prochaine séance).'
+      synthétiques ; premier enregistrement réel le 2026-12-04). Le rejeu d''un suivi compare ses barres à celles
+      écrites en direct et donne les heures de scellement de l''archive.'
   - Données normalisées.
   - texte: Métriques calculées.
     statut: A_FAIRE

@@ -71,7 +71,8 @@ sections:
       ESZ6 en séance, médiane -283 ms et minimum -320 ms : l''horloge du PC retarde d''au moins 0,32 s et dérive
       ; 2026-12-04, rejeu ESZ6 : écart minimal heure du PC - heure source de -319 ms mesuré en continu sur toutes
       les transactions et signalé (seuil 250 ms) ; 2026-12-04, essai en direct ESZ6 : écart minimal heure du PC
-      - heure source de -50 ms, sous le seuil de 250 ms (-319 ms le matin)'
+      - heure source de -50 ms, sous le seuil de 250 ms (-319 ms le matin) ; 2026-12-04, suivi enregistré ESZ6 (13
+      h 32 à 14 h 32 New York) : écart minimal heure du PC - heure source de -87 ms, sous le seuil de 250 ms'
     note: 'Le moteur suit le plus petit écart heure de la passerelle - heure source sur 5 minutes : négatif, il
       prouve que l''horloge du PC retarde. Le retard au-delà de ce minimum (le décalage s''y annule) dégrade la
       barre au-delà de 500 ms. Resynchroniser l''heure de Windows avant chaque séance.'
@@ -95,7 +96,10 @@ sections:
       ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04,
       votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
       : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
-      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04, votre PC : suivi en direct enregistré
+      par « fluxes orderflow suivre » sur ESZ6 (13 h 32 à 14 h 32 New York, séance américaine, 2,41 millions de
+      lignes) : 61 barres d''une minute, dont 59 complètes ; 37 de qualité OK, les 22 autres dégradées par des transactions
+      reçues plus de 500 ms après la livraison la plus rapide ; aucun message perdu ; aucune ligne rejetée'
   - texte: Doublons.
     statut: FAIT
     phase: 2
@@ -131,9 +135,14 @@ sections:
     - tests/unit/test_orderflow.py::test_platform_disconnection
     - tests/unit/test_orderflow.py::test_trading_day_resets_the_cvd_and_the_daily_closure_is_not_a_silence
     - tests/unit/test_storage.py::test_rotation_never_waits_for_the_seal
+    - tests/unit/test_orderflow.py::test_delay_episodes_are_told_apart_by_the_bridge_heartbeats
+    - tests/unit/test_orderflow.py::test_heartbeat_windows_show_the_longest_interval_around_them
     essai_reel: '2026-12-04, rejeu ESZ6 : silences mesurés en continu ; le plus long, 2,95 s à 10:00:03 New York,
       sous le seuil de séance (5 s), venait de FLUXES lui-même (scellement de l''archive dans la boucle de réception),
-      corrigé le même jour ; 2026-12-04, essai en direct ESZ6 : plus long silence 0,44 s (seuil de séance 5 s)'
+      corrigé le même jour ; 2026-12-04, essai en direct ESZ6 : plus long silence 0,44 s (seuil de séance 5 s) ;
+      2026-12-04, suivi enregistré ESZ6 : plus long silence 3,70 s (fin à 14:08:07 New York, sous le seuil de séance
+      de 5 s), pendant le plus fort épisode de retard ; le rejeu dit si les battements de la passerelle se sont
+      interrompus en même temps'
   - texte: Changements de schéma.
     statut: FAIT
     phase: 2

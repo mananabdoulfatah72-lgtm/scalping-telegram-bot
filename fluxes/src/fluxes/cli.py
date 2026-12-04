@@ -48,6 +48,7 @@ from fluxes.ingestion.quantower.orderflow_feed import (
     bridge_archive,
     follow_orderflow,
     replay_orderflow,
+    seal_intervals,
 )
 from fluxes.ingestion.quantower.recette import run_recette
 from fluxes.ingestion.quantower.recorder import BridgeRecording, open_bridge_recording
@@ -345,13 +346,17 @@ def cmd_federgex_suivre(args: argparse.Namespace) -> int:
 
 # -------------------------------------------------------------------------------- orderflow
 class _BarOutput:
-    """Prints each closed bar (one line) and appends it, footprint included, to a local JSON-lines file."""
+    """Prints each closed bar (one line) and appends it, footprint included, to a local JSON-lines file.
+    ``keep``: also keep each bar's JSON form, to compare a replay with the bars shown live."""
 
-    def __init__(self, engine: OrderFlowEngine, path: Path | None, *, quiet: bool) -> None:
+    def __init__(
+        self, engine: OrderFlowEngine, path: Path | None, *, quiet: bool, keep: bool = False
+    ) -> None:
         self.engine = engine
         self.path = path
         self.quiet = quiet
         self.bars = 0
+        self.kept: list[dict[str, object]] | None = [] if keep else None
         self._file = None
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -362,9 +367,13 @@ class _BarOutput:
         self.bars += 1
         if not self.quiet:
             print(bar_line(bar, flow.spec, self.engine.settings), flush=True)
+        if self._file is None and self.kept is None:
+            return
+        line = json.dumps(bar_to_dict(bar, flow.spec, self.engine.settings), ensure_ascii=False)
+        if self.kept is not None:
+            self.kept.append(json.loads(line))  # read back as the live file is: lists, not tuples
         if self._file is not None:
-            record = bar_to_dict(bar, flow.spec, self.engine.settings)
-            self._file.write(json.dumps(record, ensure_ascii=False) + "\n")
+            self._file.write(line + "\n")
             self._file.flush()
 
     def close(self) -> None:
@@ -388,10 +397,18 @@ def _orderflow_banner(settings: OrderFlowSettings) -> str:
     )
 
 
-def _orderflow_report(engine: OrderFlowEngine, stats: FeedStats, output: _BarOutput) -> None:
+def _orderflow_report(
+    engine: OrderFlowEngine,
+    stats: FeedStats,
+    output: _BarOutput,
+    busy: Sequence[tuple[int, int]] = (),
+    after: Sequence[str] = (),
+) -> None:
+    """``busy``: when the FLUXES archive was being sealed (PC clock); ``after``: lines printed before
+    the closing notice."""
     print()
     for symbol in sorted(engine.flows):
-        print("\n".join(summary_lines(engine.flows[symbol])))
+        print("\n".join(summary_lines(engine.flows[symbol], busy)))
     rejected = sum(stats.rejected.values())
     print(f"Lignes lues : {stats.lines} ; rejetées (non conformes au protocole) : {rejected}")
     for reason, count in stats.rejected.most_common(5):
@@ -405,7 +422,40 @@ def _orderflow_report(engine: OrderFlowEngine, stats: FeedStats, output: _BarOut
         )
     if output.path is not None and output.bars:
         print(f"Barres détaillées (footprint compris) : {output.path}")
+    for line in after:
+        print(line)
     print("Ces résultats décrivent vos données de marché : usage personnel, ne pas les publier.")
+
+
+def _compare_with_live(live_path: Path, replayed: list[dict[str, object]]) -> list[str]:
+    """Bars of a replayed follow against the bars written live: identical but for their mode."""
+    live = [json.loads(line) for line in live_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+    def content(bar: dict[str, object]) -> dict[str, object]:
+        return {key: value for key, value in bar.items() if key != "mode"}
+
+    differing = [i for i, (a, b) in enumerate(zip(live, replayed, strict=False)) if content(a) != content(b)]
+    head = f"Comparaison avec les barres du direct ({live_path.name}) : "
+    if not differing and len(live) == len(replayed):
+        return [head + f"{len(live)} barre(s) sur {len(live)} identiques (le champ « mode » mis à part)"]
+    lines = [
+        head + f"{len(live)} en direct, {len(replayed)} rejouée(s), {len(differing)} différente(s) parmi les "
+        f"{min(len(live), len(replayed))} premières"
+    ]
+    if differing:
+        i = differing[0]
+        keys = sorted(
+            k
+            for k in content(live[i]).keys() | content(replayed[i]).keys()
+            if live[i].get(k) != replayed[i].get(k)
+        )
+        lines.append(
+            f"  première différence : barre {live[i].get('debut_local')}, champ(s) {', '.join(keys)}"
+        )
+    lines.append(
+        "  Une version de FLUXES différente de celle du direct peut expliquer un écart ; sinon, signalez-le."
+    )
+    return lines
 
 
 def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
@@ -440,14 +490,31 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
         / "orderflow"
         / f"barres_rejeu_{args.enregistrement or args.jour or 'tout'}.jsonl"
     )
-    output = _BarOutput(engine, path, quiet=args.resume)
+    live_path = (
+        cfg.paths.report_dir / "orderflow" / f"barres_direct_{args.enregistrement}.jsonl"
+        if args.enregistrement
+        else None
+    )
+    compare = live_path is not None and live_path.is_file()
+    output = _BarOutput(engine, path, quiet=args.resume, keep=compare)
     print(f"Rejeu order flow : {len(archive.manifests)} segment(s) scellé(s), chacun vérifié avant lecture.")
     print(_orderflow_banner(settings))
     try:
         stats = replay_orderflow(archive.manifests, engine, output)
     finally:
         output.close()
-    _orderflow_report(engine, stats, output)
+    busy = seal_intervals(archive.manifests)
+    after: list[str] = []
+    if args.enregistrement and busy:
+        after.append(
+            "Scellements de l'archive FLUXES pendant cet enregistrement (compression en arrière-plan) : "
+            + ", ".join(
+                f"{settings.label(a)} -> {settings.label(b)} ({(b - a) / NS_PER_S:.1f} s)" for a, b in busy
+            )
+        )
+    if compare and live_path is not None and output.kept is not None:
+        after.extend(_compare_with_live(live_path, output.kept))
+    _orderflow_report(engine, stats, output, busy, after)
     return 0
 
 

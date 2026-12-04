@@ -166,7 +166,10 @@ sections:
       écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04, votre PC :
       essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine) :
       16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
-      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04, votre PC : suivi en direct enregistré
+      par « fluxes orderflow suivre » sur ESZ6 (13 h 32 à 14 h 32 New York, séance américaine, 2,41 millions de
+      lignes) : 61 barres d''une minute, dont 59 complètes ; 37 de qualité OK, les 22 autres dégradées par des transactions
+      reçues plus de 500 ms après la livraison la plus rapide ; aucun message perdu ; aucune ligne rejetée'
   - texte: Achats agressifs.
     statut: FAIT
     phase: 4
@@ -312,12 +315,17 @@ sections:
     - tests/unit/test_orderflow.py::test_order_by_order_book_is_never_rebuilt_by_price
     - tests/unit/test_orderflow.py::test_sequence_gap_degrades_the_bar_and_unsyncs_the_book
     - tests/unit/test_orderflow.py::test_a_level_entering_the_snapshot_window_unseen_is_a_difference_at_its_edge
+    - tests/unit/test_orderflow.py::test_book_knows_which_prices_it_has_received
+    - tests/unit/test_orderflow.py::test_a_difference_at_a_known_price_is_told_apart_from_one_never_received
     essai_reel: '2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
       des incréments identique aux instantanés MBP-10 de Quantower dans 2 320 comparaisons sur 2 320 ; comportement
       par prix (MBP) confirmé ; 2026-12-04, essai en direct ESZ6 (séance américaine) : carnet reconstruit identique
       aux instantanés MBP-10 de Quantower dans 3 350 comparaisons sur 3 351 ; le seul écart, au 10e niveau ask (bord
       de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
-      instantané'
+      instantané ; 2026-12-04, suivi enregistré ESZ6 (13 h 32 à 14 h 32 New York) : carnet reconstruit identique
+      aux instantanés MBP-10 de Quantower dans 12 747 comparaisons sur 12 748 ; le seul écart, au 10e niveau bid
+      (le carnet reconstruit n''y avait aucun prix), réaligné par cet instantané ; le rejeu en donne désormais l''heure
+      et la nature (prix jamais reçu ou prix connu)'
     note: Carnet reconstruit par prix à partir des incréments, comparé puis réaligné à chaque instantané MBP-10
       de Quantower ; déclaré inutilisable, avec sa raison, après une perte, une déconnexion ou un comportement ordre
       par ordre. Jamais plus de niveaux que le carnet n'en contient.

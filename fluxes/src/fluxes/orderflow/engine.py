@@ -11,7 +11,10 @@ Per symbol it maintains:
 * the displayed book by price, from the Level2 increments, checked against and re-synchronised from
   the platform's aggregated snapshots (``mbp``) or full pushed books (``dom``);
 * the quality of what it computes: lost messages, silences, delay beyond the fastest delivery
-  observed, platform disconnections, excluded or late trades, book not synchronised.
+  observed, platform disconnections, excluded or late trades, book not synchronised;
+* what explains a delay: late trades are grouped into episodes, set against the bridge heartbeats
+  (a timer of the bridge inside Quantower: when the beats stop, Quantower or the PC stopped running
+  it), the connection ping Quantower announces and the bridge queue.
 
 Bars are cut on the SOURCE time of the messages (the time Quantower attaches to them). A bar is
 closed once the stream clock (highest source time seen) passes its end plus a grace period; a trade
@@ -25,6 +28,8 @@ and nothing is estimated when it is missing (such volume stays out of the delta,
 from __future__ import annotations
 
 import math
+from array import array
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
@@ -51,6 +56,12 @@ from fluxes.orderflow.book import Level, LevelDifference, PriceBook
 from fluxes.orderflow.calendar import CmeCalendar
 
 _DAY_NS: Final = 86_400 * NS_PER_S
+HEARTBEAT_PERIOD_NS: Final = NS_PER_S
+"""Period of the bridge heartbeat (``HeartbeatPeriodMs`` in bridges/quantower). Two periods or more
+between two beats: beats were missing."""
+EPISODE_JOIN_NS: Final = 5 * NS_PER_S
+"""Late trades closer than this (source time) belong to the same delay episode."""
+DIFFERENCES_KEPT: Final = 20
 _MAX_SOURCE_AHEAD_NS: Final = 60 * NS_PER_S
 """A source time this far ahead of the bridge clock is not a time: it would close bars early."""
 _USABLE_KINDS: Final = frozenset({TimeKind.UTC, TimeKind.LOCAL_CONVERTED})
@@ -118,6 +129,84 @@ class OrderFlowSettings:
 
 
 @dataclass(slots=True)
+class DelayEpisode:
+    """Trades delivered later than the threshold beyond the fastest delivery, close to each other."""
+
+    first_source_ns: int
+    last_source_ns: int
+    window_start_ns: int
+    """Bridge clock: when the earliest of them would have arrived at the fastest delivery."""
+    last_bridge_ns: int
+    trades: int = 0
+    max_excess_ns: int = 0
+    max_excess_at_ns: int = 0
+    """Source time of the trade delivered with the largest delay of the episode."""
+
+
+@dataclass(frozen=True, slots=True)
+class HeartbeatWindow:
+    beats: int
+    max_gap_ns: int | None
+    """Longest interval between two beats overlapping the window (None: no beat around it)."""
+    max_ping_ms: float | None
+    max_queue: int | None
+
+
+@dataclass(slots=True)
+class HeartbeatLog:
+    """The bridge heartbeats: bridge time, connection ping announced by Quantower (ms), bridge queue."""
+
+    times: array[int] = field(default_factory=lambda: array("q"))
+    pings: array[float] = field(default_factory=lambda: array("d"))
+    """NaN when the beat carries no ping."""
+    queues: array[int] = field(default_factory=lambda: array("q"))
+    """-1 when the beat carries no queue length."""
+    ordered: bool = True
+    """False once the bridge clock went back (time resynchronised during the run)."""
+
+    def add(self, t_ns: int, ping: object, queue: object) -> None:
+        if self.times and t_ns < self.times[-1]:
+            self.ordered = False
+        self.times.append(t_ns)
+        if isinstance(ping, int | float) and not isinstance(ping, bool) and math.isfinite(ping):
+            self.pings.append(float(ping))
+        else:
+            self.pings.append(math.nan)
+        self.queues.append(queue if isinstance(queue, int) and not isinstance(queue, bool) else -1)
+
+    def __len__(self) -> int:
+        return len(self.times)
+
+    def gaps(self, longer_than_ns: int) -> list[tuple[int, int]]:
+        """(previous beat, next beat) for every interval longer than ``longer_than_ns``."""
+        return [(a, b) for a, b in pairwise(self.times) if b - a > longer_than_ns]
+
+    def window(self, start_ns: int, end_ns: int) -> HeartbeatWindow:
+        """Beats inside [start, end], and the longest interval between two consecutive beats that
+        overlaps it (the beats just before and just after count: a window with no beat at all shows
+        the whole interval around it)."""
+        times, count = self.times, len(self.times)
+        inside: range | list[int]
+        pairs: range | list[int]  # j: the interval from beat j - 1 to beat j
+        if self.ordered:
+            first, last = bisect_left(times, start_ns), bisect_right(times, end_ns)
+            inside = range(first, last)
+            pairs = range(max(first, 1), min(last + 1, count))
+        else:
+            inside = [i for i, t in enumerate(times) if start_ns <= t <= end_ns]
+            pairs = [j for j in range(1, count) if times[j - 1] <= end_ns and times[j] >= start_ns]
+        gaps = [times[j] - times[j - 1] for j in pairs if times[j] >= times[j - 1]]
+        pings = [self.pings[i] for i in inside if not math.isnan(self.pings[i])]
+        queues = [self.queues[i] for i in inside if self.queues[i] >= 0]
+        return HeartbeatWindow(
+            len(inside),
+            max(gaps) if gaps else None,
+            max(pings) if pings else None,
+            max(queues) if queues else None,
+        )
+
+
+@dataclass(slots=True)
 class FlowTotals:
     """Counts over the whole stream of one symbol (for the final report)."""
 
@@ -145,6 +234,11 @@ class FlowTotals:
     first_difference: LevelDifference | None = None
     differences: Counter[tuple[BookSide, int]] = field(default_factory=Counter)
     """Disagreeing snapshots, by side and index (0 = best) of their first differing level."""
+    differences_never_received: int = 0
+    """...of which the snapshot showed, there, a price the rebuilt book had never received."""
+    difference_log: list[tuple[int, LevelDifference, bool]] = field(default_factory=list)
+    """The first DIFFERENCES_KEPT: (bridge time of the snapshot, difference, price never received)."""
+    initial_sync_ns: int | None = None
     max_depth: dict[BookSide, int] = field(default_factory=lambda: {BookSide.BID: 0, BookSide.ASK: 0})
     """Most levels the rebuilt book held on each side just before a comparison."""
     dom_books: int = 0
@@ -159,6 +253,8 @@ class FlowTotals:
     max_excess_ns: int = 0
     max_excess_at_ns: int | None = None
     delayed_trades: int = 0
+    delay_episodes: list[DelayEpisode] = field(default_factory=list)
+    heartbeats: HeartbeatLog = field(default_factory=HeartbeatLog)
     receipt_ms: Counter[int] = field(default_factory=Counter)
     unusable_source_time: Counter[str] = field(default_factory=Counter)
     anomalies: Counter[str] = field(default_factory=Counter)
@@ -290,6 +386,9 @@ class SymbolFlow:
             self.book.invalidate(reason)
 
     def _status(self, message: BridgeMessage) -> None:
+        if message.type is MessageType.HEARTBEAT:
+            f = message.fields
+            self.totals.heartbeats.add(message.t_bridge_ns, f.get("conn_ping"), f.get("queue"))
         if message.type is MessageType.BYE:
             self._invalidate("passerelle arrêtée dans Quantower")
             if self._current is not None:
@@ -503,6 +602,21 @@ class SymbolFlow:
         if excess > self.settings.max_excess_delay_ns:
             t.delayed_trades += 1
             bar.delayed_trades += 1
+            self._late(source_ns, t_bridge_ns, excess)
+
+    def _late(self, source_ns: int, t_bridge_ns: int, excess: int) -> None:
+        episodes = self.totals.delay_episodes
+        episode = episodes[-1] if episodes else None
+        if episode is None or source_ns - episode.last_source_ns > EPISODE_JOIN_NS:
+            episode = DelayEpisode(source_ns, source_ns, t_bridge_ns - excess, t_bridge_ns)
+            episodes.append(episode)
+        episode.first_source_ns = min(episode.first_source_ns, source_ns)
+        episode.last_source_ns = max(episode.last_source_ns, source_ns)
+        episode.window_start_ns = min(episode.window_start_ns, t_bridge_ns - excess)
+        episode.last_bridge_ns = max(episode.last_bridge_ns, t_bridge_ns)
+        episode.trades += 1
+        if excess > episode.max_excess_ns:
+            episode.max_excess_ns, episode.max_excess_at_ns = excess, source_ns
 
     def _check_aggressor(self, price: int, side: AggressorSide) -> None:
         """Is the platform's aggressor consistent with the last best bid / ask received before the
@@ -591,6 +705,8 @@ class SymbolFlow:
         check = self.book.check_and_sync(bids, asks, int(message.fields["req"]))
         if not check.was_synced:
             self.totals.initial_syncs += 1
+            if self.totals.initial_sync_ns is None:
+                self.totals.initial_sync_ns = message.t_bridge_ns
             return
         self.totals.compared += 1
         if bar is not None:
@@ -602,6 +718,10 @@ class SymbolFlow:
             return
         if check.difference is not None:
             self.totals.differences[(check.difference.side, check.difference.index)] += 1
+            self.totals.differences_never_received += check.never_received
+            log = self.totals.difference_log
+            if len(log) < DIFFERENCES_KEPT:
+                log.append((message.t_bridge_ns, check.difference, check.never_received))
         if self.totals.first_difference is None:
             self.totals.first_difference = check.difference
         if bar is not None and bar.first_difference is None:

@@ -31,13 +31,14 @@ from fluxes.ingestion.quantower.orderflow_feed import (
     bridge_archive,
     follow_orderflow,
     replay_orderflow,
+    seal_intervals,
 )
 from fluxes.ingestion.quantower.protocol import parse_message
 from fluxes.ingestion.quantower.recorder import BridgeRecorder, BridgeRecording, open_bridge_recording
 from fluxes.orderflow.bars import FlowBar
 from fluxes.orderflow.book import LevelDifference, PriceBook
 from fluxes.orderflow.calendar import CmeCalendar
-from fluxes.orderflow.engine import MBO_REASON, OrderFlowEngine, OrderFlowSettings
+from fluxes.orderflow.engine import MBO_REASON, HeartbeatLog, OrderFlowEngine, OrderFlowSettings
 from fluxes.orderflow.render import bar_line, bar_to_dict, summary_lines
 from fluxes.storage.compression import zstd_available
 from fluxes.storage.raw_archive import RawArchiveWriter
@@ -140,6 +141,57 @@ def test_snapshot_rewrites_only_the_window_it_covers() -> None:
     assert any("crossed" in problem for problem in invalid)
     book.invalidate("test")
     assert not book.synced and book.unsynced_reason == "test"
+
+
+def test_book_knows_which_prices_it_has_received() -> None:
+    """Known: inside a snapshot window or beyond its best (the snapshot showed nothing there), or set by
+    an increment. A level deeper than every window and never sent as an increment is unknown."""
+    book = PriceBook()
+    assert not book.known(BID, 100) and not book.known(ASK, 101)
+    book.check_and_sync([(100, 5), (99, 6)], [(101, 7), (102, 8)], requested=2)
+    assert book.known(BID, 100) and book.known(BID, 99) and book.known(BID, 105)
+    assert not book.known(BID, 98)
+    assert book.known(ASK, 102) and book.known(ASK, 95) and not book.known(ASK, 103)
+    book.apply(BID, 90, 4)  # an increment far below the window
+    assert book.known(BID, 90) and not book.known(BID, 91)
+    book.check_and_sync([(97, 5), (96, 6)], [(98, 7), (99, 8)], requested=2)  # the market went down
+    assert book.known(BID, 96) and book.known(BID, 98) and not book.known(BID, 95)
+    assert book.known(ASK, 102) and not book.known(ASK, 103)  # the deepest ask window stays known
+    book.invalidate("test")
+    assert not book.known(BID, 97) and not book.known(BID, 90) and not book.known(ASK, 98)
+    book.check_and_sync([(97, 5)], [(98, 7), (99, 8)], requested=2)  # a complete bid side: all known
+    assert book.known(BID, 10) and not book.known(ASK, 100)
+    book.invalidate("test")
+    book.replace([(97, 5)], [(98, 7)])  # a full book pushed: every price known
+    assert book.known(BID, 10) and book.known(ASK, 500)
+
+
+def test_a_difference_at_a_known_price_is_told_apart_from_one_never_received() -> None:
+    book = PriceBook()
+    book.check_and_sync([(100, 5), (99, 6)], [(101, 7), (102, 8)], requested=2)
+    known = book.check_and_sync([(100, 9), (99, 6)], [(101, 7), (102, 8)], requested=2)
+    assert known.difference == LevelDifference(BID, 0, (100, 5), (100, 9)) and not known.never_received
+    unseen = book.check_and_sync([(100, 9), (99, 6)], [(101, 7), (103, 2)], requested=2)
+    assert unseen.difference == LevelDifference(ASK, 1, (102, 8), (103, 2)) and unseen.never_received
+
+
+def test_heartbeat_windows_show_the_longest_interval_around_them() -> None:
+    log = HeartbeatLog()
+    for second, ping, queue in ((0, 40.0, 0), (1, None, None), (2, 55.5, 3), (6, 41.0, 0), (7, 42.0, 1)):
+        log.add(second * NS, ping, queue)
+    assert (len(log), log.ordered) == (5, True)
+    assert log.gaps(2 * NS - 1) == [(2 * NS, 6 * NS)]
+    empty = log.window(3 * NS, 5 * NS)  # no beat inside: the interval around it is the whole gap
+    assert (empty.beats, empty.max_gap_ns, empty.max_ping_ms, empty.max_queue) == (0, 4 * NS, None, None)
+    around = log.window(1 * NS, 2 * NS)
+    assert (around.beats, around.max_gap_ns, around.max_ping_ms, around.max_queue) == (2, 4 * NS, 55.5, 3)
+    calm = log.window(0, NS)
+    assert (calm.beats, calm.max_gap_ns, calm.max_ping_ms, calm.max_queue) == (2, 1 * NS, 40.0, 0)
+    log.add(3 * NS, 39.0, 0)  # the bridge clock went back (time resynchronised during the run)
+    assert not log.ordered
+    unordered = log.window(3 * NS + 1, 5 * NS)
+    assert (unordered.beats, unordered.max_gap_ns) == (0, 4 * NS)
+    assert log.window(-5 * NS, -NS).max_gap_ns is None
 
 
 def test_rolling_minimum_follows_its_window() -> None:
@@ -371,6 +423,68 @@ def test_clock_lag_is_reported_and_excess_delay_degrades_the_bar(engine: OrderFl
     assert "1 transaction(s) au-delà de 500 ms" in text
 
 
+def _stalled_trades(b: SyntheticBridge, arrival_s: int) -> list[tuple[int, bytes]]:
+    """The trades of the 3 seconds (source time) before arrival_s reach the bridge together then."""
+    t = RTH + arrival_s * NS
+    return [(t, b.trade(t, 6000.25, 1, src_ns=RTH + s * NS)) for s in range(arrival_s - 3, arrival_s)]
+
+
+def test_delay_episodes_are_told_apart_by_the_bridge_heartbeats(engine: OrderFlowEngine) -> None:
+    """Regular beats during a delay: Quantower ran, the delay came from upstream. Missing beats: the
+    bridge itself was not running (Quantower or the PC stalled). Seals of the FLUXES archive overlapping
+    an episode are shown."""
+    b = SyntheticBridge()
+    lines = opening(b, book=False)
+    for second in range(1, 50):
+        t = RTH + second * NS
+        if not 37 <= second <= 39:  # the bridge timer stopped from 37 s to 39 s
+            ping, queue = (180.0, 2) if 17 <= second <= 20 else (40.0, 0)
+            lines.append((t, b.heartbeat(t, ping=ping, queue=queue)))
+        if second in (20, 40):
+            lines += _stalled_trades(b, second)
+        elif not (17 <= second <= 19 or 37 <= second <= 39):
+            lines.append((t, b.trade(t, 6000.25, 1)))
+    run(engine, lines)
+    totals = engine.flows["ESZ6"].totals
+    assert totals.delayed_trades == 6
+    upstream, stalled = totals.delay_episodes
+    assert (upstream.first_source_ns, upstream.last_source_ns) == (RTH + 17 * NS, RTH + 19 * NS)
+    assert (upstream.window_start_ns, upstream.last_bridge_ns) == (RTH + 17 * NS, RTH + 20 * NS)
+    assert (upstream.trades, upstream.max_excess_ns, upstream.max_excess_at_ns) == (3, 3 * NS, RTH + 17 * NS)
+    assert (stalled.first_source_ns, stalled.trades) == (RTH + 37 * NS, 3)
+    text = "\n".join(summary_lines(engine.flows["ESZ6"], busy=[(RTH + 38 * NS, RTH + 41 * NS)]))
+    assert (
+        "  2 épisode(s) de retard (transactions en retard à moins de 5 s d'intervalle) ; battements de la "
+        "passerelle interrompus pendant 1 d'entre eux ; les plus forts :"
+    ) in text
+    assert (
+        "    10:00:17 EST -> 10:00:19 EST : 3 transaction(s), jusqu'à 3000 ms ; battements réguliers "
+        "(intervalle max 1.0 s) : Quantower tournait, retard en amont (Rithmic, réseau ou traitement des "
+        "données dans Quantower) ; ping jusqu'à 180 ms ; file de la passerelle jusqu'à 2 ; hors des "
+        "scellements de l'archive FLUXES"
+    ) in text
+    assert (
+        "    10:00:37 EST -> 10:00:39 EST : 3 transaction(s), jusqu'à 3000 ms ; battements de la passerelle "
+        "INTERROMPUS 4.0 s (Quantower ou le PC ne faisait plus tourner la passerelle) ; ping jusqu'à 40 ms ; "
+        "file de la passerelle jusqu'à 0 ; pendant un scellement de l'archive FLUXES"
+    ) in text
+    assert (
+        "Battements de la passerelle (un par seconde, depuis Quantower) : 46 reçu(s) ; plus long intervalle "
+        "4.00 s (fin à 10:00:40 EST) ; intervalles de 2 s ou plus : 1 ; ping de la connexion annoncé par "
+        "Quantower : médiane 40 ms, max 180 ms ; file de la passerelle : max 2 message(s)"
+    ) in text
+    assert "hors des scellements" not in "\n".join(summary_lines(engine.flows["ESZ6"]))
+
+
+def test_a_stream_without_heartbeats_says_so(engine: OrderFlowEngine) -> None:
+    b = SyntheticBridge()
+    lines = [*opening(b, book=False), (RTH + NS, b.trade(RTH + NS, 6000.25, 1)), *_stalled_trades(b, 13)]
+    run(engine, lines)
+    text = "\n".join(summary_lines(engine.flows["ESZ6"]))
+    assert "Battements de la passerelle : aucun reçu" in text
+    assert "jusqu'à 3000 ms ; battements de la passerelle : aucun autour" in text
+
+
 def test_platform_disconnection(engine: OrderFlowEngine) -> None:
     b = SyntheticBridge()
     lines = opening(b)
@@ -410,7 +524,16 @@ def test_rebuilt_book_is_checked_against_quantower_snapshots(engine: OrderFlowEn
     assert totals.max_depth == {BID: 10, ASK: 10}
     text = "\n".join(summary_lines(engine.flows["ESZ6"]))
     assert "2 identique(s) (66.7 %)" in text
-    assert "premier écart : bid niveau 1 : reconstruit 6000.00 x 25, Quantower 6000.00 x 30" in text
+    assert totals.differences_never_received == 0
+    assert totals.difference_log == [(RTH + 2 * NS, LevelDifference(BID, 0, (24000, 25), (24000, 30)), False)]
+    first = (
+        "premier écart à 10:00:02 EST (2.0 s après la synchronisation initiale) : bid niveau 1 : "
+        "reconstruit 6000.00 x 25, Quantower 6000.00 x 30"
+    )
+    assert first in text
+    assert "  dont 0 sur 1 à un prix jamais reçu par le carnet reconstruit" in text
+    entry = "    10:00:02 EST : bid niveau 1 : reconstruit 6000.00 x 25, Quantower 6000.00 x 30 (prix connu)"
+    assert entry in text
     assert "écarts, au premier niveau différent de chaque instantané (bid examiné d'abord) : " in text
     assert "(bid examiné d'abord) : bid niveau 1 : 1" in text
     assert "jusqu'à 10 niveau(x) bid et 10 ask (10 demandés dans les instantanés)" in text
@@ -444,7 +567,18 @@ def test_a_level_entering_the_snapshot_window_unseen_is_a_difference_at_its_edge
     assert totals.max_depth == {BID: 10, ASK: 11}
     assert bar.book_end.asks[-1] == (24011, 5) and len(bar.book_end.asks) == 10
     text = "\n".join(summary_lines(engine.flows["ESZ6"]))
-    assert "premier écart : ask niveau 10 : reconstruit 6003.00 x 7, Quantower 6002.75 x 5" in text
+    assert totals.differences_never_received == 1
+    assert totals.difference_log == [(RTH + 2 * NS, LevelDifference(ASK, 9, (24012, 7), (24011, 5)), True)]
+    first = (
+        "premier écart à 10:00:02 EST (2.0 s après la synchronisation initiale) : ask niveau 10 : "
+        "reconstruit 6003.00 x 7, Quantower 6002.75 x 5"
+    )
+    assert first in text
+    assert "  dont 1 sur 1 à un prix jamais reçu par le carnet reconstruit" in text
+    entry = (
+        "    10:00:02 EST : ask niveau 10 : reconstruit 6003.00 x 7, Quantower 6002.75 x 5 (prix jamais reçu)"
+    )
+    assert entry in text
     assert "(bid examiné d'abord) : ask niveau 10 : 1" in text
     assert "jusqu'à 10 niveau(x) bid et 11 ask (10 demandés dans les instantanés)" in text
 
@@ -690,6 +824,45 @@ def test_cli_follow_records_and_its_replay_gives_the_same_bars(
     live = (folder / f"barres_direct_{run_id}.jsonl").read_text(encoding="utf-8")
     replayed = (folder / f"barres_rejeu_{run_id}.jsonl").read_text(encoding="utf-8")
     assert len(live.splitlines()) == 3 and replayed == live
+    out = capsys.readouterr().out
+    assert (
+        f"Comparaison avec les barres du direct (barres_direct_{run_id}.jsonl) : 3 barre(s) sur 3 "
+        "identiques (le champ « mode » mis à part)"
+    ) in out
+    seals = re.search(r"Scellements de l'archive FLUXES pendant cet enregistrement .*: (.+)", out)
+    assert seals is not None and len(seals.group(1).split(", ")) == 1
+
+
+def test_seal_intervals_come_from_the_manifests(tmp_path: Path) -> None:
+    manifests = []
+    for name, fields in (
+        ("new", {"last_ts_recv_ns": 100, "seal_started_ns": 150, "sealed_at_ns": 400}),
+        ("old", {"last_ts_recv_ns": 500, "sealed_at_ns": 900}),  # written before seal_started_ns
+        ("odd", {"last_ts_recv_ns": 700, "sealed_at_ns": 600}),  # the clock went back: no interval
+    ):
+        path = tmp_path / f"{name}.manifest.json"
+        path.write_text(json.dumps(fields), encoding="utf-8")
+        manifests.append(path)
+    assert seal_intervals(manifests) == [(150, 400), (500, 900)]
+
+
+def test_the_replay_of_a_follow_reports_where_it_differs_from_the_live_bars(tmp_path: Path) -> None:
+    live = [{"mode": "LIVE", "debut_local": f"10:0{i} EST", "volume": 10 + i} for i in range(3)]
+    path = tmp_path / "barres_direct_RUN.jsonl"
+    path.write_text("".join(json.dumps(bar) + "\n" for bar in live), encoding="utf-8")
+    same = [{**bar, "mode": "REPLAY"} for bar in live]
+    assert cli._compare_with_live(path, same) == [
+        "Comparaison avec les barres du direct (barres_direct_RUN.jsonl) : 3 barre(s) sur 3 identiques "
+        "(le champ « mode » mis à part)"
+    ]
+    changed = [*same[:1], {**same[1], "volume": 99, "poc": 1}, *same[2:]]
+    lines = cli._compare_with_live(path, changed)
+    assert lines[0].endswith(": 3 en direct, 3 rejouée(s), 1 différente(s) parmi les 3 premières")
+    assert lines[1] == "  première différence : barre 10:01 EST, champ(s) poc, volume"
+    assert "version de FLUXES différente" in lines[2]
+    shorter = cli._compare_with_live(path, same[:2])
+    assert shorter[0].endswith(": 3 en direct, 2 rejouée(s), 0 différente(s) parmi les 2 premières")
+    assert len(shorter) == 2
 
 
 def test_cli_follow_without_recording_stores_nothing(

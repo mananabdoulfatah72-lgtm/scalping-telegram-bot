@@ -285,6 +285,7 @@ def seal_segment(path: Path, codec: Codec) -> Path:
 
     The segment is read line by line, never whole: sealing runs beside live receivers, and one
     operation over a whole segment (hundreds of MB) would hold the interpreter for a long time."""
+    started_ns = time.time_ns()
     digest = hashlib.sha256()  # of the segment as sealed (every record followed by a newline)
     records = 0
     first_ts = last_ts = None
@@ -322,7 +323,9 @@ def seal_segment(path: Path, codec: Codec) -> Path:
     if codec != "none" and compress_file(path, final, codec) != digest.hexdigest():
         final.unlink(missing_ok=True)
         raise IntegrityError(f"{path}: content changed while it was being sealed")
-    return _finish_seal(path, final, codec, records, first_ts, last_ts, digest.hexdigest(), len(tail))
+    return _finish_seal(
+        path, final, codec, records, first_ts, last_ts, digest.hexdigest(), len(tail), started_ns
+    )
 
 
 def seal_written_segment(
@@ -336,13 +339,14 @@ def seal_written_segment(
     """Seal a segment this writer has just closed. Its count, times and hash are known from the
     writing; the file is checked against that hash in the same pass as its compression (nothing
     is parsed again), so the file sealed is exactly what was written, or IntegrityError."""
+    started_ns = time.time_ns()
     final = Path(str(path) + SUFFIX[codec])
     read = compress_file(path, final, codec) if codec != "none" else sha256_file(path)
     if read != sha256_uncompressed:
         if final != path:
             final.unlink(missing_ok=True)
         raise IntegrityError(f"{path}: content differs from what was written (hash mismatch)")
-    return _finish_seal(path, final, codec, records, first_ts, last_ts, sha256_uncompressed, 0)
+    return _finish_seal(path, final, codec, records, first_ts, last_ts, sha256_uncompressed, 0, started_ns)
 
 
 def _finish_seal(
@@ -354,6 +358,7 @@ def _finish_seal(
     last_ts: int | None,
     sha256_uncompressed: str,
     corrupt_tail_bytes: int,
+    started_ns: int,
 ) -> Path:
     manifest = {
         "schema_version": SCHEMA_VERSION,
@@ -365,6 +370,7 @@ def _finish_seal(
         "sha256_uncompressed": sha256_uncompressed,
         "sha256_file": sha256_file(final),
         "corrupt_tail_bytes": corrupt_tail_bytes,
+        "seal_started_ns": started_ns,
         "sealed_at_ns": time.time_ns(),
     }
     manifest_path = Path(str(path) + MANIFEST_SUFFIX)

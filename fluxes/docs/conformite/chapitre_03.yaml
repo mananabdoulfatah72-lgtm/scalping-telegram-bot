@@ -617,6 +617,8 @@ sections:
     - src/fluxes/orderflow/book.py
     - tests/unit/test_orderflow.py::test_rebuilt_book_is_checked_against_quantower_snapshots
     - tests/unit/test_orderflow.py::test_a_level_entering_the_snapshot_window_unseen_is_a_difference_at_its_edge
+    - tests/unit/test_orderflow.py::test_book_knows_which_prices_it_has_received
+    - tests/unit/test_orderflow.py::test_a_difference_at_a_known_price_is_told_apart_from_one_never_received
     essai_reel: '2026-12-04 (recette live, MESZ6) : 10 niveaux bid et 10 niveaux ask sur 100 % des instantanés agrégés
       par prix ; comportement par prix (MBP), pas ordre par ordre (MBO) ; heure UTC sur chaque niveau ; aucun carnet
       croisé ; 2026-12-04, rejeu de l''enregistrement réel ESZ6 (séance américaine) : carnet reconstruit à partir
@@ -624,7 +626,10 @@ sections:
       par prix (MBP) confirmé ; 2026-12-04, essai en direct ESZ6 (séance américaine) : carnet reconstruit identique
       aux instantanés MBP-10 de Quantower dans 3 350 comparaisons sur 3 351 ; le seul écart, au 10e niveau ask (bord
       de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
-      instantané'
+      instantané ; 2026-12-04, suivi enregistré ESZ6 (13 h 32 à 14 h 32 New York) : carnet reconstruit identique
+      aux instantanés MBP-10 de Quantower dans 12 747 comparaisons sur 12 748 ; le seul écart, au 10e niveau bid
+      (le carnet reconstruit n''y avait aucun prix), réaligné par cet instantané ; le rejeu en donne désormais l''heure
+      et la nature (prix jamais reçu ou prix connu)'
   exigences:
   - Jusqu'à dix niveaux Bid.
   - Jusqu'à dix niveaux Ask.
@@ -783,7 +788,10 @@ sections:
       écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04, votre PC :
       essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine) :
       16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
-      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+      ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04, votre PC : suivi en direct enregistré
+      par « fluxes orderflow suivre » sur ESZ6 (13 h 32 à 14 h 32 New York, séance américaine, 2,41 millions de
+      lignes) : 61 barres d''une minute, dont 59 complètes ; 37 de qualité OK, les 22 autres dégradées par des transactions
+      reçues plus de 500 ms après la livraison la plus rapide ; aucun message perdu ; aucune ligne rejetée'
   - texte: Événements dupliqués.
     statut: FAIT
     phase: 3
@@ -846,12 +854,21 @@ sections:
     - tests/unit/test_data_quality.py::test_clock_skew_statuses
     - tests/unit/test_orderflow.py::test_clock_lag_is_reported_and_excess_delay_degrades_the_bar
     - tests/unit/test_storage.py::test_rotation_never_waits_for_the_seal
+    - tests/unit/test_orderflow.py::test_delay_episodes_are_told_apart_by_the_bridge_heartbeats
+    - tests/unit/test_orderflow.py::test_heartbeat_windows_show_the_longest_interval_around_them
+    - tests/unit/test_orderflow.py::test_a_stream_without_heartbeats_says_so
+    - tests/unit/test_orderflow.py::test_seal_intervals_come_from_the_manifests
     essai_reel: 'recette du 2026-12-04 : délai passerelle -> FLUXES médian 0,9 ms, p99 8,7 ms ; écart PC - heure
       source mesuré ; 2026-12-04, rejeu ESZ6 : retard des transactions au-delà du délai le plus court mesuré en
       continu (médiane 30 ms, p99 122 ms, maximum 2,1 s) ; 152 transactions au-delà de 500 ms signalées dans leur
       barre ; 2026-12-04, essai en direct ESZ6 : retard des transactions au-delà du délai le plus court (médiane
       5 ms, p99 117 ms, maximum 436 ms), aucune au-delà de 500 ms ; délai passerelle -> FLUXES médian 0 ms, p99
-      5 ms, maximum 49 ms'
+      5 ms, maximum 49 ms ; 2026-12-04, suivi enregistré ESZ6 (13 h 32 à 14 h 32 New York) : retard des transactions
+      au-delà du délai le plus court médian 6 ms, p99 2 468 ms, maximum 6 212 ms (14:08:01 New York) ; 22 barres
+      complètes sur 59 dégradées au-delà de 500 ms ; délai passerelle -> FLUXES médian 0 ms, p99 26 ms, maximum
+      188 ms (p99 5 ms, maximum 49 ms sans enregistrement à midi) : le retard s''est formé avant la passerelle,
+      pas dans FLUXES ; le rejeu en cherche la cause (épisodes de retard comparés aux battements de la passerelle
+      et aux scellements de l''archive)'
   - texte: Incohérences d'horodatage.
     statut: PARTIEL
     phase: 3

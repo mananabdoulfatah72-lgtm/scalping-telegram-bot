@@ -6,9 +6,11 @@ outputs describe the user's market data: personal use only, never to be publishe
 
 from __future__ import annotations
 
+import itertools
 import math
+import statistics
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Final
 
 from fluxes.core.enums import BookSide, QualityStatus
@@ -17,7 +19,15 @@ from fluxes.core.text import percent
 from fluxes.core.time import NS_PER_MS, NS_PER_S, format_ns_iso, ns_to_zone
 from fluxes.orderflow.bars import FlowBar
 from fluxes.orderflow.book import Level, LevelDifference
-from fluxes.orderflow.engine import AGGRESSOR_PROVENANCE, MBO_REASON, OrderFlowSettings, SymbolFlow
+from fluxes.orderflow.engine import (
+    AGGRESSOR_PROVENANCE,
+    EPISODE_JOIN_NS,
+    HEARTBEAT_PERIOD_NS,
+    MBO_REASON,
+    DelayEpisode,
+    OrderFlowSettings,
+    SymbolFlow,
+)
 
 STATUS_FR: Final[Mapping[QualityStatus, str]] = {
     QualityStatus.OK: "OK",
@@ -106,7 +116,13 @@ def _counts(counter: Mapping[str, int]) -> str:
     return ", ".join(f"{n} {what}" for what, n in sorted(counter.items())) if counter else "aucune"
 
 
-def summary_lines(flow: SymbolFlow) -> list[str]:
+EPISODES_SHOWN: Final = 5
+DIFFERENCES_SHOWN: Final = 5
+
+
+def summary_lines(flow: SymbolFlow, busy: Sequence[tuple[int, int]] = ()) -> list[str]:
+    """End-of-stream report of one symbol. ``busy``: intervals (PC clock) when FLUXES was sealing its
+    archive (background compression), to tell whether a delay episode overlapped one."""
     t = flow.totals
     s = flow.settings
     spec = flow.spec
@@ -144,7 +160,14 @@ def summary_lines(flow: SymbolFlow) -> list[str]:
         f"reconstruit : {t.agreed} identique(s) ({percent(t.agreed, t.compared)})"
     )
     if t.first_difference is not None:
-        book += f" ; premier écart : {difference_text(spec, t.first_difference)}"
+        when = ""
+        if t.difference_log:
+            first_ns = t.difference_log[0][0]
+            when = f" à {s.label(first_ns)}"
+            if t.initial_sync_ns is not None:
+                after_s = (first_ns - t.initial_sync_ns) / NS_PER_S
+                when += f" ({after_s:.1f} s après la synchronisation initiale)"
+        book += f" ; premier écart{when} : {difference_text(spec, t.first_difference)}"
     lines.append(book)
     if t.differences:
         where = ", ".join(
@@ -154,6 +177,7 @@ def summary_lines(flow: SymbolFlow) -> list[str]:
         lines.append(
             f"  écarts, au premier niveau différent de chaque instantané (bid examiné d'abord) : {where}"
         )
+        lines.extend(_difference_lines(flow))
     if t.compared:
         lines.append(
             f"  profondeur du carnet reconstruit avant chaque comparaison : jusqu'à "
@@ -167,6 +191,8 @@ def summary_lines(flow: SymbolFlow) -> list[str]:
         silence += f" (fin à {s.label(t.max_silence_at_ns)})"
     lines.append(silence + f" ; au-delà du seuil : {t.silences_flagged}")
     lines.extend(_clock_lines(flow))
+    lines.extend(_episode_lines(flow, busy))
+    lines.append(_heartbeat_line(flow))
     receipt = (_quantile(t.receipt_ms, 0.5), _quantile(t.receipt_ms, 0.99))
     if receipt[0] is not None:
         lines.append(
@@ -184,6 +210,114 @@ def summary_lines(flow: SymbolFlow) -> list[str]:
     if t.tick_size_note:
         lines.append(f"Attention : {t.tick_size_note}")
     return lines
+
+
+def _difference_lines(flow: SymbolFlow) -> list[str]:
+    t = flow.totals
+    total = sum(t.differences.values())
+    unseen = t.differences_never_received
+    lines = [
+        f"  dont {unseen} sur {total} à un prix jamais reçu par le carnet reconstruit (niveau resté hors de "
+        "tous les instantanés et sans incrément depuis la synchronisation : limite de la reconstruction, "
+        "pas une perte) ; les autres, à un prix connu (couvert par un instantané ou un incrément) : "
+        "incrément absent ou arrivé après l'instantané"
+    ]
+    for t_ns, diff, never in t.difference_log[:DIFFERENCES_SHOWN]:
+        nature = "prix jamais reçu" if never else "prix connu"
+        lines.append(f"    {flow.settings.label(t_ns)} : {difference_text(flow.spec, diff)} ({nature})")
+    if total > DIFFERENCES_SHOWN:
+        lines.append(f"    ... {total - DIFFERENCES_SHOWN} autre(s)")
+    return lines
+
+
+def _overlaps(start: int, end: int, intervals: Sequence[tuple[int, int]]) -> bool:
+    return any(a <= end and start <= b for a, b in intervals)
+
+
+def _episode_text(flow: SymbolFlow, episode: DelayEpisode, busy: Sequence[tuple[int, int]]) -> str:
+    s = flow.settings
+    start = episode.window_start_ns - HEARTBEAT_PERIOD_NS
+    end = episode.last_bridge_ns + HEARTBEAT_PERIOD_NS
+    beats = flow.totals.heartbeats.window(start, end)
+    text = (
+        f"{s.label(episode.first_source_ns)} -> {s.label(episode.last_source_ns)} : {episode.trades} "
+        f"transaction(s), jusqu'à {episode.max_excess_ns / NS_PER_MS:.0f} ms ; "
+    )
+    if beats.max_gap_ns is None:
+        text += "battements de la passerelle : aucun autour"
+    elif beats.max_gap_ns >= 2 * HEARTBEAT_PERIOD_NS:
+        gap_s = beats.max_gap_ns / NS_PER_S
+        text += (
+            f"battements de la passerelle INTERROMPUS {gap_s:.1f} s (Quantower ou le PC ne faisait plus "
+            "tourner la passerelle)"
+        )
+    else:
+        gap_s = beats.max_gap_ns / NS_PER_S
+        text += (
+            f"battements réguliers (intervalle max {gap_s:.1f} s) : Quantower tournait, retard en amont "
+            "(Rithmic, réseau ou traitement des données dans Quantower)"
+        )
+    if beats.max_ping_ms is not None:
+        text += f" ; ping jusqu'à {beats.max_ping_ms:.0f} ms"
+    if beats.max_queue is not None:
+        text += f" ; file de la passerelle jusqu'à {beats.max_queue}"
+    if busy:
+        text += (
+            " ; pendant un scellement de l'archive FLUXES"
+            if _overlaps(start, end, busy)
+            else " ; hors des scellements de l'archive FLUXES"
+        )
+    return text
+
+
+def _episode_lines(flow: SymbolFlow, busy: Sequence[tuple[int, int]]) -> list[str]:
+    t = flow.totals
+    episodes = t.delay_episodes
+    if not episodes:
+        return []
+    interrupted = 0
+    for episode in episodes:
+        gap = t.heartbeats.window(
+            episode.window_start_ns - HEARTBEAT_PERIOD_NS, episode.last_bridge_ns + HEARTBEAT_PERIOD_NS
+        ).max_gap_ns
+        interrupted += gap is not None and gap >= 2 * HEARTBEAT_PERIOD_NS
+    worst = sorted(episodes, key=lambda e: -e.max_excess_ns)[:EPISODES_SHOWN]
+    lines = [
+        f"  {len(episodes)} épisode(s) de retard (transactions en retard à moins de "
+        f"{EPISODE_JOIN_NS / NS_PER_S:g} s d'intervalle) ; battements de la passerelle interrompus pendant "
+        f"{interrupted} d'entre eux ; les plus forts :"
+    ]
+    for episode in sorted(worst, key=lambda e: e.first_source_ns):
+        lines.append(f"    {_episode_text(flow, episode, busy)}")
+    return lines
+
+
+def _heartbeat_line(flow: SymbolFlow) -> str:
+    log = flow.totals.heartbeats
+    if not len(log):
+        return "Battements de la passerelle : aucun reçu"
+    s = flow.settings
+    text = f"Battements de la passerelle (un par seconde, depuis Quantower) : {len(log)} reçu(s)"
+    pairs = [(a, b) for a, b in itertools.pairwise(log.times) if b >= a]
+    if pairs:
+        start, end = max(pairs, key=lambda ab: ab[1] - ab[0])
+        long_gaps = len(log.gaps(2 * HEARTBEAT_PERIOD_NS - 1))
+        text += (
+            f" ; plus long intervalle {(end - start) / NS_PER_S:.2f} s (fin à {s.label(end)}) ; "
+            f"intervalles de 2 s ou plus : {long_gaps}"
+        )
+    pings = [p for p in log.pings if not math.isnan(p)]
+    if pings:
+        text += (
+            f" ; ping de la connexion annoncé par Quantower : médiane {statistics.median(pings):.0f} ms, "
+            f"max {max(pings):.0f} ms"
+        )
+    else:
+        text += " ; ping de la connexion : non fourni par Quantower"
+    queues = [q for q in log.queues if q >= 0]
+    if queues:
+        text += f" ; file de la passerelle : max {max(queues)} message(s)"
+    return text
 
 
 def _clock_lines(flow: SymbolFlow) -> list[str]:

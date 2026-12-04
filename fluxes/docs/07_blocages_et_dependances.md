@@ -9,7 +9,7 @@ d'avoir été testée avec les vraies données. Aucun secret n'est écrit dans c
 |---|---|---|
 | API FederGEX Elite | **OPÉRATIONNELLE EN DIRECT** (2026-12-04, votre PC, 600 s en séance : 120 réponses SPX et 120 SPY, toutes nouvelles, normalisées sans champ absent ni inconnu) | Unités et sens de certains champs à confirmer par FederGEX ; cadence propre à chaque champ à mesurer ; Greeks de NDX, QQQ, GLD et USO à revérifier en séance |
 | Rithmic via Quantower (voie prioritaire) | **OPÉRATIONNEL EN DIRECT** (recettes du 2026-12-04 : MESZ6 de nuit, 8 critères sur 8 ; ESZ6 en séance américaine, 7 sur 8, la déconnexion n'ayant pas été provoquée) | Horloge du PC à resynchroniser avant chaque séance (retard d'au moins 0,32 s à 10 h, 0,05 s à midi) ; coupure de la connexion Rithmic elle-même ; roulement vers ESH7 et MESH7 vers le 10 décembre ; abonnement DOM à racheter chaque mois s'il passe par Rithmic |
-| Moteur order flow v0 (barres, delta, CVD, footprint, carnet reconstruit) | **OPÉRATIONNEL EN DIRECT** (2026-12-04, 15 min de séance américaine sur ESZ6 : 14 barres complètes, toutes OK ; carnet reconstruit identique à Quantower dans 3 350 comparaisons sur 3 351 ; aucune perte ; délai passerelle → FLUXES p99 5 ms. Rejeu de l'enregistrement du matin : 2 320 sur 2 320) | Expliquer le seul écart du carnet (10e niveau ask) : le suivi enregistre désormais le flux brut pour l'examiner ; coupure de la connexion Rithmic |
+| Moteur order flow v0 (barres, delta, CVD, footprint, carnet reconstruit) | **OPÉRATIONNEL EN DIRECT** (2026-12-04, 15 min de séance américaine sur ESZ6 : 14 barres complètes, toutes OK ; carnet reconstruit identique à Quantower dans 3 350 comparaisons sur 3 351 ; aucune perte ; délai passerelle → FLUXES p99 5 ms. Puis une heure enregistrée, 13 h 32 à 14 h 32 : 12 747 comparaisons sur 12 748, aucune perte, mais 22 barres complètes sur 59 dégradées par des transactions arrivées en retard à la passerelle) | Rejouer l'heure enregistrée pour établir la cause des retards (Quantower ou le PC à l'arrêt, scellement de l'archive, ou amont : Rithmic, réseau) et la nature du seul écart du carnet ; coupure de la connexion Rithmic |
 | Rithmic direct (R\|Protocol, voie de repli) | **NON NÉCESSAIRE** (non engagée : la voie Quantower suffit) | Seulement si Quantower devenait insuffisant : kit R\|Protocol, identifiants Rithmic Test, conformité Rithmic, accord d'Apex pour une application externe |
 | Règles du compte Apex 50k | **CONFIRMÉES** (texte officiel « Règles d'évaluation héritées » et fiche du plan 50K FULL, fournis par vous le 2026-12-04) | Vos limites internes (perte journalière, risque par position, pertes consécutives, marge d'alerte, heure limite des nouvelles positions) : tant qu'elles manquent, la politique reste `verified: false` |
 | Commissions ES/MES | **RELEVÉES** (Apex, Rithmic : ES 3,98 $, MES 1,02 $ aller-retour) | Confirmation sur un relevé de votre compte |
@@ -194,6 +194,31 @@ fenêtre sans incrément reçu, ou incrément et instantané croisés. Pour l'ex
 
 En mode LIVE, le suivi n'utilise que les liaisons d'une connexion Rithmic : une autre connexion
 (simulation, autre courtier) est signalée et écartée, ni barres ni enregistrement.
+
+Premier suivi enregistré (2026-12-04, 13 h 32 à 14 h 32 New York, ESZ6, 2,41 millions de lignes,
+4 segments scellés, 42,3 Mo sur le disque) : 61 barres, dont 59 complètes ; aucun message perdu,
+aucune ligne rejetée ; horloge du PC en retard d'au moins 87 ms, sous le seuil. Carnet reconstruit
+identique aux instantanés de Quantower dans 12 747 comparaisons sur 12 748 ; le seul écart, cette
+fois au 10e niveau bid, où le carnet reconstruit n'avait aucun prix. **22 des 59 barres complètes
+sont dégradées** : des transactions sont arrivées à la passerelle plus de 500 ms après la livraison
+la plus rapide (retard médian 6 ms, p99 2 468 ms, maximum 6 212 ms à 14:08:01, suivi d'un silence de
+3,70 s jusqu'à 14:08:07). Le retard s'est formé avant la passerelle : entre la passerelle et FLUXES,
+p99 26 ms et maximum 188 ms. À midi, sans enregistrement, ce délai était de p99 5 ms et maximum
+49 ms, et aucune transaction ne dépassait 500 ms : l'enregistrement ajoute probablement un peu de
+délai à la réception (acceptable), et le scellement en arrière-plan reste à mettre hors de cause
+pour les retards.
+
+Le rejeu d'un suivi enregistré donne désormais de quoi conclure, sans nouvelle séance :
+
+* les épisodes de retard (transactions en retard à moins de 5 s d'intervalle), chacun avec les
+  battements de la passerelle autour : réguliers, Quantower tournait et le retard vient d'amont
+  (Rithmic, réseau ou traitement dans Quantower) ; interrompus, Quantower ou le PC ne faisait plus
+  tourner la passerelle. Avec le ping de la connexion annoncé par Quantower, la file de la
+  passerelle, et si l'épisode a eu lieu pendant un scellement de l'archive FLUXES ;
+* l'heure de chaque écart du carnet et sa nature : un prix que le carnet reconstruit n'avait jamais
+  reçu (niveau immobile hors de tous les instantanés : limite de la reconstruction, pas une perte)
+  ou un prix connu (incrément absent ou arrivé après l'instantané) ;
+* la comparaison de ses barres avec celles écrites en direct (identiques, ou la première différence).
 
 Les barres sont écrites dans `reports\orderflow\` (non publié : elles décrivent vos données de
 marché).
