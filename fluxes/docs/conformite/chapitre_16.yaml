@@ -255,16 +255,15 @@ sections:
       Quantower) : 8 critères sur 8 ; aucune perte pendant les liaisons ; enregistrement relu à l''identique (rapport
       complet sur votre PC, reports/quantower, non publié)'
   - texte: Confirmer les symboles ES/MES.
-    statut: PARTIEL
+    statut: FAIT
     phase: 3
     preuves:
     - config/instruments.yaml
     - tests/unit/test_quantower_bridge.py::test_announced_tick_size_is_checked_against_the_exchange_specification
-    essai_reel: '2026-12-04 : MESZ6 confirmé, pas de cotation 0,25 conforme à la spécification de la bourse'
-    reste: 'recette live sur le contrat ES actif (ESZ6, puis ESH7 après le roulement de décembre) : même connexion
-      et même passerelle, une deuxième instance de la stratégie suffit'
-    depend_de:
-    - pc_windows
+    essai_reel: '2026-12-04 : MESZ6 confirmé, pas de cotation 0,25 conforme à la spécification de la bourse ; 2026-12-04,
+      9 h 57 à 10 h 07 New York (séance américaine), ESZ6 : recette 7 critères sur 8 (déconnexion non provoquée,
+      prouvée sur MESZ6) ; MBP-10 sur 100 % des instantanés ; côté agresseur sur 100 % des transactions ; environ
+      1,2 million d''événements sans perte ; rejeu identique'
   - texte: Confirmer le MBP-10.
     statut: FAIT
     phase: 3

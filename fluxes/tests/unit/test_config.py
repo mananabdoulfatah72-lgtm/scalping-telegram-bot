@@ -77,12 +77,13 @@ def test_apex_policy_holds_the_legacy_50k_rules_but_is_not_yet_verified(project_
     assert "Legacy 50K" in (policy.product_reference or "")
     assert (account.starting_balance_usd, account.profit_target_usd) == (50000, 3000)
     assert (account.trailing_drawdown_usd, account.trailing_mode) == (2500, "INTRADAY_UNREALIZED")
-    assert account.trailing_stops_at_balance_usd == 53000
+    assert account.trailing_threshold_cap_usd == 53000  # the THRESHOLD stops at 53,000, not the balance
     assert account.provider_daily_loss_limit_usd is None and account.min_trading_days == 7
     assert account.max_contracts == {"ES": 10, "MES": 100}
     assert policy.session.flat_by == "16:59"
-    # read through the search index of the official pages: confirmed by the user before "verified"
-    assert not policy.verified
+    # Apex rules confirmed by the official text the user provided (2026-12-04); "verified" stays
+    # false only because the user's internal limits are not set yet (a policy must be complete)
+    assert not policy.verified and "fournis par vous" in (policy.verified_source or "")
     # only YOUR internal limits remain to be decided
     assert policy.missing_fields() == [
         "internal_limits.daily_loss_limit_usd",
@@ -149,6 +150,7 @@ def test_find_project_root(project_copy: Path) -> None:
         ("fluxes.yaml", lambda d: d["runtime"].update(display_timezone="Mars/Olympus"), "time zone"),
         ("risk/apex_50k.yaml", lambda d: d.update(verified=True), "verified"),
         ("risk/apex_50k.yaml", lambda d: d["session"].update(no_new_trades_after="25:00"), "HH:MM"),
+        ("risk/apex_50k.yaml", lambda d: d["account"].update(trailing_threshold_cap_usd=47000), "cap"),
         ("costs.yaml", lambda d: d.update(reference_model="missing"), "reference_model"),
         ("sources/quantower.yaml", lambda d: d["bridge"].update(host="0.0.0.0"), "127.0.0.1"),  # noqa: S104 - must be refused
         ("sources/quantower.yaml", lambda d: d.update(instruments=["ES", "NQ"]), "instruments"),

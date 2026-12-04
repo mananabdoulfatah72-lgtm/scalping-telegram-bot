@@ -45,7 +45,7 @@ sections:
     depend_de: *id001
     note: Candidats callIv et putIv (SPX et SPY uniquement).
   - texte: Fraîcheur des données options.
-    statut: PARTIEL
+    statut: FAIT
     preuves:
     - config/quality.yaml
     - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
@@ -55,9 +55,9 @@ sections:
     - tests/unit/test_federgex_normalization.py::test_frozen_content_without_greeks
     essai_reel: '2026-12-04 : rejeu des réponses réelles SPX et SPY du 2026-12-03 : 17 réponses nouvelles par canal
       pendant la séance, puis contenu figé reconnu après 16 h 00 (New York) ; avec la séance prolongée pour l''essai,
-      verdict « périmé » par l''heure source des Greeks alors que FederGEX annonçait encore « live »'
-    reste: lancer « fluxes federgex suivre » pendant une séance US réelle (lancé en direct le 2026-12-04 avant l'ouverture
-      seulement)
+      verdict « périmé » par l''heure source des Greeks alors que FederGEX annonçait encore « live » ; 2026-12-04,
+      votre PC, pendant la séance : « fluxes federgex suivre » 600 s, 120 réponses SPX et 120 SPY, toutes jugées
+      nouvelles (FRAIS), les trois blocs Greeks dans chaque réponse, aucun champ absent ni inconnu'
   - Contexte d'exposition statique.
   - Variations intraday.
   - Variations significatives.

@@ -25,7 +25,9 @@ class AccountRules(Strict):
     min_trading_days: int | None = Field(default=None, ge=1)
     trailing_drawdown_usd: Decimal | None = Field(default=None, gt=0)
     trailing_mode: TrailingMode | None = None
-    trailing_stops_at_balance_usd: Decimal | None = Field(default=None, gt=0)
+    trailing_threshold_cap_usd: Decimal | None = Field(default=None, gt=0)
+    """Level at which the trailing THRESHOLD (not the balance) stops rising, when the product has
+    one (Apex Legacy, Rithmic evaluation: 53,000 on the 50K, reached after a 55,500 peak)."""
     provider_daily_loss_limit_usd: Decimal | None = Field(default=None, gt=0)
     max_contracts: dict[str, int | None]
 
@@ -36,6 +38,19 @@ class AccountRules(Strict):
         if bad:
             raise ValueError(f"max_contracts must be positive for {bad}")
         return value
+
+    @model_validator(mode="after")
+    def _cap_above_start(self) -> Self:
+        start, drawdown, cap = (
+            self.starting_balance_usd,
+            self.trailing_drawdown_usd,
+            self.trailing_threshold_cap_usd,
+        )
+        if start is not None and drawdown is not None and cap is not None and cap <= start - drawdown:
+            raise ValueError(
+                "trailing_threshold_cap_usd must be above the starting threshold (balance - drawdown)"
+            )
+        return self
 
 
 class InternalLimits(Strict):

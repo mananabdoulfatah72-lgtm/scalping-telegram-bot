@@ -34,7 +34,9 @@ sections:
     - config/sources/federgex.yaml
     - tests/unit/test_config.py::test_federgex_channels_follow_the_specification
     essai_reel: '2026-12-03, 15 h 51 à 16 h 03 (New York) : 23 réponses valides par canal, structure inventoriée
-      (docs/02)'
+      (docs/02) ; 2026-12-04, votre PC, pendant la séance : « fluxes federgex suivre » 600 s, 120 réponses SPX et
+      120 SPY, toutes jugées nouvelles (FRAIS), les trois blocs Greeks dans chaque réponse, aucun champ absent ni
+      inconnu'
   - texte: SPY
     statut: FAIT
     phase: 2
@@ -42,7 +44,9 @@ sections:
     - config/sources/federgex.yaml
     - tests/unit/test_config.py::test_federgex_channels_follow_the_specification
     essai_reel: '2026-12-03, 15 h 51 à 16 h 03 (New York) : 23 réponses valides par canal, structure inventoriée
-      (docs/02)'
+      (docs/02) ; 2026-12-04, votre PC, pendant la séance : « fluxes federgex suivre » 600 s, 120 réponses SPX et
+      120 SPY, toutes jugées nouvelles (FRAIS), les trois blocs Greeks dans chaque réponse, aucun champ absent ni
+      inconnu'
   - texte: NDX
     statut: PARTIEL
     phase: 2
@@ -154,8 +158,10 @@ sections:
     - src/fluxes/ingestion/federgex/follow.py
     - tests/unit/test_federgex_normalization.py::test_follow_polls_every_channel_each_interval
     - tests/unit/test_federgex_normalization.py::test_follow_stops_on_authentication_error
-    reste: lancer « fluxes federgex suivre » pendant une séance US réelle (lancé en direct le 2026-12-04 avant l'ouverture
-      seulement) ; publier l'état de chaque canal vers les moteurs (phase 4)
+    essai_reel: '2026-12-04, votre PC, pendant la séance : « fluxes federgex suivre » 600 s, 120 réponses SPX et
+      120 SPY, toutes jugées nouvelles (FRAIS), les trois blocs Greeks dans chaque réponse, aucun champ absent ni
+      inconnu'
+    reste: publier l'état de chaque canal vers les moteurs (phase 4)
   - texte: Validation du schéma JSON.
     statut: FAIT
     phase: 2
@@ -223,8 +229,9 @@ sections:
     preuves:
     - config/sources/federgex.yaml
     essai_reel: '2026-12-03 : contenu nouveau à chaque requête espacée de 5 s (3 sur 3), puis de 30 s (19 sur 19)
-      pendant la séance'
-    reste: mesurer la cadence réelle fine sur une séance complète avant de fixer l'intervalle définitif
+      pendant la séance ; 2026-12-04 en séance (votre PC) : 120 requêtes par canal à 5 s d''intervalle, contenu
+      nouveau à chaque fois'
+    reste: mesurer la cadence propre à chaque champ (spot, gamma, Greeks) avant de fixer l'intervalle définitif
   - texte: Ne jamais supposer que chaque requête fournit une nouvelle information de marché.
     statut: FAIT
     phase: 2
@@ -525,22 +532,20 @@ sections:
     - config/instruments.yaml
     - tests/unit/test_core_instruments.py::test_project_instrument_file_is_consistent
     - tests/unit/test_core_instruments.py::test_dollar_value
-    reste: 'recette live sur le contrat ES actif (ESZ6, puis ESH7 après le roulement de décembre) : même connexion
-      et même passerelle, une deuxième instance de la stratégie suffit'
+    reste: 'roulement vers ESH7 et MESH7 (vers le 10 décembre) : changer le symbole dans Quantower'
     depend_de: &id004
     - rithmic
   exigences:
   - texte: ES
-    statut: PARTIEL
+    statut: FAIT
     phase: 3
     preuves:
     - config/instruments.yaml
     - tests/unit/test_core_instruments.py::test_project_instrument_file_is_consistent
     - tests/unit/test_quantower_bridge.py::test_announced_tick_size_is_checked_against_the_exchange_specification
-    reste: 'recette live sur le contrat ES actif (ESZ6, puis ESH7 après le roulement de décembre) : même connexion
-      et même passerelle, une deuxième instance de la stratégie suffit'
-    depend_de:
-    - pc_windows
+    essai_reel: '2026-12-04, 9 h 57 à 10 h 07 New York (séance américaine), ESZ6 : recette 7 critères sur 8 (déconnexion
+      non provoquée, prouvée sur MESZ6) ; MBP-10 sur 100 % des instantanés ; côté agresseur sur 100 % des transactions
+      ; environ 1,2 million d''événements sans perte ; rejeu identique'
   - texte: MES
     statut: FAIT
     phase: 3
@@ -568,17 +573,15 @@ sections:
       identifiant de trading. Stockage : accord officiel d''Apex déclaré par vous le 2026-12-04.'
   - texte: Avant toute connexion, identifier la méthode officiellement permise et vérifier les conditions Apex et
       Rithmic.
-    statut: PARTIEL
+    statut: FAIT
     phase: 3
     preuves:
     - docs/07_blocages_et_dependances.md
     - bridges/quantower/README.md
     - config/risk/apex_50k.yaml
     - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_but_is_not_yet_verified
-    reste: 'confirmer dans votre tableau de bord Apex les règles relevées le 2026-12-04 (config/risk/apex_50k.yaml,
-      verified: false)'
-    depend_de:
-    - apex
+    essai_reel: Règles Apex confirmées le 2026-12-04 par le texte officiel « Règles d'évaluation héritées » et la
+      fiche du plan 50K FULL, fournis par vous ; accord officiel d'Apex pour le stockage déclaré par vous le 2026-12-04
     note: 'Méthode retenue : API officielle Quantower (documentée par Quantower) sur la connexion Rithmic de votre
       compte Apex. FLUXES ne se connecte pas lui-même à Rithmic : ni kit R | Protocol API ni test de conformité
       Rithmic ne sont nécessaires. Apex interdit l''automatisation des ordres : FLUXES n''en passe aucun. Accord
@@ -723,7 +726,8 @@ sections:
   defaut:
     statut: PARTIEL
     phase: 3
-    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par les recettes du 2026-12-04
+      (MES de nuit, ES en séance américaine)'
   exigences:
   - texte: Événements manquants.
     statut: PARTIEL
@@ -733,7 +737,8 @@ sections:
     - tests/unit/test_data_quality.py::test_sequence_events
     - tests/unit/test_data_quality.py::test_missing_count_matches_holes
     essai_reel: 'recette du 2026-12-04 : trous de numérotation comptés ; aucune perte pendant les liaisons'
-    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par les recettes du 2026-12-04
+      (MES de nuit, ES en séance américaine)'
   - texte: Événements dupliqués.
     statut: PARTIEL
     phase: 3
@@ -741,7 +746,8 @@ sections:
     - tests/unit/test_data_quality.py::test_sequence_events
     - tests/unit/test_data_quality.py::test_sequence_assessment_statuses
     essai_reel: 'recette du 2026-12-04 : numérotation contrôlée ; aucun événement en double'
-    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par les recettes du 2026-12-04
+      (MES de nuit, ES en séance américaine)'
   - texte: Événements désordonnés.
     statut: PARTIEL
     phase: 3
@@ -750,7 +756,8 @@ sections:
     - tests/unit/test_data_quality.py::test_timestamp_regression_monitor
     essai_reel: 'recette du 2026-12-04 : aucun événement hors ordre dans la numérotation ; retours en arrière de
       l''heure source comptés (quelques dizaines, carnet et cotations)'
-    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par les recettes du 2026-12-04
+      (MES de nuit, ES en séance américaine)'
   - texte: Déconnexions.
     statut: PARTIEL
     phase: 3
@@ -758,14 +765,16 @@ sections:
     - src/fluxes/contracts/market_data.py
     - tests/unit/test_contracts.py::test_feed_status_must_explain
     essai_reel: 'recette du 2026-12-04 : arrêt de la stratégie détecté et daté'
-    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par les recettes du 2026-12-04
+      (MES de nuit, ES en séance américaine)'
   - texte: Reconnexions.
     statut: PARTIEL
     phase: 3
     preuves:
     - tests/unit/test_data_quality.py::test_sequence_reset_after_resubscription
     essai_reel: 'recette du 2026-12-04 : nouvelle liaison et nouvelle session détectées 5 s après l''arrêt'
-    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par les recettes du 2026-12-04
+      (MES de nuit, ES en séance américaine)'
   - texte: Latence du flux.
     statut: PARTIEL
     phase: 3
@@ -774,7 +783,8 @@ sections:
     - tests/unit/test_data_quality.py::test_clock_skew_statuses
     essai_reel: 'recette du 2026-12-04 : délai passerelle -> FLUXES médian 0,9 ms, p99 8,7 ms ; écart PC - heure
       source mesuré'
-    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par les recettes du 2026-12-04
+      (MES de nuit, ES en séance américaine)'
   - texte: Incohérences d'horodatage.
     statut: PARTIEL
     phase: 3
@@ -784,7 +794,8 @@ sections:
     - tests/unit/test_contracts.py::test_header_rejects_bad_timestamps
     essai_reel: 'recette du 2026-12-04 : heure source UTC sur 100 % des événements ; retours en arrière comptés
       ; horloge du PC en retard d''au moins 0,22 s'
-    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par les recettes du 2026-12-04
+      (MES de nuit, ES en séance américaine)'
   - texte: Carnet périmé.
     statut: PARTIEL
     phase: 3
@@ -793,7 +804,8 @@ sections:
     - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
     - tests/unit/test_data_quality.py::test_receipt_reference_detects_silent_feed
     essai_reel: 'recette du 2026-12-04 : silences du flux mesurés (le plus long : moins d''une seconde)'
-    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par les recettes du 2026-12-04
+      (MES de nuit, ES en séance américaine)'
   - texte: Carnet croisé ou invalide.
     statut: PARTIEL
     phase: 3
@@ -801,7 +813,8 @@ sections:
     - src/fluxes/data_quality/book.py
     - tests/unit/test_data_quality.py::test_book_validation
     essai_reel: 'recette du 2026-12-04 : aucun carnet croisé ni niveau mal ordonné'
-    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par les recettes du 2026-12-04
+      (MES de nuit, ES en séance américaine)'
   - texte: Incomplétude des données.
     statut: PARTIEL
     phase: 3
@@ -810,7 +823,8 @@ sections:
     - tests/unit/test_contracts.py::test_unavailable_metrics_are_listed
     essai_reel: 'recette du 2026-12-04 : 10 niveaux sur 100 % des instantanés ; heure source sur 100 % des événements
       ; absence de TradeId signalée'
-    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par la seule recette'
+    reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par les recettes du 2026-12-04
+      (MES de nuit, ES en séance américaine)'
   - texte: Aucun scénario dépendant d'un flux critique défaillant ne doit être généré.
     statut: PARTIEL
     phase: 3

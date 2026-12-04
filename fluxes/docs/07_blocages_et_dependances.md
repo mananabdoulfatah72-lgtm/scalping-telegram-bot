@@ -7,10 +7,10 @@ d'avoir été testée avec les vraies données. Aucun secret n'est écrit dans c
 
 | Dépendance | État | Ce qui manque |
 |---|---|---|
-| API FederGEX Elite | **CONNECTÉE** (54 requêtes réelles, les 6 canaux répondent) | Correspondance versionnée ; unités et sens de certains champs à confirmer par FederGEX ; Greeks de NDX, QQQ, GLD et USO à revérifier en séance |
-| Rithmic via Quantower (voie prioritaire) | **OPÉRATIONNEL EN DIRECT** (recette live du 2026-12-04 : 8 critères sur 8, MESZ6, 600 s) | Recette sur ES (ESZ6, puis ESH7 après le roulement de décembre) ; recette pendant la séance américaine (charge maximale) ; horloge du PC à resynchroniser (retard d'au moins 0,22 s) |
+| API FederGEX Elite | **OPÉRATIONNELLE EN DIRECT** (2026-12-04, votre PC, 600 s en séance : 120 réponses SPX et 120 SPY, toutes nouvelles, normalisées sans champ absent ni inconnu) | Unités et sens de certains champs à confirmer par FederGEX ; cadence propre à chaque champ à mesurer ; Greeks de NDX, QQQ, GLD et USO à revérifier en séance |
+| Rithmic via Quantower (voie prioritaire) | **OPÉRATIONNEL EN DIRECT** (recettes du 2026-12-04 : MESZ6 de nuit, 8 critères sur 8 ; ESZ6 en séance américaine, 7 sur 8, la déconnexion n'ayant pas été provoquée) | Horloge du PC (retard d'au moins 0,32 s, qui augmente) ; coupure de la connexion Rithmic elle-même ; roulement vers ESH7 et MESH7 vers le 10 décembre ; abonnement DOM à racheter chaque mois s'il passe par Rithmic |
 | Rithmic direct (R\|Protocol, voie de repli) | **NON NÉCESSAIRE** (non engagée : la voie Quantower suffit) | Seulement si Quantower devenait insuffisant : kit R\|Protocol, identifiants Rithmic Test, conformité Rithmic, accord d'Apex pour une application externe |
-| Règles du compte Apex 50k | **RELEVÉES, À CONFIRMER** (Legacy 50K, relevé du 2026-12-04) | Confirmation dans votre tableau de bord Apex (`verified: true`) ; vos limites internes (perte journalière, risque par position, pertes consécutives, marge d'alerte, heure limite des nouvelles positions) |
+| Règles du compte Apex 50k | **CONFIRMÉES** (texte officiel « Règles d'évaluation héritées » et fiche du plan 50K FULL, fournis par vous le 2026-12-04) | Vos limites internes (perte journalière, risque par position, pertes consécutives, marge d'alerte, heure limite des nouvelles positions) : tant qu'elles manquent, la politique reste `verified: false` |
 | Commissions ES/MES | **RELEVÉES** (Apex, Rithmic : ES 3,98 $, MES 1,02 $ aller-retour) | Confirmation sur un relevé de votre compte |
 | Calendrier des jours fériés CME | **NON VÉRIFIÉ** | Source officielle CME à intégrer (Phase 2) |
 | Historique pour la recherche | **À DÉCIDER** | Option : Databento GLBX.MDP3 (déjà utilisé par votre robot zone), abonnement séparé |
@@ -34,6 +34,15 @@ est resté `live` environ 2 min 30 s après le gel avant de passer à `stale` (d
 8 réponses HTTP 200, même structure que SPX et SPY sauf le groupe `state` (Greeks), absent.
 
 Bilan : 54 requêtes, 54 réponses HTTP 200, aucune réponse 429.
+
+**Avant l'ouverture (2026-12-04, 08:33 New York, session cloud)** : premier `fluxes federgex suivre`
+en direct, 8 réponses SPX et SPY, verdict `HORS_SEANCE`. Groupe `state` vide, niveaux gamma à
+`null`, Build vide, et pourtant `status` = `live` (détails : docs/02).
+
+**Suivi en direct pendant la séance (2026-12-04, votre PC, 600 s)** : 120 réponses SPX et 120 SPY,
+toutes jugées nouvelles (`FRAIS` : contenu changé à chaque requête espacée de 5 s), les trois blocs
+Greeks dans chaque réponse, aucun champ de la correspondance absent, aucun champ inconnu ; 240
+réponses archivées sur votre PC. **Le flux FederGEX est opérationnel en direct dans FLUXES.**
 
 **Où est la clé** :
 * sur votre PC : fichier `C:\FLUXES\fluxes\.env`, ligne `FLUXES_FEDERGEX_API_KEY=` (ignoré par Git) ;
@@ -102,10 +111,27 @@ passerelle de données → FLUXES est donc un **flux live opérationnel**. Const
   liaisons, arrêt de la stratégie détecté puis nouvelle liaison 5 s plus tard.
 * **Stockage** : segment scellé sur votre PC et relu à l'identique.
 
-Restent à prouver en direct : ES (même connexion, deuxième instance de la stratégie), la charge de
-la séance américaine (ouverture à 9 h 30 New York, 15 h 30 à Paris), une coupure de la connexion
-Rithmic elle-même (seul l'arrêt de la stratégie a été provoqué). Le rapport complet reste sur votre PC
-(`reports\quantower\`) : il décrit vos données de marché et n'est pas publié.
+**Recette ES pendant la séance américaine (2026-12-04, 14:57 à 15:07 UTC, soit 9 h 57 à 10 h 07 New
+York, ESZ6)** : 7 critères sur 8. Le 8e (détection d'une déconnexion) n'a pas été provoqué ; il est
+prouvé sur MESZ6 la nuit précédente et ne dépend pas de l'instrument.
+
+* Charge de la séance tenue : environ 1,2 million d'événements en 600 s, aucune perte pendant la
+  liaison, aucune ligne rejetée, rejeu identique (2 segments scellés).
+* Mêmes constats que sur MES : MBP-10 sur 100 % des instantanés, comportement par prix,
+  `AggressorFlag` sur 100 % des transactions, aucun `TradeId`, aucun prix hors de la grille de 0,25.
+* Délai passerelle → FLUXES : médiane 1,0 ms, p99 46 ms sous la charge de la séance.
+* **Horloge du PC** : écart heure du PC - heure source médian de -283 ms, minimum -320 ms. Le PC
+  retarde donc d'au moins 0,32 s, contre 0,22 s onze heures plus tôt : l'horloge **dérive** (Windows
+  ne se resynchronise par défaut qu'environ une fois par semaine). FLUXES estimera ce décalage en
+  continu à partir du flux lui-même ; une resynchronisation avant chaque séance reste conseillée.
+* **À-coup du flux** : à 10:00:03 New York, 2,95 s sans aucun événement, et un événement reçu avec
+  1,9 s de retard. Origine indéterminée (Rithmic, réseau ou Quantower). Le moteur order flow doit
+  détecter ces trous et ces retards et dégrader la qualité du flux pendant qu'ils durent.
+
+Restent à prouver en direct : une coupure de la connexion Rithmic elle-même (à faire sans position
+ouverte : seul l'arrêt de la stratégie a été provoqué), le roulement vers ESH7 et MESH7. Les rapports
+complets restent sur votre PC (`reports\quantower\`) : ils décrivent vos données de marché et ne sont
+pas publiés.
 
 Conclusion de l'étude demandée : Quantower fournit tout ce dont l'order flow a besoin, sauf
 l'identifiant de transaction (non indispensable). **NinjaTrader n'est pas justifié.**
@@ -117,9 +143,9 @@ avec sa date, dans `config/sources/quantower.yaml` (`rights_reference`).
 
 | Catégorie | État établi | Reste à établir |
 |---|---|---|
-| Règles générales d'Apex | Évaluation Legacy 50K relevée le 2026-12-04 sur le centre d'aide Apex (sources dans `config/risk/apex_50k.yaml`) : seuil suiveur 2 500 $, objectif 3 000 $, 10 ES ou 100 MES, tout fermé à 16:59 ET, aucune automatisation | Confirmation des chiffres dans votre tableau de bord Apex (`verified: true`) |
-| Capacités techniques de la plateforme | API Quantower Algo (documentation officielle). Mesuré en direct le 2026-12-04 : MBP-10 complet, côté agresseur sur toutes les transactions, heure source partout, pas de `TradeId` | ES et séance américaine |
-| Droits d'accès aux données | Abonnement CME Level 2 souscrit dans Quantower (selon vous) | — |
+| Règles générales d'Apex | **Confirmées le 2026-12-04** par le texte officiel « Règles d'évaluation héritées » et la fiche du plan 50K FULL, fournis par vous (`config/risk/apex_50k.yaml`) : seuil suiveur de 2 500 $ sur le plus haut solde latent, qui cesse de monter quand il atteint 53 000 $ (Rithmic) ; objectif de 3 000 $ net des commissions ; 7 jours de trading au minimum ; 10 contrats (100 micros) tous instruments confondus ; pas de perte maximale journalière ; tout fermé avant 16:59 ET ; aucune automatisation | Vos limites internes ; le seuil affiché dans R\|Trader Pro au départ (47 500 $) |
+| Capacités techniques de la plateforme | API Quantower Algo (documentation officielle). Mesuré en direct le 2026-12-04 sur MESZ6 (nuit) et ESZ6 (séance américaine) : MBP-10 complet, côté agresseur sur toutes les transactions, heure source partout, pas de `TradeId` | Coupure de la connexion Rithmic |
+| Droits d'accès aux données | Abonnement CME Level 2 souscrit (selon vous) ; profondeur reçue en direct le 2026-12-04 | Selon Apex, un DOM acheté via Rithmic expire le dernier jour du mois sans renouvellement automatique : s'il a été acheté ainsi, le racheter début janvier, sinon la profondeur disparaît (FLUXES le signale) |
 | Autorisation spécifique d'Apex | Accord pour le **stockage**, déclaré par vous le 2026-12-04 | Conserver l'écrit d'Apex sur votre PC (jamais dans Git) |
 
 Décision du 2026-12-04 sur le **canal des signaux** : écran local et Telegram. Le jeton du bot

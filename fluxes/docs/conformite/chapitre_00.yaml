@@ -67,17 +67,16 @@ sections:
       Quantower) -> FLUXES, en local (127.0.0.1). FLUXES ne se connecte pas lui-même à Rithmic et ne détient aucun
       identifiant de trading. Stockage : accord officiel d''Apex déclaré par vous le 2026-12-04.'
   - texte: 'Instruments principaux : ES et MES'
-    statut: PARTIEL
+    statut: FAIT
     phase: 0
     preuves:
     - config/instruments.yaml
     - tests/unit/test_core_instruments.py::test_project_instrument_file_is_consistent
     - tests/unit/test_core_instruments.py::test_dollar_value
-    essai_reel: '2026-12-04 : MES reçu en direct (MESZ6, recette 8/8)'
-    reste: 'recette live sur le contrat ES actif (ESZ6, puis ESH7 après le roulement de décembre) : même connexion
-      et même passerelle, une deuxième instance de la stratégie suffit'
-    depend_de:
-    - pc_windows
+    essai_reel: '2026-12-04 : MES reçu en direct (MESZ6, recette 8/8) ; 2026-12-04, 9 h 57 à 10 h 07 New York (séance
+      américaine), ESZ6 : recette 7 critères sur 8 (déconnexion non provoquée, prouvée sur MESZ6) ; MBP-10 sur 100
+      % des instantanés ; côté agresseur sur 100 % des transactions ; environ 1,2 million d''événements sans perte
+      ; rejeu identique'
   - texte: 'Style de trading : multi-horizons, du scalping au day trading'
     statut: PARTIEL
     phase: 0

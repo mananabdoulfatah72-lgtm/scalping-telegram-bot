@@ -48,8 +48,10 @@ le vérifie à chaque exécution des tests.
 * **Prouvé en direct le 2026-12-04, sur votre PC** (recette de 600 s, MESZ6, 8 critères sur 8) :
   transactions avec côté agresseur, MBP-10 complet, horodatages, liaison sans perte, détection de
   l'arrêt, enregistrement et rejeu. Détails : `docs/07_blocages_et_dependances.md`.
-* **Pas encore prouvé en direct** : ES (deuxième instance de la stratégie), la charge de la séance
-  américaine, une coupure de la connexion Rithmic elle-même. La nature exacte de l'heure source
+* **Prouvé en direct le 2026-12-04, pendant la séance américaine** (ESZ6, 600 s, 7 critères sur 8,
+  la déconnexion n'ayant pas été provoquée) : environ 1,2 million d'événements sans perte, mêmes
+  constats que sur MES.
+* **Pas encore prouvé en direct** : une coupure de la connexion Rithmic elle-même. La nature exacte de l'heure source
   (bourse ou serveur Rithmic) et l'origine du côté agresseur (relayé ou calculé par Quantower) ne
   sont pas documentées par Quantower.
 * Deux points de l'API ne figurent pas dans la documentation. Ils sont lus par réflexion et

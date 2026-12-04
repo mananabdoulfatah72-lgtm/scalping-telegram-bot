@@ -186,8 +186,10 @@ sections:
     - src/fluxes/config/risk_policy.py
     - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_but_is_not_yet_verified
     - tests/unit/test_config.py::test_complete_verified_policy
-    reste: 'confirmer dans votre tableau de bord Apex les valeurs relevées le 2026-12-04 (verified: false) et fixer
-      vos limites internes'
+    essai_reel: Règles Apex confirmées le 2026-12-04 par le texte officiel « Règles d'évaluation héritées » et la
+      fiche du plan 50K FULL, fournis par vous
+    reste: 'fixer vos limites internes (perte journalière, risque par position, marge d''alerte, heure limite) :
+      la politique ne peut être déclarée vérifiée qu''une fois complète'
     depend_de:
     - apex
   - texte: Ne jamais coder définitivement les règles Apex dans le programme.

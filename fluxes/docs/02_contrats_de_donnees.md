@@ -127,8 +127,10 @@ Essais sur données réelles :
   séance, chaque réponse est jugée nouvelle ; après 16 h 00, le contenu figé est reconnu ;
 * `fluxes federgex suivre` en direct le 2026-12-04 à 08:33 New York, avant l'ouverture (20 s,
   8 réponses) : chaîne complète vérifiée (requête, archive, normalisation, verdict) ; verdict
-  `HORS_SEANCE` ; les `null` sont restés non disponibles et le groupe `state` vide a été signalé.
-  **Pas encore lancé pendant une séance.**
+  `HORS_SEANCE` ; les `null` sont restés non disponibles et le groupe `state` vide a été signalé ;
+* `fluxes federgex suivre` en direct sur votre PC pendant la séance du 2026-12-04 (600 s) : 120
+  réponses SPX et 120 SPY, toutes `FRAIS` (contenu changé à chaque requête espacée de 5 s), les
+  trois blocs Greeks dans chaque réponse, aucun champ absent ni inconnu.
 
 ### Couverture de l'abonnement FederGEX Elite
 
