@@ -67,6 +67,9 @@ sections:
     - tests/unit/test_data_quality.py::test_clock_skew_needs_samples
     - tests/unit/test_orderflow.py::test_rolling_minimum_follows_its_window
     - tests/unit/test_orderflow.py::test_clock_lag_is_reported_and_excess_delay_degrades_the_bar
+    - src/fluxes/runtime/clock_check.py
+    - tests/unit/test_runtime_session.py::test_offset_and_uncertainty_are_measured
+    - tests/unit/test_runtime_session.py::test_suspicious_answers_measure_nothing
     essai_reel: '2026-12-04 : recette MESZ6 de nuit, écart heure du PC - heure source médian de -220 ms ; recette
       ESZ6 en séance, médiane -283 ms et minimum -320 ms : l''horloge du PC retarde d''au moins 0,32 s et dérive
       ; 2026-12-04, rejeu ESZ6 : écart minimal heure du PC - heure source de -319 ms mesuré en continu sur toutes
@@ -75,7 +78,10 @@ sections:
       h 32 à 14 h 32 New York) : écart minimal heure du PC - heure source de -87 ms, sous le seuil de 250 ms'
     note: 'Le moteur suit le plus petit écart heure de la passerelle - heure source sur 5 minutes : négatif, il
       prouve que l''horloge du PC retarde. Le retard au-delà de ce minimum (le décalage s''y annule) dégrade la
-      barre au-delà de 500 ms. Resynchroniser l''heure de Windows avant chaque séance.'
+      barre au-delà de 500 ms. Resynchroniser l''heure de Windows avant chaque séance. « fluxes seance » mesure
+      aussi l''écart de l''horloge du PC auprès d''un serveur de temps (une requête SNTP), avant et après la séance,
+      avec son incertitude, sans jamais la corriger ; hors tolérance (250 ms), la séance ne part pas sans votre accord
+      (pas encore essayé sur votre PC).'
   - texte: Champs manquants.
     statut: PARTIEL
     phase: 2
@@ -137,6 +143,8 @@ sections:
     - tests/unit/test_storage.py::test_rotation_never_waits_for_the_seal
     - tests/unit/test_orderflow.py::test_delay_episodes_are_told_apart_by_the_bridge_heartbeats
     - tests/unit/test_orderflow.py::test_heartbeat_windows_show_the_longest_interval_around_them
+    - tests/unit/test_runtime_inventory.py::test_bridge_gaps_say_whether_the_bridge_itself_was_silent
+    - tests/unit/test_runtime_inventory.py::test_federgex_gaps_errors_and_frozen_content
     essai_reel: '2026-12-04, rejeu ESZ6 : silences mesurés en continu ; le plus long, 2,95 s à 10:00:03 New York,
       sous le seuil de séance (5 s), venait de FLUXES lui-même (scellement de l''archive dans la boucle de réception),
       corrigé le même jour ; 2026-12-04, essai en direct ESZ6 : plus long silence 0,44 s (seuil de séance 5 s) ;

@@ -75,12 +75,24 @@ class LoggingSettings(Strict):
     backup_count: int = Field(ge=1)
 
 
+class SessionCollectionSettings(Strict):
+    """``fluxes seance``: one command for a whole session collection."""
+
+    clock_reference_server: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$")
+    """Time server asked once (SNTP) before and after the session to MEASURE the PC clock offset;
+    null = not measured. Nothing is ever corrected automatically."""
+    grace_seconds: float = Field(default=300.0, ge=30.0, le=3600.0)
+    """After the planned end (or Ctrl+C), how long a collection may take to seal its archive and
+    print its report before it is stopped by force."""
+
+
 class GeneralSettings(Strict):
     schema_version: Literal[1]
     runtime: RuntimeSettings
     paths: PathSettings
     storage: StorageSettings
     logging: LoggingSettings
+    session_collection: SessionCollectionSettings = Field(default_factory=SessionCollectionSettings)
 
 
 # =============================================================================== sources/federgex.yaml

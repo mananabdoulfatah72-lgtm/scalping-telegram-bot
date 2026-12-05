@@ -5,6 +5,7 @@
     <data_dir>/normalized/<mode>/<dataset>/date=<YYYY-MM-DD>/... validated, normalised records (Parquet)
     <data_dir>/analytics/<mode>/<dataset>/run=<run_id>/...       features, events, scenarios
     <data_dir>/audit/<mode>/<YYYY-MM-DD>.audit.jsonl             hash-chained decision journal
+    <data_dir>/inventory/<mode>/<YYYY-MM-DD>.json                what a trading day holds, its gaps
     <data_dir>/historical/<provider>/<dataset>/...               imported history + provenance manifest
 
 Raw data is, by definition, data actually received: only LIVE (and unit-test fixtures) may be
@@ -55,3 +56,8 @@ def analytics_dir(data_dir: Path, mode: DataMode, dataset: str) -> Path:
 
 def audit_dir(data_dir: Path, mode: DataMode) -> Path:
     return data_dir / "audit" / mode_dir(mode)
+
+
+def inventory_dir(data_dir: Path, mode: DataMode) -> Path:
+    """Day inventories (``fluxes inventaire``): one JSON file per New York trading day."""
+    return data_dir / "inventory" / mode_dir(mode)

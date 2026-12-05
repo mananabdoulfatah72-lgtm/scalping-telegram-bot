@@ -11,6 +11,8 @@
     fluxes quantower recette      live acceptance test of the Quantower data bridge (8 criteria)
     fluxes orderflow rejouer      order-flow bars (delta, CVD, footprint, book) over the recorded bridge
     fluxes orderflow suivre       the same bars live, from the Quantower bridge (raw stream recorded)
+    fluxes seance                 a whole session in ONE command: checks, both collections, inventory
+    fluxes inventaire             what a trading day holds in the local archive, and its gaps
 
 Messages are in French (the user's language); exceptions keep their English technical text.
 """
@@ -28,6 +30,7 @@ import sys
 import threading
 import time
 from collections.abc import Iterator, Sequence
+from datetime import date
 from pathlib import Path
 from typing import TextIO
 
@@ -37,11 +40,19 @@ from fluxes.core.canonical import to_jsonable
 from fluxes.core.enums import DataMode, Source
 from fluxes.core.errors import FluxesError
 from fluxes.core.ids import IdSequence, deterministic_run_id, new_run_id
-from fluxes.core.time import NS_PER_S
+from fluxes.core.time import NS_PER_MS, NS_PER_S, ns_to_zone
 from fluxes.ingestion.federgex.capture import Classification, SnapshotCapture
 from fluxes.ingestion.federgex.client import FederGexClient, key_injection_from_env, limiter_windows
 from fluxes.ingestion.federgex.discovery import discover, render_markdown
-from fluxes.ingestion.federgex.follow import archived_records, build_monitors, follow, replay
+from fluxes.ingestion.federgex.follow import (
+    CalmDisplay,
+    VerdictLog,
+    archived_records,
+    build_monitors,
+    follow,
+    format_observation,
+    replay,
+)
 from fluxes.ingestion.federgex.probe import run_probe
 from fluxes.ingestion.quantower.acceptance import AcceptanceTracker, Verdict
 from fluxes.ingestion.quantower.orderflow_feed import (
@@ -54,7 +65,12 @@ from fluxes.ingestion.quantower.orderflow_feed import (
 from fluxes.ingestion.quantower.recette import run_recette
 from fluxes.ingestion.quantower.recorder import BridgeRecording, open_bridge_recording
 from fluxes.normalization.federgex_mapping import FederGexMapping, load_mapping
-from fluxes.normalization.federgex_monitor import FieldAudit, MonitorSettings, settings_from_hhmm
+from fluxes.normalization.federgex_monitor import (
+    FieldAudit,
+    MonitorSettings,
+    SnapshotObservation,
+    settings_from_hhmm,
+)
 from fluxes.observability.logging_setup import configure_logging
 from fluxes.orderflow.analysis import AnalysisStep, FlowEvent, OrderFlowAnalysis
 from fluxes.orderflow.bars import FlowBar
@@ -69,7 +85,16 @@ from fluxes.orderflow.render import (
     revision_line,
     summary_lines,
 )
-from fluxes.storage.layout import raw_stream_dir
+from fluxes.runtime import clock_check, preflight
+from fluxes.runtime.inventory import (
+    DayInventory,
+    InventorySettings,
+    build_inventory,
+    render_lines,
+    write_inventory,
+)
+from fluxes.runtime.session import ChildSpec, SessionOutcome, Supervisor
+from fluxes.storage.layout import inventory_dir, raw_stream_dir
 from fluxes.storage.raw_archive import RawArchiveWriter, iter_records
 from fluxes.tools import conformite as conf
 
@@ -316,6 +341,18 @@ def cmd_federgex_suivre(args: argparse.Namespace) -> int:
     print("\n".join(_engine_banner(mapping, settings)))
     monitors = build_monitors(channels, mapping, settings, run_id=run_id, data_mode=DataMode.LIVE)
     audit = FieldAudit()
+    verdicts = VerdictLog(cfg.paths.report_dir / "federgex" / f"fraicheur_direct_{run_id}.jsonl")
+    calm = CalmDisplay(print) if args.calme else None
+    if calm is not None:
+        print("Affichage calme : une ligne par changement d'état d'un canal, un résumé toutes les 5 minutes.")
+
+    def show(obs: SnapshotObservation) -> None:
+        verdicts(obs)
+        if calm is not None:
+            calm(obs)
+        else:
+            print(format_observation(obs))
+
     with RawArchiveWriter(
         cfg.paths.data_dir,
         data_mode=DataMode.LIVE,
@@ -340,12 +377,15 @@ def cmd_federgex_suivre(args: argparse.Namespace) -> int:
                     interval_s=interval,
                     out=print,
                     audit=audit,
+                    show=show,
                 )
 
         try:
             asyncio.run(main())
         except KeyboardInterrupt:
             print("Arrêt demandé.")
+        finally:
+            verdicts.close()
     print(audit.render(mapping.mapping_version))
     print(
         f"Réponses archivées : {len(capture.captured)} sous {cfg.paths.data_dir} "
@@ -765,6 +805,283 @@ def cmd_orderflow_suivre(args: argparse.Namespace) -> int:
     return 0 if error is None else 1
 
 
+# ----------------------------------------------------------------------------------- seance
+_SEANCE_LABELS = {"federgex": "FederGEX", "orderflow": "ES/MES  "}
+
+
+def _inventory_settings(cfg: FluxesConfig) -> InventorySettings:
+    cash = cfg.sessions.us_cash_equities
+    return InventorySettings(
+        timezone=cash.timezone,
+        session_start=cash.regular_session.start,
+        session_end=cash.regular_session.end,
+        federgex_channels=tuple(cfg.federgex.channels.enabled),
+        federgex_max_gap_s=cfg.quality.feeds.federgex_snapshot.max_receive_gap_seconds,
+        bridge_heartbeat_timeout_s=cfg.quantower.liveness.heartbeat_timeout_seconds,
+        bridge_market_gap_s=cfg.quantower.acceptance.max_market_data_gap_seconds,
+    )
+
+
+def _inventory(cfg: FluxesConfig, day: date, mode: DataMode) -> tuple[DayInventory, Path]:
+    inv = build_inventory(
+        cfg.paths.data_dir,
+        cfg.paths.report_dir,
+        day,
+        _inventory_settings(cfg),
+        mode=mode,
+        built_at_ns=time.time_ns(),
+        fluxes_version=__version__,
+    )
+    return inv, write_inventory(inv, inventory_dir(cfg.paths.data_dir, mode))
+
+
+def cmd_inventaire(args: argparse.Namespace) -> int:
+    cfg = _setup(args)
+    tz = cfg.sessions.us_cash_equities.timezone
+    try:
+        day = date.fromisoformat(args.jour) if args.jour else ns_to_zone(time.time_ns(), tz).date()
+    except ValueError:
+        print(f"Date invalide {args.jour!r} : AAAA-MM-JJ attendu (jour de New York).")
+        return 1
+    mode = DataMode.SYNTHETIC_TEST if args.donnees_de_test else DataMode.LIVE
+    print(f"Lecture vérifiée des archives du {day.isoformat()} (chaque segment contre son manifeste)...")
+    inv, path = _inventory(cfg, day, mode)
+    print("\n".join(render_lines(inv)))
+    print(f"Inventaire écrit : {path}")
+    print("Cet inventaire décrit vos données : usage personnel, ne pas le publier.")
+    return 0
+
+
+def _clock_check(measure: clock_check.ClockMeasure, max_ms: float, *, accept: bool) -> preflight.Check:
+    verdict = clock_check.clock_verdict(measure, int(max_ms * NS_PER_MS))
+    text = f"{clock_check.describe(measure)} ; tolérance {max_ms:g} ms (config/quality.yaml)"
+    status = preflight.CheckStatus
+    if verdict is clock_check.ClockVerdict.DANS_LA_TOLERANCE:
+        return preflight.Check("Horloge du PC", status.OK, text)
+    if verdict is clock_check.ClockVerdict.HORS_TOLERANCE and not accept:
+        return preflight.Check(
+            "Horloge du PC",
+            status.BLOQUANT,
+            f"{text} : dans un PowerShell administrateur, « w32tm /resync », puis relancez (ou relancez "
+            "avec --malgre-horloge : l'écart sera inscrit au bilan).",
+        )
+    if verdict is clock_check.ClockVerdict.NON_MESURE:
+        return preflight.Check("Horloge du PC", status.ATTENTION, text + " : écart inconnu, noté au bilan")
+    return preflight.Check("Horloge du PC", status.ATTENTION, text + " : noté au bilan")
+
+
+def _measure_clock(cfg: FluxesConfig, enabled: bool) -> clock_check.ClockMeasure | None:
+    server = cfg.general.session_collection.clock_reference_server
+    if not enabled or server is None:
+        return None
+    return clock_check.measure_clock_offset(server)
+
+
+def _child_argv(*parts: str) -> tuple[str, ...]:
+    return (sys.executable, "-m", "fluxes.cli", *parts)
+
+
+def _seance_specs(
+    cfg: FluxesConfig, args: argparse.Namespace, folder: Path, seance_id: str, duration_s: float
+) -> list[ChildSpec]:
+    specs: list[ChildSpec] = []
+    duration = f"{duration_s:.0f}"
+    if not args.sans_federgex:
+        specs.append(
+            ChildSpec(
+                "federgex",
+                _SEANCE_LABELS["federgex"],
+                _child_argv("federgex", "suivre", "--duree", duration, "--calme"),
+                folder / f"{seance_id}_federgex.log",
+            )
+        )
+    if not args.sans_orderflow:
+        port = args.port if args.port is not None else cfg.quantower.bridge.port
+        extra: list[str] = ["--port", str(port), "--barre", f"{args.barre:g}"]
+        if args.symboles:
+            extra += ["--symboles", *args.symboles]
+        if args.donnees_de_test:
+            extra.append("--donnees-de-test")
+        specs.append(
+            ChildSpec(
+                "orderflow",
+                _SEANCE_LABELS["orderflow"],
+                _child_argv("orderflow", "suivre", "--duree", duration, *extra),
+                folder / f"{seance_id}_orderflow.log",
+            )
+        )
+    return specs
+
+
+def _bilan_lines(
+    seance_id: str,
+    tz: str,
+    started_ns: int,
+    end_ns: int,
+    checks: Sequence[preflight.Check],
+    clocks: tuple[clock_check.ClockMeasure | None, clock_check.ClockMeasure | None],
+    outcome: SessionOutcome,
+    inv: DayInventory,
+    inventory_path: Path,
+    root: Path,
+) -> list[str]:
+    def hms(ns: int) -> str:
+        return ns_to_zone(ns, tz).strftime("%H:%M:%S")
+
+    def rel(path: Path) -> str:
+        try:
+            return path.relative_to(root).as_posix()
+        except ValueError:
+            return str(path)
+
+    lines = [
+        f"Bilan de la séance {seance_id} - {inv.day} (heures de New York)",
+        f"Collecte lancée à {hms(started_ns)}, fin prévue à {hms(end_ns)}"
+        + (" ; arrêtée par Ctrl+C" if outcome.interrupted else ""),
+        "Contrôles avant départ :",
+        *(f"  [{c.status.value}] {c.name} : {c.detail}" for c in checks),
+    ]
+    start_clock, end_clock = clocks
+    if start_clock is not None or end_clock is not None:
+        lines.append(
+            "Horloge du PC : au départ "
+            + (clock_check.describe(start_clock) if start_clock else "non mesurée")
+            + " ; à la fin "
+            + (clock_check.describe(end_clock) if end_clock else "non mesurée")
+        )
+    lines.append("Collectes :")
+    for child in outcome.children:
+        spec = child.spec
+        ended = hms(child.ended_ns) if child.ended_ns is not None else "?"
+        state = "terminée normalement" if child.clean else "INCIDENT"
+        detail = f"code {child.returncode}"
+        if child.stopped_early:
+            detail += ", arrêtée AVANT l'heure prévue"
+        if child.forced:
+            detail += ", arrêt FORCÉ après le délai de grâce (dernier segment non scellé)"
+        lines.append(
+            f"  {spec.label.strip()} ({' '.join(spec.argv[3:5])}) : {state} à {ended} ({detail}) ; "
+            f"journal complet : {rel(spec.log_path)}"
+        )
+        if not child.clean and child.tail:
+            lines += [f"      | {line}" for line in list(child.tail)[-8:]]
+    lines += render_lines(inv)
+    lines.append(f"Inventaire (pour la recherche) : {rel(inventory_path)}")
+    lines.append("Ce bilan décrit vos données : usage personnel, ne pas le publier.")
+    return lines
+
+
+def cmd_seance(args: argparse.Namespace) -> int:
+    cfg = _setup(args)
+    tz = cfg.sessions.us_cash_equities.timezone
+    test = bool(args.donnees_de_test)
+    if test and not args.sans_federgex:
+        print("--donnees-de-test : FederGEX n'a pas de données de test ; ajoutez --sans-federgex.")
+        return 1
+    if args.sans_federgex and args.sans_orderflow:
+        print("Rien à collecter : --sans-federgex et --sans-orderflow ensemble.")
+        return 1
+    mode = DataMode.SYNTHETIC_TEST if test else DataMode.LIVE
+    now = time.time_ns()
+    if args.duree is not None:
+        if args.duree <= 0:
+            print("--duree : un nombre de secondes positif est attendu.")
+            return 1
+        end_ns = now + int(args.duree * NS_PER_S)
+    else:
+        hhmm = args.jusqua or cfg.sessions.us_cash_equities.regular_session.end
+        end_ns = preflight.end_of_day_ns(now, hhmm, tz)
+        if end_ns - now < 60 * NS_PER_S:
+            print(
+                f"Fin prévue à {hhmm} (New York) : déjà passée ou dans moins d'une minute. Pour une autre "
+                "heure : --jusqua HH:MM ; pour une durée : --duree SECONDES."
+            )
+            return 1
+    day = ns_to_zone(now, tz).date()
+    hours = (end_ns - now) / preflight.NS_PER_HOUR
+    qt = cfg.quantower
+    port = args.port if args.port is not None else qt.bridge.port
+    print(
+        f"Séance du {day.isoformat()} : collecte jusqu'à {ns_to_zone(end_ns, tz):%H:%M} (New York), soit "
+        f"{hours:.2f} h. Aucune commande d'ordre n'existe dans FLUXES."
+    )
+    print("Contrôles avant départ...")
+    checks: list[preflight.Check] = []
+    if not args.sans_federgex:
+        injection = key_injection_from_env(os.environ)
+        present = (
+            injection != "client"
+            or load_secrets(cfg.paths.project_root).presence()["FLUXES_FEDERGEX_API_KEY"]
+        )
+        checks.append(preflight.check_secret(present, "FLUXES_FEDERGEX_API_KEY"))
+    if not args.sans_orderflow:
+        checks.append(preflight.check_port(qt.bridge.host, port))
+    clock_start = _measure_clock(cfg, not args.sans_horloge)
+    if clock_start is not None:
+        checks.append(
+            _clock_check(clock_start, cfg.quality.clock.max_abs_skew_ms, accept=bool(args.malgre_horloge))
+        )
+    streams = [(Source.FEDERGEX, ch) for ch in ([] if args.sans_federgex else cfg.federgex.channels.enabled)]
+    if not args.sans_orderflow:
+        streams.append((Source.QUANTOWER, "bridge"))
+    checks.append(
+        preflight.check_disk(
+            cfg.paths.data_dir,
+            streams,
+            hours=hours,
+            max_segment_bytes=cfg.general.storage.raw.max_segment_mb * 1024 * 1024,
+            mode=mode,
+        )
+    )
+    for check in checks:
+        print(f"  [{check.status.value}] {check.name} : {check.detail}")
+    if preflight.blocking(checks):
+        print("Séance NON lancée : corrigez ce qui est BLOQUANT ci-dessus, puis relancez la même commande.")
+        return 1
+    seance_id = new_run_id(mode, now)
+    folder = cfg.paths.report_dir / "seance" / day.isoformat()
+    if not args.sans_orderflow:
+        print(
+            "Dans Quantower : la stratégie « FLUXES - passerelle de donnees » doit tourner sur ES (et MES) "
+            f"avec le port {port}."
+        )
+    print(
+        f"Séance {seance_id} : les collectes démarrent (journaux complets dans {folder}). Ctrl+C arrête "
+        "proprement les deux ; sinon elles s'arrêtent seules à l'heure prévue."
+    )
+    supervisor = Supervisor(
+        _seance_specs(cfg, args, folder, seance_id, (end_ns - time.time_ns()) / NS_PER_S),
+        end_ns=end_ns,
+        out=lambda text: print(text, flush=True),
+        stamp=lambda ns: ns_to_zone(ns, tz).strftime("%H:%M:%S"),
+        grace_s=cfg.general.session_collection.grace_seconds,
+        cwd=cfg.paths.project_root,
+    )
+    outcome = supervisor.run()
+    clock_end = _measure_clock(cfg, not args.sans_horloge)
+    print("Inventaire du jour (lecture vérifiée des archives)...", flush=True)
+    inv, inventory_path = _inventory(cfg, day, mode)
+    lines = _bilan_lines(
+        seance_id,
+        tz,
+        now,
+        end_ns,
+        checks,
+        (clock_start, clock_end),
+        outcome,
+        inv,
+        inventory_path,
+        cfg.paths.project_root,
+    )
+    bilan = folder / f"bilan_{seance_id}.md"
+    bilan.parent.mkdir(parents=True, exist_ok=True)
+    bilan.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print()
+    print("\n".join(lines))
+    print(f"Bilan écrit : {bilan}")
+    return 0 if all(child.clean for child in outcome.children) else 1
+
+
 # ------------------------------------------------------------------------------- conformite
 _LARGEUR = 46
 
@@ -942,6 +1259,11 @@ def build_parser() -> argparse.ArgumentParser:
     suivre.add_argument("--canaux", nargs="+", metavar="CANAL", help="par défaut : canaux actifs (SPX SPY)")
     suivre.add_argument("--duree", type=float, default=600.0, help="durée en secondes (défaut 600)")
     suivre.add_argument("--intervalle", type=float, default=None, help="secondes entre deux tours (défaut 5)")
+    suivre.add_argument(
+        "--calme",
+        action="store_true",
+        help="n'afficher qu'un changement d'état par canal et un résumé toutes les 5 minutes",
+    )
     suivre.set_defaults(func=cmd_federgex_suivre)
     rejouer = fgx.add_parser(
         "rejouer", help="le même moteur sur les réponses archivées, puis l'audit des champs"
@@ -1021,6 +1343,43 @@ def build_parser() -> argparse.ArgumentParser:
         )
     of_rejouer.set_defaults(func=cmd_orderflow_rejouer)
     of_suivre.set_defaults(func=cmd_orderflow_suivre)
+
+    seance = sub.add_parser(
+        "seance", help="une séance entière en une commande : contrôles, FederGEX et ES/MES, inventaire"
+    )
+    fin = seance.add_mutually_exclusive_group()
+    fin.add_argument(
+        "--jusqua",
+        metavar="HH:MM",
+        help="heure de fin, New York (défaut : fin de la séance régulière, 16:00)",
+    )
+    fin.add_argument(
+        "--duree", type=float, default=None, help="durée en secondes (au lieu d'une heure de fin)"
+    )
+    seance.add_argument("--sans-federgex", action="store_true", help="ne collecter que ES/MES")
+    seance.add_argument("--sans-orderflow", action="store_true", help="ne collecter que FederGEX")
+    seance.add_argument(
+        "--port", type=int, default=None, help="port local (défaut : config/sources/quantower.yaml)"
+    )
+    seance.add_argument("--symboles", nargs="+", metavar="SYMBOLE", help="ex. ESZ6 (défaut : tous)")
+    seance.add_argument("--barre", type=float, default=60.0, help="durée d'une barre en secondes (défaut 60)")
+    seance.add_argument(
+        "--sans-horloge", action="store_true", help="ne pas mesurer l'écart de l'horloge du PC"
+    )
+    seance.add_argument(
+        "--malgre-horloge",
+        action="store_true",
+        help="collecter même si l'horloge du PC est hors tolérance (l'écart est inscrit au bilan)",
+    )
+    seance.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
+    seance.set_defaults(func=cmd_seance)
+
+    inventaire = sub.add_parser(
+        "inventaire", help="ce que contient l'archive locale pour un jour de séance, et ses trous"
+    )
+    inventaire.add_argument("--jour", metavar="AAAA-MM-JJ", help="jour de New York (défaut : aujourd'hui)")
+    inventaire.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
+    inventaire.set_defaults(func=cmd_inventaire)
 
     conformite = sub.add_parser("conformite", help="état de chaque exigence du cahier des charges")
     conformite.add_argument("--details", action="store_true", help="lister chaque exigence")

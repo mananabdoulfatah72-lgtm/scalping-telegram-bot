@@ -8,6 +8,7 @@ data/quarantine/<mode>/<SOURCE>/<flux>/<date>/...    données invalides/incompl�
 data/normalized/<mode>/<jeu>/date=<AAAA-MM-JJ>/...   données normalisées validées (Parquet, Phase 2)
 data/analytics/<mode>/<jeu>/run=<id>/...             caractéristiques, scénarios
 data/audit/<mode>/<AAAA-MM-JJ>.audit.jsonl           journal de décision chaîné
+data/inventory/<mode>/<AAAA-MM-JJ>.json             inventaire d'un jour de New York : couverture, trous, causes
 ```
 
 ## Archive brute
@@ -36,6 +37,25 @@ data/audit/<mode>/<AAAA-MM-JJ>.audit.jsonl           journal de décision chaîn
   segment invérifiable, jamais rejoué.
 * Les données FederGEX sont à usage personnel : elles ne quittent pas votre machine et ne sont
   jamais committées.
+
+## Inventaire du jour et bilan de séance
+
+`fluxes inventaire` (et la fin de `fluxes seance`) relit l'archive d'un jour de New York. Il ne
+retient que les segments scellés et vérifiés ; les segments non scellés ou corrompus sont listés,
+jamais utilisés. Pour chaque flux, sur la séance régulière, il donne :
+
+* la part de la séance réellement utilisable ;
+* chaque trou, avec son heure, sa durée et sa cause. Pour la passerelle, la cause dit si elle était
+  muette ou si ses battements arrivaient sans donnée de marché ;
+* pour FederGEX, les périodes où le contenu était figé, périmé ou invalide, d'après les verdicts du
+  direct (`reports/federgex/fraicheur_direct_<suivi>.jsonl` : heure, canal et verdict, aucune
+  valeur du fournisseur).
+
+Les seuils viennent de la configuration existante : 20 s sans réponse FederGEX valide, 5 s sans
+donnée de marché, 3 s sans battement de la passerelle.
+
+Le bilan de `fluxes seance` et le journal de chaque suivi sont écrits dans
+`reports/seance/<AAAA-MM-JJ>/`. Ce dossier est ignoré par Git, comme `data/`.
 
 ## Journal d'audit chaîné
 

@@ -2,19 +2,25 @@
 (``fluxes federgex rejouer``). One screen line per response, then the field audit.
 
 Live: every response is archived byte for byte (raw), then normalised and graded by the channel
-monitor. Replay: the same monitor reads the local archive in receipt order, so that the verdicts
-and comparisons are those that FLUXES would have produced live. Values shown are the provider's,
-in its own units; they stay on this machine (FederGEX data are not to be redistributed).
+monitor; each verdict is also written to a small local file (receipt time, channel, verdict) that
+the day inventory reads. ``CalmDisplay`` prints only what changes, for long collections.
+
+Replay: the same monitor reads the local archive in receipt order, so that the verdicts and
+comparisons are those that FLUXES would have produced live. Values shown are the provider's, in
+its own units; they stay on this machine (FederGEX data are not to be redistributed).
 """
 
 from __future__ import annotations
 
 import asyncio
 import heapq
+import json
 import time
+from collections import Counter
 from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Final
+from typing import Final, TextIO
 
 from fluxes.core.enums import DataMode, Source
 from fluxes.core.errors import AuthenticationError, SourceError
@@ -113,6 +119,76 @@ def format_observation(obs: SnapshotObservation) -> str:
     return line
 
 
+# ============================================================================ calm display
+_ALERT_VERDICTS: Final = frozenset({Freshness.FIGE, Freshness.PERIME, Freshness.INVALIDE})
+_NORMAL_VERDICTS: Final = frozenset({Freshness.FRAIS, Freshness.INCHANGE, Freshness.A_CONFIRMER})
+
+
+@dataclass(slots=True)
+class _ChannelView:
+    state: tuple[object, ...]
+    since_ns: int
+    verdicts: Counter[str] = field(default_factory=Counter)
+
+
+class CalmDisplay:
+    """For long collections: prints a channel's response only when its state changes (first
+    response, verdict leaving or returning to normal, an alert appearing or changing), and every
+    ``summary_every_s`` (receipt time) one summary line per channel. Errors are printed by the
+    follow itself, always. Nothing is lost: every response is archived, and replayable."""
+
+    def __init__(self, out: Printer, *, summary_every_s: float = 300.0) -> None:
+        self.out = out
+        self.summary_ns = int(summary_every_s * NS_PER_S)
+        self._views: dict[str, _ChannelView] = {}
+
+    @staticmethod
+    def _state(obs: SnapshotObservation) -> tuple[object, ...]:
+        verdict = "normal" if obs.freshness in _NORMAL_VERDICTS else obs.freshness.value
+        return (verdict, obs.issues, bool(obs.missing_paths), bool(obs.unknown_paths), obs.error)
+
+    def __call__(self, obs: SnapshotObservation) -> None:
+        state = self._state(obs)
+        view = self._views.get(obs.channel)
+        if view is None or view.state != state:
+            self.out(format_observation(obs))
+        if view is None:
+            view = self._views[obs.channel] = _ChannelView(state, obs.ts_recv_ns)
+        view.state = state
+        view.verdicts[obs.freshness.value] += 1
+        if obs.ts_recv_ns - view.since_ns >= self.summary_ns:
+            when = ns_to_zone(obs.ts_recv_ns, DISPLAY_TZ).strftime("%H:%M:%S")
+            minutes = (obs.ts_recv_ns - view.since_ns) / NS_PER_S / 60
+            counts = ", ".join(f"{k} {v}" for k, v in sorted(view.verdicts.items()))
+            self.out(
+                f"{when} {obs.channel:<4} résumé des {minutes:.0f} dernières minutes : "
+                f"{sum(view.verdicts.values())} réponse(s) ({counts})"
+            )
+            view.since_ns, view.verdicts = obs.ts_recv_ns, Counter()
+
+
+class VerdictLog:
+    """One JSON line per observation: receipt time, channel and verdict (no provider value), read
+    by the day inventory (``fluxes inventaire``) to know when the content was usable."""
+
+    def __init__(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path = path
+        self._file: TextIO | None = path.open("a", encoding="utf-8", newline="\n")
+
+    def __call__(self, obs: SnapshotObservation) -> None:
+        if self._file is None:
+            return
+        item = {"t_recv_ns": obs.ts_recv_ns, "canal": obs.channel, "fraicheur": obs.freshness.value}
+        self._file.write(json.dumps(item) + "\n")
+        self._file.flush()
+
+    def close(self) -> None:
+        if self._file is not None:
+            self._file.close()
+            self._file = None
+
+
 # ===================================================================================== replay
 def archived_records(
     data_dir: Path, channel: str, day: str | None = None, *, mode: DataMode = DataMode.LIVE
@@ -169,11 +245,13 @@ async def follow(
     mono_ns: Callable[[], int] = time.monotonic_ns,
     sleep: Callable[[float], Awaitable[object]] = asyncio.sleep,
     audit: FieldAudit | None = None,
+    show: Callable[[SnapshotObservation], None] | None = None,
 ) -> FieldAudit:
     """Poll every channel each ``interval_s`` until ``duration_s`` elapses (the client's rate
     limiter still decides when a request may leave). Stops at the first authentication error.
 
-    Pass ``audit`` to keep what was observed when the run is interrupted (Ctrl+C)."""
+    Pass ``audit`` to keep what was observed when the run is interrupted (Ctrl+C). ``show`` receives
+    each observation instead of its line being printed (calm display, verdict file)."""
     audit = audit if audit is not None else FieldAudit()
     deadline = mono_ns() + int(duration_s * NS_PER_S)
     interval_ns = int(interval_s * NS_PER_S)
@@ -195,7 +273,10 @@ async def follow(
                 raw_ref=record_ref,
             )
             audit.add(obs)
-            out(format_observation(obs))
+            if show is None:
+                out(format_observation(obs))
+            else:
+                show(obs)
         remaining = started + interval_ns - mono_ns()
         if remaining > 0 and mono_ns() + remaining < deadline:
             await sleep(remaining / NS_PER_S)

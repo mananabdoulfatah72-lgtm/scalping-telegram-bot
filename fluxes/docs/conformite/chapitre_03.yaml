@@ -1062,6 +1062,8 @@ sections:
     preuves:
     - tests/unit/test_data_quality.py::test_gate_fails_closed_on_missing_feed
     - tests/unit/test_contracts.py::test_unavailable_metrics_are_listed
+    - tests/unit/test_runtime_inventory.py::test_bridge_gaps_say_whether_the_bridge_itself_was_silent
+    - tests/unit/test_runtime_inventory.py::test_unsealed_and_corrupt_segments_are_listed_and_not_used
     essai_reel: 'recette du 2026-12-04 : 10 niveaux sur 100 % des instantanés ; heure source sur 100 % des événements
       ; absence de TradeId signalée'
     reste: 'contrôle continu dans le moteur en direct (phase 4) : à ce jour, mesuré par les recettes du 2026-12-04

@@ -65,8 +65,9 @@ livre les événements dans l'ordre de l'instant où l'information était connue
 | `market_structure`, `volatility`, `cross_market` | structure, VWAP, volatilité et régimes, relation ES et SPX | 4 | à faire |
 | `intelligence`, `contradictions`, `multi_horizon` | scénarios, preuves, comparaison des horizons | 5-6 | à faire |
 | `risk`, `validation`, `replay`, `shadow_mode`, `dashboard` | risque, validation statistique, rejeu, mode ombre, affichage | 5-7 | à faire |
+| `runtime` | collecte de séance (deux suivis côte à côte, chacun dans son processus), contrôles avant départ, mesure de l'horloge (SNTP), inventaire du jour | 2-3 | écrit, testé sur données synthétiques ; essai réel à faire |
 | `tools` | registre de conformité du cahier des charges | 1 | fait |
-| `cli` | `status`, `config check`, `federgex`, `quantower recette`, `orderflow`, `conformite` | 1-4 | fait |
+| `cli` | `status`, `config check`, `federgex`, `quantower recette`, `orderflow`, `seance`, `inventaire`, `conformite` | 1-4 | fait |
 
 ## Lecture du compte (décidée le 2026-12-04, à construire en phase 5)
 

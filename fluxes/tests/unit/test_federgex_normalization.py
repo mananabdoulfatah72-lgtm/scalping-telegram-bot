@@ -20,6 +20,7 @@ import yaml
 
 from fluxes import cli
 from fluxes.contracts.options import OptionsExposureSnapshot
+from fluxes.contracts.quality import QualityAssessment
 from fluxes.core.enums import DataMode, Provenance, QualityStatus, Source
 from fluxes.core.errors import AuthenticationError, ConfigurationError, SourceError
 from fluxes.core.ids import IdSequence
@@ -31,6 +32,8 @@ from fluxes.ingestion.federgex.field_registry import (
     SUPPORT_LIMITATIONS,
 )
 from fluxes.ingestion.federgex.follow import (
+    CalmDisplay,
+    VerdictLog,
     archived_records,
     build_monitors,
     compact,
@@ -907,6 +910,101 @@ def test_follow_keeps_a_given_audit(mapping: FederGexMapping, settings: MonitorS
         )
     )
     assert returned is audit and audit.channels["SPX"].snapshots == 1
+
+
+def test_follow_hands_each_observation_to_show(mapping: FederGexMapping, settings: MonitorSettings) -> None:
+    clock = [0]
+    capture = _FakeCapture()
+    client = _FakeClient({"SPX": [body(payload()), SourceError("HTTP 503")]}, clock, capture)
+
+    async def sleep(seconds: float) -> None:
+        clock[0] += int(seconds * NS)
+
+    monitors = build_monitors(["SPX"], mapping, settings, run_id="s", data_mode=DataMode.SYNTHETIC_TEST)
+    shown: list[SnapshotObservation] = []
+    lines: list[str] = []
+    asyncio.run(
+        follow(
+            client,  # type: ignore[arg-type]
+            capture,  # type: ignore[arg-type]
+            monitors,
+            duration_s=9.5,
+            interval_s=5.0,
+            out=lines.append,
+            mono_ns=lambda: clock[0],
+            sleep=sleep,
+            show=shown.append,
+        )
+    )
+    assert [o.freshness for o in shown] == [Freshness.FRAIS]
+    assert lines == ["SPX  ERREUR : HTTP 503"]  # errors are always printed
+
+
+def _obs(seconds: int, verdict: Freshness, *, issues: tuple[str, ...] = ()) -> SnapshotObservation:
+    t = T_SESSION + seconds * NS
+    return SnapshotObservation(
+        "SPX",
+        t,
+        verdict,
+        QualityAssessment("federgex:SPX", QualityStatus.OK, t),
+        None,
+        None,
+        None,
+        issues,
+        (),
+        (),
+    )
+
+
+def test_calm_display_prints_state_changes_and_summaries() -> None:
+    lines: list[str] = []
+    calm = CalmDisplay(lines.append, summary_every_s=60)
+    sequence = [
+        _obs(0, Freshness.FRAIS),
+        _obs(5, Freshness.INCHANGE),
+        _obs(10, Freshness.FRAIS),
+        _obs(15, Freshness.FIGE),
+        _obs(20, Freshness.FIGE),
+        _obs(25, Freshness.FIGE),
+        _obs(30, Freshness.FRAIS),
+        _obs(35, Freshness.FRAIS, issues=("anomalie de test",)),
+        _obs(40, Freshness.FRAIS, issues=("anomalie de test",)),
+        _obs(45, Freshness.FRAIS),
+        _obs(60, Freshness.FRAIS),
+        _obs(65, Freshness.FRAIS),
+    ]
+    for obs in sequence:
+        calm(obs)
+    assert [line[:21] for line in lines] == [
+        "15:00:00 SPX  FRAIS  ",
+        "15:00:15 SPX  FIGE   ",
+        "15:00:30 SPX  FRAIS  ",
+        "15:00:35 SPX  FRAIS  ",
+        "15:00:45 SPX  FRAIS  ",
+        "15:01:00 SPX  résumé ",
+    ]
+    assert lines[-1] == (
+        "15:01:00 SPX  résumé des 1 dernières minutes : 11 réponse(s) (FIGE 3, FRAIS 7, INCHANGE 1)"
+    )
+
+
+def test_verdict_log_holds_time_channel_and_verdict_only(tmp_path: Path) -> None:
+    log = VerdictLog(tmp_path / "federgex" / "fraicheur_direct_r.jsonl")
+    log(_obs(0, Freshness.FRAIS))
+    log(_obs(5, Freshness.PERIME))
+    log.close()
+    log(_obs(10, Freshness.FRAIS))  # closed: ignored
+    rows = [json.loads(x) for x in log.path.read_text(encoding="utf-8").splitlines()]
+    assert rows == [
+        {"t_recv_ns": T_SESSION, "canal": "SPX", "fraicheur": "FRAIS"},
+        {"t_recv_ns": T_SESSION + 5 * NS, "canal": "SPX", "fraicheur": "PERIME"},
+    ]
+
+
+def test_calm_option_of_the_follow_command() -> None:
+    parser = cli.build_parser()
+    assert parser.parse_args(["federgex", "suivre", "--calme"]).calme is True
+    assert parser.parse_args(["federgex", "suivre"]).calme is False
 
 
 # ======================================================================================= CLI

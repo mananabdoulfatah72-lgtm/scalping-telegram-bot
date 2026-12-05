@@ -41,6 +41,16 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
   (unité, échéance et méthode non précisées). Quatre précisions du fournisseur accompagnent
   désormais chaque snapshot : échelle propre au fournisseur, signes et formules non divulgués,
   expositions modélisées, IV seulement quand elle est disponible.
+* Collecte de séance en une commande (`fluxes seance`), écrite et testée sur données synthétiques,
+  **pas encore essayée sur votre PC** :
+  - contrôles avant le départ : clé, port, disque estimé d'après vos archives, horloge mesurée par
+    une requête SNTP (jamais corrigée) ;
+  - suivis FederGEX et order flow côte à côte, dans deux processus, jusqu'à la fin de séance ;
+  - suivi FederGEX en affichage calme (`--calme`), avec ses verdicts de fraîcheur conservés ;
+  - inventaire du jour (`fluxes inventaire`) : part utilisable de la séance, trous et causes,
+    segments non scellés ou corrompus ; bilan dans `reports/seance/`.
+* Ordre de construction révisé pour la fenêtre d'évaluation Apex : le contrôleur de risque passe
+  juste après la collecte (`docs/08`).
 
 ## Phase 2 (2026-12-03)
 

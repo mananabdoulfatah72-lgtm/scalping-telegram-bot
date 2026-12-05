@@ -33,9 +33,9 @@ L'exécution reste entièrement manuelle : FLUXES ne contient aucune commande d'
 
 Contrôleur de risque (chapitre 11) : la politique Apex est complète et vérifiée dans
 `config/risk/apex_50k.yaml` (règles du texte officiel et vos limites internes, 2026-12-04). Le
-contrôleur sera construit avec le moteur de décision. Il lira le solde et le P&L de votre compte en
-lecture seule dans Quantower, par un composant séparé de la passerelle de marché (décidé le
-2026-12-04, voir `docs/01`).
+contrôleur est avancé juste après la collecte (ordre révisé le 2026-12-05, ci-dessous). Il lira le
+solde et le P&L de votre compte en lecture seule dans Quantower, par un composant séparé de la
+passerelle de marché (décidé le 2026-12-04, voir `docs/01`).
 
 ## Dimensions à étudier et à combiner
 
@@ -107,28 +107,66 @@ Limites de FederGEX :
 Aucune validation statistique n'est possible avant plusieurs semaines de données réelles. Chaque
 séance non enregistrée est perdue pour le contexte options.
 
-À faire dès que possible, à chaque séance régulière :
+À chaque séance régulière, une seule commande suffit : `fluxes seance` (2026-12-05).
 
-* lancer `fluxes federgex suivre` et `fluxes orderflow suivre`, avec le flux brut enregistré ;
-* resynchroniser l'horloge du PC avant la séance.
+1. **Contrôles avant le départ.**
+   * Clé FederGEX présente et port de la passerelle libre.
+   * Place sur le disque, estimée d'après le débit de vos propres archives.
+   * Écart de l'horloge du PC, mesuré auprès d'un serveur de temps et jamais corrigé. Hors
+     tolérance, la séance ne part pas sans `--malgre-horloge`.
+2. **Les deux suivis côte à côte.** Le suivi FederGEX (affichage calme) et le suivi order flow
+   tournent chacun dans son propre processus : l'arrêt de l'un n'arrête pas l'autre.
+3. **Arrêt en fin de séance régulière** : 16:00 New York par défaut, ou `--jusqua` / `--duree`.
+4. **Inventaire du jour** (aussi seul : `fluxes inventaire`), puis un bilan dans
+   `reports/seance/`. Pour chaque flux, il donne :
+   * la part de la séance réellement utilisable ;
+   * chaque trou, avec son heure et sa cause ;
+   * les segments non scellés ou corrompus.
 
-Idéalement, enregistrer aussi la nuit pour les plus hauts et plus bas de la nuit et de la veille. Une
-heure de séance ES en milieu de journée occupe environ 42 Mo d'archive compressée ; l'ouverture est
-plus chargée.
+État : écrit et testé sur données synthétiques, **pas encore essayé sur votre PC**. Les deux
+commandes séparées (`fluxes federgex suivre`, `fluxes orderflow suivre`) restent le repli.
 
-## Ordre de construction proposé
+Resynchroniser l'horloge du PC avant la séance (`w32tm /resync`). Idéalement, enregistrer aussi la
+nuit, pour les plus hauts et plus bas de la nuit et de la veille. Une heure de séance ES en milieu
+de journée occupe environ 42 Mo d'archive compressée ; l'ouverture est plus chargée.
 
-1. Stabiliser l'order flow v1 : rejouer l'heure enregistrée, faire un suivi en direct, puis geler.
-2. Collecte de séance en une commande : FederGEX et passerelle ensemble, arrêt en fin de séance.
-3. Couche de données normalisées : la table de caractéristiques à date (order flow et champs FederGEX
-   observés) et la table des résultats futurs.
-4. Moteurs Market Structure (VWAP, ranges, sommets et creux, cassures) et Volatility & Regime.
-5. Moteurs options sur les champs FederGEX réels uniquement, et correspondance ES et SPX avec son
+## Ordre de construction proposé (révisé le 2026-12-05)
+
+Votre évaluation Apex dure encore une trentaine de jours, soit environ 18 séances régulières :
+
+* Noël et le jour de l'an sont fermés ;
+* le 24 décembre est écourté ;
+* le roulement de ESZ6 vers ESH7 a lieu vers le 10 décembre.
+
+C'est trop peu pour valider statistiquement une configuration. Pendant l'évaluation, toutes les
+analyses de FLUXES restent donc des recherches (`RESEARCH_ONLY`), jamais des signaux. Ce qui peut
+servir tout de suite ne demande aucune validation statistique : contrôler les règles du compte et
+vos limites. Le contrôleur de risque passe donc juste après la collecte.
+
+1. Stabiliser l'order flow v1 : le rejeu de l'heure enregistrée est fait. Restent un suivi en
+   direct, puis le gel.
+2. Collecte de séance en une commande (`fluxes seance`) : écrite et testée ; essai réel à faire.
+3. Contrôleur de risque Apex, déterministe et sans aucune action sur le compte.
+   * **Contrôle d'un plan avant l'entrée.** La perte au stop vaut distance × taille × valeur du
+     tick, plus commissions et glissement supposé ; elle doit rester au plus à 250 $. Sont aussi
+     contrôlés :
+     - l'objectif gain/risque ;
+     - le budget restant du jour ;
+     - les pertes consécutives ;
+     - la distance au seuil de liquidation ;
+     - le temps restant avant 16:59.
+   * **Suivi en séance** (seuil suiveur, pertes du jour, alertes). Il demande le lecteur de compte
+     en lecture seule : un composant séparé de la passerelle de marché, à essayer sur votre compte.
+4. Couche de données normalisées : la table de caractéristiques à date (order flow et champs
+   FederGEX observés) et la table des résultats futurs.
+5. Moteurs Market Structure (VWAP, ranges, sommets et creux, cassures) et Volatility & Regime. Ils
+   donnent un contexte descriptif, présenté comme tel.
+6. Moteurs options sur les champs FederGEX réels uniquement, et correspondance ES et SPX avec son
    incertitude.
-6. Registre des configurations et moteur de validation (walk-forward, hors échantillon, ablation).
+7. Registre des configurations et moteur de validation (walk-forward, hors échantillon, ablation).
    Ils sont testés sur données synthétiques, puis appliqués quand l'historique suffit.
-7. Ensuite, dans l'ordre :
+8. Ensuite, dans l'ordre :
    * configurations A à F, contradictions et multi-horizons ;
-   * moteur de décision et contrôleur de risque Apex ;
+   * moteur de décision ;
    * mode ombre ;
    * interface.

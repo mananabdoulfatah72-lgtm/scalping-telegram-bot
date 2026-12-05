@@ -24,6 +24,16 @@ storage:
     fsync_every_seconds: 2.0
     compression_on_seal: zstd   # zstd (Python 3.14 compression.zstd) | gzip | none
 
+session_collection:
+  # fluxes seance : collecte d'une seance en une seule commande.
+  # Serveur de temps interroge une fois avant et une fois apres la seance (SNTP, lecture seule) pour
+  # MESURER l'ecart de l'horloge du PC ; celui de Windows par defaut. Rien n'est corrige
+  # automatiquement : la resynchronisation reste votre commande (w32tm /resync). null = pas de mesure.
+  clock_reference_server: time.windows.com
+  # Apres l'heure de fin (ou Ctrl+C), delai laisse a chaque collecte pour sceller son archive et
+  # ecrire son bilan avant un arret force.
+  grace_seconds: 300
+
 logging:
   level: INFO
   json_file: fluxes.jsonl
