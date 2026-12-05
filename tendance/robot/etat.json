@@ -2,12 +2,15 @@
   "comptes": {
     "melange": {
       "debut": "2026-09-25",
-      "derniere_date": "2026-12-03",
-      "solde": 48230.584795171424,
+      "derniere_date": "2026-12-04",
+      "solde": 48143.7087468355,
       "plus_haut": 50276.00947498293,
       "positions": {
-        "Euro": -1.0,
-        "Ether": -6.0
+        "Dollar australien": -1.0,
+        "Dollar canadien": 1.0,
+        "Franc suisse": -1.0,
+        "Bitcoin": -1.0,
+        "Ether": 9.0
       },
       "phidias": {
         "etat": "en cours",
@@ -17,16 +20,18 @@
     },
     "tendance": {
       "debut": "2026-09-25",
-      "derniere_date": "2026-12-03",
-      "solde": 50701.26961529191,
+      "derniere_date": "2026-12-04",
+      "solde": 50659.88254709724,
       "plus_haut": 50701.26961529191,
       "positions": {
         "Taux 2 ans": -1.0,
         "Euro": -1.0,
+        "Dollar australien": -1.0,
+        "Yen": -1.0,
         "Franc suisse": -2.0,
         "Cuivre": -1.0,
-        "Bitcoin": -1.0,
-        "Ether": -6.0
+        "Bitcoin": -2.0,
+        "Ether": -1.0
       },
       "phidias": {
         "etat": "perdu",
