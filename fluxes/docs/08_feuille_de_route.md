@@ -85,7 +85,8 @@ Limites de FederGEX :
      une valeur n'entre qu'après son heure de calcul, pour qu'il n'y ait aucune anticipation.
    * Une valeur manquante reste indisponible ; elle n'est jamais remplie.
 3. **Résultats futurs** dans une table séparée : rendement, MFE et MAE par horizon, en ticks, après
-   coûts. Les caractéristiques ne les voient jamais.
+   coûts. Les caractéristiques ne les voient jamais. Version 1 écrite le 2026-12-07
+   (`fluxes orderflow rejouer --resultats`, `docs/formulas/resultats_futurs_v1.md`).
 4. **Registre des configurations** (chapitre 12). Chaque configuration a :
    * un identifiant et une version ;
    * une hypothèse, des entrées, des paramètres et des règles ;
@@ -156,9 +157,10 @@ hors échantillon, la suivre en mode ombre, puis seulement l'appliquer à 1 MES,
    * **Market Structure (4.5)** : écrit et testé sur données synthétiques le 2026-12-07
      (`docs/formulas/market_structure_v1.md`) ; il tourne avec `fluxes orderflow suivre` et
      `rejouer`. Reste son rejeu sur un enregistrement réel.
-   * **Rejeu commun** de tous les moteurs sur un enregistrement : archives FederGEX et passerelle
-     fusionnées dans l'ordre du temps, table des caractéristiques à date et table des résultats
-     futurs (rendements, excursions favorable et défavorable par horizon, après coûts).
+   * **Rejeu commun** de tous les moteurs sur un enregistrement. Fait le 2026-12-07 : les résultats
+     futurs de chaque barre et de chaque événement, par horizon (30 s à la fin de séance), après
+     coûts, avec `fluxes orderflow rejouer --resultats`. Restent : les archives FederGEX fusionnées
+     dans l'ordre du temps et la table des caractéristiques à date (avec 4.6, 4.1 à 4.3 et 4.7).
    * **Volatility & Regime (4.6)**.
    * **Options (4.1 à 4.3)** sur les champs FederGEX réels uniquement, et **Cross-Market (4.7)** :
      correspondance ES et SPX avec son incertitude.

@@ -71,6 +71,22 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
   Méthode : `docs/formulas/market_structure_v1.md`.
 * Ordre de construction révisé le 2026-12-07 à votre demande : les moteurs des chapitres 4 à 6
   passent en premier, puis le registre des configurations et la validation (`docs/08`).
+* Résultats futurs par horizon v1 (chapitres 5.1 à 5.4, 9 et 10 du cahier), avec
+  `fluxes orderflow rejouer --resultats`. C'est une **description de l'échantillon, pas une
+  validation** :
+  - observations : chaque barre de la séance régulière (la référence) et chaque événement order
+    flow v1 et structure v1. Les événements portent désormais leur sens (hausse, baisse, achat,
+    vente, bid, ask) ;
+  - horizons de `config/horizons.yaml` : 30 s à 5 min, 15 min à 2 h, fin de séance. Entrée à la
+    première transaction 5 s après le moment où l'information est connue ;
+  - mesures : mouvement, plus haut et plus bas atteints, net d'un achat et d'une vente après
+    commission et glissement, avec le même modèle de coûts pour tous les horizons ;
+  - une fenêtre mal couverte (trou, barre incomplète) ne donne aucune valeur, seulement sa raison.
+    Aucun résultat ne dépasse la fin de la séance régulière ;
+  - synthèse par groupe et par horizon : espérance nette, part gagnante, gains et pertes moyens,
+    profit factor, excursions. Deux hypothèses de coûts ne sont jamais mélangées.
+
+  Méthode : `docs/formulas/resultats_futurs_v1.md`.
 
 ## Phase 2 (2026-12-03)
 

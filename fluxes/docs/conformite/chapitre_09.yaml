@@ -58,11 +58,23 @@ sections:
       écrites en direct et donne les heures de scellement de l''archive.'
   - Données normalisées.
   - texte: Métriques calculées.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 4
+    preuves:
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    reste: format en colonnes (Parquet / DuckDB) ; métriques des moteurs options, volatilité et cross-market (4.1
+      à 4.3, 4.6, 4.7)
+    note: Rejeu et suivi écrivent les métriques order flow v1 et structure de marché v1 (reports/orderflow, reports/structure),
+      et le rejeu les résultats futurs (reports/resultats).
   - texte: Événements analytiques.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 4
+    preuves:
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: format en colonnes (Parquet / DuckDB) ; événements des moteurs options, volatilité et cross-market (4.1
+      à 4.3, 4.6, 4.7)
+    note: Chaque événement order flow v1 et structure v1 est écrit avec ses faits justificatifs.
   - texte: Scénarios proposés.
     statut: A_FAIRE
     phase: 5
@@ -98,22 +110,60 @@ sections:
     statut: A_FAIRE
     phase: 6
   exigences:
-  - Respect de l'ordre chronologique.
+  - texte: Respect de l'ordre chronologique.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_orderflow.py::test_replay_of_the_recorded_bridge_gives_the_same_bars
+    - tests/unit/test_outcomes.py::test_price_path_orders_trades_and_finds_them
+    - tests/unit/test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over
+    reste: rejeu commun avec FederGEX dans l'ordre du temps (4.7)
+    note: Le rejeu order flow nourrit les moteurs dans l'ordre des messages enregistrés ; les résultats futurs trient
+      les transactions par heure source.
   - texte: Aucun biais d'anticipation.
     statut: PARTIEL
     preuves:
     - tests/safety/test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock
     - tests/unit/test_data_quality.py::test_gate_refuses_future_assessment
-    reste: moteur de replay (phase 6)
+    - docs/formulas/resultats_futurs_v1.md
+    - tests/unit/test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over
+    reste: FederGEX dans le même rejeu (4.7) ; configurations figées avant l'observation de leurs résultats (phase
+      6)
+    note: Les résultats futurs ne sont calculés qu'une fois la journée de l'observation terminée et ne retournent
+      jamais vers les moteurs.
   - texte: Aucun accès à une information future.
     statut: PARTIEL
     preuves:
     - tests/safety/test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock
     - tests/unit/test_data_quality.py::test_gate_refuses_future_assessment
-    reste: moteur de replay (phase 6)
-  - Gestion explicite des données manquantes.
-  - Frais et slippage.
-  - Prise en compte des sessions.
+    - docs/formulas/resultats_futurs_v1.md
+    - tests/unit/test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over
+    reste: FederGEX dans le même rejeu (4.7) ; configurations figées avant l'observation de leurs résultats (phase
+      6)
+    note: Les résultats futurs ne sont calculés qu'une fois la journée de l'observation terminée et ne retournent
+      jamais vers les moteurs.
+  - texte: Gestion explicite des données manquantes.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_outcomes.py::test_missing_data_gives_no_result_only_the_reason
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    reste: données FederGEX manquantes dans le rejeu commun (4.7)
+    note: Une fenêtre non couverte par des barres contiguës et complètes ne donne aucune valeur, seulement sa raison
+      (trou, barre incomplète, enregistrement arrêté).
+  - texte: Frais et slippage.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_entry_exit_and_excursions_after_costs
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: confirmer les commissions sur un relevé de votre compte ; calibrer le glissement en mode ombre
+    depend_de:
+    - commissions
+  - texte: Prise en compte des sessions.
+    statut: PARTIEL
+    preuves:
+    - tests/unit/test_outcomes.py::test_no_result_crosses_the_end_of_the_regular_session
+    - tests/unit/test_outcomes.py::test_trades_outside_the_regular_session_are_not_kept
+    reste: jours fériés et séances écourtées, inconnus du calendrier ; résultats par moment de la séance (5.4)
   - texte: Résultats reproductibles.
     statut: PARTIEL
     preuves:
@@ -121,6 +171,7 @@ sections:
     - tests/unit/test_core_metrics_canonical_ids.py::test_replay_run_id_is_reproducible
     - tests/unit/test_core_metrics_canonical_ids.py::test_canonical_hash_is_deterministic
     - tests/unit/test_storage.py::test_bytes_written_are_platform_independent
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
     reste: moteur de replay (phase 6)
   - texte: Ne jamais supposer que l'historique MBP-10 existe si le fournisseur ne le fournit pas.
     statut: A_FAIRE

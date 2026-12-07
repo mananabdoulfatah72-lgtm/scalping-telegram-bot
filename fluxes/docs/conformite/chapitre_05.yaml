@@ -23,12 +23,31 @@ sections:
     - src/fluxes/core/enums.py
     - config/costs.yaml
     - tests/unit/test_contracts.py::test_candidate_invariants
-    reste: modèles de recherche par horizon (phases 5 et 6)
-    note: Les trois horizons (SCALP, INTRADAY, DAY) existent dans les contrats ; un seul modèle de coûts pour les
-      trois.
-  - Le moteur doit rechercher et évaluer les opportunités sur plusieurs horizons de détention, sans décider à l'avance
-    lequel est supérieur.
-  - Trois familles doivent être étudiées.
+    - config/horizons.yaml
+    - tests/unit/test_outcomes.py::test_horizons_and_costs_come_from_the_configuration
+    reste: modèles de recherche par horizon (chapitre 6, phase 6)
+    note: Les trois horizons (SCALP, INTRADAY, DAY) existent dans les contrats. Depuis le 2026-12-07, chaque observation
+      d'un rejeu est mesurée sur les trois familles de config/horizons.yaml (30 s à 5 min, 15 min à 2 h, fin de
+      séance), avec un même modèle de coûts pour tous les horizons et tous les groupes.
+  - texte: Le moteur doit rechercher et évaluer les opportunités sur plusieurs horizons de détention, sans décider
+      à l'avance lequel est supérieur.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/multi_horizon/outcomes.py
+    - docs/formulas/resultats_futurs_v1.md
+    - tests/unit/test_outcomes.py::test_entry_exit_and_excursions_after_costs
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    reste: rechercher des configurations (chapitre 6) et les valider hors échantillon (phase 6)
+    note: « fluxes orderflow rejouer --resultats » mesure chaque observation sur tous les horizons, avec un même
+      modèle de coûts pour tous les horizons et tous les groupes ; aucun horizon n'est privilégié.
+  - texte: Trois familles doivent être étudiées.
+    statut: PARTIEL
+    preuves:
+    - config/horizons.yaml
+    - tests/unit/test_outcomes.py::test_horizons_and_costs_come_from_the_configuration
+    - tests/unit/test_outcomes.py::test_horizon_settings_refuse_what_cannot_be_measured
+    reste: modèles de recherche par famille (chapitre 6, phase 6)
+    note: Familles A (scalping), B (intraday) et C (day trading) de config/horizons.yaml (statut PROVISIONAL).
 - id: '5.1'
   titre: Horizon A — Scalping
   debut: 5.1 Horizon A — Scalping
@@ -41,11 +60,19 @@ sections:
     - rithmic
   exigences:
   - texte: Étudier les configurations de très court terme, de quelques secondes à quelques minutes.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 6
+    preuves:
+    - config/horizons.yaml
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_entry_exit_and_excursions_after_costs
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    reste: configurations (chapitre 6) sur plusieurs semaines d'enregistrements, puis validation (phase 6)
     depend_de:
     - rithmic
     - historique
+    note: Horizons de 30 s, 1, 2 et 5 min mesurés après chaque observation, entrée 5 s après le moment où l'information
+      est connue.
   - MBP-10.
   - Time & Sales.
   - Delta et CVD.
@@ -62,10 +89,15 @@ sections:
     - config/costs.yaml
     - src/fluxes/contracts/scenario.py
     - tests/unit/test_contracts.py::test_costs_are_non_negative
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_horizons_and_costs_come_from_the_configuration
+    - tests/unit/test_outcomes.py::test_entry_exit_and_excursions_after_costs
     reste: confirmer les commissions relevées (config/costs.yaml) sur un relevé de votre compte et calibrer le glissement
       en mode ombre
     depend_de:
     - commissions
+    note: 'Chaque résultat futur est net de la commission aller-retour et d''un glissement d''un tick par côté (ordre
+      au marché) : un mouvement nul coûte 28,98 $ sur ES (docs/formulas/resultats_futurs_v1.md).'
 - id: '5.2'
   titre: Horizon B — Intraday court et moyen
   debut: 5.2 Horizon B — Intraday court et moyen
@@ -77,11 +109,17 @@ sections:
     depend_de: *id001
   exigences:
   - texte: Étudier les configurations pouvant durer plusieurs minutes à plusieurs heures.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 6
+    preuves:
+    - config/horizons.yaml
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    reste: configurations (chapitre 6) sur plusieurs semaines d'enregistrements, puis validation (phase 6)
     depend_de:
     - rithmic
     - historique
+    note: Horizons de 15 min, 30 min, 1 h et 2 h mesurés après chaque observation.
   - Order Flow.
   - Structure de marché.
   - VWAP.
@@ -94,8 +132,16 @@ sections:
   - Continuations.
   - Retournements.
   - Confluences multi-couches.
-  - Le moteur doit pouvoir identifier une opportunité dont l'entrée repose sur un déclencheur précis, mais dont
-    le potentiel nécessite davantage de temps pour se développer.
+  - texte: Le moteur doit pouvoir identifier une opportunité dont l'entrée repose sur un déclencheur précis, mais
+      dont le potentiel nécessite davantage de temps pour se développer.
+    statut: PARTIEL
+    phase: 6
+    preuves:
+    - docs/formulas/resultats_futurs_v1.md
+    - tests/unit/test_outcomes.py::test_the_replay_observes_each_event_apart_from_the_reference
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    reste: configurations et sélection de l'horizon (5.5, chapitre 6), validées hors échantillon
+    note: Le même déclencheur est mesuré sur les horizons courts et longs, côte à côte dans la synthèse du rejeu.
 - id: '5.3'
   titre: Horizon C — Day Trading
   debut: 5.3 Horizon C — Day Trading
@@ -107,11 +153,18 @@ sections:
     depend_de: *id001
   exigences:
   - texte: Étudier les positions pouvant être conservées pendant une grande partie de la séance américaine.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 6
+    preuves:
+    - config/horizons.yaml
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_no_result_crosses_the_end_of_the_regular_session
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    reste: configurations (chapitre 6) sur plusieurs semaines d'enregistrements, puis validation (phase 6)
     depend_de:
     - rithmic
     - historique
+    note: 'Horizon « fin de séance » : sortie à la dernière transaction avant 16:00 New York.'
   - texte: Contexte options global.
     statut: A_FAIRE
     phase: 5
@@ -126,14 +179,24 @@ sections:
   - Zones d'acceptation et de rejet.
   - Expansion directionnelle.
   - Relations entre options et futures.
-  - Le moteur doit pouvoir distinguer une configuration de continuation intraday d'un simple mouvement de quelques
-    minutes.
+  - texte: Le moteur doit pouvoir distinguer une configuration de continuation intraday d'un simple mouvement de
+      quelques minutes.
+    statut: PARTIEL
+    phase: 6
+    preuves:
+    - docs/formulas/resultats_futurs_v1.md
+    - tests/unit/test_outcomes.py::test_the_replay_observes_each_event_apart_from_the_reference
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    reste: configurations (chapitre 6) et validation hors échantillon (phase 6)
+    note: Pour un même événement, la synthèse place les horizons de quelques minutes et la fin de séance côte à
+      côte, avec les excursions maximales.
   - texte: Les positions overnight ne font pas partie de la mission initiale.
     statut: FAIT
     preuves:
     - config/risk/apex_50k.yaml
+    - tests/unit/test_outcomes.py::test_no_result_crosses_the_end_of_the_regular_session
     controle: aucun module ne traite de position overnight ; la politique de risque prévoit une heure de sortie
-      (session.flat_by)
+      (session.flat_by) ; aucun résultat futur ne dépasse la fin de la séance régulière
 - id: '5.4'
   titre: Comparaison quantitative des horizons
   debut: 5.4 Comparaison quantitative des horizons
@@ -146,22 +209,98 @@ sections:
     - historique
   exigences:
   - texte: Ne jamais supposer que le scalping est la meilleure approche.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 6
-    note: Aucun horizon n'est privilégié dans le code.
+    preuves:
+    - config/horizons.yaml
+    - docs/formulas/resultats_futurs_v1.md
+    - tests/unit/test_outcomes.py::test_summary_and_files_describe_the_sample
+    reste: moteur de sélection de l'horizon (5.5, phase 6), qui gardera cette règle
+    note: 'Aucun horizon n''est privilégié dans le code : la synthèse donne chaque horizon avec les mêmes coûts,
+      sans classement.'
   - Construire des modèles de recherche indépendants pour chaque horizon.
-  - Espérance mathématique nette.
-  - Profit factor.
-  - Taux de réussite.
-  - Gains et pertes moyens.
-  - Drawdown.
-  - MAE.
-  - MFE.
-  - Durée moyenne des positions.
-  - Nombre d'opportunités.
-  - texte: Frais et slippage.
+  - texte: Espérance mathématique nette.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: sur des configurations, hors échantillon (phase 6)
+    note: dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts
+  - texte: Profit factor.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: sur des configurations, hors échantillon (phase 6)
+    note: dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts
+  - texte: Taux de réussite.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: sur des configurations, hors échantillon (phase 6)
+    note: dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts
+  - texte: Gains et pertes moyens.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: sur des configurations, hors échantillon (phase 6)
+    note: dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts
+  - texte: Drawdown.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    reste: 'appliquer aux configurations à une position à la fois (chapitre 6) : sans objet pour des observations
+      qui se chevauchent'
+  - texte: MAE.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_entry_exit_and_excursions_after_costs
+    - src/fluxes/multi_horizon/render.py
+    reste: avec objectifs et stops (chapitre 6), hors échantillon (phase 6)
+    note: Excursions maximales depuis l'entrée (plus haut et plus bas atteints), en ticks, pour chaque observation
+      et chaque horizon.
+  - texte: MFE.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_entry_exit_and_excursions_after_costs
+    - src/fluxes/multi_horizon/render.py
+    reste: avec objectifs et stops (chapitre 6), hors échantillon (phase 6)
+    note: Excursions maximales depuis l'entrée (plus haut et plus bas atteints), en ticks, pour chaque observation
+      et chaque horizon.
+  - texte: Durée moyenne des positions.
     statut: A_FAIRE
     phase: 6
+    note: 'resultats_futurs_v1 : sorties à durée fixe ; la durée varie avec les sorties sur objectif ou stop (chapitre
+      6).'
+  - texte: Nombre d'opportunités.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    reste: nombre d'opportunités par configuration (chapitre 6)
+    note: Nombre d'observations et de résultats calculés, par groupe et par horizon ; les non calculés sont comptés
+      par raison.
+  - texte: Frais et slippage.
+    statut: PARTIEL
+    phase: 6
+    preuves:
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_entry_exit_and_excursions_after_costs
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: confirmer les commissions sur un relevé de votre compte ; calibrer le glissement en mode ombre
     depend_de:
     - historique
     - commissions
@@ -174,7 +313,10 @@ sections:
     preuves:
     - config/costs.yaml
     - tests/unit/test_contracts.py::test_costs_are_non_negative
-    reste: moteur de validation (phase 6) ; commissions relevées à confirmer sur un relevé
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: moteur de validation (phase 6) ; commissions relevées à confirmer sur un relevé ; glissement à calibrer
+      en mode ombre
     depend_de:
     - commissions
   - texte: Ne pas comparer directement des résultats calculés avec des hypothèses de frais ou d'exécution différentes.
@@ -182,9 +324,12 @@ sections:
     preuves:
     - src/fluxes/contracts/scenario.py
     - tests/unit/test_contracts.py::test_costs_are_non_negative
-    reste: le moteur de validation refusera de comparer des résultats issus de modèles de coûts différents (phase
-      6)
-    note: Chaque hypothèse de coûts porte l'identifiant de son modèle (cost_model_id).
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: le moteur de validation (phase 6) gardera la même règle
+    note: Chaque hypothèse de coûts porte l'identifiant de son modèle (cost_model_id). Chaque résultat futur porte
+      son hypothèse ; une synthèse refuse deux hypothèses différentes pour un même instrument, et ES et MES y forment
+      des lignes distinctes.
 - id: '5.5'
   titre: Sélection de l'horizon adapté
   debut: 5.5 Sélection de l'horizon adapté

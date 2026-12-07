@@ -37,6 +37,7 @@ from fluxes.ingestion.quantower.orderflow_feed import (
 from fluxes.ingestion.quantower.protocol import parse_message
 from fluxes.ingestion.quantower.recorder import BridgeRecorder, BridgeRecording, open_bridge_recording
 from fluxes.market_structure.engine import DaySummary, MarketStructure, StructureEvent, StructureStep
+from fluxes.multi_horizon.outcomes import OutcomeCollector
 from fluxes.orderflow.analysis import AnalysisStep, FlowEvent, OrderFlowAnalysis
 from fluxes.orderflow.bars import FlowBar, LevelFlow
 from fluxes.orderflow.book import LevelDifference, PriceBook
@@ -833,6 +834,7 @@ def test_cli_replay_prints_bars_and_writes_the_footprint(
     assert "10:00 EST ESZ6 | O " in out
     assert "=== Order flow ESZ6 (ES) : 3 barre(s)" in out
     assert "usage personnel, ne pas les publier" in out
+    assert "Résultats futurs" not in out and not (project_copy / "reports" / "resultats").exists()
     path = project_copy / "reports" / "orderflow" / "barres_rejeu_tout.jsonl"
     records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     assert len(records) == 3 and records[0]["footprint"] and records[0]["mode"] == "SYNTHETIC_TEST"
@@ -878,6 +880,74 @@ def test_cli_replay_prints_bars_and_writes_the_footprint(
     assert json.loads(day.read_text(encoding="utf-8"))["journee"] == "2026-12-03"
     assert not (project_copy / "data" / "analytics" / "live").exists()
     assert f"Structure de marché v1 détaillée (états par barre, événements, journées) : {structure}" in out
+
+
+def test_cli_replay_measures_what_followed_each_bar_and_event(
+    project_copy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """--resultats: each bar close of the regular session (the reference) and each event becomes an
+    observation; what followed it, per horizon, after costs, or why it could not be measured."""
+    _record(project_copy / "data", _session(SyntheticBridge()))
+    assert cli.main(["orderflow", "rejouer", "--donnees-de-test", "--resume", "--resultats"]) == 0
+    out = capsys.readouterr().out
+    folder = project_copy / "reports" / "resultats"
+    detail, synthesis = folder / "resultats_rejeu_tout.jsonl", folder / "synthese_rejeu_tout.md"
+    rows = [json.loads(line) for line in detail.read_text(encoding="utf-8").splitlines()]
+    # 3 bars (10:00, 10:01, 10:02 stopped before its end) x 9 horizons; no event in this short session
+    assert len(rows) == 27 and {row["source"] for row in rows} == {"barre"}
+    assert all(row["validation"] == "NON VALIDÉ STATISTIQUEMENT" for row in rows)
+    first = rows[0]
+    assert (first["observation"], first["horizon"], first["statut"]) == (
+        "ESZ6-20261203T150000Z-BARRE",
+        "30 s",
+        "COMPLET",
+    )
+    # known at the end of the bar plus the 2 s grace, entry at the first trade 5 s later
+    assert (first["connue_locale"], first["entree_utc"]) == ("10:01:02 EST", "2026-12-03T15:01:07.000000000Z")
+    assert (first["mouvement_ticks"], first["net_achat_usd"], first["net_vente_usd"]) == (
+        -1,
+        "-41.48",
+        "-16.48",
+    )
+    assert first["couts"]["commission_aller_retour_usd"] == "3.98"
+    # 1 min from 10:01:07 needs the bar of 10:02, which stopped before its end: no value, only the reason
+    second = rows[1]
+    assert (second["horizon"], second["statut"], second["mouvement_ticks"]) == ("1 min", "INCOMPLET", None)
+    assert second["raison"] == (
+        "barre de 10:02:00 EST incomplète (barre partielle (flux arrêté avant la fin de la barre))"
+    )
+    assert {row["raison"] for row in rows[18:]} == {"aucune barre après 10:03:00 EST"}
+    assert "--- Résultats futurs par horizon (resultats_futurs_v1) : description de l'échantillon, PAS" in out
+    assert "Observations : 3 (toutes les barres de la séance (référence) : 3) ; horizons : 30 s, 1 min" in out
+    assert "Résultats complets : 1 sur 27" in out
+    assert "Non calculés : aucune barre après : 9 ; barre incomplète : 17" in out
+    assert f"Résultats détaillés (une ligne par observation et par horizon) : {detail}" in out
+    text = synthesis.read_text(encoding="utf-8")
+    assert "PAS une validation" in text and "## fin de séance (famille C, day trading)" in text
+    assert "| toutes les barres de la séance (référence) | 1 / 3 | -1.00 | -1.0 | 0 % / 100 % |" in text
+    assert "commission 3.98 $ aller-retour, glissement 1 tick(s) par côté (ordre market)" in text
+    # reproducible: the same archive and the same configuration give the same files, byte for byte
+    first_detail, first_synthesis = detail.read_bytes(), synthesis.read_bytes()
+    assert cli.main(["orderflow", "rejouer", "--donnees-de-test", "--resume", "--resultats"]) == 0
+    assert (detail.read_bytes(), synthesis.read_bytes()) == (first_detail, first_synthesis)
+
+
+def test_a_results_error_never_stops_the_bars(
+    project_copy: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def failing(self: OutcomeCollector, bar: object) -> list[object]:
+        raise ZeroDivisionError("division by zero")
+
+    monkeypatch.setattr(OutcomeCollector, "on_bar", failing)
+    _record(project_copy / "data", _session(SyntheticBridge()))
+    assert cli.main(["orderflow", "rejouer", "--donnees-de-test", "--resume", "--resultats"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("RÉSULTATS FUTURS ARRÊTÉS (erreur interne ZeroDivisionError : division by zero)") == 1
+    assert "Résultats futurs arrêtés par une erreur interne : ZeroDivisionError : division by zero" in out
+    assert "=== Order flow ESZ6 (ES) : 3 barre(s)" in out
+    bars = project_copy / "reports" / "orderflow" / "barres_rejeu_tout.jsonl"
+    assert len(bars.read_text(encoding="utf-8").splitlines()) == 3
+    assert not (project_copy / "reports" / "resultats" / "synthese_rejeu_tout.md").exists()
 
 
 @pytest.mark.parametrize("failing", ["on_bar", "finish"])

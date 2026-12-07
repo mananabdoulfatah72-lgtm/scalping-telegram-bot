@@ -18,7 +18,7 @@ import pytest
 
 from fluxes.config.loader import FluxesConfig, load_config
 from fluxes.config.models import MarketStructureSettings
-from fluxes.contracts.events import NOT_VALIDATED, Nature
+from fluxes.contracts.events import NOT_VALIDATED, Nature, Sens
 from fluxes.core.calendar import CmeCalendar
 from fluxes.core.enums import DataMode, Provenance, QualityStatus
 from fluxes.core.errors import ContractViolationError
@@ -367,6 +367,8 @@ def test_swings_labels_bos_and_mss(cfg: FluxesConfig, calendar: CmeCalendar) -> 
         "première cassure de la journée : structure haussière"
     )
     assert "plus haut que le sommet précédent (HH)" in found[3][1].text
+    assert [e.sens for _, e in found if e.kind in {K.BOS, K.MSS}] == [Sens.HAUSSE, Sens.BAISSE, Sens.BAISSE]
+    assert {e.sens for _, e in found if e.kind in {K.SOMMET, K.CREUX}} == {None}
     assert "plus haut que le creux précédent (HL)" in found[4][1].text
     assert found[5][1].text == (
         "MARKET STRUCTURE SHIFT baissier : clôture 6000.50 sous le dernier creux 6001.50 (barre de 20:08) ; "
@@ -450,6 +452,8 @@ def test_false_breakout_then_breakout_the_other_way(cfg: FluxesConfig, calendar:
     steps = feed(engine, [*OPENING, bar(5, 4, 11, 4, 10), bar(6, 10, 10, 6, 7)])
     false, down = events(steps[-1:], K.FAUSSE_CASSURE, K.CASSURE)
     assert (false.kind, down.kind) == (K.FAUSSE_CASSURE, K.CASSURE)
+    (up,) = events(steps[-2:-1], K.CASSURE)
+    assert (up.sens, false.sens, down.sens) == (Sens.HAUSSE, Sens.HAUSSE, Sens.BAISSE)
     assert false.text.endswith("ou à son niveau, à la clôture n° 1 sur 2")
     assert down.text.startswith("cassure baissière : clôture 6001.75 sous le haut de l'opening range 5 min")
 
@@ -471,6 +475,7 @@ def test_a_breakout_followed_by_an_incomplete_bar_is_undetermined(
         engine, [*OPENING, bar(5, 4, 11, 4, 10), bar(6, 10, 13, 9, 12, gaps=["1 message(s) perdu(s)"])]
     )
     (undetermined,) = events(steps, K.CASSURE_INDETERMINEE)
+    assert undetermined.sens is Sens.HAUSSE
     assert undetermined.text.endswith(
         "indéterminé : barre de 09:36:00 aux transactions incomplètes (1 message(s) perdu(s))"
     )
@@ -516,6 +521,7 @@ def test_consolidation_exit_and_range_expansion(cfg: FluxesConfig, calendar: Cme
     kinds = [e.kind for e in out[0].events]
     assert kinds[:2] == [K.SORTIE_CONSOLIDATION, K.EXPANSION_BARRE]
     exit_, expansion = out[0].events[:2]
+    assert (exit_.sens, expansion.sens) == (Sens.HAUSSE, Sens.HAUSSE)
     assert exit_.text.startswith(
         "sortie de consolidation haussière : clôture 6007.00 au-dessus du haut de la"
     )
@@ -531,7 +537,7 @@ def test_session_range_against_previous_sessions(cfg: FluxesConfig, calendar: Cm
     engine = make(cfg, calendar, history=history)
     steps = feed(engine, [bar(0, 0, 20, 0, 10), bar(1, 10, 40, 10, 30), bar(2, 30, 52, 30, 50)])
     (expansion,) = events(steps, K.EXPANSION_SEANCE)
-    assert expansion.at_ns == RTH + 3 * MINUTE
+    assert expansion.at_ns == RTH + 3 * MINUTE and expansion.sens is Sens.HAUSSE  # a new high made it
     assert expansion.text == (
         "expansion de la séance : étendue 52 ticks depuis l'ouverture = 1.04 x la médiane des 2 séances "
         "précédentes complètes (50 ticks)"

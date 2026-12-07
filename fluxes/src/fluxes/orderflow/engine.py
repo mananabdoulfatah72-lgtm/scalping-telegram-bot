@@ -31,7 +31,7 @@ import math
 from array import array
 from bisect import bisect_left, bisect_right
 from collections import Counter
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from itertools import pairwise
@@ -63,6 +63,8 @@ EPISODE_JOIN_NS: Final = 5 * NS_PER_S
 """Late trades closer than this (source time) belong to the same delay episode."""
 DIFFERENCES_KEPT: Final = 20
 _MAX_SOURCE_AHEAD_NS: Final = 60 * NS_PER_S
+TradeListener = Callable[[str, int, int], None]
+"""Told of a trade put into a bar: symbol, source time (ns), price (ticks)."""
 """A source time this far ahead of the bridge clock is not a time: it would close bars early."""
 _USABLE_KINDS: Final = frozenset({TimeKind.UTC, TimeKind.LOCAL_CONVERTED})
 _AGGRESSOR: Final[Mapping[str, AggressorSide]] = {"Buy": AggressorSide.BUY, "Sell": AggressorSide.SELL}
@@ -278,11 +280,17 @@ class SymbolFlow:
     """Order flow of ONE symbol, fed with its bridge messages in receive order."""
 
     def __init__(
-        self, symbol: str, spec: InstrumentSpec, settings: OrderFlowSettings, data_mode: DataMode
+        self,
+        symbol: str,
+        spec: InstrumentSpec,
+        settings: OrderFlowSettings,
+        data_mode: DataMode,
+        on_trade: TradeListener | None = None,
     ) -> None:
         if spec.tick_size is None:
             raise ConfigurationError(f"{spec.root} : instrument sans grille de cotation")
         self.symbol = symbol
+        self._on_trade = on_trade
         self.spec = spec
         self.settings = settings
         self.data_mode = data_mode
@@ -584,6 +592,8 @@ class SymbolFlow:
             self._exclude("sans heure source, avant la première barre")
             return
         bar.add_trade(price, size, side, second)
+        if self._on_trade is not None and source_ns is not None:
+            self._on_trade(self.symbol, source_ns, price)
         if not self.book.synced:
             bar.book_gaps += 1
         elif side is not AggressorSide.UNKNOWN:
@@ -839,10 +849,14 @@ class OrderFlowEngine:
         *,
         data_mode: DataMode,
         symbols: Collection[str] | None = None,
+        on_trade: TradeListener | None = None,
     ) -> None:
+        """``on_trade``: told of every trade put into a bar with its source time (symbol, time, price in
+        ticks), in arrival order; used by the replay to measure what followed an observation."""
         self.settings = settings
         self.data_mode = data_mode
         self._instruments = instruments
+        self._on_trade = on_trade
         self._symbols = frozenset(symbols) if symbols else None
         self.flows: dict[str, SymbolFlow] = {}
         self.ignored: Counter[str] = Counter()
@@ -863,7 +877,9 @@ class OrderFlowEngine:
             if spec is None or spec.tick_size is None:
                 self.ignored[f"{symbol} : instrument non pris en charge (ES ou MES)"] += 1
                 return []
-            flow = self.flows[symbol] = SymbolFlow(symbol, spec, self.settings, self.data_mode)
+            flow = self.flows[symbol] = SymbolFlow(
+                symbol, spec, self.settings, self.data_mode, self._on_trade
+            )
         return flow.feed(message, t_recv_ns)
 
     def flush(self) -> list[FlowBar]:

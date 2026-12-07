@@ -561,6 +561,7 @@ def event_to_dict(
         "type": "evenement",
         "id": event.event_id,
         "genre": event.kind.value,
+        "sens": None if event.sens is None else event.sens.value,
         "nature": event.nature.value,
         "validation": event.validation,
         "symbole": event.symbol,

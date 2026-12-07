@@ -17,7 +17,7 @@ import pytest
 
 from fluxes.config.loader import FluxesConfig, load_config
 from fluxes.config.models import OrderFlowAnalysisSettings
-from fluxes.contracts.events import NOT_VALIDATED, Nature
+from fluxes.contracts.events import NOT_VALIDATED, Nature, Sens
 from fluxes.core.enums import AggressorSide, BookSide, DataMode, Provenance, QualityStatus
 from fluxes.core.time import datetime_to_ns
 from fluxes.orderflow.analysis import (
@@ -216,7 +216,7 @@ def test_diagonal_and_stacked_imbalances(analyzer: SymbolAnalyzer, settings: Ord
         facts["volume_oppose_diagonal_zone"],
     ) == (3, 82, 7)
     assert [p for p, _ in event.per_price] == [P + 3, P + 4, P + 5]
-    assert event.event_id == "ESZ6-20261203T150000Z-DES-1"
+    assert event.event_id == "ESZ6-20261203T150000Z-DES-1" and event.sens is Sens.ACHAT
     assert "3 déséquilibres diagonaux acheteurs empilés de 6000.75 à 6001.25" in event.text
     check_event_contract(event)
     assert event_line(event, settings).startswith(
@@ -322,6 +322,7 @@ def test_absorption_then_failure_to_continue(analyzer: SymbolAnalyzer) -> None:
         "ecart_au_bord_de_zone_ticks": 1,
     }
     assert "échec de continuation des ventes agressives" in verdict.text
+    assert clue.sens is verdict.sens is Sens.BID  # passive buyers at the bid; the follow-up keeps it
     check_event_contract(verdict)
 
 
@@ -397,6 +398,7 @@ def test_withdrawal_is_an_estimate_and_reconstitution_an_observation(
     )
     assert observed["reference_mediane_au_dela_de_l_affiche"] == 0  # none in the 5 reference bars
     assert "les données ne permettent pas de distinguer" in refill.text
+    assert (withdrawal.sens, refill.sens) == (Sens.BID, Sens.ASK)
     for event in step.events:
         check_event_contract(event)
     # JSON-lines records: the bar, then its events with their facts and their source

@@ -38,7 +38,7 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 
 ## Synthèse
 
-783 exigences : 266 faites, 205 partielles, 312 à faire, 0 bloquées.
+783 exigences : 266 faites, 243 partielles, 274 à faire, 0 bloquées.
 
 | Chapitre | Exigences | ✅ Fait | 🟡 Partiel | ⬜ À faire | ⛔ Bloqué |
 |---|---:|---:|---:|---:|---:|
@@ -47,12 +47,12 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 | 2. Principes d'ingénierie non négociables | 20 | 9 | 9 | 2 | 0 |
 | 3. Sources et intégration des données | 112 | 82 | 29 | 1 | 0 |
 | 4. Moteurs quantitatifs principaux | 127 | 22 | 40 | 65 | 0 |
-| 5. Moteur multi-horizons | 70 | 1 | 5 | 64 | 0 |
+| 5. Moteur multi-horizons | 70 | 1 | 22 | 47 | 0 |
 | 6. Intelligence multi-couches et contradictions | 33 | 0 | 6 | 27 | 0 |
 | 7. Moteur directionnel et justification des scénarios | 34 | 17 | 16 | 1 | 0 |
 | 8. Qualité et synchronisation des données | 22 | 9 | 13 | 0 | 0 |
-| 9. Historique, replay et mode ombre | 39 | 2 | 9 | 28 | 0 |
-| 10. Validation quantitative | 33 | 0 | 1 | 32 | 0 |
+| 9. Historique, replay et mode ombre | 39 | 2 | 15 | 22 | 0 |
+| 10. Validation quantitative | 33 | 0 | 16 | 17 | 0 |
 | 11. Gestion du risque | 29 | 3 | 24 | 2 | 0 |
 | 12. Configurations et recherche | 17 | 0 | 2 | 15 | 0 |
 | 13. Interface du terminal | 52 | 1 | 1 | 50 | 0 |
@@ -63,18 +63,18 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 | 18. Première mission | 21 | 20 | 1 | 0 | 0 |
 | DF. Directive finale | 15 | 1 | 9 | 5 | 0 |
 | PI. Première instruction | 23 | 17 | 4 | 2 | 0 |
-| **Total** | 783 | 266 | 205 | 312 | 0 |
+| **Total** | 783 | 266 | 243 | 274 | 0 |
 
 ## Éléments extérieurs attendus
 
 | Dépendance | Ce qu'il faut | Exigences concernées |
 |---|---|---:|
-| `rithmic` | Flux futures réel ES/MES. Voie retenue : connexion Rithmic de votre compte Apex dans Quantower, lue par la passerelle de données FLUXES (API officielle Quantower, en local). Opérationnelle en direct : recettes du 2026-12-04 sur MESZ6 (nuit, 8 critères sur 8) et ESZ6 (séance américaine, 7 sur 8). Restent : l'horloge du PC, une coupure de la connexion Rithmic, le roulement de décembre. Voir docs/07. | 175 |
+| `rithmic` | Flux futures réel ES/MES. Voie retenue : connexion Rithmic de votre compte Apex dans Quantower, lue par la passerelle de données FLUXES (API officielle Quantower, en local). Opérationnelle en direct : recettes du 2026-12-04 sur MESZ6 (nuit, 8 critères sur 8) et ESZ6 (séance américaine, 7 sur 8). Restent : l'horloge du PC, une coupure de la connexion Rithmic, le roulement de décembre. Voir docs/07. | 173 |
 | `apex` | Règles de votre évaluation Apex Legacy 50K confirmées le 2026-12-04 par le texte officiel fourni par vous, et vos limites internes toutes déclarées le même jour, commissions et glissement compris : politique complète et vérifiée (config/risk/apex_50k.yaml). Rien n'attend plus de vous sur ce point. Voir docs/05. | 0 |
-| `commissions` | Commissions Rithmic d'Apex relevées le 2026-12-04 : ES 3,98 $, MES 1,02 $ aller-retour (config/costs.yaml), à confirmer sur un relevé de votre compte ; le glissement reste à mesurer. | 10 |
+| `commissions` | Commissions Rithmic d'Apex relevées le 2026-12-04 : ES 3,98 $, MES 1,02 $ aller-retour (config/costs.yaml), à confirmer sur un relevé de votre compte ; le glissement reste à mesurer. | 11 |
 | `support_federgex` | Réponse écrite du support FederGEX reçue le 2026-12-04 : sens des champs (DEX, Vanna, Charm, GEX, Flow, Build, horodatages) et règle des unités confirmés. Restent non précisés : unité, échéance et méthode des IV, et quelques champs annexes (priors, providerLevels, minDte) ; formules et conventions de signe non divulguées. Voir docs/07. | 8 |
 | `pc_windows` | Votre PC Windows 11 : installation, recettes live (MES, ES) et suivi FederGEX en séance faits le 2026-12-04 ; chaque nouvel essai réel s'y exécute. La session de développement tourne sous Linux et n'a pas accès à votre PC. | 6 |
-| `historique` | Plusieurs semaines de données réelles collectées (FederGEX et Rithmic) : aucune validation statistique n'est possible avant. | 127 |
+| `historique` | Plusieurs semaines de données réelles collectées (FederGEX et Rithmic) : aucune validation statistique n'est possible avant. | 102 |
 
 ## Détail
 
@@ -510,15 +510,15 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 5.01 | FLUXES ne doit pas être conçu exclusivement pour le scalping. | 🟡 Partiel |  | Preuves : `src/fluxes/core/enums.py`, `config/costs.yaml`, `test_contracts.py::test_candidate_invariants`<br>**Reste :** modèles de recherche par horizon (phases 5 et 6)<br>Note : Les trois horizons (SCALP, INTRADAY, DAY) existent dans les contrats ; un seul modèle de coûts pour les trois. |
-| 5.02 | Le moteur doit rechercher et évaluer les opportunités sur plusieurs horizons de détention, sans décider à l'avance lequel est supérieur. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 5.03 | Trois familles doivent être étudiées. | ⬜ À faire | 6 | **Dépend de :** historique |
+| 5.01 | FLUXES ne doit pas être conçu exclusivement pour le scalping. | 🟡 Partiel |  | Preuves : `src/fluxes/core/enums.py`, `config/costs.yaml`, `test_contracts.py::test_candidate_invariants`, `config/horizons.yaml`, `test_outcomes.py::test_horizons_and_costs_come_from_the_configuration`<br>**Reste :** modèles de recherche par horizon (chapitre 6, phase 6)<br>Note : Les trois horizons (SCALP, INTRADAY, DAY) existent dans les contrats. Depuis le 2026-12-07, chaque observation d'un rejeu est mesurée sur les trois familles de config/horizons.yaml (30 s à 5 min, 15 min à 2 h, fin de séance), avec un même modèle de coûts pour tous les horizons et tous les groupes. |
+| 5.02 | Le moteur doit rechercher et évaluer les opportunités sur plusieurs horizons de détention, sans décider à l'avance lequel est supérieur. | 🟡 Partiel |  | Preuves : `src/fluxes/multi_horizon/outcomes.py`, `docs/formulas/resultats_futurs_v1.md`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`<br>**Reste :** rechercher des configurations (chapitre 6) et les valider hors échantillon (phase 6)<br>Note : « fluxes orderflow rejouer --resultats » mesure chaque observation sur tous les horizons, avec un même modèle de coûts pour tous les horizons et tous les groupes ; aucun horizon n'est privilégié. |
+| 5.03 | Trois familles doivent être étudiées. | 🟡 Partiel |  | Preuves : `config/horizons.yaml`, `test_outcomes.py::test_horizons_and_costs_come_from_the_configuration`, `test_outcomes.py::test_horizon_settings_refuse_what_cannot_be_measured`<br>**Reste :** modèles de recherche par famille (chapitre 6, phase 6)<br>Note : Familles A (scalping), B (intraday) et C (day trading) de config/horizons.yaml (statut PROVISIONAL). |
 
 #### 5.1 — Horizon A — Scalping
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 5.1.01 | Étudier les configurations de très court terme, de quelques secondes à quelques minutes. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique |
+| 5.1.01 | Étudier les configurations de très court terme, de quelques secondes à quelques minutes. | 🟡 Partiel | 6 | Preuves : `config/horizons.yaml`, `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`<br>**Reste :** configurations (chapitre 6) sur plusieurs semaines d'enregistrements, puis validation (phase 6)<br>**Dépend de :** rithmic, historique<br>Note : Horizons de 30 s, 1, 2 et 5 min mesurés après chaque observation, entrée 5 s après le moment où l'information est connue. |
 | 5.1.02 | MBP-10. | ⬜ À faire | 5 | **Dépend de :** rithmic |
 | 5.1.03 | Time & Sales. | ⬜ À faire | 5 | **Dépend de :** rithmic |
 | 5.1.04 | Delta et CVD. | ⬜ À faire | 5 | **Dépend de :** rithmic |
@@ -528,13 +528,13 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 | 5.1.08 | Liquidité. | ⬜ À faire | 5 | **Dépend de :** rithmic |
 | 5.1.09 | Réactions immédiates aux niveaux. | ⬜ À faire | 5 | **Dépend de :** rithmic |
 | 5.1.10 | Microstructure et vitesse d'exécution. | ⬜ À faire | 5 | **Dépend de :** rithmic |
-| 5.1.11 | Évaluer les coûts de transaction et le slippage avec une exigence particulière, car ils peuvent fortement réduire l'avantage d'une stratégie de scalping. | 🟡 Partiel |  | Preuves : `config/costs.yaml`, `src/fluxes/contracts/scenario.py`, `test_contracts.py::test_costs_are_non_negative`<br>**Reste :** confirmer les commissions relevées (config/costs.yaml) sur un relevé de votre compte et calibrer le glissement en mode ombre<br>**Dépend de :** commissions |
+| 5.1.11 | Évaluer les coûts de transaction et le slippage avec une exigence particulière, car ils peuvent fortement réduire l'avantage d'une stratégie de scalping. | 🟡 Partiel |  | Preuves : `config/costs.yaml`, `src/fluxes/contracts/scenario.py`, `test_contracts.py::test_costs_are_non_negative`, `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_horizons_and_costs_come_from_the_configuration`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`<br>**Reste :** confirmer les commissions relevées (config/costs.yaml) sur un relevé de votre compte et calibrer le glissement en mode ombre<br>**Dépend de :** commissions<br>Note : Chaque résultat futur est net de la commission aller-retour et d'un glissement d'un tick par côté (ordre au marché) : un mouvement nul coûte 28,98 $ sur ES (docs/formulas/resultats_futurs_v1.md). |
 
 #### 5.2 — Horizon B — Intraday court et moyen
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 5.2.01 | Étudier les configurations pouvant durer plusieurs minutes à plusieurs heures. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique |
+| 5.2.01 | Étudier les configurations pouvant durer plusieurs minutes à plusieurs heures. | 🟡 Partiel | 6 | Preuves : `config/horizons.yaml`, `src/fluxes/multi_horizon/outcomes.py`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`<br>**Reste :** configurations (chapitre 6) sur plusieurs semaines d'enregistrements, puis validation (phase 6)<br>**Dépend de :** rithmic, historique<br>Note : Horizons de 15 min, 30 min, 1 h et 2 h mesurés après chaque observation. |
 | 5.2.02 | Order Flow. | ⬜ À faire | 5 | **Dépend de :** rithmic |
 | 5.2.03 | Structure de marché. | ⬜ À faire | 5 | **Dépend de :** rithmic |
 | 5.2.04 | VWAP. | ⬜ À faire | 5 | **Dépend de :** rithmic |
@@ -547,13 +547,13 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 | 5.2.11 | Continuations. | ⬜ À faire | 5 | **Dépend de :** rithmic |
 | 5.2.12 | Retournements. | ⬜ À faire | 5 | **Dépend de :** rithmic |
 | 5.2.13 | Confluences multi-couches. | ⬜ À faire | 5 | **Dépend de :** rithmic |
-| 5.2.14 | Le moteur doit pouvoir identifier une opportunité dont l'entrée repose sur un déclencheur précis, mais dont le potentiel nécessite davantage de temps pour se développer. | ⬜ À faire | 5 | **Dépend de :** rithmic |
+| 5.2.14 | Le moteur doit pouvoir identifier une opportunité dont l'entrée repose sur un déclencheur précis, mais dont le potentiel nécessite davantage de temps pour se développer. | 🟡 Partiel | 6 | Preuves : `docs/formulas/resultats_futurs_v1.md`, `test_outcomes.py::test_the_replay_observes_each_event_apart_from_the_reference`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`<br>**Reste :** configurations et sélection de l'horizon (5.5, chapitre 6), validées hors échantillon<br>Note : Le même déclencheur est mesuré sur les horizons courts et longs, côte à côte dans la synthèse du rejeu. |
 
 #### 5.3 — Horizon C — Day Trading
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 5.3.01 | Étudier les positions pouvant être conservées pendant une grande partie de la séance américaine. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique |
+| 5.3.01 | Étudier les positions pouvant être conservées pendant une grande partie de la séance américaine. | 🟡 Partiel | 6 | Preuves : `config/horizons.yaml`, `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_no_result_crosses_the_end_of_the_regular_session`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`<br>**Reste :** configurations (chapitre 6) sur plusieurs semaines d'enregistrements, puis validation (phase 6)<br>**Dépend de :** rithmic, historique<br>Note : Horizon « fin de séance » : sortie à la dernière transaction avant 16:00 New York. |
 | 5.3.02 | Contexte options global. | ⬜ À faire | 5 | Note : Réalisable avec FederGEX seul. |
 | 5.3.03 | Régime de volatilité. | ⬜ À faire | 5 | **Dépend de :** rithmic |
 | 5.3.04 | Structure de la séance. | ⬜ À faire | 5 | **Dépend de :** rithmic |
@@ -565,31 +565,31 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 | 5.3.10 | Zones d'acceptation et de rejet. | ⬜ À faire | 5 | **Dépend de :** rithmic |
 | 5.3.11 | Expansion directionnelle. | ⬜ À faire | 5 | **Dépend de :** rithmic |
 | 5.3.12 | Relations entre options et futures. | ⬜ À faire | 5 | **Dépend de :** rithmic |
-| 5.3.13 | Le moteur doit pouvoir distinguer une configuration de continuation intraday d'un simple mouvement de quelques minutes. | ⬜ À faire | 5 | **Dépend de :** rithmic |
-| 5.3.14 | Les positions overnight ne font pas partie de la mission initiale. | ✅ Fait |  | Preuves : `config/risk/apex_50k.yaml`<br>Contrôle : aucun module ne traite de position overnight ; la politique de risque prévoit une heure de sortie (session.flat_by) |
+| 5.3.13 | Le moteur doit pouvoir distinguer une configuration de continuation intraday d'un simple mouvement de quelques minutes. | 🟡 Partiel | 6 | Preuves : `docs/formulas/resultats_futurs_v1.md`, `test_outcomes.py::test_the_replay_observes_each_event_apart_from_the_reference`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`<br>**Reste :** configurations (chapitre 6) et validation hors échantillon (phase 6)<br>Note : Pour un même événement, la synthèse place les horizons de quelques minutes et la fin de séance côte à côte, avec les excursions maximales. |
+| 5.3.14 | Les positions overnight ne font pas partie de la mission initiale. | ✅ Fait |  | Preuves : `config/risk/apex_50k.yaml`, `test_outcomes.py::test_no_result_crosses_the_end_of_the_regular_session`<br>Contrôle : aucun module ne traite de position overnight ; la politique de risque prévoit une heure de sortie (session.flat_by) ; aucun résultat futur ne dépasse la fin de la séance régulière |
 
 #### 5.4 — Comparaison quantitative des horizons
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 5.4.01 | Ne jamais supposer que le scalping est la meilleure approche. | ⬜ À faire | 6 | Note : Aucun horizon n'est privilégié dans le code. |
+| 5.4.01 | Ne jamais supposer que le scalping est la meilleure approche. | 🟡 Partiel | 6 | Preuves : `config/horizons.yaml`, `docs/formulas/resultats_futurs_v1.md`, `test_outcomes.py::test_summary_and_files_describe_the_sample`<br>**Reste :** moteur de sélection de l'horizon (5.5, phase 6), qui gardera cette règle<br>Note : Aucun horizon n'est privilégié dans le code : la synthèse donne chaque horizon avec les mêmes coûts, sans classement. |
 | 5.4.02 | Construire des modèles de recherche indépendants pour chaque horizon. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 5.4.03 | Espérance mathématique nette. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 5.4.04 | Profit factor. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 5.4.05 | Taux de réussite. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 5.4.06 | Gains et pertes moyens. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 5.4.07 | Drawdown. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 5.4.08 | MAE. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 5.4.09 | MFE. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 5.4.10 | Durée moyenne des positions. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 5.4.11 | Nombre d'opportunités. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 5.4.12 | Frais et slippage. | ⬜ À faire | 6 | **Dépend de :** historique, commissions |
+| 5.4.03 | Espérance mathématique nette. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `src/fluxes/multi_horizon/render.py`, `test_outcomes.py::test_statistics_of_a_sample`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** sur des configurations, hors échantillon (phase 6)<br>Note : dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts |
+| 5.4.04 | Profit factor. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `src/fluxes/multi_horizon/render.py`, `test_outcomes.py::test_statistics_of_a_sample`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** sur des configurations, hors échantillon (phase 6)<br>Note : dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts |
+| 5.4.05 | Taux de réussite. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `src/fluxes/multi_horizon/render.py`, `test_outcomes.py::test_statistics_of_a_sample`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** sur des configurations, hors échantillon (phase 6)<br>Note : dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts |
+| 5.4.06 | Gains et pertes moyens. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `src/fluxes/multi_horizon/render.py`, `test_outcomes.py::test_statistics_of_a_sample`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** sur des configurations, hors échantillon (phase 6)<br>Note : dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts |
+| 5.4.07 | Drawdown. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `test_outcomes.py::test_statistics_of_a_sample`<br>**Reste :** appliquer aux configurations à une position à la fois (chapitre 6) : sans objet pour des observations qui se chevauchent |
+| 5.4.08 | MAE. | 🟡 Partiel |  | Preuves : `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`, `src/fluxes/multi_horizon/render.py`<br>**Reste :** avec objectifs et stops (chapitre 6), hors échantillon (phase 6)<br>Note : Excursions maximales depuis l'entrée (plus haut et plus bas atteints), en ticks, pour chaque observation et chaque horizon. |
+| 5.4.09 | MFE. | 🟡 Partiel |  | Preuves : `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`, `src/fluxes/multi_horizon/render.py`<br>**Reste :** avec objectifs et stops (chapitre 6), hors échantillon (phase 6)<br>Note : Excursions maximales depuis l'entrée (plus haut et plus bas atteints), en ticks, pour chaque observation et chaque horizon. |
+| 5.4.10 | Durée moyenne des positions. | ⬜ À faire | 6 | Note : resultats_futurs_v1 : sorties à durée fixe ; la durée varie avec les sorties sur objectif ou stop (chapitre 6). |
+| 5.4.11 | Nombre d'opportunités. | 🟡 Partiel |  | Preuves : `src/fluxes/multi_horizon/render.py`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`<br>**Reste :** nombre d'opportunités par configuration (chapitre 6)<br>Note : Nombre d'observations et de résultats calculés, par groupe et par horizon ; les non calculés sont comptés par raison. |
+| 5.4.12 | Frais et slippage. | 🟡 Partiel | 6 | Preuves : `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** confirmer les commissions sur un relevé de votre compte ; calibrer le glissement en mode ombre<br>**Dépend de :** historique, commissions |
 | 5.4.13 | Stabilité des résultats. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 5.4.14 | Performance par régime. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 5.4.15 | Performance par session. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 5.4.16 | Robustesse hors échantillon. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 5.4.17 | Les résultats doivent être comparés sur des bases cohérentes et avec des coûts réalistes. | 🟡 Partiel |  | Preuves : `config/costs.yaml`, `test_contracts.py::test_costs_are_non_negative`<br>**Reste :** moteur de validation (phase 6) ; commissions relevées à confirmer sur un relevé<br>**Dépend de :** commissions |
-| 5.4.18 | Ne pas comparer directement des résultats calculés avec des hypothèses de frais ou d'exécution différentes. | 🟡 Partiel |  | Preuves : `src/fluxes/contracts/scenario.py`, `test_contracts.py::test_costs_are_non_negative`<br>**Reste :** le moteur de validation refusera de comparer des résultats issus de modèles de coûts différents (phase 6)<br>Note : Chaque hypothèse de coûts porte l'identifiant de son modèle (cost_model_id). |
+| 5.4.17 | Les résultats doivent être comparés sur des bases cohérentes et avec des coûts réalistes. | 🟡 Partiel |  | Preuves : `config/costs.yaml`, `test_contracts.py::test_costs_are_non_negative`, `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** moteur de validation (phase 6) ; commissions relevées à confirmer sur un relevé ; glissement à calibrer en mode ombre<br>**Dépend de :** commissions |
+| 5.4.18 | Ne pas comparer directement des résultats calculés avec des hypothèses de frais ou d'exécution différentes. | 🟡 Partiel |  | Preuves : `src/fluxes/contracts/scenario.py`, `test_contracts.py::test_costs_are_non_negative`, `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** le moteur de validation (phase 6) gardera la même règle<br>Note : Chaque hypothèse de coûts porte l'identifiant de son modèle (cost_model_id). Chaque résultat futur porte son hypothèse ; une synthèse refuse deux hypothèses différentes pour un même instrument, et ES et MES y forment des lignes distinctes. |
 
 #### 5.5 — Sélection de l'horizon adapté
 
@@ -766,8 +766,8 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 | 9.02 | JSON FederGEX bruts. | ✅ Fait |  | Preuves : `test_storage.py::test_roundtrip_preserves_exact_bytes`, `test_federgex_ingestion.py::test_capture_classifies_and_archives`<br>Essai réel : 54 réponses archivées le 2026-12-03 |
 | 9.03 | Événements Rithmic, sous réserve des droits de stockage. | ✅ Fait |  | Preuves : `src/fluxes/ingestion/quantower/recorder.py`, `config/sources/quantower.yaml`, `test_quantower_bridge.py::test_recording_keeps_exact_bytes_and_receive_times`, `test_quantower_bridge.py::test_replay_detects_a_modified_archive`, `test_quantower_bridge.py::test_live_mode_never_records_a_non_rithmic_connection`, `src/fluxes/ingestion/quantower/orderflow_feed.py`, `test_orderflow.py::test_a_recorded_live_follow_replays_to_the_bars_shown_live`, `test_orderflow.py::test_cli_follow_records_and_its_replay_gives_the_same_bars`, `test_orderflow.py::test_cli_follow_without_recording_stores_nothing`, `test_orderflow.py::test_live_mode_never_uses_nor_records_a_link_that_is_not_rithmic`, `test_orderflow.py::test_the_replay_of_a_follow_reports_where_it_differs_from_the_live_bars`, `test_orderflow.py::test_seal_intervals_come_from_the_manifests`<br>Essai réel : 2026-12-04 (recette live) : flux enregistré sur votre PC en segment scellé, puis relu : mêmes comptes qu'à la réception en direct ; 2026-12-04, votre PC : premier suivi enregistré en direct (ESZ6, 13 h 32 à 14 h 32 New York, séance américaine) : 4 segments scellés, 42,3 Mo sur le disque pour l'heure ; son rejeu, à faire, compare ses barres à celles du direct ; 2026-12-04, votre PC : rejeu de l'heure enregistrée (« fluxes orderflow rejouer --enregistrement ») : 61 barres sur 61 identiques à celles écrites en direct<br>Note : Droits : accord officiel d'Apex pour le stockage, déclaré par vous le 2026-12-04 (config/sources/quantower.yaml). Données sur votre PC uniquement, jamais versionnées. Depuis le 2026-12-04, « fluxes orderflow suivre » enregistre aussi le flux brut (actif par défaut, --sans-enregistrement pour ne rien stocker ; liaisons Rithmic seulement en mode LIVE) ; le rejeu d'un suivi enregistré redonne les barres affichées en direct (testé sur données synthétiques ; premier enregistrement réel le 2026-12-04). Le rejeu d'un suivi compare ses barres à celles écrites en direct et donne les heures de scellement de l'archive. |
 | 9.04 | Données normalisées. | ⬜ À faire | 2 |  |
-| 9.05 | Métriques calculées. | ⬜ À faire | 4 |  |
-| 9.06 | Événements analytiques. | ⬜ À faire | 4 |  |
+| 9.05 | Métriques calculées. | 🟡 Partiel | 4 | Preuves : `test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`<br>**Reste :** format en colonnes (Parquet / DuckDB) ; métriques des moteurs options, volatilité et cross-market (4.1 à 4.3, 4.6, 4.7)<br>Note : Rejeu et suivi écrivent les métriques order flow v1 et structure de marché v1 (reports/orderflow, reports/structure), et le rejeu les résultats futurs (reports/resultats). |
+| 9.06 | Événements analytiques. | 🟡 Partiel | 4 | Preuves : `test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint`<br>**Reste :** format en colonnes (Parquet / DuckDB) ; événements des moteurs options, volatilité et cross-market (4.1 à 4.3, 4.6, 4.7)<br>Note : Chaque événement order flow v1 et structure v1 est écrit avec ses faits justificatifs. |
 | 9.07 | Scénarios proposés. | ⬜ À faire | 5 |  |
 | 9.08 | Rejets. | ⬜ À faire | 5 |  |
 | 9.09 | Événements de qualité. | ⬜ À faire | 2 |  |
@@ -779,13 +779,13 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 9-replay.01 | Respect de l'ordre chronologique. | ⬜ À faire | 6 |  |
-| 9-replay.02 | Aucun biais d'anticipation. | 🟡 Partiel |  | Preuves : `test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock`, `test_data_quality.py::test_gate_refuses_future_assessment`<br>**Reste :** moteur de replay (phase 6) |
-| 9-replay.03 | Aucun accès à une information future. | 🟡 Partiel |  | Preuves : `test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock`, `test_data_quality.py::test_gate_refuses_future_assessment`<br>**Reste :** moteur de replay (phase 6) |
-| 9-replay.04 | Gestion explicite des données manquantes. | ⬜ À faire | 6 |  |
-| 9-replay.05 | Frais et slippage. | ⬜ À faire | 6 |  |
-| 9-replay.06 | Prise en compte des sessions. | ⬜ À faire | 6 |  |
-| 9-replay.07 | Résultats reproductibles. | 🟡 Partiel |  | Preuves : `uv.lock`, `test_core_metrics_canonical_ids.py::test_replay_run_id_is_reproducible`, `test_core_metrics_canonical_ids.py::test_canonical_hash_is_deterministic`, `test_storage.py::test_bytes_written_are_platform_independent`<br>**Reste :** moteur de replay (phase 6) |
+| 9-replay.01 | Respect de l'ordre chronologique. | 🟡 Partiel |  | Preuves : `test_orderflow.py::test_replay_of_the_recorded_bridge_gives_the_same_bars`, `test_outcomes.py::test_price_path_orders_trades_and_finds_them`, `test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over`<br>**Reste :** rejeu commun avec FederGEX dans l'ordre du temps (4.7)<br>Note : Le rejeu order flow nourrit les moteurs dans l'ordre des messages enregistrés ; les résultats futurs trient les transactions par heure source. |
+| 9-replay.02 | Aucun biais d'anticipation. | 🟡 Partiel |  | Preuves : `test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock`, `test_data_quality.py::test_gate_refuses_future_assessment`, `docs/formulas/resultats_futurs_v1.md`, `test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over`<br>**Reste :** FederGEX dans le même rejeu (4.7) ; configurations figées avant l'observation de leurs résultats (phase 6)<br>Note : Les résultats futurs ne sont calculés qu'une fois la journée de l'observation terminée et ne retournent jamais vers les moteurs. |
+| 9-replay.03 | Aucun accès à une information future. | 🟡 Partiel |  | Preuves : `test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock`, `test_data_quality.py::test_gate_refuses_future_assessment`, `docs/formulas/resultats_futurs_v1.md`, `test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over`<br>**Reste :** FederGEX dans le même rejeu (4.7) ; configurations figées avant l'observation de leurs résultats (phase 6)<br>Note : Les résultats futurs ne sont calculés qu'une fois la journée de l'observation terminée et ne retournent jamais vers les moteurs. |
+| 9-replay.04 | Gestion explicite des données manquantes. | 🟡 Partiel |  | Preuves : `test_outcomes.py::test_missing_data_gives_no_result_only_the_reason`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`<br>**Reste :** données FederGEX manquantes dans le rejeu commun (4.7)<br>Note : Une fenêtre non couverte par des barres contiguës et complètes ne donne aucune valeur, seulement sa raison (trou, barre incomplète, enregistrement arrêté). |
+| 9-replay.05 | Frais et slippage. | 🟡 Partiel |  | Preuves : `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** confirmer les commissions sur un relevé de votre compte ; calibrer le glissement en mode ombre<br>**Dépend de :** commissions |
+| 9-replay.06 | Prise en compte des sessions. | 🟡 Partiel |  | Preuves : `test_outcomes.py::test_no_result_crosses_the_end_of_the_regular_session`, `test_outcomes.py::test_trades_outside_the_regular_session_are_not_kept`<br>**Reste :** jours fériés et séances écourtées, inconnus du calendrier ; résultats par moment de la séance (5.4) |
+| 9-replay.07 | Résultats reproductibles. | 🟡 Partiel |  | Preuves : `uv.lock`, `test_core_metrics_canonical_ids.py::test_replay_run_id_is_reproducible`, `test_core_metrics_canonical_ids.py::test_canonical_hash_is_deterministic`, `test_storage.py::test_bytes_written_are_platform_independent`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`<br>**Reste :** moteur de replay (phase 6) |
 | 9-replay.08 | Ne jamais supposer que l'historique MBP-10 existe si le fournisseur ne le fournit pas. | ⬜ À faire | 3 | **Dépend de :** rithmic<br>Note : L'interface Rithmic déclare la profondeur réellement disponible. |
 
 #### 9-shadow — Mode ombre (Shadow Mode)
@@ -818,23 +818,23 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 10.01 | Nombre d'observations valides. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.02 | Taux de réussite. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.03 | Gain moyen. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.04 | Perte moyenne. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.05 | Espérance mathématique. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.06 | Profit factor. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.07 | Drawdown maximal. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.08 | MAE. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.09 | MFE. | ⬜ À faire | 6 | **Dépend de :** historique |
+| 10.01 | Nombre d'observations valides. | 🟡 Partiel |  | Preuves : `src/fluxes/multi_horizon/render.py`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`<br>**Reste :** sur des configurations, avec des tests hors échantillon (phase 6)<br>Note : Résultats calculés sur le nombre d'observations, par groupe et par horizon ; les autres comptés par raison. |
+| 10.02 | Taux de réussite. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `src/fluxes/multi_horizon/render.py`, `test_outcomes.py::test_statistics_of_a_sample`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** sur des configurations, avec des tests hors échantillon (phase 6)<br>Note : dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts |
+| 10.03 | Gain moyen. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `src/fluxes/multi_horizon/render.py`, `test_outcomes.py::test_statistics_of_a_sample`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** sur des configurations, avec des tests hors échantillon (phase 6)<br>Note : dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts |
+| 10.04 | Perte moyenne. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `src/fluxes/multi_horizon/render.py`, `test_outcomes.py::test_statistics_of_a_sample`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** sur des configurations, avec des tests hors échantillon (phase 6)<br>Note : dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts |
+| 10.05 | Espérance mathématique. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `src/fluxes/multi_horizon/render.py`, `test_outcomes.py::test_statistics_of_a_sample`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** sur des configurations, avec des tests hors échantillon (phase 6)<br>Note : dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts |
+| 10.06 | Profit factor. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `src/fluxes/multi_horizon/render.py`, `test_outcomes.py::test_statistics_of_a_sample`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** sur des configurations, avec des tests hors échantillon (phase 6)<br>Note : dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts |
+| 10.07 | Drawdown maximal. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `test_outcomes.py::test_statistics_of_a_sample`<br>**Reste :** appliquer aux configurations à une position à la fois (chapitre 6) : sans objet pour des observations qui se chevauchent |
+| 10.08 | MAE. | 🟡 Partiel |  | Preuves : `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`, `src/fluxes/multi_horizon/render.py`<br>**Reste :** sur des configurations, avec des tests hors échantillon (phase 6) |
+| 10.09 | MFE. | 🟡 Partiel |  | Preuves : `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`, `src/fluxes/multi_horizon/render.py`<br>**Reste :** sur des configurations, avec des tests hors échantillon (phase 6) |
 | 10.10 | Sharpe lorsque pertinent. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.11 | Sortino lorsque pertinent. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.12 | Distribution des résultats. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.13 | Séries de pertes. | ⬜ À faire | 6 | **Dépend de :** historique |
+| 10.12 | Distribution des résultats. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `test_outcomes.py::test_statistics_of_a_sample`, `src/fluxes/multi_horizon/render.py`<br>**Reste :** quantiles et histogramme des résultats (phase 6)<br>Note : Moyenne, erreur type, médiane, parts de hausses et de baisses. |
+| 10.13 | Séries de pertes. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `test_outcomes.py::test_statistics_of_a_sample`<br>**Reste :** appliquer aux configurations à une position à la fois (chapitre 6) : sans objet pour des observations qui se chevauchent |
 | 10.14 | Résultats par session. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.15 | Résultats par régime. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.16 | Résultats par famille de configurations. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.17 | Résultats nets après coûts. | ⬜ À faire | 6 | **Dépend de :** historique, commissions |
+| 10.17 | Résultats nets après coûts. | 🟡 Partiel | 6 | Preuves : `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** sur des configurations, avec des tests hors échantillon (phase 6)<br>**Dépend de :** historique, commissions |
 | 10.18 | Tests in-sample. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.19 | Tests out-of-sample. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.20 | Walk-forward. | ⬜ À faire | 6 | **Dépend de :** historique |
@@ -842,14 +842,14 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 | 10.22 | Sensibilité des paramètres. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.23 | Ablation studies. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.24 | Taille d'échantillon. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.25 | Intervalles de confiance lorsque pertinents. | ⬜ À faire | 6 | **Dépend de :** historique |
+| 10.25 | Intervalles de confiance lorsque pertinents. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `test_outcomes.py::test_statistics_of_a_sample`<br>**Reste :** intervalles qui tiennent compte du chevauchement des observations (phase 6)<br>Note : Erreur type du mouvement moyen affichée, avec l'avertissement qu'elle est optimiste quand les observations se chevauchent. |
 | 10.26 | Surapprentissage. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.27 | Tests multiples. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.28 | Biais de sélection. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.29 | Biais d'anticipation. | ⬜ À faire | 6 | **Dépend de :** historique |
+| 10.29 | Biais d'anticipation. | 🟡 Partiel |  | Preuves : `docs/formulas/resultats_futurs_v1.md`, `test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over`, `test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock`<br>**Reste :** contrôle des configurations (figées avant l'observation de leurs résultats, phase 6) |
 | 10.30 | Data snooping. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.31 | Corrélations entre caractéristiques. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.32 | Hypothèses d'exécution irréalistes. | ⬜ À faire | 6 | **Dépend de :** historique |
+| 10.32 | Hypothèses d'exécution irréalistes. | 🟡 Partiel |  | Preuves : `config/horizons.yaml`, `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`<br>**Reste :** calibrer la réaction et le glissement en mode ombre ; confirmer les commissions sur un relevé<br>Note : Entrée à la première transaction 5 s après le moment où l'information est connue, glissement d'un tick par côté, commission aller-retour. |
 | 10.33 | Une configuration ne doit jamais être déclarée rentable uniquement parce qu'elle a bien fonctionné sur les données de développement. | 🟡 Partiel |  | Preuves : `src/fluxes/core/enums.py`, `test_contracts.py::test_candidate_invariants`<br>**Reste :** moteur de validation (phase 6)<br>Note : Cycle imposé : DRAFT, IN_SAMPLE_TESTED, OUT_OF_SAMPLE_TESTED puis VALIDATED. |
 
 ### 11. Gestion du risque

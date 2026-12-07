@@ -1,0 +1,28 @@
+# FLUXES - resultats futurs par horizon (cahier des charges 5.1 a 5.4 ; 9, Replay historique).
+# Methode : docs/formulas/resultats_futurs_v1.md.
+#
+# Une GRILLE DE MESURE, pas des seuils de decision : chaque observation (evenement d'un moteur, ou
+# chaque barre de la seance reguliere, la reference) est suivie sur chacun de ces horizons, avec le
+# meme modele de couts (config/costs.yaml, modele de reference) pour tous : les horizons restent
+# comparables (cahier 5.4). Aucun horizon n'est privilegie.
+schema_version: 1
+status: PROVISIONAL
+
+# Temps de reaction suppose entre le moment ou l'information est connue (cloture de la barre et son
+# delai de grace) et l'entree : vous executez a la main. HYPOTHESE, a mesurer en mode ombre.
+reaction_seconds: 5
+
+# Type d'ordre suppose a l'entree et a la sortie : son glissement vient de config/costs.yaml.
+# Un ordre limite n'est pas accepte ici : il exige un modele de probabilite d'execution.
+order_type: market
+
+families:
+  A:
+    label: scalping            # quelques secondes a quelques minutes (cahier 5.1)
+    seconds: [30, 60, 120, 300]
+  B:
+    label: intraday            # plusieurs minutes a plusieurs heures (cahier 5.2)
+    seconds: [900, 1800, 3600, 7200]
+  C:
+    label: day trading         # jusqu'a la fin de la seance reguliere (cahier 5.3) ; jamais overnight
+    to_session_end: true

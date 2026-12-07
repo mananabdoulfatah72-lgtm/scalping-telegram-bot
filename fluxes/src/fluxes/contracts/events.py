@@ -28,6 +28,33 @@ class Nature(StrEnum):
     """An interpretation of observed facts: a clue, never a proof."""
 
 
+class Sens(StrEnum):
+    """Which way the fact points, stated as observed (never a trade direction): lets results be
+    measured separately for each side instead of being mixed (spec 5 and 6)."""
+
+    HAUSSE = "HAUSSE"
+    """A price move, a break or a level crossed upwards."""
+    BAISSE = "BAISSE"
+    ACHAT = "ACHAT"
+    """Aggressive buyers dominate."""
+    VENTE = "VENTE"
+    BID = "BID"
+    """The fact concerns the bid side of the book (passive buyers)."""
+    ASK = "ASK"
+
+
+SENS_FR: Final[Mapping[Sens, str]] = MappingProxyType(
+    {
+        Sens.HAUSSE: "hausse",
+        Sens.BAISSE: "baisse",
+        Sens.ACHAT: "achat",
+        Sens.VENTE: "vente",
+        Sens.BID: "bid",
+        Sens.ASK: "ask",
+    }
+)
+
+
 NATURE_FR: Final[Mapping[Nature, str]] = MappingProxyType(
     {
         Nature.FAIT_OBSERVE: "fait observé",

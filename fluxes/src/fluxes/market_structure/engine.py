@@ -39,7 +39,7 @@ from types import MappingProxyType
 from typing import Any, Final, Protocol
 
 from fluxes.config.models import MarketStructureSettings
-from fluxes.contracts.events import NOT_VALIDATED, Nature
+from fluxes.contracts.events import NOT_VALIDATED, Nature, Sens
 from fluxes.core.calendar import CmeCalendar
 from fluxes.core.enums import Provenance, QualityStatus, Source
 from fluxes.core.errors import ContractViolationError
@@ -226,6 +226,8 @@ class StructureEvent:
     reasons: tuple[str, ...]
     level_ticks: int | None = None
     refers_to: str | None = None
+    sens: Sens | None = None
+    """Way of the break or of the move (HAUSSE, BAISSE); None when the fact has no direction."""
     validation: str = NOT_VALIDATED
 
 
@@ -995,6 +997,7 @@ class SymbolStructure:
             {"pivot_bars": self.params.swings.pivot_bars},
             window=(swing.bar_start_ns, bar.end_ns),
             level=swing.price_ticks,
+            sens=Sens.HAUSSE if up else Sens.BAISSE,
         )
 
     # ------------------------------------------------------------------ breakouts
@@ -1045,6 +1048,7 @@ class SymbolStructure:
                 level=price,
                 quality=quality,
                 reasons=partial,
+                sens=_direction_sens(direction),
             )
             out.append(event)
             self._pending.append(
@@ -1099,6 +1103,7 @@ class SymbolStructure:
             quality=pending.quality,
             reasons=pending.reasons,
             refers_to=pending.event_id,
+            sens=_direction_sens(pending.direction),
         )
 
     def _undetermined(self, pending: _Pending, end_ns: int, why: str) -> StructureEvent:
@@ -1116,6 +1121,7 @@ class SymbolStructure:
             reasons=(*pending.reasons, why),
             level_ticks=pending.price_ticks,
             refers_to=pending.event_id,
+            sens=_direction_sens(pending.direction),
         )
 
     # ------------------------------------------------------------------ ranges
@@ -1156,7 +1162,10 @@ class SymbolStructure:
             self._fact(bar, "rapport", round(ratio, 4), Unit.RATIO),
         )
         params = {"bar_multiple": p.bar_multiple, "reference_bars": self.params.reference_bars}
-        return [self._event(bar, StructureKind.EXPANSION_BARRE, text, facts, params, level=view.close)]
+        sens = None if view.close == view.open else _direction_sens(view.close - view.open)
+        return [
+            self._event(bar, StructureKind.EXPANSION_BARRE, text, facts, params, level=view.close, sens=sens)
+        ]
 
     def _session_expansion(self, bar: StructureBar, current: _Day) -> list[StructureEvent]:
         rth = current.rth
@@ -1173,6 +1182,8 @@ class SymbolStructure:
             return []
         current.reported_expansion = True
         missing = tuple(rth.missing(bar.end_ns, self._clock))
+        new_high, new_low = rth.high_at == bar.start_ns, rth.low_at == bar.start_ns
+        sens = None if new_high == new_low else Sens.HAUSSE if new_high else Sens.BAISSE
         text = (
             f"expansion de la séance : étendue {running} ticks depuis l'ouverture = {running / median:.2f} x "
             f"la médiane des {len(history)} séances précédentes complètes ({median:g} ticks)"
@@ -1197,6 +1208,7 @@ class SymbolStructure:
                 window=(rth.start_ns, bar.end_ns),
                 quality=QualityStatus.DEGRADED if missing else QualityStatus.OK,
                 reasons=missing,
+                sens=sens,
             )
         ]
 
@@ -1407,6 +1419,7 @@ class SymbolStructure:
         quality: QualityStatus = QualityStatus.OK,
         reasons: tuple[str, ...] = (),
         refers_to: str | None = None,
+        sens: Sens | None = None,
     ) -> StructureEvent:
         if refers_to is not None:
             event_id = f"{refers_to}-SUIVI"
@@ -1428,6 +1441,7 @@ class SymbolStructure:
             reasons=reasons,
             level_ticks=level,
             refers_to=refers_to,
+            sens=sens,
         )
 
     def _fact(self, bar: StructureBar, name: str, value: float | int, unit: Unit) -> MetricValue:
@@ -1478,6 +1492,10 @@ _LABELS_FR: Final[Mapping[str, str]] = MappingProxyType(
         "EL": "égal au creux précédent (EL)",
     }
 )
+
+
+def _direction_sens(direction: int) -> Sens:
+    return Sens.HAUSSE if direction > 0 else Sens.BAISSE
 
 
 def _join(items: Sequence[str]) -> str:

@@ -480,6 +480,40 @@ class MarketStructureSettings(Strict):
         return value
 
 
+# =============================================================================== horizons.yaml
+class HorizonFamily(Strict):
+    """One family of holding horizons (spec 5.1 to 5.3)."""
+
+    label: str = Field(min_length=1, max_length=40)
+    seconds: tuple[int, ...] = ()
+    """Fixed holding times, in seconds from the entry."""
+    to_session_end: bool = False
+    """Also held until the end of the regular session (never overnight)."""
+
+    @model_validator(mode="after")
+    def _some_horizon(self) -> Self:
+        if not self.seconds and not self.to_session_end:
+            raise ValueError("a family needs seconds, to_session_end, or both")
+        if any(s <= 0 or s > 23_400 for s in self.seconds) or list(self.seconds) != sorted(set(self.seconds)):
+            raise ValueError(
+                "seconds: increasing values in 1..23400 (one regular session), without repetition"
+            )
+        return self
+
+
+class HorizonSettings(Strict):
+    """Measurement grid of the future results (docs/formulas/resultats_futurs_v1.md): never a decision
+    threshold. The same cost model applies to every horizon (spec 5.4)."""
+
+    schema_version: Literal[1]
+    status: Literal["PROVISIONAL"]
+    reaction_seconds: float = Field(ge=0.0, le=600.0)
+    """Assumed time between the moment the information is known and the entry (manual execution)."""
+    order_type: Literal["market", "stop"]
+    """A limit order would need a fill-probability model: refused."""
+    families: dict[Literal["A", "B", "C"], HorizonFamily] = Field(min_length=1)
+
+
 # =============================================================================== quality.yaml
 class FederGexSnapshotQuality(Strict):
     max_age_seconds: float = Field(gt=0)

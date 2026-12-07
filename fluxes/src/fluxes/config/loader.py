@@ -19,6 +19,7 @@ from fluxes.config.models import (
     CostSettings,
     FederGexSettings,
     GeneralSettings,
+    HorizonSettings,
     MarketStructureSettings,
     OrderFlowAnalysisSettings,
     QualitySettings,
@@ -44,6 +45,7 @@ CONFIG_FILES: Final = {
     "quality": "quality.yaml",
     "orderflow": "orderflow.yaml",
     "market_structure": "market_structure.yaml",
+    "horizons": "horizons.yaml",
     "costs": "costs.yaml",
     "risk": "risk/apex_50k.yaml",
 }
@@ -70,6 +72,7 @@ class FluxesConfig:
     quality: QualitySettings
     orderflow: OrderFlowAnalysisSettings
     market_structure: MarketStructureSettings
+    horizons: HorizonSettings
     costs: CostSettings
     risk_policy: RiskPolicy
     config_hash: str
@@ -132,6 +135,7 @@ def load_config(project_root: Path | None = None, environ: Mapping[str, str] | N
         market_structure=_validate(
             MarketStructureSettings, raw["market_structure"], CONFIG_FILES["market_structure"]
         ),
+        horizons=_validate(HorizonSettings, raw["horizons"], CONFIG_FILES["horizons"]),
         costs=_validate(CostSettings, raw["costs"], CONFIG_FILES["costs"]),
         risk_policy=_validate(RiskPolicy, raw["risk"], CONFIG_FILES["risk"]),
         config_hash=canonical_hash(raw),

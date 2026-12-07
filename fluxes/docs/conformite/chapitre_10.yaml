@@ -19,25 +19,107 @@ sections:
     depend_de:
     - historique
   exigences:
-  - Nombre d'observations valides.
-  - Taux de réussite.
-  - Gain moyen.
-  - Perte moyenne.
-  - Espérance mathématique.
-  - Profit factor.
-  - Drawdown maximal.
-  - MAE.
-  - MFE.
+  - texte: Nombre d'observations valides.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    reste: sur des configurations, avec des tests hors échantillon (phase 6)
+    note: Résultats calculés sur le nombre d'observations, par groupe et par horizon ; les autres comptés par raison.
+  - texte: Taux de réussite.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: sur des configurations, avec des tests hors échantillon (phase 6)
+    note: dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts
+  - texte: Gain moyen.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: sur des configurations, avec des tests hors échantillon (phase 6)
+    note: dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts
+  - texte: Perte moyenne.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: sur des configurations, avec des tests hors échantillon (phase 6)
+    note: dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts
+  - texte: Espérance mathématique.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: sur des configurations, avec des tests hors échantillon (phase 6)
+    note: dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts
+  - texte: Profit factor.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: sur des configurations, avec des tests hors échantillon (phase 6)
+    note: dans la synthèse du rejeu, par groupe d'observations et par horizon, après coûts
+  - texte: Drawdown maximal.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    reste: 'appliquer aux configurations à une position à la fois (chapitre 6) : sans objet pour des observations
+      qui se chevauchent'
+  - texte: MAE.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_entry_exit_and_excursions_after_costs
+    - src/fluxes/multi_horizon/render.py
+    reste: sur des configurations, avec des tests hors échantillon (phase 6)
+  - texte: MFE.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_entry_exit_and_excursions_after_costs
+    - src/fluxes/multi_horizon/render.py
+    reste: sur des configurations, avec des tests hors échantillon (phase 6)
   - Sharpe lorsque pertinent.
   - Sortino lorsque pertinent.
-  - Distribution des résultats.
-  - Séries de pertes.
+  - texte: Distribution des résultats.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    - src/fluxes/multi_horizon/render.py
+    reste: quantiles et histogramme des résultats (phase 6)
+    note: Moyenne, erreur type, médiane, parts de hausses et de baisses.
+  - texte: Séries de pertes.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    reste: 'appliquer aux configurations à une position à la fois (chapitre 6) : sans objet pour des observations
+      qui se chevauchent'
   - Résultats par session.
   - Résultats par régime.
   - Résultats par famille de configurations.
   - texte: Résultats nets après coûts.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 6
+    preuves:
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_entry_exit_and_excursions_after_costs
+    - tests/unit/test_outcomes.py::test_results_with_different_costs_are_never_mixed
+    reste: sur des configurations, avec des tests hors échantillon (phase 6)
     depend_de:
     - historique
     - commissions
@@ -48,14 +130,35 @@ sections:
   - Sensibilité des paramètres.
   - Ablation studies.
   - Taille d'échantillon.
-  - Intervalles de confiance lorsque pertinents.
+  - texte: Intervalles de confiance lorsque pertinents.
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/validation/metrics.py
+    - tests/unit/test_outcomes.py::test_statistics_of_a_sample
+    reste: intervalles qui tiennent compte du chevauchement des observations (phase 6)
+    note: Erreur type du mouvement moyen affichée, avec l'avertissement qu'elle est optimiste quand les observations
+      se chevauchent.
   - Surapprentissage.
   - Tests multiples.
   - Biais de sélection.
-  - Biais d'anticipation.
+  - texte: Biais d'anticipation.
+    statut: PARTIEL
+    preuves:
+    - docs/formulas/resultats_futurs_v1.md
+    - tests/unit/test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over
+    - tests/safety/test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock
+    reste: contrôle des configurations (figées avant l'observation de leurs résultats, phase 6)
   - Data snooping.
   - Corrélations entre caractéristiques.
-  - Hypothèses d'exécution irréalistes.
+  - texte: Hypothèses d'exécution irréalistes.
+    statut: PARTIEL
+    preuves:
+    - config/horizons.yaml
+    - src/fluxes/multi_horizon/outcomes.py
+    - tests/unit/test_outcomes.py::test_entry_exit_and_excursions_after_costs
+    reste: calibrer la réaction et le glissement en mode ombre ; confirmer les commissions sur un relevé
+    note: Entrée à la première transaction 5 s après le moment où l'information est connue, glissement d'un tick
+      par côté, commission aller-retour.
   - texte: Une configuration ne doit jamais être déclarée rentable uniquement parce qu'elle a bien fonctionné sur
       les données de développement.
     statut: PARTIEL

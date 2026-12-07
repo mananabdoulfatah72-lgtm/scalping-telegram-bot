@@ -64,8 +64,10 @@ livre les événements dans l'ordre de l'instant où l'information était connue
 | `options`, `gamma`, `greeks` | contexte d'exposition options | 4 | à faire |
 | `market_structure` | niveaux du jour et de la veille, opening ranges, VWAP et bandes, sommets et creux, BOS/MSS, cassures et leur suivi, consolidations, expansions, régimes | 4 | v1 écrite, testée sur données synthétiques ; non validée statistiquement |
 | `volatility`, `cross_market` | volatilité et régimes, relation ES et SPX | 4 | à faire |
-| `intelligence`, `contradictions`, `multi_horizon` | scénarios, preuves, comparaison des horizons | 5-6 | à faire |
-| `risk`, `validation`, `replay`, `shadow_mode`, `dashboard` | risque, validation statistique, rejeu, mode ombre, affichage | 5-7 | à faire |
+| `intelligence`, `contradictions` | scénarios, preuves, contradictions | 5-6 | à faire |
+| `multi_horizon` | résultats futurs de chaque observation par horizon, après coûts (v1) ; comparaison et sélection des horizons | 5-6 | résultats futurs v1 écrits, testés sur données synthétiques ; sélection à faire |
+| `validation` | statistiques d'un échantillon (v1) ; validation statistique (walk-forward, hors échantillon, ablation) | 6 | statistiques écrites et testées ; validation à faire |
+| `risk`, `replay`, `shadow_mode`, `dashboard` | risque, rejeu commun avec FederGEX, mode ombre, affichage | 5-7 | à faire |
 | `runtime` | collecte de séance (deux suivis côte à côte, chacun dans son processus), contrôles avant départ, mesure de l'horloge (SNTP), inventaire du jour | 2-3 | écrit, testé sur données synthétiques ; essai réel à faire |
 | `tools` | registre de conformité du cahier des charges | 1 | fait |
 | `cli` | `status`, `config check`, `federgex`, `quantower recette`, `orderflow`, `seance`, `inventaire`, `conformite` | 1-4 | fait |

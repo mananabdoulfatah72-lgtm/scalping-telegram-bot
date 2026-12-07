@@ -32,7 +32,7 @@ from types import MappingProxyType
 from typing import Final
 
 from fluxes.config.models import OrderFlowAnalysisSettings
-from fluxes.contracts.events import NOT_VALIDATED, Nature
+from fluxes.contracts.events import NOT_VALIDATED, Nature, Sens
 from fluxes.core.enums import AggressorSide, BookSide, Provenance, QualityStatus, Source
 from fluxes.core.instruments import InstrumentSpec
 from fluxes.core.metrics import MetricValue
@@ -161,6 +161,9 @@ class FlowEvent:
     reasons: tuple[str, ...]
     zone: tuple[int, int] | None = None
     refers_to: str | None = None
+    sens: Sens | None = None
+    """Dominant aggressors (stacked imbalances) or book side (absorption, liquidity); a follow-up
+    keeps the one of its origin."""
     validation: str = NOT_VALIDATED
 
 
@@ -277,6 +280,10 @@ def side_flows(bar: FlowBar) -> tuple[SideFlow, ...]:
             SideFlow(side, added, removed, sum(executed[side].values()), cancelled, tuple(sorted(beyond)))
         )
     return tuple(out)
+
+
+def _book_sens(side: BookSide) -> Sens:
+    return Sens.BID if side is BookSide.BID else Sens.ASK
 
 
 def _median(values: Sequence[float]) -> float:
@@ -469,6 +476,7 @@ class SymbolAnalyzer:
         per_price: Sequence[tuple[int, Mapping[str, int]]],
         parameters: Mapping[str, float | int],
         zone: tuple[int, int] | None,
+        sens: Sens,
     ) -> FlowEvent:
         """An event of the bar being analysed; its id: symbol, bar start (UTC), kind, rank in the bar."""
         self._rank += 1
@@ -487,6 +495,7 @@ class SymbolAnalyzer:
             quality=bar.status,
             reasons=bar.reasons,
             zone=zone,
+            sens=sens,
         )
 
     # ------------------------------------------------------------------ imbalances and auctions
@@ -536,6 +545,7 @@ class SymbolAnalyzer:
             per_price,
             params,
             (zone.low_ticks, zone.high_ticks),
+            Sens.ACHAT if zone.side is AggressorSide.BUY else Sens.VENTE,
         )
 
     def _edges(self, bar: FlowBar) -> tuple[AuctionEdge | None, AuctionEdge | None]:
@@ -684,7 +694,15 @@ class SymbolAnalyzer:
             "barres_suivi": p.continuation_bars,
         }
         return self._event(
-            bar, EventKind.ABSORPTION_POTENTIELLE, Nature.INDICE, text, facts, per_price, params, check.zone
+            bar,
+            EventKind.ABSORPTION_POTENTIELLE,
+            Nature.INDICE,
+            text,
+            facts,
+            per_price,
+            params,
+            check.zone,
+            _book_sens(check.passive),
         )
 
     def _follow(self, bar: FlowBar) -> list[FlowEvent]:
@@ -771,6 +789,7 @@ class SymbolAnalyzer:
             reasons=tuple(f.gaps),
             zone=f.zone,
             refers_to=origin.event_id,
+            sens=origin.sens,
         )
         self.totals.events[kind] += 1
         return event
@@ -816,7 +835,15 @@ class SymbolAnalyzer:
                     }
                     out.append(
                         self._event(
-                            bar, EventKind.RETRAIT_LIQUIDITE, Nature.ESTIMATION, text, facts, (), params, None
+                            bar,
+                            EventKind.RETRAIT_LIQUIDITE,
+                            Nature.ESTIMATION,
+                            text,
+                            facts,
+                            (),
+                            params,
+                            None,
+                            _book_sens(flow.side),
                         )
                     )
             best = self._refill(flow)
@@ -866,6 +893,7 @@ class SymbolAnalyzer:
                         per_price,
                         params,
                         (price, price),
+                        _book_sens(flow.side),
                     )
                 )
         return out
