@@ -38,6 +38,7 @@ from itertools import pairwise
 from typing import Any, Final
 
 from fluxes.config.models import QualitySettings, SessionsSettings
+from fluxes.core.calendar import CmeCalendar
 from fluxes.core.enums import AggressorSide, BookSide, DataMode, QualityStatus
 from fluxes.core.errors import ConfigurationError, OffTickPriceError, SchemaError, UnitError
 from fluxes.core.instruments import InstrumentSpec
@@ -53,7 +54,6 @@ from fluxes.ingestion.quantower.protocol import (
 )
 from fluxes.orderflow.bars import BarBuilder, BookView, FlowBar
 from fluxes.orderflow.book import Level, LevelDifference, PriceBook
-from fluxes.orderflow.calendar import CmeCalendar
 
 _DAY_NS: Final = 86_400 * NS_PER_S
 HEARTBEAT_PERIOD_NS: Final = NS_PER_S

@@ -62,7 +62,8 @@ livre les événements dans l'ordre de l'instant où l'information était connue
 | `normalization` | correspondance FederGEX versionnée, verdict de fraîcheur | 2 | fait, en direct |
 | `orderflow` | barres, delta, CVD, footprint, carnet reconstruit (v0) ; analyse v1 | 3-4 | v0 en direct ; v1 non validée statistiquement |
 | `options`, `gamma`, `greeks` | contexte d'exposition options | 4 | à faire |
-| `market_structure`, `volatility`, `cross_market` | structure, VWAP, volatilité et régimes, relation ES et SPX | 4 | à faire |
+| `market_structure` | niveaux du jour et de la veille, opening ranges, VWAP et bandes, sommets et creux, BOS/MSS, cassures et leur suivi, consolidations, expansions, régimes | 4 | v1 écrite, testée sur données synthétiques ; non validée statistiquement |
+| `volatility`, `cross_market` | volatilité et régimes, relation ES et SPX | 4 | à faire |
 | `intelligence`, `contradictions`, `multi_horizon` | scénarios, preuves, comparaison des horizons | 5-6 | à faire |
 | `risk`, `validation`, `replay`, `shadow_mode`, `dashboard` | risque, validation statistique, rejeu, mode ombre, affichage | 5-7 | à faire |
 | `runtime` | collecte de séance (deux suivis côte à côte, chacun dans son processus), contrôles avant départ, mesure de l'horloge (SNTP), inventaire du jour | 2-3 | écrit, testé sur données synthétiques ; essai réel à faire |

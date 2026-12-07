@@ -1,0 +1,42 @@
+# FLUXES - moteur Market Structure v1 (ES / MES) : ouverture, plus hauts et plus bas (seance, veille,
+# nuit), opening ranges, VWAP et ecarts, sommets et creux, BOS, MSS, cassures et fausses cassures,
+# consolidations, expansion de range, regimes directionnels et rotationnels.
+# Regles de calcul, unites et limites : docs/formulas/market_structure_v1.md
+#
+# Valeurs de DEPART, NON VALIDEES STATISTIQUEMENT : elles se calibrent sur vos rejeux reels (tests de
+# sensibilite), jamais sur un reglage visuel. Chaque evenement porte la mention "NON VALIDE
+# STATISTIQUEMENT". Aucun parametre ne declenche quoi que ce soit : FLUXES ne passe aucun ordre.
+schema_version: 1
+status: PROVISIONAL             # seule valeur acceptee tant qu'aucune calibration n'est documentee
+
+reference_bars: 20              # etendue de reference : mediane des etendues vraies des 20 barres
+                                # completes precedentes (consolidation, expansion de range)
+
+opening_range_minutes: [5, 15, 30, 60]   # fenetres comptees depuis l'ouverture reguliere (09:30 NY)
+
+vwap:
+  bands_sigma: [1.0, 2.0]       # bandes : VWAP +/- k ecarts-types des prix ponderes par le volume
+
+swings:
+  pivot_bars: 3                 # sommet : plus haut > ceux des 3 barres d'avant et >= ceux des 3
+                                # barres d'apres (creux : l'inverse) ; confirme 3 barres plus tard
+
+breakout:
+  confirm_bars: 3               # cassure (cloture au-dela d'un niveau) : tenue si aucune cloture de
+                                # retour dans les 3 barres suivantes, fausse cassure sinon
+
+consolidation:
+  bars: 10                      # fenetre de 10 barres completes et contigues
+  max_range_ref: 2.0            # hauteur de la fenetre <= 2 x l'etendue de reference
+
+range_expansion:
+  bar_multiple: 2.5             # etendue vraie d'une barre >= 2,5 x l'etendue de reference
+  day_multiple: 1.0             # etendue de la seance en cours >= 1 x la mediane des seances precedentes
+  day_history: 20               # mediane des etendues des 20 dernieres seances completes enregistrees
+  day_min_history: 5            # au moins 5 seances precedentes completes (sinon : historique
+                                # insuffisant, aucune comparaison)
+
+regime:
+  window_bars: 30               # rendement d'efficacite des clotures sur 30 barres
+  directional_min_er: 0.5       # >= 0,5 : directionnel
+  rotational_max_er: 0.2        # <= 0,2 : rotationnel ; entre les deux : intermediaire

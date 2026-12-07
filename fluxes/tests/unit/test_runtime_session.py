@@ -16,9 +16,11 @@ from pathlib import Path
 import pytest
 
 from fluxes import cli
+from fluxes.config.loader import load_config
 from fluxes.core.enums import DataMode, Source
 from fluxes.core.errors import ContractViolationError
 from fluxes.core.time import NS_PER_MS, NS_PER_S, datetime_to_ns
+from fluxes.orderflow.engine import OrderFlowSettings
 from fluxes.runtime import clock_check, preflight
 from fluxes.runtime import session as session_module
 from fluxes.runtime.clock_check import ClockVerdict, from_ntp, to_ntp
@@ -312,6 +314,18 @@ def test_seance_stops_before_starting_without_the_federgex_key(
 def test_seance_end_time_already_passed(project_copy: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["seance", "--jusqua", "00:00", "--sans-horloge"]) == 1
     assert "déjà passée ou dans moins d'une minute" in capsys.readouterr().out
+
+
+def test_with_an_end_time_the_order_flow_runs_a_little_longer_to_close_its_last_bar(
+    project_copy: Path,
+) -> None:
+    cfg = load_config(project_copy)
+    args = cli.build_parser().parse_args(["seance"])
+    specs = cli._seance_specs(cfg, args, project_copy, "S", 3600.0, cli._CLOSE_MARGIN_S)
+    durations = {spec.key: spec.argv[spec.argv.index("--duree") + 1] for spec in specs}
+    assert durations == {"federgex": "3600", "orderflow": "3615"}
+    settings = OrderFlowSettings.from_config(cfg.quality, cfg.sessions, "America/New_York")
+    assert settings.close_grace_ns < cli._CLOSE_MARGIN_S * NS_PER_S
 
 
 def _send_when_listening(port: int, lines: list[bytes]) -> threading.Thread:

@@ -900,28 +900,307 @@ sections:
     depend_de: *id002
   exigences:
   - texte: Ouverture de séance.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 4
-    depend_de: *id002
-    note: Horaires de séance déjà décrits dans config/sessions.yaml (à vérifier sur la page officielle CME).
-  - Plus haut et plus bas de séance.
-  - Plus haut et plus bas de la veille.
-  - Plus haut et plus bas overnight.
-  - Opening Range.
-  - VWAP.
-  - Écarts à la VWAP.
-  - Sommets et creux.
-  - Higher Highs et Lower Lows.
-  - Break of Structure.
-  - Market Structure Shift.
-  - Breakouts.
-  - Faux breakouts.
-  - Consolidations.
-  - Expansion de range.
-  - Régimes directionnels et rotationnels.
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_levels_of_the_day_overnight_open_and_opening_range
+    - tests/unit/test_market_structure.py::test_a_recording_started_after_the_open_says_what_is_unavailable
+    - tests/unit/test_market_structure.py::test_an_open_bar_with_missing_trades_gives_a_partial_open
+    - tests/unit/test_market_structure.py::test_calendar_windows_of_a_trading_day
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Premier prix
+      de la séance régulière (09:30 New York) : complet seulement si l''enregistrement couvre l''ouverture sans
+      lacune, indisponible s''il a commencé après. Horaires de config/sessions.yaml (à vérifier sur la page
+      officielle CME). §3.1.'
+  - texte: Plus haut et plus bas de séance.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_levels_of_the_day_overnight_open_and_opening_range
+    - tests/unit/test_market_structure.py::test_a_day_closes_into_a_summary_the_next_day_uses
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. En cours de
+      séance puis dans le résumé de journée, avec leur couverture. §3.2.'
+  - texte: Plus haut et plus bas de la veille.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_previous_session_levels_come_from_the_day_summaries
+    - tests/unit/test_market_structure.py::test_a_day_closes_into_a_summary_the_next_day_uses
+    - tests/unit/test_market_structure.py::test_the_last_price_depends_only_on_the_end_of_the_session
+    - tests/unit/test_market_structure.py::test_day_summaries_on_disk
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Tirés du
+      résumé de la séance précédente enregistrée du même contrat ; partiels si des jours ouvrés manquent entre les
+      deux ; jamais devinés. §3.4 et §11.'
+  - texte: Plus haut et plus bas overnight.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_levels_of_the_day_overnight_open_and_opening_range
+    - tests/unit/test_market_structure.py::test_a_recording_started_after_the_open_says_what_is_unavailable
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Nuit = du
+      début de la journée CME (17:00 Chicago la veille) à 09:30 New York ; connus à l''ouverture. §3.3.'
+  - texte: Opening Range.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_levels_of_the_day_overnight_open_and_opening_range
+    - tests/unit/test_market_structure.py::test_a_recording_started_after_the_open_says_what_is_unavailable
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Fenêtres de
+      config/market_structure.yaml (départ : 5, 15, 30 et 60 min). §3.5.'
+  - texte: VWAP.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_session_vwap_sigma_bands_and_gap_are_exact
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. VWAP de
+      séance sur chaque prix traité (footprint), sommes entières exactes, écart-type pondéré et bandes. §4.'
+  - texte: Écarts à la VWAP.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_session_vwap_sigma_bands_and_gap_are_exact
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Écart de la
+      clôture en ticks et en écarts-types, à chaque barre (état). §4.'
+  - texte: Sommets et creux.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_swings_labels_bos_and_mss
+    - tests/unit/test_market_structure.py::test_a_minute_without_trades_is_not_a_hole
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Pivots de k
+      barres complètes consécutives, connus k barres plus tard (heure de confirmation). §5.'
+  - texte: Higher Highs et Lower Lows.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_swings_labels_bos_and_mss
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Étiquettes
+      HH / LH / EH et HL / LL / EL contre le sommet ou le creux précédent de la journée. §5.'
+  - texte: Break of Structure.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_swings_labels_bos_and_mss
+    - tests/unit/test_market_structure.py::test_a_hole_resets_the_structure_and_says_why
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Clôture
+      au-delà du dernier sommet ou creux non cassé, dans le sens de la structure. §6.'
+  - texte: Market Structure Shift.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_swings_labels_bos_and_mss
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Clôture
+      au-delà du dernier sommet ou creux non cassé, contre la structure : elle change de sens. §6.'
+  - texte: Breakouts.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_breakout_of_the_opening_range_held
+    - tests/unit/test_market_structure.py::test_levels_at_the_same_price_break_together
+    - tests/unit/test_market_structure.py::test_consolidation_exit_and_range_expansion
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Deux
+      clôtures consécutives de part et d''autre d''un niveau de référence (veille, nuit, opening ranges,
+      consolidation), suivies sur des clôtures configurables. §7.'
+  - texte: Faux breakouts.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_false_breakout_then_breakout_the_other_way
+    - tests/unit/test_market_structure.py::test_a_breakout_followed_by_an_incomplete_bar_is_undetermined
+    - tests/unit/test_market_structure.py::test_the_end_of_the_stream_leaves_follow_ups_undetermined
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Clôture
+      revenue du côté d''origine pendant le suivi ; indéterminé (raison écrite) si le suivi est interrompu. §7.'
+  - texte: Consolidations.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_consolidation_exit_and_range_expansion
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Fenêtre de
+      barres complètes consécutives tenant dans un multiple de l''étendue de référence ; zone figée jusqu''à sa
+      sortie. §8.'
+  - texte: Expansion de range.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_consolidation_exit_and_range_expansion
+    - tests/unit/test_market_structure.py::test_session_range_against_previous_sessions
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Barre :
+      étendue vraie contre la médiane des barres précédentes ; séance : étendue en cours contre la médiane des
+      séances complètes enregistrées. §9.'
+  - texte: Régimes directionnels et rotationnels.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/market_structure/engine.py
+    - docs/formulas/market_structure_v1.md
+    - config/market_structure.yaml
+    - tests/unit/test_market_structure.py::test_directional_then_rotational_regime
+    - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
+    reste: 'rejeu d''un enregistrement réel (fluxes orderflow rejouer) puis suivi en direct ; validation
+      statistique indépendante des paramètres de départ (config/market_structure.yaml, statut PROVISIONAL) sur
+      plusieurs semaines d''historique, hors échantillon (phase 6)'
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Structure de marché v1, NON VALIDÉE STATISTIQUEMENT : fait observé selon des règles fixes. Rendement
+      d''efficacité des clôtures (Kaufman) et croisements de la VWAP ; un événement à chaque changement. §10.'
   - texte: Toutes les règles de calcul doivent être documentées.
-    statut: A_FAIRE
-    phase: 4
+    statut: FAIT
+    preuves:
+    - docs/formulas/market_structure_v1.md
+    - src/fluxes/market_structure/engine.py
+    controle: docs/formulas/market_structure_v1.md décrit chaque règle du moteur v1 (entrées, couverture des niveaux,
+      formules, paramètres, suivis, limites connues) ; sa table §1 relie chaque élément de la section 4.5 à sa
+      section ; le code cite l'identifiant de formule market_structure_v1 dans chaque fait calculé
 - id: '4.6'
   titre: Moteur Volatility & Market Regime
   debut: 4.6 Moteur Volatility & Market Regime

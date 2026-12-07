@@ -17,14 +17,13 @@ import pytest
 
 from fluxes.config.loader import FluxesConfig, load_config
 from fluxes.config.models import OrderFlowAnalysisSettings
+from fluxes.contracts.events import NOT_VALIDATED, Nature
 from fluxes.core.enums import AggressorSide, BookSide, DataMode, Provenance, QualityStatus
 from fluxes.core.time import datetime_to_ns
 from fluxes.orderflow.analysis import (
     FORMULA_ID,
-    NOT_VALIDATED,
     EventKind,
     FlowEvent,
-    Nature,
     SymbolAnalyzer,
     diagonal_imbalances,
     stacked_zones,

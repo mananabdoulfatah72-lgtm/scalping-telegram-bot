@@ -19,6 +19,7 @@ from fluxes.config.models import (
     CostSettings,
     FederGexSettings,
     GeneralSettings,
+    MarketStructureSettings,
     OrderFlowAnalysisSettings,
     QualitySettings,
     QuantowerSettings,
@@ -42,6 +43,7 @@ CONFIG_FILES: Final = {
     "quantower": "sources/quantower.yaml",
     "quality": "quality.yaml",
     "orderflow": "orderflow.yaml",
+    "market_structure": "market_structure.yaml",
     "costs": "costs.yaml",
     "risk": "risk/apex_50k.yaml",
 }
@@ -67,6 +69,7 @@ class FluxesConfig:
     quantower: QuantowerSettings
     quality: QualitySettings
     orderflow: OrderFlowAnalysisSettings
+    market_structure: MarketStructureSettings
     costs: CostSettings
     risk_policy: RiskPolicy
     config_hash: str
@@ -126,6 +129,9 @@ def load_config(project_root: Path | None = None, environ: Mapping[str, str] | N
         quantower=_validate(QuantowerSettings, raw["quantower"], CONFIG_FILES["quantower"]),
         quality=_validate(QualitySettings, raw["quality"], CONFIG_FILES["quality"]),
         orderflow=_validate(OrderFlowAnalysisSettings, raw["orderflow"], CONFIG_FILES["orderflow"]),
+        market_structure=_validate(
+            MarketStructureSettings, raw["market_structure"], CONFIG_FILES["market_structure"]
+        ),
         costs=_validate(CostSettings, raw["costs"], CONFIG_FILES["costs"]),
         risk_policy=_validate(RiskPolicy, raw["risk"], CONFIG_FILES["risk"]),
         config_hash=canonical_hash(raw),

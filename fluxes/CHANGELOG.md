@@ -51,6 +51,26 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
     segments non scellés ou corrompus ; bilan dans `reports/seance/`.
 * Ordre de construction révisé pour la fenêtre d'évaluation Apex : le contrôleur de risque passe
   juste après la collecte (`docs/08`).
+* Structure de marché v1 (chapitre 4.5 du cahier), **non validée statistiquement**, paramètres de
+  départ dans `config/market_structure.yaml`. Elle est écrite et testée sur données synthétiques,
+  **pas encore rejouée sur un enregistrement réel** :
+  - niveaux du jour : ouverture, plus haut et plus bas de la séance et de la nuit, niveaux de la
+    veille (d'après les résumés de journée enregistrés), opening ranges de 5, 15, 30 et 60 min.
+    Chacun porte sa couverture (complet, partiel, indisponible) et, s'il n'est pas complet, ce qui
+    manque ;
+  - VWAP de séance exact (sommes entières), écart-type, bandes et écart de la clôture ;
+  - sommets et creux (HH, LH, HL, LL), BOS et MSS ;
+  - cassures de niveau et sorties de consolidation, suivies jusqu'à « tenue », « fausse cassure »
+    ou « indéterminée » ;
+  - consolidations, expansions de barre et de séance, régimes directionnel et rotatif (rendement
+    d'efficacité de Kaufman) ;
+  - un trou du flux ou une barre incomplète remet la structure à zéro, et le dit.
+
+  Elle tourne dans `fluxes orderflow suivre` et `rejouer`, donc dans `fluxes seance`. Une erreur
+  interne n'arrête qu'elle : les barres, l'analyse order flow et l'enregistrement continuent.
+  Méthode : `docs/formulas/market_structure_v1.md`.
+* Ordre de construction révisé le 2026-12-07 à votre demande : les moteurs des chapitres 4 à 6
+  passent en premier, puis le registre des configurations et la validation (`docs/08`).
 
 ## Phase 2 (2026-12-03)
 

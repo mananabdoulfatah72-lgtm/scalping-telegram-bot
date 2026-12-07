@@ -32,6 +32,7 @@ from types import MappingProxyType
 from typing import Final
 
 from fluxes.config.models import OrderFlowAnalysisSettings
+from fluxes.contracts.events import NOT_VALIDATED, Nature
 from fluxes.core.enums import AggressorSide, BookSide, Provenance, QualityStatus, Source
 from fluxes.core.instruments import InstrumentSpec
 from fluxes.core.metrics import MetricValue
@@ -42,20 +43,8 @@ from fluxes.orderflow.engine import OrderFlowSettings
 
 FORMULA_ID: Final = "orderflow_v1"
 """Every computed fact references docs/formulas/orderflow_v1.md."""
-NOT_VALIDATED: Final = "NON VALIDÉ STATISTIQUEMENT"
 _EVENTS_REMEMBERED: Final = 240
 """Bars whose event ids are kept, to say which events a late trade made incomplete."""
-
-
-class Nature(StrEnum):
-    """What an event states (spec 4.4 C: a clue is never shown as an observed fact)."""
-
-    FAIT_OBSERVE = "FAIT_OBSERVE"
-    """Observed in the stream, or a fixed comparison of observed quantities."""
-    ESTIMATION = "ESTIMATION"
-    """A quantity the data do not give directly, estimated by a stated model."""
-    INDICE = "INDICE"
-    """An interpretation of observed facts: a clue, never a proof."""
 
 
 class EventKind(StrEnum):

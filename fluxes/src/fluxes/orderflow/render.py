@@ -14,6 +14,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from typing import Any, Final
 
+from fluxes.contracts.events import NATURE_FR, QUALITY_FR
 from fluxes.core.enums import AggressorSide, BookSide, QualityStatus
 from fluxes.core.instruments import InstrumentSpec
 from fluxes.core.metrics import MetricValue
@@ -25,7 +26,6 @@ from fluxes.orderflow.analysis import (
     AuctionEdge,
     EventKind,
     FlowEvent,
-    Nature,
     Revision,
     SideFlow,
     SymbolAnalyzer,
@@ -42,14 +42,7 @@ from fluxes.orderflow.engine import (
     SymbolFlow,
 )
 
-STATUS_FR: Final[Mapping[QualityStatus, str]] = {
-    QualityStatus.OK: "OK",
-    QualityStatus.DEGRADED: "DÉGRADÉ",
-    QualityStatus.STALE: "PÉRIMÉ",
-    QualityStatus.INVALID: "INVALIDE",
-    QualityStatus.DISCONNECTED: "DÉCONNECTÉ",
-    QualityStatus.UNKNOWN: "INCONNU",
-}
+STATUS_FR: Final = QUALITY_FR
 _SIDE_FR: Final[Mapping[BookSide, str]] = {BookSide.BID: "bid", BookSide.ASK: "ask"}
 
 
@@ -445,11 +438,6 @@ KIND_FR: Final[Mapping[EventKind, str]] = {
     EventKind.SUIVI_INDETERMINE: "SUIVI INDÉTERMINÉ",
     EventKind.RETRAIT_LIQUIDITE: "RETRAIT DE LIQUIDITÉ",
     EventKind.RECONSTITUTION_LIQUIDITE: "RECONSTITUTION DE LIQUIDITÉ",
-}
-NATURE_FR: Final[Mapping[Nature, str]] = {
-    Nature.FAIT_OBSERVE: "fait observé",
-    Nature.ESTIMATION: "estimation",
-    Nature.INDICE: "indice",
 }
 _AGGRESSORS_FR: Final[Mapping[AggressorSide, str]] = {
     AggressorSide.BUY: "acheteurs",

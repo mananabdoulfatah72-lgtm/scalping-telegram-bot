@@ -7,6 +7,7 @@ data/raw/<mode>/<SOURCE>/<flux>/<AAAA-MM-JJ>/...     octets exacts reçus (LIVE 
 data/quarantine/<mode>/<SOURCE>/<flux>/<date>/...    données invalides/incomplètes + raisons (Phase 2)
 data/normalized/<mode>/<jeu>/date=<AAAA-MM-JJ>/...   données normalisées validées (Parquet, Phase 2)
 data/analytics/<mode>/<jeu>/run=<id>/...             caractéristiques, scénarios
+data/analytics/live/market_structure/jours/<SYM>_<AAAA-MM-JJ>.json   niveaux d'une journée (direct et rejeu)
 data/audit/<mode>/<AAAA-MM-JJ>.audit.jsonl           journal de décision chaîné
 data/inventory/<mode>/<AAAA-MM-JJ>.json             inventaire d'un jour de New York : couverture, trous, causes
 ```
@@ -56,6 +57,19 @@ donnée de marché, 3 s sans battement de la passerelle.
 
 Le bilan de `fluxes seance` et le journal de chaque suivi sont écrits dans
 `reports/seance/<AAAA-MM-JJ>/`. Ce dossier est ignoré par Git, comme `data/`.
+
+## Sorties des moteurs (`reports/`, ignoré par Git)
+
+* `reports/orderflow/` : barres (`barres_direct_<suivi>.jsonl`) et analyse v1
+  (`analyse_direct_<suivi>.jsonl`, `analyse_rejeu_<...>.jsonl`).
+* `reports/structure/` : structure de marché v1, une ligne par barre close (état), par événement
+  et par journée terminée (`structure_direct_<suivi>.jsonl`, `structure_rejeu_<...>.jsonl`).
+* Le résumé d'une journée terminée (ouverture, plus haut, plus bas et dernier prix de la séance,
+  plus haut et plus bas de la nuit, chacun avec sa couverture) est aussi rangé dans
+  `data/analytics/live/market_structure/jours/`. Les journées suivantes y lisent les niveaux de la
+  veille. Le direct et le rejeu d'un enregistrement réel partagent ce dossier ; un résumé déjà
+  enregistré n'est remplacé que par un résumé aux niveaux complets plus nombreux. Les données
+  synthétiques des tests ont leur propre dossier.
 
 ## Journal d'audit chaîné
 

@@ -64,6 +64,20 @@ from fluxes.ingestion.quantower.orderflow_feed import (
 )
 from fluxes.ingestion.quantower.recette import run_recette
 from fluxes.ingestion.quantower.recorder import BridgeRecording, open_bridge_recording
+from fluxes.market_structure.engine import DaySummary, MarketStructure, StructureEvent, StructureStep
+from fluxes.market_structure.render import (
+    event_line as structure_event_line,
+)
+from fluxes.market_structure.render import (
+    event_to_dict as structure_event_to_dict,
+)
+from fluxes.market_structure.render import (
+    state_to_dict,
+    structure_summary_lines,
+    summary_line,
+    summary_to_dict,
+)
+from fluxes.market_structure.store import days_dir, load_history, save_summary
 from fluxes.normalization.federgex_mapping import FederGexMapping, load_mapping
 from fluxes.normalization.federgex_monitor import (
     FieldAudit,
@@ -398,8 +412,10 @@ def cmd_federgex_suivre(args: argparse.Namespace) -> int:
 # -------------------------------------------------------------------------------- orderflow
 class _BarOutput:
     """Prints each closed bar (one line) and appends it, footprint included, to a local JSON-lines file;
-    then its analysis v1: events printed, analysis records appended to a second JSON-lines file.
-    ``keep``: also keep each bar's JSON form, to compare a replay with the bars shown live."""
+    then its analysis v1: events printed, analysis records appended to a second JSON-lines file; then
+    its market structure v1: events printed, states and events appended to a third one, day summaries
+    stored for the next days. An error in an analysis stops that analysis only, never the bars nor
+    the recording. ``keep``: also keep each bar's JSON form, to compare a replay with the live bars."""
 
     def __init__(
         self,
@@ -411,6 +427,9 @@ class _BarOutput:
         analysis: OrderFlowAnalysis | None = None,
         analysis_path: Path | None = None,
         source: dict[str, object] | None = None,
+        structure: MarketStructure | None = None,
+        structure_path: Path | None = None,
+        days_folder: Path | None = None,
     ) -> None:
         self.engine = engine
         self.path = path
@@ -421,8 +440,15 @@ class _BarOutput:
         self.analysis_path = analysis_path if analysis is not None else None
         self.analysis_error: str | None = None
         self.source = source or {}
+        self.structure = structure
+        self.structure_path = structure_path if structure is not None else None
+        self.structure_error: str | None = None
+        self.days_folder = days_folder if structure is not None else None
+        self.days: list[DaySummary] = []
+        self.days_notes: list[str] = []
         self._file = self._open(path)
         self._analysis_file = self._open(self.analysis_path)
+        self._structure_file = self._open(self.structure_path)
 
     @staticmethod
     def _open(path: Path | None) -> TextIO | None:
@@ -441,6 +467,11 @@ class _BarOutput:
                 self._analysed(self.analysis.on_bar(bar, flow.spec))
             except Exception as exc:  # noqa: BLE001 - the analysis never stops the bars nor the recording
                 self._analysis_failed(exc)
+        if self.structure is not None and self.structure_error is None:
+            try:
+                self._structured(self.structure.on_bar(bar, flow.spec))
+            except Exception as exc:  # noqa: BLE001 - nor does the market structure
+                self._structure_failed(exc)
         if self._file is None and self.kept is None:
             return
         line = json.dumps(bar_to_dict(bar, flow.spec, self.engine.settings), ensure_ascii=False)
@@ -471,6 +502,53 @@ class _BarOutput:
             flush=True,
         )
 
+    def _structured(self, step: StructureStep) -> None:
+        label = self.engine.settings.label
+        spec = self.engine.flows[step.state.symbol].spec
+        if not self.quiet:
+            for event in step.events:
+                print(structure_event_line(event, label), flush=True)
+        if self._structure_file is not None:
+            records = [state_to_dict(step.state, spec, label)]
+            records.extend(structure_event_to_dict(event, spec, label, self.source) for event in step.events)
+            if step.closed_day is not None:
+                records.append(summary_to_dict(step.closed_day, spec))
+            for record in records:
+                self._structure_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+            self._structure_file.flush()
+        if step.closed_day is not None:
+            self._day_closed(step.closed_day)
+
+    def _day_closed(self, summary: DaySummary) -> None:
+        self.days.append(summary)
+        if self.days_folder is not None:
+            self.days_notes.append(save_summary(self.days_folder, summary))
+
+    def _structure_finished(self, events: Sequence[StructureEvent], summary: DaySummary | None) -> None:
+        label = self.engine.settings.label
+        for event in events:
+            if not self.quiet:
+                print(structure_event_line(event, label), flush=True)
+            if self._structure_file is not None:
+                spec = self.engine.flows[event.symbol].spec
+                record = structure_event_to_dict(event, spec, label, self.source)
+                self._structure_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+        if summary is not None:
+            if self._structure_file is not None:
+                spec = self.engine.flows[summary.symbol].spec
+                self._structure_file.write(
+                    json.dumps(summary_to_dict(summary, spec), ensure_ascii=False) + "\n"
+                )
+            self._day_closed(summary)
+
+    def _structure_failed(self, exc: Exception) -> None:
+        self.structure_error = f"{type(exc).__name__} : {exc}"
+        print(
+            f"  STRUCTURE DE MARCHÉ v1 ARRÊTÉE (erreur interne {self.structure_error}) : les barres, "
+            "l'analyse order flow et l'enregistrement continuent ; signalez cette erreur.",
+            flush=True,
+        )
+
     def _finished(self, events: Sequence[FlowEvent]) -> None:
         settings = self.engine.settings
         for event in events:
@@ -482,18 +560,25 @@ class _BarOutput:
                 self._analysis_file.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     def close(self) -> None:
-        """End of the stream: the analysis follow-ups still open are closed (undetermined), then files."""
+        """End of the stream: the follow-ups still open are closed (undetermined), the last trading day
+        is summarised and stored, then the files are closed."""
         try:
             if self.analysis is not None and self.analysis_error is None:
                 try:
                     self._finished(self.analysis.finish())
                 except Exception as exc:  # noqa: BLE001 - same isolation as during the stream
                     self._analysis_failed(exc)
+            if self.structure is not None and self.structure_error is None:
+                try:
+                    for events, summary in self.structure.finish():
+                        self._structure_finished(events, summary)
+                except Exception as exc:  # noqa: BLE001 - same isolation as during the stream
+                    self._structure_failed(exc)
         finally:
-            for handle in (self._file, self._analysis_file):
+            for handle in (self._file, self._analysis_file, self._structure_file):
                 if handle is not None:
                     handle.close()
-            self._file = self._analysis_file = None
+            self._file = self._analysis_file = self._structure_file = None
 
 
 def _orderflow_settings(cfg: FluxesConfig, args: argparse.Namespace) -> OrderFlowSettings:
@@ -506,13 +591,34 @@ def _orderflow_settings(cfg: FluxesConfig, args: argparse.Namespace) -> OrderFlo
     )
 
 
+def _market_structure(cfg: FluxesConfig, settings: OrderFlowSettings, mode: DataMode) -> MarketStructure:
+    """The market-structure engine v1, with the stored day summaries of ``mode``'s data."""
+    folder = days_dir(cfg.paths.data_dir, mode)
+
+    def history(symbol: str) -> list[DaySummary]:
+        summaries, problems = load_history(folder, symbol)
+        for problem in problems:
+            print(f"  Résumé de journée illisible, ignoré : {problem}", flush=True)
+        return summaries
+
+    return MarketStructure(
+        settings.calendar,
+        cfg.market_structure,
+        display_timezone=settings.display_timezone,
+        close_grace_ns=settings.close_grace_ns,
+        history=history,
+    )
+
+
 def _orderflow_banner(settings: OrderFlowSettings) -> str:
     bar_s, grace_s = settings.bar_ns / NS_PER_S, settings.close_grace_ns / NS_PER_S
     return (
         f"Barres de {bar_s:g} s à l'heure source, closes {grace_s:g} s après leur fin ; carnet sur "
         f"{settings.book_levels} niveaux ; côté agresseur fourni par la plateforme (jamais estimé) ; "
-        "analyse v1 (déséquilibres, absorption potentielle, liquidité) NON VALIDÉE STATISTIQUEMENT, "
-        "paramètres de départ dans config/orderflow.yaml ; aucune commande d'ordre n'existe dans FLUXES."
+        "analyse v1 (déséquilibres, absorption potentielle, liquidité) et structure de marché v1 (niveaux, "
+        "VWAP, sommets et creux, BOS/MSS, cassures, consolidations, régimes) NON VALIDÉES STATISTIQUEMENT, "
+        "paramètres de départ dans config/orderflow.yaml et config/market_structure.yaml ; aucune commande "
+        "d'ordre n'existe dans FLUXES."
     )
 
 
@@ -527,12 +633,25 @@ def _orderflow_report(
     the closing notice."""
     print()
     analyzers = output.analysis.analyzers if output.analysis is not None else {}
+    structures = output.structure.engines if output.structure is not None else {}
     for symbol in sorted(engine.flows):
         print("\n".join(summary_lines(engine.flows[symbol], busy)))
         if symbol in analyzers:
             print("\n".join(analysis_summary_lines(analyzers[symbol])))
+        if symbol in structures:
+            print("\n".join(structure_summary_lines(structures[symbol])))
+            for day in output.days:
+                if day.symbol == symbol:
+                    print(summary_line(day, engine.flows[symbol].spec))
+    for note in output.days_notes:
+        print(note[:1].upper() + note[1:])
     if output.analysis_error is not None:
         print(f"Analyse v1 arrêtée en cours de flux par une erreur interne : {output.analysis_error}")
+    if output.structure_error is not None:
+        print(
+            "Structure de marché v1 arrêtée en cours de flux par une erreur interne : "
+            f"{output.structure_error}"
+        )
     rejected = sum(stats.rejected.values())
     print(f"Lignes lues : {stats.lines} ; rejetées (non conformes au protocole) : {rejected}")
     for reason, count in stats.rejected.most_common(5):
@@ -548,6 +667,11 @@ def _orderflow_report(
         print(f"Barres détaillées (footprint compris) : {output.path}")
     if output.analysis_path is not None and output.bars:
         print(f"Analyse v1 détaillée (barres, événements, faits justificatifs) : {output.analysis_path}")
+    if output.structure_path is not None and output.bars:
+        print(
+            "Structure de marché v1 détaillée (états par barre, événements, journées) : "
+            f"{output.structure_path}"
+        )
     for line in after:
         print(line)
     print("Ces résultats décrivent vos données de marché : usage personnel, ne pas les publier.")
@@ -633,6 +757,11 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
         analysis=OrderFlowAnalysis(settings, cfg.orderflow),
         analysis_path=analysis_path,
         source=source,
+        structure=_market_structure(cfg, settings, mode),
+        structure_path=None
+        if args.sans_fichier
+        else cfg.paths.report_dir / "structure" / f"structure_rejeu_{suffix}.jsonl",
+        days_folder=days_dir(cfg.paths.data_dir, mode),
     )
     print(f"Rejeu order flow : {len(archive.manifests)} segment(s) scellé(s), chacun vérifié avant lecture.")
     print(_orderflow_banner(settings))
@@ -755,6 +884,11 @@ def cmd_orderflow_suivre(args: argparse.Namespace) -> int:
         analysis=OrderFlowAnalysis(settings, cfg.orderflow),
         analysis_path=None if args.sans_fichier else folder / f"analyse_direct_{run_id}.jsonl",
         source=source,
+        structure=_market_structure(cfg, settings, mode),
+        structure_path=None
+        if args.sans_fichier
+        else cfg.paths.report_dir / "structure" / f"structure_direct_{run_id}.jsonl",
+        days_folder=days_dir(cfg.paths.data_dir, mode),
     )
     print(
         f"Order flow en direct {run_id} : écoute sur 127.0.0.1:{port} pendant {args.duree:g} s "
@@ -807,6 +941,11 @@ def cmd_orderflow_suivre(args: argparse.Namespace) -> int:
 
 # ----------------------------------------------------------------------------------- seance
 _SEANCE_LABELS = {"federgex": "FederGEX", "orderflow": "ES/MES  "}
+_CLOSE_MARGIN_S = 15.0
+"""With an end time (16:00 by default, or --jusqua), the order flow collection runs this much longer so
+that the last bar before the end closes by itself, its grace period included, even with a PC clock a
+few seconds ahead. Stopped at the end time, that bar could be cut short: it would be partial, and so
+would the session's high, low and last price that the next day uses."""
 
 
 def _inventory_settings(cfg: FluxesConfig) -> InventorySettings:
@@ -882,7 +1021,12 @@ def _child_argv(*parts: str) -> tuple[str, ...]:
 
 
 def _seance_specs(
-    cfg: FluxesConfig, args: argparse.Namespace, folder: Path, seance_id: str, duration_s: float
+    cfg: FluxesConfig,
+    args: argparse.Namespace,
+    folder: Path,
+    seance_id: str,
+    duration_s: float,
+    close_margin_s: float = 0.0,
 ) -> list[ChildSpec]:
     specs: list[ChildSpec] = []
     duration = f"{duration_s:.0f}"
@@ -906,7 +1050,7 @@ def _seance_specs(
             ChildSpec(
                 "orderflow",
                 _SEANCE_LABELS["orderflow"],
-                _child_argv("orderflow", "suivre", "--duree", duration, *extra),
+                _child_argv("orderflow", "suivre", "--duree", f"{duration_s + close_margin_s:.0f}", *extra),
                 folder / f"{seance_id}_orderflow.log",
             )
         )
@@ -1001,9 +1145,15 @@ def cmd_seance(args: argparse.Namespace) -> int:
     hours = (end_ns - now) / preflight.NS_PER_HOUR
     qt = cfg.quantower
     port = args.port if args.port is not None else qt.bridge.port
+    margin_s = 0.0 if args.duree is not None or args.sans_orderflow else _CLOSE_MARGIN_S
+    margin = (
+        f" (order flow : {margin_s:g} s de plus, pour que la dernière barre se ferme d'elle-même)"
+        if margin_s
+        else ""
+    )
     print(
-        f"Séance du {day.isoformat()} : collecte jusqu'à {ns_to_zone(end_ns, tz):%H:%M} (New York), soit "
-        f"{hours:.2f} h. Aucune commande d'ordre n'existe dans FLUXES."
+        f"Séance du {day.isoformat()} : collecte jusqu'à {ns_to_zone(end_ns, tz):%H:%M} (New York){margin}, "
+        f"soit {hours:.2f} h. Aucune commande d'ordre n'existe dans FLUXES."
     )
     print("Contrôles avant départ...")
     checks: list[preflight.Check] = []
@@ -1050,7 +1200,7 @@ def cmd_seance(args: argparse.Namespace) -> int:
         "proprement les deux ; sinon elles s'arrêtent seules à l'heure prévue."
     )
     supervisor = Supervisor(
-        _seance_specs(cfg, args, folder, seance_id, (end_ns - time.time_ns()) / NS_PER_S),
+        _seance_specs(cfg, args, folder, seance_id, (end_ns - time.time_ns()) / NS_PER_S, margin_s),
         end_ns=end_ns,
         out=lambda text: print(text, flush=True),
         stamp=lambda ns: ns_to_zone(ns, tz).strftime("%H:%M:%S"),

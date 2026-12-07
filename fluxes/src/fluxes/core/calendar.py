@@ -1,9 +1,12 @@
-"""CME equity-index futures calendar, from config/sessions.yaml (exchange local time).
+"""CME equity-index futures calendar, from config/sessions.yaml (exchange local time), shared by the
+order-flow and market-structure engines.
 
-* regular trading hours (segment RTH), used to pick the silence threshold;
+* regular trading hours (segment RTH), used to pick the silence threshold and to anchor the session
+  levels (open, opening ranges, VWAP);
 * scheduled closures (daily maintenance, weekend), so that the silence of a closed market is not
   reported as a feed failure;
-* the trading day (it starts when the daily maintenance ends: Sunday evening counts for Monday).
+* the trading day (it starts when the daily maintenance ends: Sunday evening counts for Monday), and
+  its windows: overnight (from that start to the regular open), regular session.
 
 Holidays and shortened sessions are NOT known (no verified calendar): a silence on a holiday is
 reported, never explained away by a guess.
@@ -64,6 +67,23 @@ class CmeCalendar:
         if local.time() >= self.maintenance_end:
             return local.date() + timedelta(days=1)
         return local.date()
+
+    def at(self, day: date, when: clock_time) -> int:
+        """``when`` (exchange local time) on calendar day ``day``, in UTC nanoseconds."""
+        return datetime_to_ns(datetime.combine(day, when, tzinfo=ZoneInfo(self.timezone)))
+
+    def day_start(self, trading_day: date) -> int:
+        """Start of a trading day: end of the daily maintenance on the eve (for Monday, the weekly open
+        on Sunday, which is at the same time)."""
+        return self.at(trading_day - timedelta(days=1), self.maintenance_end)
+
+    def rth_window(self, trading_day: date) -> tuple[int, int]:
+        """Regular trading hours of a trading day. Holidays and shortened sessions are not known."""
+        return self.at(trading_day, self.rth_start), self.at(trading_day, self.rth_end)
+
+    def overnight_window(self, trading_day: date) -> tuple[int, int]:
+        """From the start of the trading day to its regular open."""
+        return self.day_start(trading_day), self.at(trading_day, self.rth_start)
 
     def closure_between(self, start_ns: int, end_ns: int) -> bool:
         """Whether a scheduled closure overlaps [start_ns, end_ns]."""

@@ -185,6 +185,15 @@ class FlowBar:
     def content_gaps(self) -> list[str]:
         """Why some trades of the bar's period may be missing or lack their side (empty: complete).
         Delays and silences are not gaps: the trades are in the bar."""
+        return self._gaps(side=True)
+
+    def price_gaps(self) -> list[str]:
+        """Why some trades of the bar's period may be missing (empty: every trade, hence every traded
+        price and size, is in the bar). Unlike ``content_gaps``, a trade whose aggressor side the
+        platform did not provide is not a gap here: its price and size are known."""
+        return self._gaps(side=False)
+
+    def _gaps(self, *, side: bool) -> list[str]:
         gaps = []
         if self.partial:
             gaps.append(f"barre partielle ({self.partial})")
@@ -194,7 +203,7 @@ class FlowBar:
             gaps.append(f"{self.lost_messages} message(s) perdu(s)")
         if self.interruptions:
             gaps.append("passerelle ou connexion interrompue")
-        if self.unknown_volume:
+        if side and self.unknown_volume:
             gaps.append(f"côté agresseur non fourni pour {self.unknown_volume} contrat(s)")
         if self.excluded_trades:
             gaps.append(f"{sum(self.excluded_trades.values())} transaction(s) écartée(s)")

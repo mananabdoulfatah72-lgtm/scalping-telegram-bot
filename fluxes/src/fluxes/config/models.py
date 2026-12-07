@@ -407,6 +407,79 @@ class OrderFlowAnalysisSettings(Strict):
     liquidity: LiquidityAnalysis
 
 
+# ======================================================================== market_structure.yaml
+class VwapParameters(Strict):
+    bands_sigma: tuple[float, ...] = Field(min_length=1, max_length=4)
+
+    @field_validator("bands_sigma")
+    @classmethod
+    def _positive_increasing(cls, value: tuple[float, ...]) -> tuple[float, ...]:
+        if any(v <= 0 for v in value) or list(value) != sorted(set(value)):
+            raise ValueError("bands_sigma: positive values, increasing, without repetition")
+        return value
+
+
+class SwingParameters(Strict):
+    pivot_bars: int = Field(ge=1, le=20)
+
+
+class BreakoutParameters(Strict):
+    confirm_bars: int = Field(ge=1, le=60)
+
+
+class ConsolidationParameters(Strict):
+    bars: int = Field(ge=3, le=240)
+    max_range_ref: float = Field(gt=0, le=50)
+
+
+class RangeExpansionParameters(Strict):
+    bar_multiple: float = Field(gt=1, le=50)
+    day_multiple: float = Field(gt=0, le=10)
+    day_history: int = Field(ge=2, le=250)
+    day_min_history: int = Field(ge=2, le=250)
+
+    @model_validator(mode="after")
+    def _history(self) -> RangeExpansionParameters:
+        if self.day_min_history > self.day_history:
+            raise ValueError("day_min_history must not exceed day_history")
+        return self
+
+
+class RegimeParameters(Strict):
+    window_bars: int = Field(ge=5, le=500)
+    directional_min_er: float = Field(gt=0, lt=1)
+    rotational_max_er: float = Field(gt=0, lt=1)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> RegimeParameters:
+        if self.rotational_max_er >= self.directional_min_er:
+            raise ValueError("rotational_max_er must stay below directional_min_er")
+        return self
+
+
+class MarketStructureSettings(Strict):
+    """Parameters of the market-structure engine v1 (docs/formulas/market_structure_v1.md). Starting
+    values, never statistically validated: only PROVISIONAL is accepted until a documented calibration."""
+
+    schema_version: Literal[1]
+    status: Literal["PROVISIONAL"]
+    reference_bars: int = Field(ge=5, le=500)
+    opening_range_minutes: tuple[int, ...] = Field(min_length=1, max_length=6)
+    vwap: VwapParameters
+    swings: SwingParameters
+    breakout: BreakoutParameters
+    consolidation: ConsolidationParameters
+    range_expansion: RangeExpansionParameters
+    regime: RegimeParameters
+
+    @field_validator("opening_range_minutes")
+    @classmethod
+    def _windows(cls, value: tuple[int, ...]) -> tuple[int, ...]:
+        if any(m <= 0 or m > 390 for m in value) or list(value) != sorted(set(value)):
+            raise ValueError("opening_range_minutes: increasing minutes in 1..390, without repetition")
+        return value
+
+
 # =============================================================================== quality.yaml
 class FederGexSnapshotQuality(Strict):
     max_age_seconds: float = Field(gt=0)

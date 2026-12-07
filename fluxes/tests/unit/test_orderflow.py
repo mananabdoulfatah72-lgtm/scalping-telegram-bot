@@ -19,6 +19,7 @@ import pytest
 
 from fluxes import cli
 from fluxes.config.loader import FluxesConfig, load_config
+from fluxes.core.calendar import CmeCalendar
 from fluxes.core.enums import BookSide, DataMode, QualityStatus
 from fluxes.core.errors import ContractViolationError
 from fluxes.core.ids import new_run_id
@@ -35,10 +36,10 @@ from fluxes.ingestion.quantower.orderflow_feed import (
 )
 from fluxes.ingestion.quantower.protocol import parse_message
 from fluxes.ingestion.quantower.recorder import BridgeRecorder, BridgeRecording, open_bridge_recording
+from fluxes.market_structure.engine import DaySummary, MarketStructure, StructureEvent, StructureStep
 from fluxes.orderflow.analysis import AnalysisStep, FlowEvent, OrderFlowAnalysis
 from fluxes.orderflow.bars import FlowBar, LevelFlow
 from fluxes.orderflow.book import LevelDifference, PriceBook
-from fluxes.orderflow.calendar import CmeCalendar
 from fluxes.orderflow.engine import MBO_REASON, HeartbeatLog, OrderFlowEngine, OrderFlowSettings
 from fluxes.orderflow.render import bar_line, bar_to_dict, summary_lines
 from fluxes.storage.compression import zstd_available
@@ -835,7 +836,8 @@ def test_cli_replay_prints_bars_and_writes_the_footprint(
     path = project_copy / "reports" / "orderflow" / "barres_rejeu_tout.jsonl"
     records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     assert len(records) == 3 and records[0]["footprint"] and records[0]["mode"] == "SYNTHETIC_TEST"
-    assert "analyse v1 (déséquilibres, absorption potentielle, liquidité) NON VALIDÉE STATISTIQUEMENT" in out
+    assert "analyse v1 (déséquilibres, absorption potentielle, liquidité) et structure de marché v1" in out
+    assert "NON VALIDÉES STATISTIQUEMENT" in out
     assert "--- Analyse order flow v1 ESZ6 : NON VALIDÉE STATISTIQUEMENT" in out
     analysis = project_copy / "reports" / "orderflow" / "analyse_rejeu_tout.jsonl"
     rows = [json.loads(line) for line in analysis.read_text(encoding="utf-8").splitlines()]
@@ -845,6 +847,73 @@ def test_cli_replay_prints_bars_and_writes_the_footprint(
     assert set(bars[0]["flux_carnet"]) == {"bid", "ask"} and len(bars[0]["absorption"]) == 2
     assert bars[-1]["lacunes_contenu"] == ["barre partielle (flux arrêté avant la fin de la barre)"]
     assert f"Analyse v1 détaillée (barres, événements, faits justificatifs) : {analysis}" in out
+    # market structure v1 on the same bars: states, events and the day summary, stored apart (test data)
+    structure = project_copy / "reports" / "structure" / "structure_rejeu_tout.jsonl"
+    rows = [json.loads(line) for line in structure.read_text(encoding="utf-8").splitlines()]
+    assert [row["type"] for row in rows if row["type"] != "evenement"] == ["etat", "etat", "etat", "journee"]
+    texts = [row["texte"] for row in rows if row["type"] == "evenement"]
+    assert texts[0].startswith(
+        "niveaux de la veille : plus haut de la veille, plus bas de la veille et dernier"
+    )
+    assert "ouverture de la séance indisponible (enregistrement de la séance commencé à 10:00:00" in texts[1]
+    assert texts[2].startswith("opening ranges de 5, 15 et 30 min : ")
+    assert all(
+        row["validation"] == "NON VALIDÉ STATISTIQUEMENT" for row in rows if row["type"] == "evenement"
+    )
+    assert (
+        "  -> 10:01:00 EST ESZ6 STRUCTURE [fait observé ; NON VALIDÉ STATISTIQUEMENT] : niveaux de la" in out
+    )
+    assert "--- Structure de marché v1 ESZ6 : NON VALIDÉE STATISTIQUEMENT" in out
+    assert "Journée 2026-12-03 ESZ6 : ouverture de la séance indisponible ;" in out
+    day = (
+        project_copy
+        / "data"
+        / "analytics"
+        / "synthetic_test"
+        / "market_structure"
+        / "jours"
+        / "ESZ6_2026-12-03.json"
+    )
+    assert f"Résumé de journée ESZ6 2026-12-03 enregistré (0/6 niveaux complets) : {day}" in out
+    assert json.loads(day.read_text(encoding="utf-8"))["journee"] == "2026-12-03"
+    assert not (project_copy / "data" / "analytics" / "live").exists()
+    assert f"Structure de marché v1 détaillée (états par barre, événements, journées) : {structure}" in out
+
+
+@pytest.mark.parametrize("failing", ["on_bar", "finish"])
+def test_a_market_structure_error_never_stops_the_bars(
+    project_copy: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, failing: str
+) -> None:
+    """The market structure is isolated like the analysis: bars, analysis and files go on."""
+    structured, finished = MarketStructure.on_bar, MarketStructure.finish
+    calls = Counter[str]()
+
+    def on_bar(self: MarketStructure, bar: FlowBar, spec: object) -> StructureStep:
+        calls["on_bar"] += 1
+        if failing == "on_bar" and calls["on_bar"] == 2:
+            raise ZeroDivisionError("division by zero")
+        return structured(self, bar, spec)  # type: ignore[arg-type]
+
+    def finish(self: MarketStructure) -> list[tuple[list[StructureEvent], DaySummary | None]]:
+        if failing == "finish":
+            raise ZeroDivisionError("division by zero")
+        return finished(self)
+
+    monkeypatch.setattr(MarketStructure, "on_bar", on_bar)
+    monkeypatch.setattr(MarketStructure, "finish", finish)
+    _record(project_copy / "data", _session(SyntheticBridge()))
+    assert cli.main(["orderflow", "rejouer", "--donnees-de-test"]) == 0
+    out = capsys.readouterr().out
+    assert calls["on_bar"] == (2 if failing == "on_bar" else 3)
+    assert (
+        out.count("STRUCTURE DE MARCHÉ v1 ARRÊTÉE (erreur interne ZeroDivisionError : division by zero)") == 1
+    )
+    assert "Structure de marché v1 arrêtée en cours de flux par une erreur interne : ZeroDivisionError" in out
+    folder = project_copy / "reports" / "orderflow"
+    assert len((folder / "barres_rejeu_tout.jsonl").read_text(encoding="utf-8").splitlines()) == 3
+    text = (folder / "analyse_rejeu_tout.jsonl").read_text(encoding="utf-8")
+    assert len([row for row in map(json.loads, text.splitlines()) if row["type"] == "barre"]) == 3
+    assert "Résumé de journée" not in out
 
 
 @pytest.mark.parametrize("failing", ["on_bar", "finish"])

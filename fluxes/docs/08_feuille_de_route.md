@@ -115,8 +115,11 @@ séance non enregistrée est perdue pour le contexte options.
    * Écart de l'horloge du PC, mesuré auprès d'un serveur de temps et jamais corrigé. Hors
      tolérance, la séance ne part pas sans `--malgre-horloge`.
 2. **Les deux suivis côte à côte.** Le suivi FederGEX (affichage calme) et le suivi order flow
-   tournent chacun dans son propre processus : l'arrêt de l'un n'arrête pas l'autre.
+   tournent chacun dans son propre processus : l'arrêt de l'un n'arrête pas l'autre. Le suivi
+   order flow calcule aussi la structure de marché v1 et range le résumé de la journée.
 3. **Arrêt en fin de séance régulière** : 16:00 New York par défaut, ou `--jusqua` / `--duree`.
+   Avec une heure de fin, l'order flow continue 15 s de plus : la barre de 15:59 se ferme
+   d'elle-même, et les plus haut, plus bas et dernier prix de la séance restent complets.
 4. **Inventaire du jour** (aussi seul : `fluxes inventaire`), puis un bilan dans
    `reports/seance/`. Pour chaque flux, il donne :
    * la part de la séance réellement utilisable ;
@@ -130,7 +133,7 @@ Resynchroniser l'horloge du PC avant la séance (`w32tm /resync`). Idéalement, 
 nuit, pour les plus hauts et plus bas de la nuit et de la veille. Une heure de séance ES en milieu
 de journée occupe environ 42 Mo d'archive compressée ; l'ouverture est plus chargée.
 
-## Ordre de construction proposé (révisé le 2026-12-05)
+## Ordre de construction (révisé le 2026-12-07, à votre demande)
 
 Votre évaluation Apex dure encore une trentaine de jours, soit environ 18 séances régulières :
 
@@ -139,14 +142,32 @@ Votre évaluation Apex dure encore une trentaine de jours, soit environ 18 séan
 * le roulement de ESZ6 vers ESH7 a lieu vers le 10 décembre.
 
 C'est trop peu pour valider statistiquement une configuration. Pendant l'évaluation, toutes les
-analyses de FLUXES restent donc des recherches (`RESEARCH_ONLY`), jamais des signaux. Ce qui peut
-servir tout de suite ne demande aucune validation statistique : contrôler les règles du compte et
-vos limites. Le contrôleur de risque passe donc juste après la collecte.
+analyses de FLUXES restent donc des recherches (`RESEARCH_ONLY`), jamais des signaux.
 
-1. Stabiliser l'order flow v1 : le rejeu de l'heure enregistrée est fait. Restent un suivi en
-   direct, puis le gel.
-2. Collecte de séance en une commande (`fluxes seance`) : écrite et testée ; essai réel à faire.
-3. Contrôleur de risque Apex, déterministe et sans aucune action sur le compte.
+Le 2026-12-07, vous avez demandé de développer d'abord les moteurs quantitatifs des chapitres 4 à 6,
+avec tous leurs éléments, pour que chaque dimension soit mesurée et combinable sur les rejeux. Le
+contrôleur de risque passe donc après eux ; il reste obligatoire avant toute application, même en
+mode ombre. Chemin convenu pour une configuration : la trouver sur les rejeux, la figer, la vérifier
+hors échantillon, la suivre en mode ombre, puis seulement l'appliquer à 1 MES, risque au plus 250 $.
+
+1. Collecte de séance en une commande (`fluxes seance`) : écrite et testée ; utilisée chaque
+   séance à partir du 2026-12-08. L'order flow v1 est stabilisé (rejeu réel fait) ; reste son gel.
+2. Moteurs quantitatifs des chapitres 4 à 6, dans cet ordre :
+   * **Market Structure (4.5)** : écrit et testé sur données synthétiques le 2026-12-07
+     (`docs/formulas/market_structure_v1.md`) ; il tourne avec `fluxes orderflow suivre` et
+     `rejouer`. Reste son rejeu sur un enregistrement réel.
+   * **Rejeu commun** de tous les moteurs sur un enregistrement : archives FederGEX et passerelle
+     fusionnées dans l'ordre du temps, table des caractéristiques à date et table des résultats
+     futurs (rendements, excursions favorable et défavorable par horizon, après coûts).
+   * **Volatility & Regime (4.6)**.
+   * **Options (4.1 à 4.3)** sur les champs FederGEX réels uniquement, et **Cross-Market (4.7)** :
+     correspondance ES et SPX avec son incertitude.
+   * Order flow : éléments de 4.4 non encore faits (accélérations, divergences delta/prix,
+     changements de déséquilibre du carnet…).
+   * **Chapitres 5 et 6** : multi-horizons, configurations A à F, contradictions.
+3. Registre des configurations et moteur de validation (walk-forward, hors échantillon, ablation).
+   Ils sont testés sur données synthétiques, puis appliqués quand l'historique suffit.
+4. Contrôleur de risque Apex, déterministe et sans aucune action sur le compte.
    * **Contrôle d'un plan avant l'entrée.** La perte au stop vaut distance × taille × valeur du
      tick, plus commissions et glissement supposé ; elle doit rester au plus à 250 $. Sont aussi
      contrôlés :
@@ -157,16 +178,7 @@ vos limites. Le contrôleur de risque passe donc juste après la collecte.
      - le temps restant avant 16:59.
    * **Suivi en séance** (seuil suiveur, pertes du jour, alertes). Il demande le lecteur de compte
      en lecture seule : un composant séparé de la passerelle de marché, à essayer sur votre compte.
-4. Couche de données normalisées : la table de caractéristiques à date (order flow et champs
-   FederGEX observés) et la table des résultats futurs.
-5. Moteurs Market Structure (VWAP, ranges, sommets et creux, cassures) et Volatility & Regime. Ils
-   donnent un contexte descriptif, présenté comme tel.
-6. Moteurs options sur les champs FederGEX réels uniquement, et correspondance ES et SPX avec son
-   incertitude.
-7. Registre des configurations et moteur de validation (walk-forward, hors échantillon, ablation).
-   Ils sont testés sur données synthétiques, puis appliqués quand l'historique suffit.
-8. Ensuite, dans l'ordre :
-   * configurations A à F, contradictions et multi-horizons ;
-   * moteur de décision ;
+5. Ensuite, dans l'ordre :
    * mode ombre ;
+   * moteur de décision ;
    * interface.
