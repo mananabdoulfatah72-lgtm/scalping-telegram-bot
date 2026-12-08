@@ -1,0 +1,41 @@
+# FLUXES - moteur Volatility & Market Regime v1 (ES / MES, cahier 4.6) : regimes de faible et de forte
+# volatilite, marche en range, expansion directionnelle, contraction et expansion de volatilite, volumes
+# inhabituels, comportements propres aux periodes de la journee.
+# Regles de calcul, unites et limites : docs/formulas/volatility_v1.md
+#
+# Valeurs de DEPART, NON VALIDEES STATISTIQUEMENT : elles se calibrent sur vos rejeux reels (tests de
+# sensibilite). Aucun seuil absolu : chaque caracteristique est classee par son rang parmi les valeurs
+# de la meme caracteristique aux memes heures des seances precedentes. Chaque evenement porte la
+# mention "NON VALIDE STATISTIQUEMENT". Aucun parametre ne declenche quoi que ce soit : FLUXES ne passe
+# aucun ordre.
+schema_version: 1
+status: PROVISIONAL             # seule valeur acceptee tant qu'aucune calibration n'est documentee
+
+short_bars: 15                  # fenetre courte : volatilite realisee, efficacite, mouvement net
+long_bars: 60                   # fenetre longue : volatilite de fond (tendance = courte / longue)
+
+reference:
+  sessions: 20                  # seances precedentes du meme instrument (ES ou MES) dans la reference
+  minutes: 15                   # memes heures +/- 15 min, sans franchir une limite de periode
+  min_values: 100               # en dessous : regime INDETERMINE (reference insuffisante)
+  min_sessions: 5               # periodes de la journee : rang seulement avec 5 periodes completes
+
+quantiles:                      # coupures du rang centile parmi les valeurs de reference
+  low: 0.3333                   # tiers inferieur : volatilite faible, contraction, range
+  high: 0.6667                  # tiers superieur : volatilite forte, expansion, directionnel
+  unusual_low: 0.05             # volume inhabituellement faible : 5 % les plus bas
+  unusual_high: 0.95            # volume inhabituellement eleve : 5 % les plus hauts
+
+confirm_bars: 3                 # un changement de regime n'est annonce qu'apres 3 barres de suite
+
+timezone: America/New_York      # heure des limites de periodes ci-dessous
+periods:                        # decoupage analytique de la journee CME (une convention, pas une regle
+                                # de la bourse) ; elles se suivent sans trou
+  - {name: ASIE, start: "18:00", end: "03:00"}
+  - {name: EUROPE, start: "03:00", end: "09:30"}
+  - {name: OUVERTURE, start: "09:30", end: "10:30"}
+  - {name: MATINEE, start: "10:30", end: "12:00"}
+  - {name: MIDI, start: "12:00", end: "14:00"}
+  - {name: APRES_MIDI, start: "14:00", end: "15:00"}
+  - {name: CLOTURE, start: "15:00", end: "16:00"}
+  - {name: APRES_SEANCE, start: "16:00", end: "17:00"}

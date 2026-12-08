@@ -130,6 +130,9 @@ class Observation:
     known_ns: int
     """Source time from which the information was available: end of its bar plus the grace period."""
     quality: str
+    context: tuple[tuple[str, str], ...] = ()
+    """Conditions known at that moment, as (dimension, value): period of the day, volatility regimes,
+    market structure... from the bars ended by then only (never from what followed)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -427,6 +430,24 @@ class _Cell:
     net_buy: list[Decimal] = field(default_factory=list)
     net_sell: list[Decimal] = field(default_factory=list)
 
+    def add(self, outcome: Outcome) -> bool:
+        """Count the result; False when it has no value (only a reason)."""
+        self.total += 1
+        self.statuses[outcome.status] = self.statuses.get(outcome.status, 0) + 1
+        move, up, down = outcome.move_ticks, outcome.up_ticks, outcome.down_ticks
+        buy, sell = outcome.net_buy_usd, outcome.net_sell_usd
+        if move is None or up is None or down is None or buy is None or sell is None:
+            return False
+        self.moves.append(move)
+        self.ups.append(up)
+        self.downs.append(down)
+        self.net_buy.append(buy)
+        self.net_sell.append(sell)
+        return True
+
+
+ALL: Final = "toutes"
+"""Dimension and value of the whole group, whatever the context."""
 
 GroupKey = tuple[str, str, str, str, str]
 """(instrument, source, kind, sens or "", quality of the observation). The reference is never split by
@@ -446,6 +467,9 @@ class OutcomeSummary:
         self.reasons: dict[str, int] = {}
         self.costs: dict[str, CostAssumption] = {}
         """Per instrument, the only cost assumption of its results."""
+        self._split: dict[tuple[GroupKey, Horizon, str, str], _Cell] = {}
+        """The same results split by each condition of their observation's context."""
+        self._dimensions: dict[str, set[str]] = {}
 
     def add(self, outcome: Outcome) -> None:
         obs, costs = outcome.observation, outcome.costs
@@ -457,18 +481,11 @@ class OutcomeSummary:
             )
         quality = "" if obs.source == REFERENCE else obs.quality
         key: GroupKey = (costs.instrument, obs.source, obs.kind, obs.sens or "", quality)
-        cell = self._cells.setdefault((key, outcome.horizon), _Cell())
-        cell.total += 1
-        cell.statuses[outcome.status] = cell.statuses.get(outcome.status, 0) + 1
-        move, up, down = outcome.move_ticks, outcome.up_ticks, outcome.down_ticks
-        buy, sell = outcome.net_buy_usd, outcome.net_sell_usd
-        if move is not None and up is not None and down is not None and buy is not None and sell is not None:
-            cell.moves.append(move)
-            cell.ups.append(up)
-            cell.downs.append(down)
-            cell.net_buy.append(buy)
-            cell.net_sell.append(sell)
-        elif outcome.reason:
+        computed = self._cells.setdefault((key, outcome.horizon), _Cell()).add(outcome)
+        for dimension, value in obs.context:
+            self._dimensions.setdefault(dimension, set()).add(value)
+            self._split.setdefault((key, outcome.horizon, dimension, value), _Cell()).add(outcome)
+        if not computed and outcome.reason:
             label = _reason_family(outcome.reason)
             self.reasons[label] = self.reasons.get(label, 0) + 1
 
@@ -483,6 +500,16 @@ class OutcomeSummary:
 
     def cell(self, group: GroupKey, horizon: Horizon) -> _Cell | None:
         return self._cells.get((group, horizon))
+
+    @property
+    def conditions(self) -> list[tuple[str, str]]:
+        """Every (dimension, value) met in the contexts: dimensions in the order they were first met,
+        values in alphabetical order."""
+        return [(d, v) for d, values in self._dimensions.items() for v in sorted(values)]
+
+    def split_cell(self, group: GroupKey, horizon: Horizon, dimension: str, value: str) -> _Cell | None:
+        """The results of ``group`` at ``horizon`` whose observation was made under that condition."""
+        return self._split.get((group, horizon, dimension, value))
 
 
 def _reason_family(reason: str) -> str:

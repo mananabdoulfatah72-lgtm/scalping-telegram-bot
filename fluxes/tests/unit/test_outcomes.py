@@ -6,6 +6,7 @@ one trading day resolved at a time. Prices are invented fixtures: they never rep
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
@@ -36,7 +37,7 @@ from fluxes.multi_horizon.outcomes import (
     cost_assumption,
     horizons_from,
 )
-from fluxes.multi_horizon.render import WARNING, outcome_to_dict, summary_lines, summary_markdown
+from fluxes.multi_horizon.render import WARNING, outcome_to_dict, split_csv, summary_lines, summary_markdown
 from fluxes.orderflow.engine import OrderFlowSettings
 from fluxes.validation.metrics import describe, longest_losing_streak, max_drawdown, trade_stats
 
@@ -392,6 +393,97 @@ def test_the_replay_observes_each_event_apart_from_the_reference(cfg: FluxesConf
     assert "| structure : cassure (hausse) | 1 / 1 | +1.00 |" in text
     assert "| structure : cassure (hausse), sur données dégradées | 1 / 1 | +1.00 |" in text
     assert "niveau" not in text
+
+
+def test_each_observation_carries_the_conditions_at_the_end_of_its_bar(
+    cfg: FluxesConfig, tmp_path: Path
+) -> None:
+    """The context of an event is the one of the bar it rests on, never of an earlier or a later one."""
+    settings = OrderFlowSettings.from_config(cfg.quality, cfg.sessions, "America/New_York")
+    output = cli._OutcomeOutput(cfg, settings, tmp_path, "test")
+    for m in range(5):
+        for s in (5, 35):
+            output.on_trade("ESZ6", at(m, s), P + m)
+    output.on_events("structure", [structure_event(1, StructureKind.CASSURE, Sens.HAUSSE, QualityStatus.OK)])
+    for m, bar in enumerate(minutes(0, 5)):
+        context = (("periode", "OUVERTURE"), ("volatilite", f"V{m}"))
+        output.on_bar(StatusBar(bar.symbol, bar.start_ns, bar.end_ns), cfg.instruments["ES"], context)  # type: ignore[arg-type]
+    output.close()
+    rows = [json.loads(line) for line in output.path.read_text(encoding="utf-8").splitlines()]
+    first = [row for row in rows if row["horizon"] == "30 s"]
+    assert [(row["genre"], row["contexte"]["volatilite"]) for row in first] == [
+        ("BARRE", "V0"),
+        ("CASSURE", "V1"),  # rests on the bar of 09:31: known at its end, like that bar
+        ("BARRE", "V1"),
+        ("BARRE", "V2"),
+        ("BARRE", "V3"),
+        ("BARRE", "V4"),
+    ]
+    table = output.split_path.read_bytes()
+    assert table.startswith(b"\xef\xbb\xbf")  # byte order mark: a French spreadsheet reads the accents
+    text = table.decode("utf-8-sig")
+    assert "\r\nES;structure;CASSURE;HAUSSE;OK;A;30 s;volatilite;V1;1;1;" in text
+    assert "\r\nES;barre;BARRE;;;A;30 s;volatilite;V4;" in text
+    synthesis = output.synthesis_path.read_text(encoding="utf-8")
+    assert "Les mêmes résultats par condition de l'observation (periode, volatilite" in synthesis
+    assert "comparaisons multiples" in synthesis
+
+
+def test_results_are_also_split_by_the_conditions_of_their_observation(
+    cfg: FluxesConfig, costs: CostAssumption
+) -> None:
+    """Spec 5.4 and 10: results per regime and per period of the day, beside the whole group."""
+    calm = (("periode", "OUVERTURE"), ("volatilite", "FAIBLE"))
+    busy = (("periode", "OUVERTURE"), ("volatilite", "FORTE"))
+    summary = OutcomeSummary((ONE_MIN,))
+    for i, (context, move) in enumerate([(calm, 4), (calm, -2), (busy, 8)]):
+        obs = replace(observation(at(10 + i) + GRACE), context=context)
+        net = (costs.net_usd(move), costs.net_usd(-move))
+        up, down = max(move, 0), max(-move, 0)
+        summary.add(
+            Outcome(
+                obs,
+                ONE_MIN,
+                costs,
+                OutcomeStatus.COMPLET,
+                None,
+                at(11 + i),
+                P,
+                at(12 + i),
+                P + move,
+                up,
+                down,
+                *net,
+            )
+        )
+    group = ("ES", "barre", "BARRE", "", "")
+    assert summary.conditions == [("periode", "OUVERTURE"), ("volatilite", "FAIBLE"), ("volatilite", "FORTE")]
+    low = summary.split_cell(group, ONE_MIN, "volatilite", "FAIBLE")
+    assert low is not None and low.moves == [4, -2]
+    assert summary.split_cell(group, ONE_MIN, "volatilite", "NORMALE") is None
+    text = split_csv(summary)
+    assert text.endswith("\r\n")
+    lines = text.splitlines()
+    assert lines[0].startswith(
+        "instrument;source;genre;sens;qualite;famille;horizon;dimension;valeur;complets;"
+    )
+    assert [line.split(";")[7:11] for line in lines[1:]] == [
+        ["toutes", "toutes", "3", "3"],
+        ["periode", "OUVERTURE", "3", "3"],
+        ["volatilite", "FAIBLE", "2", "2"],
+        ["volatilite", "FORTE", "1", "1"],
+    ]
+    low_row = lines[3].split(";")
+    # moves 4 and -2: mean 1, standard error 3, median 1, half up, half down
+    assert low_row[11:16] == ["1,000", "3,000", "1,0", "0,5000", "0,5000"]
+    # buying each time: +21.02 and -53.98 after costs
+    assert low_row[16:21] == ["-16,48", "0,5000", "21,02", "-53,98", "0,389"]
+    record = outcome_to_dict(
+        Outcome(replace(observation(at(10)), context=calm), ONE_MIN, costs, OutcomeStatus.INCOMPLET, "x"),
+        cfg.instruments["ES"],
+        clock,
+    )
+    assert record["contexte"] == {"periode": "OUVERTURE", "volatilite": "FAIBLE"}
 
 
 # ------------------------------------------------------------------------------------- statistics

@@ -8,6 +8,7 @@ data/quarantine/<mode>/<SOURCE>/<flux>/<date>/...    données invalides/incompl�
 data/normalized/<mode>/<jeu>/date=<AAAA-MM-JJ>/...   données normalisées validées (Parquet, Phase 2)
 data/analytics/<mode>/<jeu>/run=<id>/...             caractéristiques, scénarios
 data/analytics/live/market_structure/jours/<SYM>_<AAAA-MM-JJ>.json   niveaux d'une journée (direct et rejeu)
+data/analytics/live/volatility/jours/<ES|MES>_<AAAA-MM-JJ>.json      profil de volatilité d'une journée (direct et rejeu)
 data/audit/<mode>/<AAAA-MM-JJ>.audit.jsonl           journal de décision chaîné
 data/inventory/<mode>/<AAAA-MM-JJ>.json             inventaire d'un jour de New York : couverture, trous, causes
 ```
@@ -70,10 +71,21 @@ Le bilan de `fluxes seance` et le journal de chaque suivi sont écrits dans
   veille. Le direct et le rejeu d'un enregistrement réel partagent ce dossier ; un résumé déjà
   enregistré n'est remplacé que par un résumé aux niveaux complets plus nombreux. Les données
   synthétiques des tests ont leur propre dossier.
+* `reports/volatilite/` : volatilité et régimes v1, une ligne par barre close (état), par
+  événement et par journée terminée (`volatilite_direct_<suivi>.jsonl`,
+  `volatilite_rejeu_<...>.jsonl`).
+* Le profil de volatilité d'une journée terminée (caractéristiques de chaque barre et résumé de
+  chaque période) est rangé dans `data/analytics/live/volatility/jours/`, par instrument (ES ou
+  MES, d'un contrat au suivant) et par journée. Les journées suivantes s'y comparent, jamais les
+  précédentes.
+  Le direct et le rejeu d'un enregistrement réel partagent ce dossier ; un profil déjà enregistré
+  n'est remplacé que par un profil aux valeurs connues plus nombreuses. Les données synthétiques
+  des tests ont leur propre dossier.
 * `reports/resultats/` : résultats futurs d'un rejeu lancé avec `--resultats`, une ligne par
-  observation et par horizon (`resultats_rejeu_<...>.jsonl`), et leur synthèse
-  (`synthese_rejeu_<...>.md`). Description de l'échantillon, pas une validation
-  (`docs/formulas/resultats_futurs_v1.md`).
+  observation et par horizon avec son contexte (`resultats_rejeu_<...>.jsonl`), leur synthèse
+  (`synthese_rejeu_<...>.md`) et le tableau par période de la journée et par régime
+  (`regimes_rejeu_<...>.csv`, séparateur « ; », virgule décimale). Description de l'échantillon,
+  pas une validation (`docs/formulas/resultats_futurs_v1.md`).
 
 ## Journal d'audit chaîné
 

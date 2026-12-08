@@ -6,6 +6,7 @@ Provider-specific facts (endpoints, authentication, limits, Rithmic system names
 
 from __future__ import annotations
 
+import itertools
 import re
 from decimal import Decimal
 from typing import Literal, Self
@@ -478,6 +479,92 @@ class MarketStructureSettings(Strict):
         if any(m <= 0 or m > 390 for m in value) or list(value) != sorted(set(value)):
             raise ValueError("opening_range_minutes: increasing minutes in 1..390, without repetition")
         return value
+
+
+# ============================================================================== volatility.yaml
+class VolatilityReference(Strict):
+    """Where the features of a bar are ranked: the same time of day in previous sessions."""
+
+    sessions: int = Field(ge=1, le=250)
+    """Previous sessions of the same instrument (root) kept in the reference."""
+    minutes: int = Field(ge=0, le=120)
+    """Same time of day, +/- this many minutes, never across a boundary of a period of the day."""
+    min_values: int = Field(ge=10, le=100_000)
+    """Below this many reference values, the regime is UNDETERMINED."""
+    min_sessions: int = Field(ge=1, le=250)
+    """Periods of the day: below this many previous complete periods, no rank."""
+
+    @model_validator(mode="after")
+    def _sessions(self) -> Self:
+        if self.min_sessions > self.sessions:
+            raise ValueError("reference.min_sessions must not exceed reference.sessions")
+        return self
+
+
+class VolatilityQuantiles(Strict):
+    """Cut points of the percentile rank of a feature among its reference values."""
+
+    low: float = Field(gt=0, lt=1)
+    high: float = Field(gt=0, lt=1)
+    unusual_low: float = Field(gt=0, lt=1)
+    unusual_high: float = Field(gt=0, lt=1)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if not self.unusual_low < self.low < self.high < self.unusual_high:
+            raise ValueError("quantiles: unusual_low < low < high < unusual_high")
+        return self
+
+
+class DayPeriod(Strict):
+    """An analytic period of the CME trading day (a convention, not an exchange rule)."""
+
+    name: str = Field(pattern=r"^[A-Z][A-Z_]{1,29}$")
+    start: str
+    """HH:MM, in ``VolatilitySettings.timezone``."""
+    end: str
+
+    @field_validator("start", "end")
+    @classmethod
+    def _clock(cls, value: str) -> str:
+        checked = check_hhmm(value)
+        assert checked is not None  # noqa: S101 - a str in, a str out
+        return checked
+
+
+class VolatilitySettings(Strict):
+    """Parameters of the volatility and market-regime engine v1 (docs/formulas/volatility_v1.md).
+    Starting values, never statistically validated: only PROVISIONAL is accepted."""
+
+    schema_version: Literal[1]
+    status: Literal["PROVISIONAL"]
+    short_bars: int = Field(ge=3, le=240)
+    long_bars: int = Field(ge=5, le=1_000)
+    reference: VolatilityReference
+    quantiles: VolatilityQuantiles
+    confirm_bars: int = Field(ge=1, le=60)
+    timezone: str = Field(min_length=3)
+    """Time zone of the period limits (America/New_York)."""
+    periods: tuple[DayPeriod, ...] = Field(min_length=1, max_length=24)
+
+    @field_validator("timezone")
+    @classmethod
+    def _zone(cls, value: str) -> str:
+        return check_timezone(value)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.long_bars <= self.short_bars:
+            raise ValueError("long_bars must exceed short_bars")
+        names = [p.name for p in self.periods]
+        if len(set(names)) != len(names):
+            raise ValueError("periods: each name once")
+        for before, after in itertools.pairwise(self.periods):
+            if before.end != after.start:
+                raise ValueError(f"periods: {before.name} must end where {after.name} starts")
+        if any(p.start == p.end for p in self.periods):
+            raise ValueError("periods: a period cannot be empty")
+        return self
 
 
 # =============================================================================== horizons.yaml

@@ -109,8 +109,28 @@ sections:
     - tests/unit/test_outcomes.py::test_statistics_of_a_sample
     reste: 'appliquer aux configurations à une position à la fois (chapitre 6) : sans objet pour des observations
       qui se chevauchent'
-  - Résultats par session.
-  - Résultats par régime.
+  - texte: Résultats par session.
+    statut: PARTIEL
+    phase: 6
+    preuves:
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_results_are_also_split_by_the_conditions_of_their_observation
+    - tests/unit/test_outcomes.py::test_each_observation_carries_the_conditions_at_the_end_of_its_bar
+    reste: sur des configurations (chapitre 6), avec des tests hors échantillon (phase 6)
+    depend_de:
+    - historique
+    note: Résultats futurs découpés par période de la journée (reports/resultats/regimes_rejeu_<…>.csv).
+  - texte: Résultats par régime.
+    statut: PARTIEL
+    phase: 6
+    preuves:
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_results_are_also_split_by_the_conditions_of_their_observation
+    - tests/unit/test_outcomes.py::test_each_observation_carries_the_conditions_at_the_end_of_its_bar
+    reste: sur des configurations (chapitre 6), avec des tests hors échantillon (phase 6)
+    depend_de:
+    - historique
+    note: Résultats futurs découpés par régime de volatilité, de directionnalité, de volume et de structure (reports/resultats/regimes_rejeu_<…>.csv).
   - Résultats par famille de configurations.
   - texte: Résultats nets après coûts.
     statut: PARTIEL

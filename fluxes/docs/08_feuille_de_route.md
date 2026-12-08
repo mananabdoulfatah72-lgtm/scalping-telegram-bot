@@ -45,8 +45,8 @@ passerelle de marché (décidé le 2026-12-04, voir `docs/01`).
 | Footprint | idem | order flow v0 ; déséquilibres v1 | v0 en direct ; v1 testé, non validé |
 | Carnet MBP-10, liquidité | Quantower, 10 niveaux par prix (MBP, pas MBO) | order flow v0 ; flux du carnet v1 | v0 en direct ; v1 testé, non validé |
 | Absorption, pulling et stacking | dérivés des deux lignes précédentes | order flow v1 | testé, non validé ; les annulations sont estimées |
-| Structure des prix, VWAP | transactions enregistrées | Market Structure (4.5) | à faire |
-| Volatilité et régimes | transactions enregistrées ; volatilité implicite FederGEX par strike (sens confirmé ; unité et échéance non précisées) | Volatility & Regime (4.6) | à faire |
+| Structure des prix, VWAP | transactions enregistrées | Market Structure (4.5) | v1 écrite, testée sur données synthétiques, non validée |
+| Volatilité et régimes | transactions enregistrées ; volatilité implicite FederGEX par strike (sens confirmé ; unité et échéance non précisées) | Volatility & Regime (4.6) | v1 sur les transactions écrite, testée sur données synthétiques, non validée ; régimes indéterminés jusqu'à environ 4 à 7 séances ; IV FederGEX pas encore utilisée |
 | Options SPX et SPY | FederGEX, voir ci-dessous | Options, Gamma Dynamics, Greeks (4.1 à 4.3) | ingestion en direct ; moteurs à faire |
 | Relation ES et SPX | prix ES et spot SPX alignés dans le temps | Cross-Market (4.7) | à faire : basis mesuré avec son incertitude, jamais un strike SPX recopié en niveau ES |
 
@@ -161,7 +161,10 @@ hors échantillon, la suivre en mode ombre, puis seulement l'appliquer à 1 MES,
      futurs de chaque barre et de chaque événement, par horizon (30 s à la fin de séance), après
      coûts, avec `fluxes orderflow rejouer --resultats`. Restent : les archives FederGEX fusionnées
      dans l'ordre du temps et la table des caractéristiques à date (avec 4.6, 4.1 à 4.3 et 4.7).
-   * **Volatility & Regime (4.6)**.
+   * **Volatility & Regime (4.6)** : écrit et testé sur données synthétiques le 2026-12-08
+     (`docs/formulas/volatility_v1.md`) ; il tourne avec `fluxes orderflow suivre` et `rejouer`.
+     Les résultats futurs sont aussi répartis par période de la journée et par régime. Les
+     régimes restent « indéterminés » jusqu'à environ 4 à 7 séances enregistrées.
    * **Options (4.1 à 4.3)** sur les champs FederGEX réels uniquement, et **Cross-Market (4.7)** :
      correspondance ES et SPX avec son incertitude.
    * Order flow : éléments de 4.4 non encore faits (accélérations, divergences delta/prix,

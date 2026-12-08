@@ -45,6 +45,7 @@ from fluxes.orderflow.engine import MBO_REASON, HeartbeatLog, OrderFlowEngine, O
 from fluxes.orderflow.render import bar_line, bar_to_dict, summary_lines
 from fluxes.storage.compression import zstd_available
 from fluxes.storage.raw_archive import RawArchiveWriter
+from fluxes.volatility.engine import VolatilityEngine
 from quantower_synthetic import NS, SyntheticBridge, ticks
 
 pytestmark = pytest.mark.unit
@@ -838,7 +839,8 @@ def test_cli_replay_prints_bars_and_writes_the_footprint(
     path = project_copy / "reports" / "orderflow" / "barres_rejeu_tout.jsonl"
     records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     assert len(records) == 3 and records[0]["footprint"] and records[0]["mode"] == "SYNTHETIC_TEST"
-    assert "analyse v1 (déséquilibres, absorption potentielle, liquidité) et structure de marché v1" in out
+    assert "analyse v1 (déséquilibres, absorption potentielle, liquidité), structure de marché v1" in out
+    assert "et volatilité v1 (régimes classés aux mêmes heures des séances précédentes" in out
     assert "NON VALIDÉES STATISTIQUEMENT" in out
     assert "--- Analyse order flow v1 ESZ6 : NON VALIDÉE STATISTIQUEMENT" in out
     analysis = project_copy / "reports" / "orderflow" / "analyse_rejeu_tout.jsonl"
@@ -910,6 +912,16 @@ def test_cli_replay_measures_what_followed_each_bar_and_event(
         "-16.48",
     )
     assert first["couts"]["commission_aller_retour_usd"] == "3.98"
+    # the conditions at the end of the bar: too little history yet for any volatility regime
+    assert first["contexte"] == {
+        "periode": "OUVERTURE",
+        "volatilite": "INDETERMINE",
+        "tendance_volatilite": "INDETERMINE",
+        "directionnalite": "INDETERMINE",
+        "volume": "INDETERMINE",
+        "structure": "INDETERMINEE",
+        "regime_structure": "INDISPONIBLE",
+    }
     # 1 min from 10:01:07 needs the bar of 10:02, which stopped before its end: no value, only the reason
     second = rows[1]
     assert (second["horizon"], second["statut"], second["mouvement_ticks"]) == ("1 min", "INCOMPLET", None)
@@ -926,10 +938,92 @@ def test_cli_replay_measures_what_followed_each_bar_and_event(
     assert "PAS une validation" in text and "## fin de séance (famille C, day trading)" in text
     assert "| toutes les barres de la séance (référence) | 1 / 3 | -1.00 | -1.0 | 0 % / 100 % |" in text
     assert "commission 3.98 $ aller-retour, glissement 1 tick(s) par côté (ordre market)" in text
+    split = folder / "regimes_rejeu_tout.csv"
+    assert f"Résultats par période de la journée et par régime (tableur) : {split}" in out
+    table = split.read_bytes().decode("utf-8-sig").splitlines()
+    assert len(table) == 1 + 9 * 8  # header; per horizon, the whole group then its 7 conditions
+    assert table[1] == (
+        "ES;barre;BARRE;;;A;30 s;toutes;toutes;1;3;-1,000;;-1,0;0,0000;1,0000;-41,48;0,0000;;-41,48;0,000;"
+        "-16,48;0,0000;;-16,48;0,000;0,00;1,00"
+    )
+    assert table[2].startswith("ES;barre;BARRE;;;A;30 s;periode;OUVERTURE;1;3;-1,000;")
     # reproducible: the same archive and the same configuration give the same files, byte for byte
-    first_detail, first_synthesis = detail.read_bytes(), synthesis.read_bytes()
+    first_files = detail.read_bytes(), synthesis.read_bytes(), split.read_bytes()
     assert cli.main(["orderflow", "rejouer", "--donnees-de-test", "--resume", "--resultats"]) == 0
-    assert (detail.read_bytes(), synthesis.read_bytes()) == (first_detail, first_synthesis)
+    assert (detail.read_bytes(), synthesis.read_bytes(), split.read_bytes()) == first_files
+
+
+def test_cli_replay_measures_volatility_and_keeps_the_day_profile(
+    project_copy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Volatility v1 on every bar: states, the period under way when the stream ends, the profile of the
+    day stored as the reference of the NEXT sessions only."""
+    _record(project_copy / "data", _session(SyntheticBridge()))
+    assert cli.main(["orderflow", "rejouer", "--donnees-de-test"]) == 0
+    out = capsys.readouterr().out
+    path = project_copy / "reports" / "volatilite" / "volatilite_rejeu_tout.jsonl"
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert [row["type"] for row in rows] == ["etat", "etat", "etat", "evenement", "journee"]
+    state = rows[0]
+    assert (state["periode"], state["debut_local"], state["barres_contigues"]) == (
+        "OUVERTURE",
+        "10:00:00 EST",
+        1,
+    )
+    assert state["regimes"]["volatilite"]["raison"] == "1 barre(s) contiguë(s) et complète(s), il en faut 16"
+    assert state["regimes"]["volume"]["raison"] == (
+        "référence insuffisante : 0 valeur(s) aux mêmes heures sur 0 séance(s) précédente(s), minimum 100"
+    )
+    period = rows[3]
+    assert (period["genre"], period["qualite"], period["validation"]) == (
+        "PERIODE",
+        "DEGRADED",
+        "NON VALIDÉ STATISTIQUEMENT",
+    )
+    assert period["texte"].startswith(
+        "période OUVERTURE (09:30-10:30) ; incomplète (2 barre(s) complète(s) sur 60 : première barre à "
+        "10:00:00, après le début de la période, 1 barre(s) aux transactions incomplètes, fin du flux avant "
+        "la fin de la période)"
+    )
+    assert "  -> 10:03:00 EST ESZ6 VOLATILITÉ [fait observé ; NON VALIDÉ STATISTIQUEMENT] : période" in out
+    assert rows[4]["periodes"][0]["nom"] == "OUVERTURE" and rows[4]["barres"] == 3
+    assert "--- Volatilité et régimes v1 ESZ6 : NON VALIDÉS STATISTIQUEMENT" in out
+    assert "Référence : 0 séance(s) précédente(s) de ES disponible(s) au départ" in out
+    assert "Aucun régime déterminé : la référence aux mêmes heures des séances précédentes" in out
+    day = (
+        project_copy / "data" / "analytics" / "synthetic_test" / "volatility" / "jours" / "ES_2026-12-03.json"
+    )
+    assert f"Profil de volatilité ES 2026-12-03 (ESZ6) enregistré (2 valeurs, 1 périodes) : {day}" in out
+    assert json.loads(day.read_text(encoding="utf-8"))["journee"] == "2026-12-03"
+    assert not (project_copy / "data" / "analytics" / "live").exists()
+    assert f"Volatilité et régimes v1 détaillés (états par barre, événements, journées) : {path}" in out
+    # replayed again: the stored profile of that same day is never its own reference
+    assert cli.main(["orderflow", "rejouer", "--donnees-de-test", "--resume"]) == 0
+    assert "Référence : 0 séance(s) précédente(s) de ES disponible(s) au départ" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("failing", ["on_bar", "finish"])
+def test_a_volatility_error_never_stops_the_bars(
+    project_copy: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, failing: str
+) -> None:
+    def broken(*args: object, **kwargs: object) -> None:
+        raise ZeroDivisionError("division by zero")
+
+    monkeypatch.setattr(VolatilityEngine, failing, broken)
+    _record(project_copy / "data", _session(SyntheticBridge()))
+    assert cli.main(["orderflow", "rejouer", "--donnees-de-test", "--resume", "--resultats"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("VOLATILITÉ v1 ARRÊTÉE (erreur interne ZeroDivisionError : division by zero)") == 1
+    assert "Volatilité v1 arrêtée en cours de flux par une erreur interne : ZeroDivisionError" in out
+    assert "=== Order flow ESZ6 (ES) : 3 barre(s)" in out and "--- Structure de marché v1 ESZ6" in out
+    bars = project_copy / "reports" / "orderflow" / "barres_rejeu_tout.jsonl"
+    assert len(bars.read_text(encoding="utf-8").splitlines()) == 3
+    assert not (project_copy / "data" / "analytics" / "synthetic_test" / "volatility").exists()
+    detail = project_copy / "reports" / "resultats" / "resultats_rejeu_tout.jsonl"
+    rows = [json.loads(line) for line in detail.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 27  # the results go on
+    if failing == "on_bar":  # no volatility state at all: even the period is unknown
+        assert {row["contexte"]["periode"] for row in rows} == {"INDETERMINE"}
 
 
 def test_a_results_error_never_stops_the_bars(

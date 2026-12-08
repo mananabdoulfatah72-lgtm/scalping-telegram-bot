@@ -87,6 +87,28 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
     profit factor, excursions. Deux hypothèses de coûts ne sont jamais mélangées.
 
   Méthode : `docs/formulas/resultats_futurs_v1.md`.
+* Volatilité et régimes de marché v1 (chapitre 4.6 du cahier), **non validée statistiquement**,
+  paramètres de départ dans `config/volatility.yaml`. Elle est écrite et testée sur données
+  synthétiques, **pas encore rejouée sur un enregistrement réel** :
+  - caractéristiques de chaque barre : volatilité réalisée courte (15 barres) et longue (60), leur
+    rapport, efficacité du chemin, mouvement net et volume ;
+  - aucun seuil absolu : chaque caractéristique est classée par son rang parmi les valeurs des
+    mêmes heures (± 15 min, dans la même période) des 20 séances précédentes du même instrument ;
+  - régimes : volatilité faible, moyenne ou forte ; contraction, stabilité ou expansion ; range,
+    intermédiaire ou directionnel ; volume inhabituel. Un changement n'est annoncé qu'après 3
+    barres de suite ; expansion directionnelle signalée ;
+  - périodes de la journée (Asie, Europe, ouverture, matinée, midi, après-midi, clôture, après
+    séance), chacune résumée et comparée aux mêmes périodes complètes des séances précédentes ;
+  - profil de chaque journée rangé dans `data/analytics/live/volatility/jours/` : il sert de
+    référence aux journées suivantes, jamais aux précédentes ;
+  - tant que la référence n'a pas 100 valeurs, le régime est « indéterminé », avec sa raison :
+    il faut environ 4 à 7 séances enregistrées. Une erreur interne n'arrête qu'elle.
+* Les résultats futurs sont aussi répartis par condition : chaque observation porte la période de
+  la journée, les régimes de volatilité et la structure à la fin de sa barre. Tableau par période
+  et par régime dans `reports/resultats/regimes_rejeu_<...>.csv`, lisible dans un tableur. Une
+  clôture due à la fin du flux enregistré n'est plus observée : elle ne dit rien du marché.
+
+  Méthode : `docs/formulas/volatility_v1.md`.
 
 ## Phase 2 (2026-12-03)
 

@@ -29,11 +29,12 @@ import signal
 import sys
 import threading
 import time
-from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections import Counter, deque
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
-from typing import TextIO
+from typing import Final, TextIO
 
 from fluxes import __version__
 from fluxes.config.loader import FluxesConfig, find_project_root, load_config, load_secrets
@@ -71,6 +72,7 @@ from fluxes.market_structure.engine import (
     MarketStructure,
     StructureEvent,
     StructureKind,
+    StructureState,
     StructureStep,
 )
 from fluxes.market_structure.render import (
@@ -96,7 +98,7 @@ from fluxes.multi_horizon.outcomes import (
     cost_assumption,
     horizons_from,
 )
-from fluxes.multi_horizon.render import outcome_to_dict, summary_markdown
+from fluxes.multi_horizon.render import SPLIT_WARNING, outcome_to_dict, split_csv, summary_markdown
 from fluxes.multi_horizon.render import summary_lines as outcome_summary_lines
 from fluxes.normalization.federgex_mapping import FederGexMapping, load_mapping
 from fluxes.normalization.federgex_monitor import (
@@ -131,6 +133,24 @@ from fluxes.runtime.session import ChildSpec, SessionOutcome, Supervisor
 from fluxes.storage.layout import inventory_dir, raw_stream_dir
 from fluxes.storage.raw_archive import RawArchiveWriter, iter_records
 from fluxes.tools import conformite as conf
+from fluxes.volatility.engine import (
+    UNDETERMINED,
+    DayProfile,
+    Dimension,
+    VolatilityEngine,
+    VolatilityEvent,
+    VolatilityState,
+    VolatilityStep,
+)
+from fluxes.volatility.render import event_line as volatility_event_line
+from fluxes.volatility.render import event_to_dict as volatility_event_to_dict
+from fluxes.volatility.render import (
+    profile_line,
+    profile_to_dict,
+    volatility_summary_lines,
+)
+from fluxes.volatility.render import state_to_dict as volatility_state_to_dict
+from fluxes.volatility.store import load_profiles, profiles_dir, save_profile
 
 _SEGMENT_SUFFIXES = (".jsonl", ".jsonl.zst", ".jsonl.gz")
 
@@ -430,10 +450,31 @@ def cmd_federgex_suivre(args: argparse.Namespace) -> int:
 
 
 # -------------------------------------------------------------------------------- orderflow
+Context = tuple[tuple[str, str], ...]
+"""Conditions of an observation, as (dimension, value)."""
+_CONTEXT_DIMENSIONS: Final = ("periode", *(d.value for d in Dimension), "structure", "regime_structure")
+"""Conditions attached to every observation of a replay: its results are also split by each of them."""
+_CONTEXT_BARS: Final = 64
+"""Contexts kept per symbol, to give an event resting on an earlier bar the context of that bar."""
+
+
+def _regime_context(volatility: VolatilityState | None, structure: StructureState | None) -> Context:
+    """The conditions at the end of a bar as the engines saw them then: period of the day, volatility
+    regimes, market structure; INDETERMINE when one is unknown (too little data, or engine stopped)."""
+    period = UNDETERMINED if volatility is None else (volatility.period or "HORS_PERIODE")
+    out = [("periode", period)]
+    out += [(d.value, UNDETERMINED if volatility is None else volatility.label(d)) for d in Dimension]
+    out.append(("structure", UNDETERMINED if structure is None else structure.trend.value))
+    out.append(("regime_structure", UNDETERMINED if structure is None else structure.regime.value))
+    return tuple(out)
+
+
 class _OutcomeOutput:
     """Future results of a replay (``--resultats``): every bar of the regular session (the reference)
-    and every event become observations; their results per horizon are written once their trading day
-    is over, then summarised. An error stops the results only, never the bars nor the analyses."""
+    and every event become observations, each with the conditions known at the end of its bar (period of
+    the day, regimes); their results per horizon are written once their trading day is over, then
+    summarised, whole and split by condition. An error stops the results only, never the bars nor the
+    analyses."""
 
     def __init__(self, cfg: FluxesConfig, settings: OrderFlowSettings, folder: Path, suffix: str) -> None:
         self.cfg = cfg
@@ -447,9 +488,14 @@ class _OutcomeOutput:
         self.summary = OutcomeSummary(self.horizons)
         self.path = folder / f"resultats_rejeu_{suffix}.jsonl"
         self.synthesis_path = folder / f"synthese_rejeu_{suffix}.md"
+        self.split_path = folder / f"regimes_rejeu_{suffix}.csv"
         self.title = f"rejeu {suffix}"
         self.observed: Counter[str] = Counter()
         self.error: str | None = None
+        self._pending: list[tuple[int, Observation]] = []
+        """Events of the bar being read, with the time they rest on: observed once its context is known."""
+        self._contexts: dict[str, deque[tuple[int, Context]]] = {}
+        self._unknown: Context = tuple((d, UNDETERMINED) for d in _CONTEXT_DIMENSIONS)
         folder.mkdir(parents=True, exist_ok=True)
         self._file: TextIO | None = self.path.open("w", encoding="utf-8")
 
@@ -473,13 +519,38 @@ class _OutcomeOutput:
             self.collector.observe(observation)
             self.observed[observation.source] += 1
 
-    def on_bar(self, bar: FlowBar, spec: InstrumentSpec) -> None:
+    def _context_at(self, symbol: str, at_ns: int) -> Context:
+        """The conditions at the end of the last bar of ``symbol`` ended by ``at_ns``."""
+        for end_ns, context in reversed(self._contexts.get(symbol, ())):
+            if end_ns <= at_ns:
+                return context
+        return self._unknown
+
+    def _flush(self, bar: FlowBar | None = None) -> None:
+        """Observe the pending events of ``bar``'s symbol resting on bars ended by its end, with their
+        context; every pending event at the end of the stream (``bar`` None)."""
+        keep: list[tuple[int, Observation]] = []
+        for at_ns, observation in self._pending:
+            if bar is not None and (observation.symbol != bar.symbol or at_ns > bar.end_ns):
+                keep.append((at_ns, observation))
+            else:
+                self._observe(replace(observation, context=self._context_at(observation.symbol, at_ns)))
+        self._pending = keep
+
+    def on_bar(self, bar: FlowBar, spec: InstrumentSpec, context: Context = ()) -> None:
+        """``context``: the conditions at the end of ``bar``, once every engine has read it."""
         if self.error is not None:
             return
         try:
             if bar.symbol not in self.costs:
                 self.costs[bar.symbol] = cost_assumption(self.cfg.costs, self.cfg.horizons, spec)
                 self.specs[bar.symbol] = spec
+            known = context or self._unknown
+            history = self._contexts.get(bar.symbol)
+            if history is None:
+                history = self._contexts[bar.symbol] = deque(maxlen=_CONTEXT_BARS)
+            history.append((bar.end_ns, known))
+            self._flush(bar)  # the events of this bar first: an earlier day is resolved by the next line
             self._write(self.collector.on_bar(bar))
             stamp = ns_to_zone(bar.start_ns, "UTC")
             self._observe(
@@ -491,29 +562,29 @@ class _OutcomeOutput:
                     bar.symbol,
                     bar.end_ns + self.settings.close_grace_ns,
                     bar.status.value,
+                    known,
                 )
             )
         except Exception as exc:  # noqa: BLE001 - the results never stop the bars
             self._failed(exc)
 
-    def on_events(self, source: str, events: Sequence[FlowEvent | StructureEvent]) -> None:
+    def on_events(self, source: str, events: Sequence[FlowEvent | StructureEvent | VolatilityEvent]) -> None:
         if self.error is not None:
             return
         try:
             for event in events:
                 if isinstance(event, StructureEvent) and event.kind is StructureKind.NIVEAU:
                     continue  # an announcement of levels, not a market fact of its own
-                self._observe(
-                    Observation(
-                        event.event_id,
-                        source,
-                        event.kind.value,
-                        None if event.sens is None else event.sens.value,
-                        event.symbol,
-                        event.at_ns + self.settings.close_grace_ns,
-                        event.quality.value,
-                    )
+                observation = Observation(
+                    event.event_id,
+                    source,
+                    event.kind.value,
+                    None if event.sens is None else event.sens.value,
+                    event.symbol,
+                    event.at_ns + self.settings.close_grace_ns,
+                    event.quality.value,
                 )
+                self._pending.append((event.at_ns, observation))
         except Exception as exc:  # noqa: BLE001 - the results never stop the bars
             self._failed(exc)
 
@@ -531,6 +602,7 @@ class _OutcomeOutput:
         try:
             if self.error is None:
                 try:
+                    self._flush()
                     self._write(self.collector.finish())
                 except Exception as exc:  # noqa: BLE001 - same isolation as during the stream
                     self._failed(exc)
@@ -541,19 +613,137 @@ class _OutcomeOutput:
         if self.error is not None:
             return [f"Résultats futurs arrêtés par une erreur interne : {self.error}"]
         observed = " ; ".join(f"{name} : {n}" for name, n in sorted(self.observed.items()))
+        split = (
+            f"Les mêmes résultats par condition de l'observation ({', '.join(_CONTEXT_DIMENSIONS)}) : "
+            f"`{self.split_path.name}` (tableur, séparateur « ; »). {SPLIT_WARNING}"
+        )
         self.synthesis_path.write_text(
             summary_markdown(
                 self.summary,
                 self.title,
                 f"Observations suivies (connues pendant la séance régulière) : {observed or 'aucune'}.",
+                [split],
             )
             + "\n",
             encoding="utf-8",
         )
+        self.split_path.write_text(split_csv(self.summary), encoding="utf-8-sig", newline="")
         return [
             *outcome_summary_lines(self.summary, self.observed),
             f"Résultats détaillés (une ligne par observation et par horizon) : {self.path}",
             f"Synthèse par groupe d'observations et par horizon : {self.synthesis_path}",
+            f"Résultats par période de la journée et par régime (tableur) : {self.split_path}",
+        ]
+
+
+class _VolatilityOutput:
+    """Volatility and market regime v1 of the bars: events printed, states, events and days appended to a
+    JSON-lines file, day profiles stored as the reference of the next sessions (with ``mode``'s data).
+    An error stops this engine only, never the bars, the other analyses nor the recording."""
+
+    def __init__(
+        self,
+        cfg: FluxesConfig,
+        settings: OrderFlowSettings,
+        mode: DataMode,
+        path: Path | None,
+        *,
+        quiet: bool,
+        source: Mapping[str, object],
+    ) -> None:
+        self.folder = profiles_dir(cfg.paths.data_dir, mode)
+        self.label = settings.label
+        self.quiet = quiet
+        self.source = dict(source)
+        self.path = path
+        self.error: str | None = None
+        self.days: list[DayProfile] = []
+        self.notes: list[str] = []
+        self.engine = VolatilityEngine(
+            settings.calendar,
+            cfg.volatility,
+            display_timezone=settings.display_timezone,
+            close_grace_ns=settings.close_grace_ns,
+            history=self._history,
+        )
+        self._file: TextIO | None = None
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._file = path.open("w", encoding="utf-8")
+
+    def _history(self, root: str) -> list[DayProfile]:
+        profiles, problems = load_profiles(self.folder, root)
+        for problem in problems:
+            print(f"  Profil de volatilité illisible, ignoré : {problem}", flush=True)
+        return profiles
+
+    def _failed(self, exc: Exception) -> None:
+        self.error = f"{type(exc).__name__} : {exc}"
+        print(
+            f"  VOLATILITÉ v1 ARRÊTÉE (erreur interne {self.error}) : les barres, les autres analyses et "
+            "l'enregistrement continuent ; signalez cette erreur.",
+            flush=True,
+        )
+
+    def _record(self, record: dict[str, object]) -> None:
+        if self._file is not None:
+            self._file.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+    def _emit(self, events: Sequence[VolatilityEvent]) -> None:
+        for event in events:
+            if not self.quiet:
+                print(volatility_event_line(event, self.label), flush=True)
+            self._record(volatility_event_to_dict(event, self.label, self.source))
+
+    def _day_closed(self, profile: DayProfile) -> None:
+        self.days.append(profile)
+        self._record(profile_to_dict(profile))
+        self.notes.append(save_profile(self.folder, profile))
+
+    def on_bar(self, bar: FlowBar, spec: InstrumentSpec) -> VolatilityStep | None:
+        """The step of ``bar``; None once the engine is stopped."""
+        if self.error is not None:
+            return None
+        try:
+            step = self.engine.on_bar(bar, spec)
+            self._record(volatility_state_to_dict(step.state, self.label))
+            self._emit(step.events)
+            if step.closed_day is not None:
+                self._day_closed(step.closed_day)
+            if self._file is not None:
+                self._file.flush()
+        except Exception as exc:  # noqa: BLE001 - the volatility never stops the bars nor the recording
+            self._failed(exc)
+            return None
+        return step
+
+    def finish(self) -> list[VolatilityEvent]:
+        """End of the stream: the period under way and the last day are summarised, the day stored."""
+        out: list[VolatilityEvent] = []
+        if self.error is not None:
+            return out
+        try:
+            for events, profile in self.engine.finish():
+                self._emit(events)
+                out.extend(events)
+                if profile is not None:
+                    self._day_closed(profile)
+        except Exception as exc:  # noqa: BLE001 - same isolation as during the stream
+            self._failed(exc)
+        return out
+
+    def close(self) -> None:
+        if self._file is not None:
+            self._file.close()
+            self._file = None
+
+    def report_lines(self, symbol: str) -> list[str]:
+        engine = self.engine.engines.get(symbol)
+        if engine is None:
+            return []
+        return [
+            *volatility_summary_lines(engine),
+            *(profile_line(day) for day in self.days if day.symbol == symbol),
         ]
 
 
@@ -561,8 +751,10 @@ class _BarOutput:
     """Prints each closed bar (one line) and appends it, footprint included, to a local JSON-lines file;
     then its analysis v1: events printed, analysis records appended to a second JSON-lines file; then
     its market structure v1: events printed, states and events appended to a third one, day summaries
-    stored for the next days. An error in an analysis stops that analysis only, never the bars nor
-    the recording. ``keep``: also keep each bar's JSON form, to compare a replay with the live bars."""
+    stored for the next days; then its volatility and regimes v1 (``_VolatilityOutput``); then, in a
+    replay with ``--resultats``, the observations of the bar and of its events, with the conditions at
+    its end. An error in an analysis stops that analysis only, never the bars nor the recording.
+    ``keep``: also keep each bar's JSON form, to compare a replay with the live bars."""
 
     def __init__(
         self,
@@ -578,6 +770,7 @@ class _BarOutput:
         structure_path: Path | None = None,
         days_folder: Path | None = None,
         outcomes: _OutcomeOutput | None = None,
+        volatility: _VolatilityOutput | None = None,
     ) -> None:
         self.engine = engine
         self.path = path
@@ -596,6 +789,7 @@ class _BarOutput:
         self.days_notes: list[str] = []
         self.outcomes = outcomes
         self.outcome_lines: list[str] = []
+        self.volatility = volatility
         self._file = self._open(path)
         self._analysis_file = self._open(self.analysis_path)
         self._structure_file = self._open(self.structure_path)
@@ -617,13 +811,23 @@ class _BarOutput:
                 self._analysed(self.analysis.on_bar(bar, flow.spec))
             except Exception as exc:  # noqa: BLE001 - the analysis never stops the bars nor the recording
                 self._analysis_failed(exc)
+        structure: StructureState | None = None
         if self.structure is not None and self.structure_error is None:
             try:
-                self._structured(self.structure.on_bar(bar, flow.spec))
+                step = self.structure.on_bar(bar, flow.spec)
+                structure = step.state
+                self._structured(step)
             except Exception as exc:  # noqa: BLE001 - nor does the market structure
                 self._structure_failed(exc)
+        volatility: VolatilityState | None = None
+        if self.volatility is not None:
+            measured = self.volatility.on_bar(bar, flow.spec)
+            if measured is not None:
+                volatility = measured.state
+                if self.outcomes is not None:
+                    self.outcomes.on_events("volatilite", measured.events)
         if self.outcomes is not None:
-            self.outcomes.on_bar(bar, flow.spec)
+            self.outcomes.on_bar(bar, flow.spec, _regime_context(volatility, structure))
         if self._file is None and self.kept is None:
             return
         line = json.dumps(bar_to_dict(bar, flow.spec, self.engine.settings), ensure_ascii=False)
@@ -682,8 +886,6 @@ class _BarOutput:
 
     def _structure_finished(self, events: Sequence[StructureEvent], summary: DaySummary | None) -> None:
         label = self.engine.settings.label
-        if self.outcomes is not None:
-            self.outcomes.on_events("structure", events)
         for event in events:
             if not self.quiet:
                 print(structure_event_line(event, label), flush=True)
@@ -709,8 +911,6 @@ class _BarOutput:
 
     def _finished(self, events: Sequence[FlowEvent]) -> None:
         settings = self.engine.settings
-        if self.outcomes is not None:
-            self.outcomes.on_events("orderflow", events)
         for event in events:
             if not self.quiet:
                 print(event_line(event, settings), flush=True)
@@ -720,8 +920,10 @@ class _BarOutput:
                 self._analysis_file.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     def close(self) -> None:
-        """End of the stream: the follow-ups still open are closed (undetermined), the last trading day
-        is summarised and stored, then the files are closed."""
+        """End of the stream: the follow-ups still open are closed (undetermined), the period under way
+        and the last trading day are summarised and stored, then the files are closed. What the end of
+        the stream closes says nothing of the market (only that the stream stopped): never an
+        observation of the results."""
         try:
             if self.analysis is not None and self.analysis_error is None:
                 try:
@@ -734,6 +936,8 @@ class _BarOutput:
                         self._structure_finished(events, summary)
                 except Exception as exc:  # noqa: BLE001 - same isolation as during the stream
                     self._structure_failed(exc)
+            if self.volatility is not None:
+                self.volatility.finish()
             if self.outcomes is not None:
                 self.outcome_lines = self.outcomes.close()
         finally:
@@ -741,6 +945,8 @@ class _BarOutput:
                 if handle is not None:
                     handle.close()
             self._file = self._analysis_file = self._structure_file = None
+            if self.volatility is not None:
+                self.volatility.close()
 
 
 def _orderflow_settings(cfg: FluxesConfig, args: argparse.Namespace) -> OrderFlowSettings:
@@ -777,10 +983,12 @@ def _orderflow_banner(settings: OrderFlowSettings) -> str:
     return (
         f"Barres de {bar_s:g} s à l'heure source, closes {grace_s:g} s après leur fin ; carnet sur "
         f"{settings.book_levels} niveaux ; côté agresseur fourni par la plateforme (jamais estimé) ; "
-        "analyse v1 (déséquilibres, absorption potentielle, liquidité) et structure de marché v1 (niveaux, "
-        "VWAP, sommets et creux, BOS/MSS, cassures, consolidations, régimes) NON VALIDÉES STATISTIQUEMENT, "
-        "paramètres de départ dans config/orderflow.yaml et config/market_structure.yaml ; aucune commande "
-        "d'ordre n'existe dans FLUXES."
+        "analyse v1 (déséquilibres, absorption potentielle, liquidité), structure de marché v1 (niveaux, "
+        "VWAP, sommets et creux, BOS/MSS, cassures, consolidations, régimes) et volatilité v1 (régimes "
+        "classés aux mêmes heures des séances précédentes, volumes inhabituels, périodes de la journée) NON "
+        "VALIDÉES STATISTIQUEMENT, paramètres de départ dans config/orderflow.yaml, "
+        "config/market_structure.yaml et config/volatility.yaml ; aucune commande d'ordre n'existe dans "
+        "FLUXES."
     )
 
 
@@ -805,7 +1013,11 @@ def _orderflow_report(
             for day in output.days:
                 if day.symbol == symbol:
                     print(summary_line(day, engine.flows[symbol].spec))
-    for note in output.days_notes:
+        if output.volatility is not None:
+            for line in output.volatility.report_lines(symbol):
+                print(line)
+    notes = [*output.days_notes, *(output.volatility.notes if output.volatility is not None else ())]
+    for note in notes:
         print(note[:1].upper() + note[1:])
     if output.analysis_error is not None:
         print(f"Analyse v1 arrêtée en cours de flux par une erreur interne : {output.analysis_error}")
@@ -814,6 +1026,8 @@ def _orderflow_report(
             "Structure de marché v1 arrêtée en cours de flux par une erreur interne : "
             f"{output.structure_error}"
         )
+    if output.volatility is not None and output.volatility.error is not None:
+        print(f"Volatilité v1 arrêtée en cours de flux par une erreur interne : {output.volatility.error}")
     rejected = sum(stats.rejected.values())
     print(f"Lignes lues : {stats.lines} ; rejetées (non conformes au protocole) : {rejected}")
     for reason, count in stats.rejected.most_common(5):
@@ -833,6 +1047,11 @@ def _orderflow_report(
         print(
             "Structure de marché v1 détaillée (états par barre, événements, journées) : "
             f"{output.structure_path}"
+        )
+    if output.volatility is not None and output.volatility.path is not None and output.bars:
+        print(
+            "Volatilité et régimes v1 détaillés (états par barre, événements, journées) : "
+            f"{output.volatility.path}"
         )
     for line in output.outcome_lines:
         print(line)
@@ -936,6 +1155,16 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
         else cfg.paths.report_dir / "structure" / f"structure_rejeu_{suffix}.jsonl",
         days_folder=days_dir(cfg.paths.data_dir, mode),
         outcomes=outcomes,
+        volatility=_VolatilityOutput(
+            cfg,
+            settings,
+            mode,
+            None
+            if args.sans_fichier
+            else cfg.paths.report_dir / "volatilite" / f"volatilite_rejeu_{suffix}.jsonl",
+            quiet=args.resume,
+            source=source,
+        ),
     )
     print(f"Rejeu order flow : {len(archive.manifests)} segment(s) scellé(s), chacun vérifié avant lecture.")
     print(_orderflow_banner(settings))
@@ -1063,6 +1292,16 @@ def cmd_orderflow_suivre(args: argparse.Namespace) -> int:
         if args.sans_fichier
         else cfg.paths.report_dir / "structure" / f"structure_direct_{run_id}.jsonl",
         days_folder=days_dir(cfg.paths.data_dir, mode),
+        volatility=_VolatilityOutput(
+            cfg,
+            settings,
+            mode,
+            None
+            if args.sans_fichier
+            else cfg.paths.report_dir / "volatilite" / f"volatilite_direct_{run_id}.jsonl",
+            quiet=False,
+            source=source,
+        ),
     )
     print(
         f"Order flow en direct {run_id} : écoute sur 127.0.0.1:{port} pendant {args.duree:g} s "

@@ -1211,20 +1211,202 @@ sections:
     phase: 4
     depend_de: *id002
   exigences:
-  - Régimes de faible volatilité.
-  - Régimes de forte volatilité.
-  - Marché en range.
-  - Expansion directionnelle.
-  - Contraction de volatilité.
-  - Expansion de volatilité.
-  - Volumes inhabituels.
-  - Comportements propres aux différentes sessions.
-  - Utiliser des caractéristiques mesurables.
+  - texte: Régimes de faible volatilité.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/volatility/engine.py
+    - docs/formulas/volatility_v1.md
+    - config/volatility.yaml
+    - tests/unit/test_volatility.py::test_features_are_measured_on_contiguous_complete_bars
+    - tests/unit/test_volatility.py::test_features_are_ranked_among_the_same_hours_of_previous_sessions
+    - tests/unit/test_volatility.py::test_a_regime_change_is_announced_once_it_held_its_confirmation_bars
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_volatility_and_keeps_the_day_profile
+    reste: rejouer les enregistrements réels (fluxes orderflow rejouer) pour construire les profils des séances
+      précédentes, puis suivi en direct ; régimes INDETERMINE tant que la référence est insuffisante (environ 4
+      à 7 séances enregistrées) ; validation statistique indépendante des paramètres de départ (config/volatility.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Volatilité v1, NON VALIDÉE STATISTIQUEMENT : mesure fixe, classée par son rang parmi les mêmes heures
+      des séances précédentes (aucun seuil absolu). Volatilité réalisée courte (moyenne quadratique des variations
+      des clôtures sur 15 barres) ; tiers inférieur : FAIBLE, annoncé après 3 barres. §3 à §5.'
+  - texte: Régimes de forte volatilité.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/volatility/engine.py
+    - docs/formulas/volatility_v1.md
+    - config/volatility.yaml
+    - tests/unit/test_volatility.py::test_features_are_measured_on_contiguous_complete_bars
+    - tests/unit/test_volatility.py::test_features_are_ranked_among_the_same_hours_of_previous_sessions
+    - tests/unit/test_volatility.py::test_a_regime_change_is_announced_once_it_held_its_confirmation_bars
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_volatility_and_keeps_the_day_profile
+    reste: rejouer les enregistrements réels (fluxes orderflow rejouer) pour construire les profils des séances
+      précédentes, puis suivi en direct ; régimes INDETERMINE tant que la référence est insuffisante (environ 4
+      à 7 séances enregistrées) ; validation statistique indépendante des paramètres de départ (config/volatility.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Volatilité v1, NON VALIDÉE STATISTIQUEMENT : mesure fixe, classée par son rang parmi les mêmes heures
+      des séances précédentes (aucun seuil absolu). Volatilité réalisée courte ; tiers supérieur : FORTE, annoncé
+      après 3 barres. §3 à §5.'
+  - texte: Marché en range.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/volatility/engine.py
+    - docs/formulas/volatility_v1.md
+    - config/volatility.yaml
+    - tests/unit/test_volatility.py::test_features_are_measured_on_contiguous_complete_bars
+    - tests/unit/test_volatility.py::test_features_are_ranked_among_the_same_hours_of_previous_sessions
+    - tests/unit/test_volatility.py::test_a_regime_change_is_announced_once_it_held_its_confirmation_bars
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_volatility_and_keeps_the_day_profile
+    reste: rejouer les enregistrements réels (fluxes orderflow rejouer) pour construire les profils des séances
+      précédentes, puis suivi en direct ; régimes INDETERMINE tant que la référence est insuffisante (environ 4
+      à 7 séances enregistrées) ; validation statistique indépendante des paramètres de départ (config/volatility.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Volatilité v1, NON VALIDÉE STATISTIQUEMENT : mesure fixe, classée par son rang parmi les mêmes heures
+      des séances précédentes (aucun seuil absolu). Efficacité directionnelle des clôtures (|mouvement net| / chemin,
+      15 barres) ; tiers inférieur : RANGE, annoncé après 3 barres. §3 à §5.'
+  - texte: Expansion directionnelle.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/volatility/engine.py
+    - docs/formulas/volatility_v1.md
+    - config/volatility.yaml
+    - tests/unit/test_volatility.py::test_a_regime_change_is_announced_once_it_held_its_confirmation_bars
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_volatility_and_keeps_the_day_profile
+    reste: rejouer les enregistrements réels (fluxes orderflow rejouer) pour construire les profils des séances
+      précédentes, puis suivi en direct ; régimes INDETERMINE tant que la référence est insuffisante (environ 4
+      à 7 séances enregistrées) ; validation statistique indépendante des paramètres de départ (config/volatility.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Volatilité v1, NON VALIDÉE STATISTIQUEMENT : mesure fixe, classée par son rang parmi les mêmes heures
+      des séances précédentes (aucun seuil absolu). Tendance de la volatilité annoncée en EXPANSION et directionnalité
+      annoncée DIRECTIONNEL à la fois ; un événement à chaque début. §6.'
+  - texte: Contraction de volatilité.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/volatility/engine.py
+    - docs/formulas/volatility_v1.md
+    - config/volatility.yaml
+    - tests/unit/test_volatility.py::test_features_are_measured_on_contiguous_complete_bars
+    - tests/unit/test_volatility.py::test_features_are_ranked_among_the_same_hours_of_previous_sessions
+    - tests/unit/test_volatility.py::test_a_regime_change_is_announced_once_it_held_its_confirmation_bars
+    - tests/unit/test_volatility.py::test_a_flat_market_leaves_the_volatility_trend_undefined
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_volatility_and_keeps_the_day_profile
+    reste: rejouer les enregistrements réels (fluxes orderflow rejouer) pour construire les profils des séances
+      précédentes, puis suivi en direct ; régimes INDETERMINE tant que la référence est insuffisante (environ 4
+      à 7 séances enregistrées) ; validation statistique indépendante des paramètres de départ (config/volatility.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Volatilité v1, NON VALIDÉE STATISTIQUEMENT : mesure fixe, classée par son rang parmi les mêmes heures
+      des séances précédentes (aucun seuil absolu). Rapport des volatilités courte / longue (15 / 60 barres) ; tiers
+      inférieur : CONTRACTION, annoncé après 3 barres. §3 à §5.'
+  - texte: Expansion de volatilité.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/volatility/engine.py
+    - docs/formulas/volatility_v1.md
+    - config/volatility.yaml
+    - tests/unit/test_volatility.py::test_features_are_measured_on_contiguous_complete_bars
+    - tests/unit/test_volatility.py::test_features_are_ranked_among_the_same_hours_of_previous_sessions
+    - tests/unit/test_volatility.py::test_a_regime_change_is_announced_once_it_held_its_confirmation_bars
+    - tests/unit/test_volatility.py::test_a_flat_market_leaves_the_volatility_trend_undefined
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_volatility_and_keeps_the_day_profile
+    reste: rejouer les enregistrements réels (fluxes orderflow rejouer) pour construire les profils des séances
+      précédentes, puis suivi en direct ; régimes INDETERMINE tant que la référence est insuffisante (environ 4
+      à 7 séances enregistrées) ; validation statistique indépendante des paramètres de départ (config/volatility.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Volatilité v1, NON VALIDÉE STATISTIQUEMENT : mesure fixe, classée par son rang parmi les mêmes heures
+      des séances précédentes (aucun seuil absolu). Rapport des volatilités courte / longue ; tiers supérieur :
+      EXPANSION, annoncé après 3 barres. §3 à §5.'
+  - texte: Volumes inhabituels.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/volatility/engine.py
+    - docs/formulas/volatility_v1.md
+    - config/volatility.yaml
+    - tests/unit/test_volatility.py::test_unusual_volume_is_an_event_at_its_bar
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_volatility_and_keeps_the_day_profile
+    reste: rejouer les enregistrements réels (fluxes orderflow rejouer) pour construire les profils des séances
+      précédentes, puis suivi en direct ; régimes INDETERMINE tant que la référence est insuffisante (environ 4
+      à 7 séances enregistrées) ; validation statistique indépendante des paramètres de départ (config/volatility.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Volatilité v1, NON VALIDÉE STATISTIQUEMENT : mesure fixe, classée par son rang parmi les mêmes heures
+      des séances précédentes (aucun seuil absolu). Volume de chaque barre complète ; 5 % les plus bas ou les plus
+      hauts : un événement à la barre. §7.'
+  - texte: Comportements propres aux différentes sessions.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/volatility/engine.py
+    - docs/formulas/volatility_v1.md
+    - config/volatility.yaml
+    - tests/unit/test_volatility.py::test_a_period_is_summarised_at_its_last_bar
+    - tests/unit/test_volatility.py::test_an_incomplete_period_is_described_never_ranked
+    - tests/unit/test_volatility.py::test_a_period_whose_last_bars_are_missing_ends_with_the_next_bar
+    - tests/unit/test_volatility.py::test_the_reference_never_crosses_a_period_of_the_day
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_volatility_and_keeps_the_day_profile
+    - tests/unit/test_outcomes.py::test_each_observation_carries_the_conditions_at_the_end_of_its_bar
+    reste: rejouer les enregistrements réels (fluxes orderflow rejouer) pour construire les profils des séances
+      précédentes, puis suivi en direct ; régimes INDETERMINE tant que la référence est insuffisante (environ 4
+      à 7 séances enregistrées) ; validation statistique indépendante des paramètres de départ (config/volatility.yaml,
+      statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Volatilité v1, NON VALIDÉE STATISTIQUEMENT : mesure fixe, classée par son rang parmi les mêmes heures
+      des séances précédentes (aucun seuil absolu). 8 périodes de la journée (Asie, Europe, ouverture, matinée,
+      midi, après-midi, clôture, après-séance) : chaque barre n''est comparée qu''à sa période ; chaque période
+      est résumée (volatilité, volume, étendue, mouvement net, efficacité) et classée contre la même période des
+      séances précédentes ; les résultats futurs sont découpés par période. §8, §11.'
+  - texte: Utiliser des caractéristiques mesurables.
+    statut: FAIT
+    preuves:
+    - docs/formulas/volatility_v1.md
+    - src/fluxes/volatility/engine.py
+    - tests/unit/test_volatility.py::test_features_are_measured_on_contiguous_complete_bars
+    - tests/unit/test_volatility.py::test_states_events_and_days_are_rendered_in_french
+    controle: chaque caractéristique est une mesure définie sur les barres (ticks par barre, rapport, efficacité
+      de 0 à 1, contrats), écrite dans l'état de chaque barre et dans les faits de chaque événement avec sa formule
+      (volatility_v1) ; aucune n'est comparée à un seuil absolu (docs/formulas/volatility_v1.md §3, §4)
   - texte: Ne pas supposer qu'une configuration fonctionne de la même façon dans tous les régimes.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 6
+    preuves:
+    - src/fluxes/multi_horizon/outcomes.py
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_results_are_also_split_by_the_conditions_of_their_observation
+    - tests/unit/test_outcomes.py::test_each_observation_carries_the_conditions_at_the_end_of_its_bar
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    reste: configurations (chapitre 6) étudiées régime par régime sur plusieurs semaines d'enregistrements, validées
+      hors échantillon (phase 6)
     depend_de:
     - historique
+    note: Chaque observation du rejeu porte les conditions connues à la fin de sa barre (période, régimes de volatilité,
+      de directionnalité, de volume, structure) ; reports/resultats/regimes_rejeu_<…>.csv découpe chaque résultat
+      par condition.
 - id: '4.7'
   titre: Moteur Cross-Market Mapping
   debut: 4.7 Moteur Cross-Market Mapping

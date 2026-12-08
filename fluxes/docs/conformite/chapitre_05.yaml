@@ -126,7 +126,19 @@ sections:
   - Zones de liquidité.
   - Contextes Gamma.
   - Réactions aux niveaux options.
-  - Volatilité.
+  - texte: Volatilité.
+    statut: PARTIEL
+    phase: 6
+    preuves:
+    - src/fluxes/volatility/engine.py
+    - docs/formulas/volatility_v1.md
+    - tests/unit/test_outcomes.py::test_results_are_also_split_by_the_conditions_of_their_observation
+    reste: configurations (chapitre 6) qui l'exploitent, validées hors échantillon sur plusieurs semaines (phase
+      6)
+    depend_de:
+    - historique
+    note: Régimes de volatilité v1 (4.6) joints à chaque observation du rejeu ; résultats des horizons de la famille
+      B découpés par régime.
   - Breakouts confirmés.
   - Retests.
   - Continuations.
@@ -169,15 +181,52 @@ sections:
     statut: A_FAIRE
     phase: 5
     note: Réalisable avec FederGEX seul.
-  - Régime de volatilité.
+  - texte: Régime de volatilité.
+    statut: PARTIEL
+    phase: 6
+    preuves:
+    - src/fluxes/volatility/engine.py
+    - docs/formulas/volatility_v1.md
+    - tests/unit/test_outcomes.py::test_results_are_also_split_by_the_conditions_of_their_observation
+    reste: configurations (chapitre 6) qui l'exploitent, validées hors échantillon sur plusieurs semaines (phase
+      6)
+    depend_de:
+    - historique
+    note: Régimes de volatilité v1 (4.6) joints à chaque observation ; résultats jusqu'à la fin de séance découpés
+      par régime.
   - Structure de la séance.
   - Niveaux importants.
   - Direction et qualité de la tendance.
-  - Développement du volume.
+  - texte: Développement du volume.
+    statut: PARTIEL
+    phase: 6
+    preuves:
+    - src/fluxes/volatility/engine.py
+    - docs/formulas/volatility_v1.md
+    - tests/unit/test_volatility.py::test_unusual_volume_is_an_event_at_its_bar
+    - tests/unit/test_volatility.py::test_a_period_is_summarised_at_its_last_bar
+    reste: volume cumulé de la séance comparé aux mêmes heures des séances précédentes ; configurations (chapitre
+      6) qui l'exploitent, validées hors échantillon sur plusieurs semaines (phase 6)
+    depend_de:
+    - historique
+    note: Volume de chaque barre et de chaque période de la journée classé contre les mêmes heures des séances précédentes
+      (4.6).
   - VWAP et écarts.
   - Comportement des flux agressifs.
   - Zones d'acceptation et de rejet.
-  - Expansion directionnelle.
+  - texte: Expansion directionnelle.
+    statut: PARTIEL
+    phase: 6
+    preuves:
+    - src/fluxes/volatility/engine.py
+    - docs/formulas/volatility_v1.md
+    - tests/unit/test_volatility.py::test_a_regime_change_is_announced_once_it_held_its_confirmation_bars
+    - tests/unit/test_outcomes.py::test_results_are_also_split_by_the_conditions_of_their_observation
+    reste: configurations (chapitre 6) qui l'exploitent, validées hors échantillon sur plusieurs semaines (phase
+      6)
+    depend_de:
+    - historique
+    note: Événement EXPANSION_DIRECTIONNELLE (4.6), observé dans le rejeu et mesuré jusqu'à la fin de séance.
   - Relations entre options et futures.
   - texte: Le moteur doit pouvoir distinguer une configuration de continuation intraday d'un simple mouvement de
       quelques minutes.
@@ -305,8 +354,30 @@ sections:
     - historique
     - commissions
   - Stabilité des résultats.
-  - Performance par régime.
-  - Performance par session.
+  - texte: Performance par régime.
+    statut: PARTIEL
+    phase: 6
+    preuves:
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_results_are_also_split_by_the_conditions_of_their_observation
+    - tests/unit/test_outcomes.py::test_each_observation_carries_the_conditions_at_the_end_of_its_bar
+    reste: stabilité par régime sur plusieurs semaines ; configurations (chapitre 6), validées hors échantillon
+    depend_de:
+    - historique
+    note: Résultats futurs découpés par régime de volatilité, de tendance de la volatilité, de directionnalité,
+      de volume et de structure (reports/resultats/regimes_rejeu_<…>.csv).
+  - texte: Performance par session.
+    statut: PARTIEL
+    phase: 6
+    preuves:
+    - src/fluxes/multi_horizon/render.py
+    - tests/unit/test_outcomes.py::test_results_are_also_split_by_the_conditions_of_their_observation
+    - tests/unit/test_outcomes.py::test_each_observation_carries_the_conditions_at_the_end_of_its_bar
+    reste: stabilité par période sur plusieurs semaines ; configurations (chapitre 6), validées hors échantillon
+    depend_de:
+    - historique
+    note: 'Résultats futurs découpés par période de la journée (ouverture, matinée, midi, après-midi, clôture) :
+      séance régulière seulement, aucune position overnight.'
   - Robustesse hors échantillon.
   - texte: Les résultats doivent être comparés sur des bases cohérentes et avec des coûts réalistes.
     statut: PARTIEL

@@ -12,11 +12,14 @@ de la synthèse n'est un avantage démontré. Une configuration n'est retenue qu
   d'ordre), `config/costs.yaml` (modèle de coûts de référence), `config/instruments.yaml` (valeur du
   tick).
 - Commande : `uv run fluxes orderflow rejouer --resultats` (avec `--resume` pour un bilan court,
-  `--enregistrement <suivi>` pour un seul suivi). Les barres, l'analyse order flow v1 et la
-  structure de marché v1 sont celles du rejeu habituel ; `--resultats` ajoute la mesure.
+  `--enregistrement <suivi>` pour un seul suivi). Les barres, l'analyse order flow v1, la
+  structure de marché v1 et la volatilité v1 sont celles du rejeu habituel ; `--resultats` ajoute la
+  mesure.
 - Sorties (usage personnel, ne pas publier) :
   - `reports/resultats/resultats_rejeu_<…>.jsonl` : une ligne par observation et par horizon ;
   - `reports/resultats/synthese_rejeu_<…>.md` : la synthèse par groupe d'observations et par horizon ;
+  - `reports/resultats/regimes_rejeu_<…>.csv` : les mêmes résultats découpés par condition de
+    l'observation (période de la journée, régimes), pour un tableur (section 9) ;
   - section « Résultats futurs par horizon » à la fin du bilan du rejeu.
 - Isolation : une erreur interne arrête les résultats futurs seuls, une fois, en le disant ; les
   barres, les analyses et leurs fichiers continuent.
@@ -32,6 +35,7 @@ de la synthèse n'est un avantage démontré. Une configuration n'est retenue qu
 | Déclencheur précis dont le potentiel demande plus de temps (5.2) ; continuation intraday ou simple mouvement de quelques minutes (5.3) | le même déclencheur, côte à côte sur les horizons courts et longs | 9 |
 | Pas de position overnight (5.3) | aucun résultat ne dépasse la fin de la séance régulière | 4 |
 | Espérance nette, profit factor, taux de réussite, gains et pertes moyens, MAE, MFE, nombre d'opportunités, frais et slippage (5.4) | synthèse | 5, 9 |
+| Performance par régime et par session (5.4) ; résultats par session et par régime (10) ; ne pas supposer qu'une configuration fonctionne de la même façon dans tous les régimes (4.6) | contexte de chaque observation, résultats par condition | 2, 9 |
 | Bases cohérentes, jamais deux hypothèses de frais différentes comparées (5.4) | une hypothèse de coûts par instrument et par synthèse | 6 |
 | Replay : ordre chronologique, aucun biais d'anticipation, aucune information future, données manquantes explicites, frais et slippage, sessions, résultats reproductibles (9) | | 7, 8 |
 
@@ -43,10 +47,19 @@ Une observation est un moment où FLUXES savait quelque chose. Deux sources :
    information ; elle dit ce qui suit un moment quelconque de la séance. Un événement ne présente un
    intérêt que s'il fait mieux que la référence sur le même horizon, avec les mêmes coûts.
 2. **Les événements des moteurs** : order flow v1 (zones de déséquilibres empilés, absorption
-   potentielle, retraits et reconstitutions de liquidité, suivis) et structure de marché v1
+   potentielle, retraits et reconstitutions de liquidité, suivis), structure de marché v1
    (sommets, creux, BOS, MSS, cassures et leur suivi, sorties de consolidation, consolidations,
-   expansions, régimes). Les annonces de niveaux (genre `NIVEAU`) ne sont pas des faits de marché :
-   elles ne sont pas observées.
+   expansions, régimes) et volatilité v1 (changements de régime, expansion directionnelle, volumes
+   inhabituels, résumés de période). Les annonces de niveaux (genre `NIVEAU`) ne sont pas des faits
+   de marché : elles ne sont pas observées. Ce que la fin du flux clôt (suivis devenus
+   indéterminés, période résumée « fin du flux avant la fin de la période ») ne dit rien du marché,
+   seulement que l'enregistrement s'est arrêté : ce n'est pas observé non plus.
+
+**Contexte** : chaque observation porte les conditions connues à la fin de sa barre (celle sur
+laquelle repose l'événement, jamais une barre antérieure ou postérieure) : période de la journée,
+régimes de volatilité, de tendance de la volatilité, de directionnalité et de volume (volatilité v1,
+`docs/formulas/volatility_v1.md` §11), structure et régime de la structure de marché v1. Une
+condition inconnue vaut INDETERMINE.
 
 **Moment où l'information est connue** : la fin de la barre sur laquelle repose l'observation, plus
 le délai de clôture des barres (2 s par défaut), c'est-à-dire le moment où le suivi en direct
@@ -171,13 +184,23 @@ Lecture : comparez une ligne à la référence du même horizon. Un même décle
 courts et longs montre si son effet tient quelques secondes, plusieurs minutes ou la séance (5.2,
 5.3).
 
+**Par condition** (`regimes_rejeu_<…>.csv`) : pour chaque groupe et chaque horizon, une ligne
+`toutes` / `toutes` (le groupe entier, comme la synthèse), puis une ligne par condition rencontrée
+(`periode` = OUVERTURE, `volatilite` = FORTE, …), avec les mêmes colonnes : complets, total,
+mouvement moyen, erreur type, médiane, parts de hausses et de baisses, achat et vente (net moyen,
+part gagnante, gain et perte moyens, profit factor), plus haut et plus bas moyens. Séparateur « ; »,
+virgule décimale, UTF-8 avec marque d'ordre (accents lisibles dans un tableur français). Les lignes
+d'une même condition se répartissent le groupe entier : leurs totaux s'additionnent. Comparez une
+condition à la référence de la même condition (la séance entière ne bouge pas comme l'ouverture).
+
 Précautions, rappelées en tête de la synthèse :
 
 - Échantillon de développement (in-sample) : ce qui y paraît bon peut ne pas se reproduire.
 - Observations qui se chevauchent : une barre par minute suivie sur 2 h donne 120 fenêtres qui se
   recouvrent ; elles ne sont pas indépendantes et l'erreur type est alors optimiste.
 - Comparaisons multiples : avec des dizaines de groupes et 9 horizons, certaines lignes paraîtront
-  bonnes par hasard. Une ligne n'est qu'une piste à vérifier hors échantillon.
+  bonnes par hasard ; le découpage par condition multiplie encore les lignes et réduit chacune. Une
+  ligne n'est qu'une piste à vérifier hors échantillon.
 - Drawdown et plus longue série de pertes : calculés par `validation/metrics.py`, mais ils n'ont de
   sens que pour des positions prises l'une après l'autre (configurations à une position à la fois,
   chapitre 6) ; ils ne figurent pas dans cette synthèse.
@@ -188,9 +211,10 @@ Précautions, rappelées en tête de la synthèse :
   stop, et donc la durée moyenne des positions, viendront avec les configurations (chapitre 6).
 - Glissement fixe (1 tick par côté) et commissions relevées sur les pages officielles : à confirmer
   sur vos relevés et à calibrer en mode ombre.
-- Pas encore de performance par régime, par moment de la séance, ni de stabilité semaine après
-  semaine : elles demandent le moteur de volatilité et de régimes (4.6) et plusieurs semaines
-  d'enregistrements.
+- Résultats par régime et par période de la journée : disponibles (section 9), mais les régimes de
+  volatilité restent INDETERMINE tant que la référence des séances précédentes est insuffisante
+  (environ 4 à 7 séances enregistrées) ; la stabilité semaine après semaine demande plusieurs
+  semaines d'enregistrements (phase 6).
 - Contexte options FederGEX pas encore joint (4.1 à 4.3, 4.7).
 - Les événements observés sont ceux des moteurs v1, non validés, avec leurs paramètres de départ.
 
@@ -207,3 +231,4 @@ Précautions, rappelées en tête de la synthèse :
 | `mouvement_ticks`, `plus_haut_ticks`, `plus_bas_ticks` | section 5 |
 | `net_achat_usd`, `net_vente_usd` | section 6, en dollars, sous forme de texte décimal exact |
 | `couts` | l'hypothèse de coûts : instrument, modèle, commission, glissement, valeur du tick, ordre, réaction, contrats |
+| `contexte` | les conditions à la fin de la barre de l'observation : `periode`, `volatilite`, `tendance_volatilite`, `directionnalite`, `volume`, `structure`, `regime_structure` |

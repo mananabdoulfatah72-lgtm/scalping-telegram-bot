@@ -7,7 +7,9 @@ is a description of the sample, never a validation.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+import csv
+import io
+from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 from typing import Any, Final
 
@@ -16,6 +18,7 @@ from fluxes.core.enums import QualityStatus
 from fluxes.core.instruments import InstrumentSpec
 from fluxes.core.time import NS_PER_S, format_ns_iso
 from fluxes.multi_horizon.outcomes import (
+    ALL,
     FORMULA_ID,
     REFERENCE,
     CostAssumption,
@@ -40,7 +43,13 @@ _SOURCES: Final[Mapping[str, str]] = {
     REFERENCE: "toutes les barres de la séance (référence)",
     "orderflow": "order flow",
     "structure": "structure",
+    "volatilite": "volatilité",
 }
+SPLIT_WARNING: Final = (
+    "Découpage par condition (période de la journée, régimes) : plus on découpe, plus les groupes sont "
+    "petits et plus certains paraissent bons par hasard (comparaisons multiples). Un écart entre deux "
+    "régimes n'est qu'une piste à vérifier hors échantillon, jamais une règle."
+)
 
 
 def _points(spec: InstrumentSpec, ticks: int | None) -> float | None:
@@ -101,6 +110,7 @@ def outcome_to_dict(outcome: Outcome, spec: InstrumentSpec, label: Label) -> dic
         "net_achat_usd": _money(outcome.net_buy_usd),
         "net_vente_usd": _money(outcome.net_sell_usd),
         "couts": costs_json(outcome.costs),
+        "contexte": dict(obs.context),
     }
 
 
@@ -167,7 +177,8 @@ def _cell_row(summary: OutcomeSummary, group: GroupKey, horizon: Horizon) -> str
     )
 
 
-def summary_markdown(summary: OutcomeSummary, title: str, observed: str) -> str:
+def summary_markdown(summary: OutcomeSummary, title: str, observed: str, notes: Sequence[str] = ()) -> str:
+    """``notes``: paragraphs added after the line on the observations."""
     lines = [
         f"# Résultats futurs par horizon : {title}",
         "",
@@ -191,6 +202,8 @@ def summary_markdown(summary: OutcomeSummary, title: str, observed: str) -> str:
             f"{c.tick_value_usd} $, réaction {c.reaction_ns / NS_PER_S:g} s."
         )
     lines += ["", observed, ""]
+    for note in notes:
+        lines += [note, ""]
     if summary.reasons:
         lines.append("Résultats non calculés, par raison :")
         lines += [f"- {reason} : {count}" for reason, count in sorted(summary.reasons.items())]
@@ -237,3 +250,88 @@ def summary_lines(summary: OutcomeSummary, observations: Mapping[str, int]) -> l
             + " ; ".join(f"{reason} : {count}" for reason, count in sorted(summary.reasons.items()))
         )
     return out
+
+
+# ---------------------------------------------------------------------------------- split by condition
+SPLIT_COLUMNS: Final = (
+    "instrument",
+    "source",
+    "genre",
+    "sens",
+    "qualite",
+    "famille",
+    "horizon",
+    "dimension",
+    "valeur",
+    "complets",
+    "total",
+    "mouvement_moyen_ticks",
+    "erreur_type_ticks",
+    "mediane_ticks",
+    "part_hausse",
+    "part_baisse",
+    "achat_net_moyen_usd",
+    "achat_part_gagnante",
+    "achat_gain_moyen_usd",
+    "achat_perte_moyenne_usd",
+    "achat_profit_factor",
+    "vente_net_moyen_usd",
+    "vente_part_gagnante",
+    "vente_gain_moyen_usd",
+    "vente_perte_moyenne_usd",
+    "vente_profit_factor",
+    "plus_haut_moyen_ticks",
+    "plus_bas_moyen_ticks",
+)
+"""One row per group of observations, horizon and condition; ``toutes`` / ``toutes``: the whole group."""
+
+
+def _fr(value: float | Decimal | None, digits: int) -> str:
+    """Decimal comma, for a French spreadsheet; empty when there is no value."""
+    return "" if value is None else f"{value:.{digits}f}".replace(".", ",")
+
+
+def _split_row(
+    group: GroupKey, horizon: Horizon, dimension: str, value: str, summary: OutcomeSummary
+) -> list[str] | None:
+    cell = (
+        summary.cell(group, horizon)
+        if dimension == ALL
+        else summary.split_cell(group, horizon, dimension, value)
+    )
+    if cell is None:
+        return None
+    moves, ups, downs = describe(cell.moves), describe(cell.ups), describe(cell.downs)
+    row = [*group, horizon.family, horizon.name, dimension, value, str(moves.n), str(cell.total)]
+    row += [
+        _fr(moves.mean, 3),
+        _fr(moves.std_error, 3),
+        _fr(moves.median, 1),
+        _fr(moves.positive_share, 4),
+        _fr(moves.negative_share, 4),
+    ]
+    for side in (trade_stats(cell.net_buy), trade_stats(cell.net_sell)):
+        row += [
+            _fr(side.expectancy, 2),
+            _fr(side.win_rate, 4),
+            _fr(side.avg_win, 2),
+            _fr(side.avg_loss, 2),
+            _fr(side.profit_factor, 3),
+        ]
+    row += [_fr(ups.mean, 2), _fr(downs.mean, 2)]
+    return row
+
+
+def split_csv(summary: OutcomeSummary) -> str:
+    """The results of every group and horizon, whole then split by each condition of the observations'
+    context: ``;`` separated, decimal comma (open it with a spreadsheet; write it with a byte order mark)."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    writer.writerow(SPLIT_COLUMNS)
+    for group in summary.groups:
+        for horizon in summary.horizons:
+            for dimension, value in ((ALL, ALL), *summary.conditions):
+                row = _split_row(group, horizon, dimension, value, summary)
+                if row is not None:
+                    writer.writerow(row)
+    return buffer.getvalue()
