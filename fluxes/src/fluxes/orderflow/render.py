@@ -36,6 +36,9 @@ from fluxes.orderflow.engine import (
     AGGRESSOR_PROVENANCE,
     EPISODE_JOIN_NS,
     HEARTBEAT_PERIOD_NS,
+    LOST_AT_OPEN,
+    LOST_BETWEEN_LINKS,
+    LOST_IN_LINK,
     MBO_REASON,
     DelayEpisode,
     OrderFlowSettings,
@@ -191,7 +194,19 @@ def summary_lines(flow: SymbolFlow, busy: Sequence[tuple[int, int]] = ()) -> lis
             f"({s.book_levels} demandés dans les instantanés)"
         )
     lines.append(f"  nature observée : {nature} ; carnets complets poussés : {t.dom_books}")
-    lines.append(f"Messages perdus : {t.lost_messages} ; hors séquence ignorés : {t.out_of_order}")
+    in_link, at_open = t.lost_by_place[LOST_IN_LINK], t.lost_by_place[LOST_AT_OPEN]
+    lines.append(
+        f"Messages perdus pendant les liaisons : {in_link + at_open} (dans une liaison {in_link}, à "
+        f"l'ouverture d'une liaison {at_open}) ; hors séquence ignorés : {t.out_of_order}"
+    )
+    between = t.lost_by_place[LOST_BETWEEN_LINKS]
+    if between:
+        lines.append(
+            f"  Entre deux liaisons : {between} message(s) numéroté(s) par la passerelle sans être reçus, "
+            f"dont {t.lost_without_receiver} qu'elle n'a pas envoyés faute de récepteur connecté (FLUXES "
+            "n'était pas relié à elle, par exemple entre deux suivis : jamais envoyés, ce n'est pas une "
+            "perte d'un enregistrement)"
+        )
     silence = f"Silences : plus long {t.max_silence_ns / NS_PER_S:.2f} s"
     if t.max_silence_at_ns is not None:
         silence += f" (fin à {s.label(t.max_silence_at_ns)})"

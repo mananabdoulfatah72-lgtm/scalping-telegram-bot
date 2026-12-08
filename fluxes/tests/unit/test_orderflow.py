@@ -446,6 +446,31 @@ def test_lost_messages_between_two_links_are_counted(engine: OrderFlowEngine) ->
     assert bar.lost_messages == 5 and bar.volume == 2
 
 
+def test_lost_messages_are_told_apart_by_where_they_went_missing(engine: OrderFlowEngine) -> None:
+    """The bridge numbers every message, even those it cannot send because no FLUXES receiver is
+    connected (its own drop_noclient counter): between two links, those are not a loss of a recording."""
+    b = SyntheticBridge()
+    lines = opening(b)
+    lines.append((RTH + NS, b.trade(RTH + NS, 6000.25, 1)))
+    b.seq += 2  # lost inside the link
+    lines.append((RTH + 2 * NS, b.trade(RTH + 2 * NS, 6000.25, 1)))
+    b.seq += 7  # numbered between the two links: 5 while no receiver was connected
+    t = RTH + 3 * NS
+    hello = json.loads(b.hello(t))
+    hello["drop_noclient"] = 5
+    lines += [(t, (json.dumps(hello) + "\n").encode("utf-8")), (t, b.trade(t, 6000.25, 1))]
+    run(engine, lines)
+    flow = engine.flows["ESZ6"]
+    assert flow.totals.lost_messages == 9
+    assert dict(flow.totals.lost_by_place) == {"dans la liaison": 2, "entre deux liaisons": 7}
+    assert flow.totals.lost_without_receiver == 5
+    text = "\n".join(summary_lines(flow))
+    assert (
+        "Messages perdus pendant les liaisons : 2 (dans une liaison 2, à l'ouverture d'une liaison 0)" in text
+    )
+    assert "Entre deux liaisons : 7 message(s) numéroté(s) par la passerelle sans être reçus, dont 5" in text
+
+
 def test_silence_thresholds_depend_on_the_session(cfg: FluxesConfig, settings: OrderFlowSettings) -> None:
     b = SyntheticBridge()
     day = OrderFlowEngine(settings, cfg.instruments, data_mode=DataMode.SYNTHETIC_TEST)

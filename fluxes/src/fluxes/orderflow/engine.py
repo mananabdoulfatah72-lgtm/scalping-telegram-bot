@@ -251,6 +251,11 @@ class FlowTotals:
     """Most levels the rebuilt book held on each side just before a comparison."""
     dom_books: int = 0
     lost_messages: int = 0
+    lost_by_place: Counter[str] = field(default_factory=Counter)
+    """The same messages, by where their gap was seen (LOST_IN_LINK, LOST_AT_OPEN, LOST_BETWEEN_LINKS)."""
+    lost_without_receiver: int = 0
+    """Of those between two links, how many the bridge itself counted as dropped because no receiver
+    was connected (its ``drop_noclient`` counter): never sent, so not a loss of any recording."""
     out_of_order: int = 0
     max_silence_ns: int = 0
     max_silence_at_ns: int | None = None
@@ -270,9 +275,21 @@ class FlowTotals:
     tick_size_note: str | None = None
 
 
+LOST_IN_LINK: Final = "dans la liaison"
+LOST_AT_OPEN: Final = "à l'ouverture de la liaison"
+LOST_BETWEEN_LINKS: Final = "entre deux liaisons"
+
+
+def _counter(value: object) -> int | None:
+    """A cumulative counter of the bridge, when it is one."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
 @dataclass(slots=True)
 class _SessionSeq:
     last: int | None = None
+    no_client: int | None = None
+    """Last ``drop_noclient`` counter of the bridge session (hello, heartbeat, bye)."""
     expect_next: int | None = None
 
 
@@ -351,7 +368,12 @@ class SymbolFlow:
                 self._interrupted()
             state = self._sessions[message.session_id] = _SessionSeq()
         elif state.last is not None and seq_next > state.last + 1:
-            self._lost(seq_next - state.last - 1, "entre deux liaisons")
+            gap = seq_next - state.last - 1
+            self._lost(gap, LOST_BETWEEN_LINKS)
+            now = _counter(f.get("drop_noclient"))
+            if now is not None and state.no_client is not None and now >= state.no_client:
+                self.totals.lost_without_receiver += min(gap, now - state.no_client)
+        state.no_client = _counter(f.get("drop_noclient"))
         state.expect_next = seq_next
         self._last_session = message.session_id
         self._connection(f)
@@ -384,16 +406,17 @@ class SymbolFlow:
             return False
         if state.expect_next is not None:
             if seq > state.expect_next:
-                self._lost(seq - state.expect_next, "à l'ouverture de la liaison")
+                self._lost(seq - state.expect_next, LOST_AT_OPEN)
             state.expect_next = None
         elif state.last is not None and seq > state.last + 1:
-            self._lost(seq - state.last - 1, "dans la liaison")
+            self._lost(seq - state.last - 1, LOST_IN_LINK)
         state.last = seq
         self._last_session = message.session_id
         return True
 
     def _lost(self, count: int, where: str) -> None:
         self.totals.lost_messages += count
+        self.totals.lost_by_place[where] += count
         if self._current is not None:
             self._current.lost_messages += count
         self._invalidate(f"{count} message(s) perdu(s) {where}")
@@ -408,6 +431,10 @@ class SymbolFlow:
             self._current.interruptions += 1
 
     def _status(self, message: BridgeMessage) -> None:
+        state = self._sessions.get(message.session_id)
+        counter = _counter(message.fields.get("drop_noclient"))
+        if state is not None and counter is not None:
+            state.no_client = counter
         if message.type is MessageType.HEARTBEAT:
             f = message.fields
             self.totals.heartbeats.add(message.t_bridge_ns, f.get("conn_ping"), f.get("queue"))

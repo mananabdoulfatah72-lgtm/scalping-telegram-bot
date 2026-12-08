@@ -935,6 +935,7 @@ sections:
     - tests/unit/test_data_quality.py::test_missing_count_matches_holes
     - tests/unit/test_orderflow.py::test_sequence_gap_degrades_the_bar_and_unsyncs_the_book
     - tests/unit/test_orderflow.py::test_lost_messages_between_two_links_are_counted
+    - tests/unit/test_orderflow.py::test_lost_messages_are_told_apart_by_where_they_went_missing
     essai_reel: 'recette du 2026-12-04 : trous de numérotation comptés ; aucune perte pendant les liaisons ; 2026-12-04,
       votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10 h 07 New York,
       séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume ; aucune transaction
@@ -993,6 +994,7 @@ sections:
     preuves:
     - tests/unit/test_data_quality.py::test_sequence_reset_after_resubscription
     - tests/unit/test_orderflow.py::test_lost_messages_between_two_links_are_counted
+    - tests/unit/test_orderflow.py::test_lost_messages_are_told_apart_by_where_they_went_missing
     essai_reel: 'recette du 2026-12-04 : nouvelle liaison et nouvelle session détectées 5 s après l''arrêt ; 2026-12-04,
       votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9 h 57 à 10 h 07 New York,
       séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume ; aucune transaction

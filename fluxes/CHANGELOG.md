@@ -208,6 +208,10 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
 
   Testé avec un vrai processus tué en pleine écriture ; ce qui n'était pas écrit sur le disque au
   moment de la coupure manque et apparaît comme un trou.
+* Messages perdus du flux ES détaillés par endroit : dans une liaison, à l'ouverture d'une liaison,
+  entre deux liaisons. Entre deux liaisons, le résumé dit combien de messages la passerelle n'a pas
+  envoyés faute de récepteur connecté, d'après son propre compteur : elle numérote aussi ces
+  messages, par exemple entre deux suivis. Ce ne sont pas des pertes d'un enregistrement.
 
 ## Phase 2 (2026-12-03)
 
