@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pytest
 
+from federgex_synthetic import payload as federgex_payload
+from federgex_synthetic import record as federgex_record
 from fluxes import cli
 from fluxes.config.loader import FluxesConfig, load_config
 from fluxes.core.calendar import CmeCalendar
@@ -912,7 +914,8 @@ def test_cli_replay_measures_what_followed_each_bar_and_event(
         "-16.48",
     )
     assert first["couts"]["commission_aller_retour_usd"] == "3.98"
-    # the conditions at the end of the bar: too little history yet for any volatility regime
+    # the conditions at the end of the bar: too little history yet for any volatility regime; no FederGEX
+    # response archived for that day, so no options context
     assert first["contexte"] == {
         "periode": "OUVERTURE",
         "volatilite": "INDETERMINE",
@@ -921,7 +924,17 @@ def test_cli_replay_measures_what_followed_each_bar_and_event(
         "volume": "INDETERMINE",
         "structure": "INDETERMINEE",
         "regime_structure": "INDISPONIBLE",
+        "options_fraicheur": "ABSENTE",
+        "options_spot_zero_gamma": "INDETERMINE",
+        "options_niveaux_majeurs": "INDETERMINE",
+        "options_gex_vol": "INDETERMINE",
+        "options_gex_oi": "INDETERMINE",
+        "options_dex": "INDETERMINE",
+        "options_vanna": "INDETERMINE",
+        "options_charm": "INDETERMINE",
+        "options_variation_gex_vol_5min": "INDETERMINE",
     }
+    assert "Contexte options : aucune réponse FederGEX archivée pour les jours de ces barres" in out
     # 1 min from 10:01:07 needs the bar of 10:02, which stopped before its end: no value, only the reason
     second = rows[1]
     assert (second["horizon"], second["statut"], second["mouvement_ticks"]) == ("1 min", "INCOMPLET", None)
@@ -941,7 +954,7 @@ def test_cli_replay_measures_what_followed_each_bar_and_event(
     split = folder / "regimes_rejeu_tout.csv"
     assert f"Résultats par période de la journée et par régime (tableur) : {split}" in out
     table = split.read_bytes().decode("utf-8-sig").splitlines()
-    assert len(table) == 1 + 9 * 8  # header; per horizon, the whole group then its 7 conditions
+    assert len(table) == 1 + 9 * 17  # header; per horizon, the whole group then its 16 conditions
     assert table[1] == (
         "ES;barre;BARRE;;;A;30 s;toutes;toutes;1;3;-1,000;;-1,0;0,0000;1,0000;-41,48;0,0000;;-41,48;0,000;"
         "-16,48;0,0000;;-16,48;0,000;0,00;1,00"
@@ -951,6 +964,62 @@ def test_cli_replay_measures_what_followed_each_bar_and_event(
     first_files = detail.read_bytes(), synthesis.read_bytes(), split.read_bytes()
     assert cli.main(["orderflow", "rejouer", "--donnees-de-test", "--resume", "--resultats"]) == 0
     assert (detail.read_bytes(), synthesis.read_bytes(), split.read_bytes()) == first_files
+
+
+def test_cli_replay_joins_the_options_context_and_events_to_the_bars(
+    project_copy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """--resultats with a FederGEX archive of the same day: the conditions of the context channel at the end
+    of each bar join its context; each options event becomes an observation, known at its receipt."""
+    _record(project_copy / "data", _session(SyntheticBridge()))
+    responses = []
+    for i in range(59):  # SPX every 5 s from 09:59:05 to 10:03:55; the net GEX volume negative from 10:00:20
+        t = RTH - 55 * NS + 5 * i * NS
+        data = federgex_payload("SPX", ts_ms=t // NS_PER_MS - 400)
+        data["netGexVol"] = -2.0e8 if t >= RTH + 20 * NS else 1.0e9
+        responses.append(federgex_record("SPX", data, t, i + 1))
+    with RawArchiveWriter(
+        project_copy / "data", data_mode=DataMode.SYNTHETIC_TEST, run_id="test", compression=CODEC
+    ) as writer:
+        for item in responses:
+            writer.append(item)
+    assert cli.main(["orderflow", "rejouer", "--donnees-de-test", "--resume", "--resultats"]) == 0
+    out = capsys.readouterr().out
+    detail = project_copy / "reports" / "resultats" / "resultats_rejeu_tout.jsonl"
+    rows = [json.loads(line) for line in detail.read_text(encoding="utf-8").splitlines()]
+    bars = [row for row in rows if row["source"] == "barre"]
+    assert len(bars) == 27
+    # the bar of 10:00 ends at 10:01:00: the SPX minute 10:00-10:01, from its response of 10:00:55
+    assert {k: v for k, v in bars[0]["contexte"].items() if k.startswith("options_")} == {
+        "options_fraicheur": "OK",
+        "options_spot_zero_gamma": "AU_DESSUS",
+        "options_niveaux_majeurs": "ENTRE_LES_DEUX",
+        "options_gex_vol": "NEGATIF",
+        "options_gex_oi": "NEGATIF",
+        "options_dex": "POSITIF",
+        "options_vanna": "POSITIF",
+        "options_charm": "POSITIF",
+        "options_variation_gex_vol_5min": "INDETERMINE",
+    }
+    # the sign change, confirmed by the third negative response (10:00:30): one observation of ESZ6, with
+    # what followed it per horizon; a sign is never a direction
+    options = [row for row in rows if row["source"] == "options SPX"]
+    assert len(options) == 9
+    assert {(row["genre"], row["sens"], row["symbole"]) for row in options} == {
+        ("SIGNE_GEX_VOL_NEGATIF", None, "ESZ6")
+    }
+    assert options[0]["observation"] == "SPX-20261203T150030Z-SIGNE_GEX_VOL_NEGATIF-1-ESZ6"
+    assert "Contexte options (--resultats) : réponses FederGEX archivées des mêmes jours" in out
+    assert (
+        "Réponses FederGEX lues à côté des barres : SPX 59 ; écartées (jours antérieurs à la première " in out
+    )
+    assert "Événements OPTIONS (4.1) : SIGNE_GEX_VOL_NEGATIF 1" in out
+    folder = project_copy / "reports" / "options"
+    assert (folder / "options_rejeu_es_tout.jsonl").is_file()
+    stored = (
+        project_copy / "data" / "analytics" / "synthetic_test" / "options" / "jours" / "SPX_2026-12-03.json"
+    )
+    assert json.loads(stored.read_text(encoding="utf-8"))["canal"] == "SPX"
 
 
 def test_cli_replay_measures_volatility_and_keeps_the_day_profile(

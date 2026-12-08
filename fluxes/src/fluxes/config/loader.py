@@ -21,6 +21,7 @@ from fluxes.config.models import (
     GeneralSettings,
     HorizonSettings,
     MarketStructureSettings,
+    OptionsSettings,
     OrderFlowAnalysisSettings,
     QualitySettings,
     QuantowerSettings,
@@ -48,6 +49,7 @@ CONFIG_FILES: Final = {
     "market_structure": "market_structure.yaml",
     "horizons": "horizons.yaml",
     "volatility": "volatility.yaml",
+    "options": "options.yaml",
     "costs": "costs.yaml",
     "risk": "risk/apex_50k.yaml",
 }
@@ -76,6 +78,7 @@ class FluxesConfig:
     market_structure: MarketStructureSettings
     horizons: HorizonSettings
     volatility: VolatilitySettings
+    options: OptionsSettings
     costs: CostSettings
     risk_policy: RiskPolicy
     config_hash: str
@@ -140,6 +143,7 @@ def load_config(project_root: Path | None = None, environ: Mapping[str, str] | N
         ),
         horizons=_validate(HorizonSettings, raw["horizons"], CONFIG_FILES["horizons"]),
         volatility=_validate(VolatilitySettings, raw["volatility"], CONFIG_FILES["volatility"]),
+        options=_validate(OptionsSettings, raw["options"], CONFIG_FILES["options"]),
         costs=_validate(CostSettings, raw["costs"], CONFIG_FILES["costs"]),
         risk_policy=_validate(RiskPolicy, raw["risk"], CONFIG_FILES["risk"]),
         config_hash=canonical_hash(raw),

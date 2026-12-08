@@ -17,7 +17,7 @@ import heapq
 import json
 import time
 from collections import Counter
-from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping
+from collections.abc import Awaitable, Callable, Generator, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final, TextIO
@@ -42,6 +42,8 @@ from fluxes.storage.raw_archive import RawRecord, iter_records
 
 DISPLAY_TZ: Final = "America/New_York"
 _SEGMENT_SUFFIXES: Final = (".jsonl", ".jsonl.zst", ".jsonl.gz")
+REORDER_WINDOW: Final = 256
+"""Archived responses held at once per channel to restore the receipt order (a few MB, not the archive)."""
 
 Printer = Callable[[str], None]
 
@@ -192,8 +194,8 @@ class VerdictLog:
 # ===================================================================================== replay
 def archived_records(
     data_dir: Path, channel: str, day: str | None = None, *, mode: DataMode = DataMode.LIVE
-) -> Iterator[RawRecord]:
-    """Valid snapshot records of ``channel`` (stream without suffix), in file order."""
+) -> Generator[RawRecord]:
+    """Valid snapshot records of ``channel`` (stream without suffix), in file order, read lazily."""
     stream_dir = raw_stream_dir(data_dir, mode, Source.FEDERGEX, channel)
     if not stream_dir.is_dir():
         return
@@ -209,17 +211,47 @@ def archived_records(
                     yield record
 
 
+def first_record(
+    data_dir: Path, channel: str, day: str | None = None, *, mode: DataMode = DataMode.LIVE
+) -> RawRecord | None:
+    """The first archived record of ``channel`` (None: nothing archived), its file closed at once."""
+    stream = archived_records(data_dir, channel, day, mode=mode)
+    try:
+        return next(stream, None)
+    finally:
+        stream.close()
+
+
+def receipt_order(records: Iterable[RawRecord], window: int = REORDER_WINDOW) -> Iterator[RawRecord]:
+    """``records`` in receipt-time order, read lazily (never the whole archive in memory): a buffer of
+    ``window`` records puts back in order the few that were written out of order (a step back of the PC
+    clock); the archive's file order is otherwise the receipt order."""
+    heap: list[tuple[int, int, RawRecord]] = []
+    for index, record in enumerate(records):
+        heapq.heappush(heap, (record.ts_recv_ns, index, record))
+        if len(heap) > window:
+            yield heapq.heappop(heap)[2]
+    while heap:
+        yield heapq.heappop(heap)[2]
+
+
+def merged_records(records: Iterable[Iterable[RawRecord]]) -> Iterator[RawRecord]:
+    """The records of every channel, merged by receipt time, read lazily."""
+    return heapq.merge(*(receipt_order(recs) for recs in records), key=lambda r: r.ts_recv_ns)
+
+
 def replay(
     records: Mapping[str, Iterable[RawRecord]],
     monitors: Mapping[str, ChannelMonitor],
     *,
     out: Printer,
     quiet: bool = False,
+    observer: Callable[[SnapshotObservation], object] | None = None,
 ) -> FieldAudit:
-    """Feed archived responses of every channel to their monitor, merged by receipt time."""
+    """Feed archived responses of every channel to their monitor, merged by receipt time (read lazily).
+    ``observer`` receives each observation after the audit (the options engines)."""
     audit = FieldAudit()
-    streams = [sorted(recs, key=lambda r: r.ts_recv_ns) for recs in records.values()]
-    for record in heapq.merge(*streams, key=lambda r: r.ts_recv_ns):
+    for record in merged_records(records.values()):
         channel = record.stream
         obs = monitors[channel].observe(
             record.body,
@@ -230,6 +262,8 @@ def replay(
         audit.add(obs)
         if not quiet:
             out(format_observation(obs))
+        if observer is not None:
+            observer(obs)
     return audit
 
 

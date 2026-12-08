@@ -47,7 +47,7 @@ passerelle de marché (décidé le 2026-12-04, voir `docs/01`).
 | Absorption, pulling et stacking | dérivés des deux lignes précédentes | order flow v1 | testé, non validé ; les annulations sont estimées |
 | Structure des prix, VWAP | transactions enregistrées | Market Structure (4.5) | v1 écrite, testée sur données synthétiques, non validée |
 | Volatilité et régimes | transactions enregistrées ; volatilité implicite FederGEX par strike (sens confirmé ; unité et échéance non précisées) | Volatility & Regime (4.6) | v1 sur les transactions écrite, testée sur données synthétiques, non validée ; régimes indéterminés jusqu'à environ 4 à 7 séances ; IV FederGEX pas encore utilisée |
-| Options SPX et SPY | FederGEX, voir ci-dessous | Options, Gamma Dynamics, Greeks (4.1 à 4.3) | ingestion en direct ; moteurs à faire |
+| Options SPX et SPY | FederGEX, voir ci-dessous | Options, Gamma Dynamics, Greeks (4.1 à 4.3) | ingestion en direct ; moteurs v1 écrits, testés sur données synthétiques, non validés ; variations, niveaux et impulsions indéterminés jusqu'à environ 4 à 7 séances ; positions du spot et signes disponibles dès la première minute |
 | Relation ES et SPX | prix ES et spot SPX alignés dans le temps | Cross-Market (4.7) | à faire : basis mesuré avec son incertitude, jamais un strike SPX recopié en niveau ES |
 
 Champs FederGEX vus dans les vraies réponses, et dont le sens est confirmé par écrit par le support
@@ -162,14 +162,20 @@ hors échantillon, la suivre en mode ombre, puis seulement l'appliquer à 1 MES,
      `rejouer`. Reste son rejeu sur un enregistrement réel.
    * **Rejeu commun** de tous les moteurs sur un enregistrement. Fait le 2026-12-07 : les résultats
      futurs de chaque barre et de chaque événement, par horizon (30 s à la fin de séance), après
-     coûts, avec `fluxes orderflow rejouer --resultats`. Restent : les archives FederGEX fusionnées
-     dans l'ordre du temps et la table des caractéristiques à date (avec 4.6, 4.1 à 4.3 et 4.7).
+     coûts, avec `fluxes orderflow rejouer --resultats`. Les réponses FederGEX archivées des mêmes
+     jours y sont fusionnées dans l'ordre du temps depuis le 2026-12-08 (contexte options de chaque
+     observation, événements options devenus observations). Reste la table des caractéristiques à
+     date (avec 4.7).
    * **Volatility & Regime (4.6)** : écrit et testé sur données synthétiques le 2026-12-08
      (`docs/formulas/volatility_v1.md`) ; il tourne avec `fluxes orderflow suivre` et `rejouer`.
      Les résultats futurs sont aussi répartis par période de la journée et par régime. Les
      régimes restent « indéterminés » jusqu'à environ 4 à 7 séances enregistrées.
-   * **Options (4.1 à 4.3)** sur les champs FederGEX réels uniquement, et **Cross-Market (4.7)** :
-     correspondance ES et SPX avec son incertitude.
+   * **Options (4.1 à 4.3)** : écrits et testés sur données synthétiques le 2026-12-08
+     (`docs/formulas/options_v1.md`), sur les champs FederGEX réels uniquement ; ils tournent avec
+     `fluxes federgex suivre` (donc `fluxes seance`) et `fluxes federgex rejouer`, et donnent leur
+     contexte aux observations ES de `fluxes orderflow rejouer --resultats`. Reste leur rejeu sur vos
+     réponses réelles archivées, qui construit la référence des séances précédentes.
+   * **Cross-Market (4.7)** : correspondance ES et SPX avec son incertitude.
    * Order flow : éléments de 4.4 non encore faits (accélérations, divergences delta/prix,
      changements de déséquilibre du carnet…).
    * **Chapitres 5 et 6** : multi-horizons, configurations A à F, contradictions.

@@ -567,6 +567,51 @@ class VolatilitySettings(Strict):
         return self
 
 
+# ================================================================================= options.yaml
+class OptionsReference(Strict):
+    """Previous sessions of a channel used to rank a measure (same minutes of the regular session)."""
+
+    sessions: int = Field(ge=1, le=250)
+    minutes: int = Field(ge=0, le=120)
+    """Same minute of the regular session, +/- this many minutes."""
+    min_values: int = Field(ge=10, le=100_000)
+    """Below this many reference values, the label is UNDETERMINED."""
+
+
+class OptionsQuantiles(Strict):
+    """Cut points of the percentile rank of a measure among its reference values."""
+
+    significant: float = Field(gt=0.5, lt=1)
+    """A change is significant when the rank of its size reaches this value."""
+    unusual_low: float = Field(gt=0, lt=0.5)
+    unusual_high: float = Field(gt=0.5, lt=1)
+
+
+class OptionsSettings(Strict):
+    """Parameters of the options engines v1 (spec 4.1 to 4.3, docs/formulas/options_v1.md). Starting
+    values, never statistically validated: only PROVISIONAL is accepted."""
+
+    schema_version: Literal[1]
+    status: Literal["PROVISIONAL"]
+    context_channel: str = Field(pattern=r"^[A-Z]{2,6}$")
+    """Channel whose context goes with every ES observation of the joint replay."""
+    horizons_minutes: tuple[int, ...] = Field(min_length=1, max_length=6)
+    since_open: bool
+    reference: OptionsReference
+    quantiles: OptionsQuantiles
+    confirm_snapshots: int = Field(ge=1, le=60)
+    concentration_strikes: int = Field(ge=1, le=20)
+    near_level_strikes: int = Field(ge=1, le=20)
+    add_share_minutes: int = Field(ge=1, le=60)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        horizons = list(self.horizons_minutes)
+        if horizons != sorted(set(horizons)) or any(not 1 <= h <= 120 for h in horizons):
+            raise ValueError("horizons_minutes: increasing values in 1..120, without repetition")
+        return self
+
+
 # =============================================================================== horizons.yaml
 class HorizonFamily(Strict):
     """One family of holding horizons (spec 5.1 to 5.3)."""

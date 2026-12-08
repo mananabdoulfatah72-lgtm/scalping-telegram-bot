@@ -30,9 +30,10 @@ import sys
 import threading
 import time
 from collections import Counter, deque
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime, timedelta
+from datetime import time as clock_time
 from pathlib import Path
 from typing import Final, TextIO
 
@@ -43,7 +44,7 @@ from fluxes.core.enums import DataMode, Source
 from fluxes.core.errors import FluxesError
 from fluxes.core.ids import IdSequence, deterministic_run_id, new_run_id
 from fluxes.core.instruments import InstrumentSpec
-from fluxes.core.time import NS_PER_MS, NS_PER_S, ns_to_zone
+from fluxes.core.time import NS_PER_MS, NS_PER_S, datetime_to_ns, ns_to_zone
 from fluxes.ingestion.federgex.capture import Classification, SnapshotCapture
 from fluxes.ingestion.federgex.client import FederGexClient, key_injection_from_env, limiter_windows
 from fluxes.ingestion.federgex.discovery import discover, render_markdown
@@ -52,8 +53,10 @@ from fluxes.ingestion.federgex.follow import (
     VerdictLog,
     archived_records,
     build_monitors,
+    first_record,
     follow,
     format_observation,
+    merged_records,
     replay,
 )
 from fluxes.ingestion.federgex.probe import run_probe
@@ -108,6 +111,19 @@ from fluxes.normalization.federgex_monitor import (
     settings_from_hhmm,
 )
 from fluxes.observability.logging_setup import configure_logging
+from fluxes.options.engine import OptionsEngine, OptionsStep, absent_context
+from fluxes.options.events import OptionsEvent
+from fluxes.options.render import clock_label
+from fluxes.options.render import event_lines as options_event_lines
+from fluxes.options.render import event_to_dict as options_event_to_dict
+from fluxes.options.render import profile_line as options_profile_line
+from fluxes.options.render import profile_to_dict as options_profile_to_dict
+from fluxes.options.render import state_to_dict as options_state_to_dict
+from fluxes.options.render import summary_lines as options_summary_lines
+from fluxes.options.series import OptionsDayProfile
+from fluxes.options.store import load_profiles as load_options_profiles
+from fluxes.options.store import profiles_dir as options_profiles_dir
+from fluxes.options.store import save_profile as save_options_profile
 from fluxes.orderflow.analysis import AnalysisStep, FlowEvent, OrderFlowAnalysis
 from fluxes.orderflow.bars import FlowBar
 from fluxes.orderflow.engine import OrderFlowEngine, OrderFlowSettings
@@ -131,7 +147,7 @@ from fluxes.runtime.inventory import (
 )
 from fluxes.runtime.session import ChildSpec, SessionOutcome, Supervisor
 from fluxes.storage.layout import inventory_dir, raw_stream_dir
-from fluxes.storage.raw_archive import RawArchiveWriter, iter_records
+from fluxes.storage.raw_archive import RawArchiveWriter, RawRecord, iter_records
 from fluxes.tools import conformite as conf
 from fluxes.volatility.engine import (
     UNDETERMINED,
@@ -348,27 +364,275 @@ def _engine_banner(mapping: FederGexMapping, settings: MonitorSettings) -> list[
         "jours fériés non connus).",
         "Heures affichées : New York. Valeurs du fournisseur, dans son échelle propre (jamais en "
         "dollars) ; conventions de signe non divulguées : aucun signe n'est lu comme une direction.",
+        "Moteurs options v1 (4.1 Options Intelligence, 4.2 Gamma Dynamics, 4.3 Greeks Intelligence) NON "
+        "VALIDÉS STATISTIQUEMENT, paramètres de départ dans config/options.yaml : variations et niveaux "
+        "classés aux mêmes heures des séances précédentes du même canal (indéterminés tant que la référence "
+        "est insuffisante), jamais calculés sur une réponse périmée.",
     ]
+
+
+# ------------------------------------------------------------------------- options engines
+class _OptionsOutput:
+    """Options engines v1 (4.1 Options Intelligence, 4.2 Gamma Dynamics, 4.3 Greeks Intelligence) of the
+    FederGEX observations: events printed, minute states, events and days appended to a JSON-lines file,
+    day profiles stored as the reference of the next sessions (with ``mode``'s data). An error stops these
+    engines only, never the collection, its archive, the bars nor the other analyses."""
+
+    def __init__(
+        self,
+        cfg: FluxesConfig,
+        mapping: FederGexMapping,
+        monitor: MonitorSettings,
+        mode: DataMode,
+        path: Path | None,
+        *,
+        quiet: bool,
+        source: Mapping[str, object],
+    ) -> None:
+        self.folder = options_profiles_dir(cfg.paths.data_dir, mode)
+        self.label = clock_label(cfg.general.runtime.display_timezone)
+        self.quiet = quiet
+        self.source = dict(source)
+        self.path = path
+        self.error: str | None = None
+        self.days: list[OptionsDayProfile] = []
+        self.notes: list[str] = []
+        self.engine = OptionsEngine(
+            cfg.options, monitor, mapping.underlying_unit, clock=self.label, history=self._history
+        )
+        self._file: TextIO | None = None
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._file = path.open("w", encoding="utf-8")
+
+    def _history(self, channel: str) -> list[OptionsDayProfile]:
+        profiles, problems = load_options_profiles(self.folder, channel)
+        for problem in problems:
+            print(f"  Profil options illisible, ignoré : {problem}", flush=True)
+        return profiles
+
+    def _failed(self, exc: Exception) -> None:
+        self.error = f"{type(exc).__name__} : {exc}"
+        print(
+            f"  MOTEURS OPTIONS v1 ARRÊTÉS (erreur interne {self.error}) : la collecte, l'archive, les "
+            "barres et les autres analyses continuent ; signalez cette erreur.",
+            flush=True,
+        )
+
+    def _record(self, record: dict[str, object]) -> None:
+        if self._file is not None:
+            self._file.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+    def _emit(self, step: OptionsStep) -> None:
+        if not self.quiet:
+            for line in options_event_lines(step.events, self.label):
+                print(line, flush=True)
+        for state in step.states:
+            specs = self.engine.channels[state.channel].specs
+            self._record(options_state_to_dict(state, specs, self.label))
+        for event in step.events:
+            self._record(options_event_to_dict(event, self.label, self.source))
+        for profile in step.closed_days:
+            self.days.append(profile)
+            self._record(options_profile_to_dict(profile))
+            self.notes.append(save_options_profile(self.folder, profile))
+        if self._file is not None:
+            self._file.flush()
+
+    def _run(self, action: Callable[[], OptionsStep]) -> OptionsStep | None:
+        """``action``'s step, emitted; None once the engines are stopped."""
+        if self.error is not None:
+            return None
+        try:
+            step = action()
+            self._emit(step)
+        except Exception as exc:  # noqa: BLE001 - the options engines never stop the rest
+            self._failed(exc)
+            return None
+        return step
+
+    def on_observation(self, obs: SnapshotObservation) -> OptionsStep | None:
+        return self._run(lambda: self.engine.on_observation(obs))
+
+    def advance(self, until_ns: int) -> OptionsStep | None:
+        return self._run(lambda: self.engine.advance(until_ns))
+
+    def context(self, at_ns: int) -> Context:
+        if self.error is None:
+            try:
+                return self.engine.context(at_ns)
+            except Exception as exc:  # noqa: BLE001 - same isolation
+                self._failed(exc)
+        return absent_context(self.engine.context_names)
+
+    def finish(self) -> None:
+        """End of the stream: the session under way is stored as far as its minutes were closed."""
+        self._run(self.engine.finish)
+
+    def close(self) -> None:
+        if self._file is not None:
+            self._file.close()
+            self._file = None
+
+    def report_lines(self) -> list[str]:
+        lines: list[str] = []
+        for name in sorted(self.engine.channels):
+            lines.extend(options_summary_lines(self.engine.channels[name]))
+            lines.extend(options_profile_line(day) for day in self.days if day.channel == name)
+        lines.extend(note[:1].upper() + note[1:] for note in self.notes)
+        if self.error is not None:
+            lines.append(f"Moteurs options v1 arrêtés en cours de flux par une erreur interne : {self.error}")
+        if self.path is not None and self.engine.channels:
+            lines.append(
+                f"Moteurs options v1 détaillés (états par minute, événements, journées) : {self.path}"
+            )
+        return lines
+
+
+class _OptionsFeed:
+    """The archived FederGEX responses beside the ES bars of a replay with ``--resultats``, merged by time
+    and read lazily (never the whole archive at once): at the end of each bar, the options engines read the
+    responses received before it, then close their minutes ended by it; the conditions of the context
+    channel (config/options.yaml) at that time join the bar's. Only the archive days of the ES segments
+    are read; the responses of the days before the first bar are skipped."""
+
+    def __init__(
+        self,
+        cfg: FluxesConfig,
+        mapping: FederGexMapping,
+        settings: MonitorSettings,
+        mode: DataMode,
+        days: Sequence[str],
+        output: _OptionsOutput,
+    ) -> None:
+        self.settings = settings
+        self.output = output
+        channels = list(cfg.federgex.channels.enabled)
+        archive_mode = DataMode.SYNTHETIC_TEST if mode is DataMode.SYNTHETIC_TEST else DataMode.LIVE
+
+        def stream(channel: str) -> Iterator[RawRecord]:
+            for day in days:
+                yield from archived_records(cfg.paths.data_dir, channel, day, mode=archive_mode)
+
+        firsts = [
+            r
+            for ch in channels
+            for day in days
+            if (r := first_record(cfg.paths.data_dir, ch, day, mode=archive_mode)) is not None
+        ]
+        self.found = bool(firsts)
+        start = min((r.ts_recv_ns for r in firsts), default=1)
+        run_id = deterministic_run_id(mode, start, mapping.mapping_version, *channels)
+        self.monitors = build_monitors(channels, mapping, settings, run_id=run_id, data_mode=mode)
+        self._records: Iterator[RawRecord] = (
+            merged_records(stream(ch) for ch in channels) if firsts else iter(())
+        )
+        self._next: RawRecord | None = next(self._records, None)
+        self.read: Counter[str] = Counter()
+        self.skipped = 0
+        self._floor_ns: int | None = None
+        self._last_ns: int | None = None
+
+    def _day_start(self, ts_ns: int, days: int = 0) -> int:
+        """Midnight (session time zone) of the day of ``ts_ns``, plus ``days``."""
+        zone = self.settings.session_timezone
+        day = ns_to_zone(ts_ns, zone).date() + timedelta(days=days)
+        return datetime_to_ns(datetime.combine(day, clock_time(0), tzinfo=ns_to_zone(ts_ns, zone).tzinfo))
+
+    def _read_before(self, until_ns: int, events: list[OptionsEvent] | None) -> None:
+        while self._next is not None and self._next.ts_recv_ns < until_ns:
+            record = self._next
+            self._next = next(self._records, None)
+            monitor = self.monitors.get(record.stream)
+            if monitor is None or (self._floor_ns is not None and record.ts_recv_ns < self._floor_ns):
+                self.skipped += 1
+                continue
+            obs = monitor.observe(
+                record.body,
+                ts_recv_ns=record.ts_recv_ns,
+                ts_recv_mono_ns=record.ts_recv_mono_ns,
+                raw_ref=record.record_id,
+            )
+            self.read[record.stream] += 1
+            step = self.output.on_observation(obs)
+            if step is not None and events is not None:
+                events.extend(step.events)
+
+    def advance(self, until_ns: int) -> list[OptionsEvent]:
+        """The options events known by ``until_ns`` (the end of an ES bar)."""
+        if self._floor_ns is None:
+            self._floor_ns = self._day_start(until_ns)
+        if self._last_ns is not None and until_ns <= self._last_ns:
+            return []
+        self._last_ns = until_ns
+        events: list[OptionsEvent] = []
+        self._read_before(until_ns, events)
+        step = self.output.advance(until_ns)
+        if step is not None:
+            events.extend(step.events)
+        return events
+
+    def context(self, at_ns: int) -> Context:
+        return self.output.context(at_ns)
+
+    def finish(self) -> None:
+        """End of the ES stream: the rest of its last day is read (complete day profiles), then stored;
+        nothing read now is ever an observation of the results (no bar after it)."""
+        if self._last_ns is not None:
+            self._read_before(self._day_start(self._last_ns, 1), None)
+        self.output.finish()
+
+    def report_lines(self) -> list[str]:
+        if not self.found:
+            return [
+                "Contexte options : aucune réponse FederGEX archivée pour les jours de ces barres (contexte "
+                "ABSENTE pour toutes les observations)."
+            ]
+        read = ", ".join(f"{ch} {n}" for ch, n in sorted(self.read.items())) or "aucune"
+        return [
+            f"Réponses FederGEX lues à côté des barres : {read} ; écartées (jours antérieurs à la première "
+            f"barre) : {self.skipped}",
+            *self.output.report_lines(),
+        ]
 
 
 def cmd_federgex_rejouer(args: argparse.Namespace) -> int:
     cfg = _setup(args)
     mapping, settings = _federgex_engine(cfg)
+    test_data = bool(args.donnees_de_test)
+    archive_mode = DataMode.SYNTHETIC_TEST if test_data else DataMode.LIVE
+    mode = DataMode.SYNTHETIC_TEST if test_data else DataMode.REPLAY
     channels: list[str] = args.canaux or list(cfg.federgex.channels.enabled)
-    records = {ch: list(archived_records(cfg.paths.data_dir, ch, args.jour)) for ch in channels}
-    found = {ch: len(recs) for ch, recs in records.items()}
-    print(f"Rejeu FederGEX : {', '.join(f'{ch} {n} réponse(s)' for ch, n in found.items())}")
-    if not any(found.values()):
-        print(
-            f"Aucune réponse archivée sous {cfg.paths.data_dir} : lancez d'abord « fluxes federgex suivre »."
-        )
+    data_dir = cfg.paths.data_dir
+    firsts = [r for ch in channels if (r := first_record(data_dir, ch, args.jour, mode=archive_mode))]
+    if not firsts:
+        print(f"Rejeu FederGEX : {', '.join(f'{ch} 0 réponse(s)' for ch in channels)}")
+        print(f"Aucune réponse archivée sous {data_dir} : lancez d'abord « fluxes federgex suivre ».")
         return 1
-    first = min(r.ts_recv_ns for recs in records.values() for r in recs)
-    run_id = deterministic_run_id(DataMode.REPLAY, first, mapping.mapping_version, *channels)
-    monitors = build_monitors(channels, mapping, settings, run_id=run_id, data_mode=DataMode.REPLAY)
+    print(f"Rejeu FederGEX : {', '.join(channels)} (archive lue au fil de l'eau, dans l'ordre de réception)")
+    first = min(r.ts_recv_ns for r in firsts)
+    run_id = deterministic_run_id(mode, first, mapping.mapping_version, *channels)
+    monitors = build_monitors(channels, mapping, settings, run_id=run_id, data_mode=mode)
     print("\n".join(_engine_banner(mapping, settings)))
-    audit = replay(records, monitors, out=print, quiet=args.resume)
+    suffix = args.jour or "tout"
+    options = _OptionsOutput(
+        cfg,
+        mapping,
+        settings,
+        mode,
+        None if args.sans_fichier else cfg.paths.report_dir / "options" / f"options_rejeu_{suffix}.jsonl",
+        quiet=args.resume,
+        source={"donnees": "FederGEX, archive brute FLUXES rejouée", "journee": args.jour},
+    )
+    records = {ch: archived_records(data_dir, ch, args.jour, mode=archive_mode) for ch in channels}
+    try:
+        audit = replay(records, monitors, out=print, quiet=args.resume, observer=options.on_observation)
+        options.finish()
+    finally:
+        options.close()
     print(audit.render(mapping.mapping_version))
+    for line in options.report_lines():
+        print(line)
     print("Ces lignes décrivent vos données FederGEX : usage personnel, ne pas les publier.")
     return 0
 
@@ -398,7 +662,19 @@ def cmd_federgex_suivre(args: argparse.Namespace) -> int:
     verdicts = VerdictLog(cfg.paths.report_dir / "federgex" / f"fraicheur_direct_{run_id}.jsonl")
     calm = CalmDisplay(print) if args.calme else None
     if calm is not None:
-        print("Affichage calme : une ligne par changement d'état d'un canal, un résumé toutes les 5 minutes.")
+        print(
+            "Affichage calme : une ligne par changement d'état d'un canal, un résumé toutes les 5 minutes, "
+            "les événements des moteurs options."
+        )
+    options = _OptionsOutput(
+        cfg,
+        mapping,
+        settings,
+        DataMode.LIVE,
+        cfg.paths.report_dir / "options" / f"options_direct_{run_id}.jsonl",
+        quiet=False,
+        source={"donnees": "FederGEX en direct", "suivi": run_id},
+    )
 
     def show(obs: SnapshotObservation) -> None:
         verdicts(obs)
@@ -406,6 +682,7 @@ def cmd_federgex_suivre(args: argparse.Namespace) -> int:
             calm(obs)
         else:
             print(format_observation(obs))
+        options.on_observation(obs)
 
     with RawArchiveWriter(
         cfg.paths.data_dir,
@@ -440,7 +717,11 @@ def cmd_federgex_suivre(args: argparse.Namespace) -> int:
             print("Arrêt demandé.")
         finally:
             verdicts.close()
+            options.finish()
+            options.close()
     print(audit.render(mapping.mapping_version))
+    for line in options.report_lines():
+        print(line)
     print(
         f"Réponses archivées : {len(capture.captured)} sous {cfg.paths.data_dir} "
         "(rejouables : fluxes federgex rejouer)."
@@ -476,9 +757,18 @@ class _OutcomeOutput:
     summarised, whole and split by condition. An error stops the results only, never the bars nor the
     analyses."""
 
-    def __init__(self, cfg: FluxesConfig, settings: OrderFlowSettings, folder: Path, suffix: str) -> None:
+    def __init__(
+        self,
+        cfg: FluxesConfig,
+        settings: OrderFlowSettings,
+        folder: Path,
+        suffix: str,
+        extra_dimensions: Sequence[str] = (),
+    ) -> None:
+        """``extra_dimensions``: conditions added after the order-flow ones (the options context)."""
         self.cfg = cfg
         self.settings = settings
+        self.dimensions: tuple[str, ...] = (*_CONTEXT_DIMENSIONS, *extra_dimensions)
         self.horizons = horizons_from(cfg.horizons)
         self.costs: dict[str, CostAssumption] = {}
         self.specs: dict[str, InstrumentSpec] = {}
@@ -495,7 +785,11 @@ class _OutcomeOutput:
         self._pending: list[tuple[int, Observation]] = []
         """Events of the bar being read, with the time they rest on: observed once its context is known."""
         self._contexts: dict[str, deque[tuple[int, Context]]] = {}
-        self._unknown: Context = tuple((d, UNDETERMINED) for d in _CONTEXT_DIMENSIONS)
+        self._unknown: Context = tuple((d, UNDETERMINED) for d in self.dimensions)
+        self._options: list[OptionsEvent] = []
+        """Options events not yet given to every symbol (known at their receipt, PC clock)."""
+        self._options_cursor: dict[str, int] = {}
+        """Per symbol: index in ``_options`` of the first event it has not been given."""
         folder.mkdir(parents=True, exist_ok=True)
         self._file: TextIO | None = self.path.open("w", encoding="utf-8")
 
@@ -537,6 +831,42 @@ class _OutcomeOutput:
                 self._observe(replace(observation, context=self._context_at(observation.symbol, at_ns)))
         self._pending = keep
 
+    def on_options_events(self, events: Sequence[OptionsEvent]) -> None:
+        """Options events of the FederGEX channels: each becomes an observation of every ES/MES symbol,
+        known at its receipt, given with the symbol's first bar ended at or after it."""
+        if self.error is None:
+            self._options.extend(events)
+
+    def _give_options(self, bar: FlowBar) -> None:
+        """The options events known by the end of ``bar`` that its symbol was not given yet: an event older
+        than the symbol's first bar is never given to it (no bar of it then)."""
+        start = self._options_cursor.get(bar.symbol)
+        if start is None:
+            start = next(
+                (i for i, e in enumerate(self._options) if e.at_ns >= bar.start_ns), len(self._options)
+            )
+        index = start
+        while index < len(self._options) and self._options[index].at_ns <= bar.end_ns:
+            event = self._options[index]
+            index += 1
+            observation = Observation(
+                f"{event.event_id}-{bar.symbol}",
+                f"{event.engine} {event.channel}",
+                event.kind,
+                None if event.sens is None else event.sens.value,
+                bar.symbol,
+                event.at_ns,
+                event.quality.value,
+                self._context_at(bar.symbol, event.at_ns),
+            )
+            self._observe(observation)
+        self._options_cursor[bar.symbol] = index
+        done = min(self._options_cursor.values())
+        if done > 256:  # forget what every symbol was given
+            del self._options[:done]
+            for symbol in self._options_cursor:
+                self._options_cursor[symbol] -= done
+
     def on_bar(self, bar: FlowBar, spec: InstrumentSpec, context: Context = ()) -> None:
         """``context``: the conditions at the end of ``bar``, once every engine has read it."""
         if self.error is not None:
@@ -551,6 +881,7 @@ class _OutcomeOutput:
                 history = self._contexts[bar.symbol] = deque(maxlen=_CONTEXT_BARS)
             history.append((bar.end_ns, known))
             self._flush(bar)  # the events of this bar first: an earlier day is resolved by the next line
+            self._give_options(bar)
             self._write(self.collector.on_bar(bar))
             stamp = ns_to_zone(bar.start_ns, "UTC")
             self._observe(
@@ -614,7 +945,7 @@ class _OutcomeOutput:
             return [f"Résultats futurs arrêtés par une erreur interne : {self.error}"]
         observed = " ; ".join(f"{name} : {n}" for name, n in sorted(self.observed.items()))
         split = (
-            f"Les mêmes résultats par condition de l'observation ({', '.join(_CONTEXT_DIMENSIONS)}) : "
+            f"Les mêmes résultats par condition de l'observation ({', '.join(self.dimensions)}) : "
             f"`{self.split_path.name}` (tableur, séparateur « ; »). {SPLIT_WARNING}"
         )
         self.synthesis_path.write_text(
@@ -771,6 +1102,7 @@ class _BarOutput:
         days_folder: Path | None = None,
         outcomes: _OutcomeOutput | None = None,
         volatility: _VolatilityOutput | None = None,
+        options: _OptionsFeed | None = None,
     ) -> None:
         self.engine = engine
         self.path = path
@@ -790,6 +1122,7 @@ class _BarOutput:
         self.outcomes = outcomes
         self.outcome_lines: list[str] = []
         self.volatility = volatility
+        self.options = options
         self._file = self._open(path)
         self._analysis_file = self._open(self.analysis_path)
         self._structure_file = self._open(self.structure_path)
@@ -826,8 +1159,14 @@ class _BarOutput:
                 volatility = measured.state
                 if self.outcomes is not None:
                     self.outcomes.on_events("volatilite", measured.events)
+        options_context: Context = ()
+        if self.options is not None:
+            options_events = self.options.advance(bar.end_ns)
+            if self.outcomes is not None:
+                self.outcomes.on_options_events(options_events)
+            options_context = self.options.context(bar.end_ns)
         if self.outcomes is not None:
-            self.outcomes.on_bar(bar, flow.spec, _regime_context(volatility, structure))
+            self.outcomes.on_bar(bar, flow.spec, _regime_context(volatility, structure) + options_context)
         if self._file is None and self.kept is None:
             return
         line = json.dumps(bar_to_dict(bar, flow.spec, self.engine.settings), ensure_ascii=False)
@@ -938,6 +1277,8 @@ class _BarOutput:
                     self._structure_failed(exc)
             if self.volatility is not None:
                 self.volatility.finish()
+            if self.options is not None:
+                self.options.finish()
             if self.outcomes is not None:
                 self.outcome_lines = self.outcomes.close()
         finally:
@@ -947,6 +1288,8 @@ class _BarOutput:
             self._file = self._analysis_file = self._structure_file = None
             if self.volatility is not None:
                 self.volatility.close()
+            if self.options is not None:
+                self.options.output.close()
 
 
 def _orderflow_settings(cfg: FluxesConfig, args: argparse.Namespace) -> OrderFlowSettings:
@@ -1016,6 +1359,9 @@ def _orderflow_report(
         if output.volatility is not None:
             for line in output.volatility.report_lines(symbol):
                 print(line)
+    if output.options is not None:
+        for line in output.options.report_lines():
+            print(line)
     notes = [*output.days_notes, *(output.volatility.notes if output.volatility is not None else ())]
     for note in notes:
         print(note[:1].upper() + note[1:])
@@ -1116,9 +1462,33 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
         return 1
     mode = DataMode.SYNTHETIC_TEST if test_data else DataMode.REPLAY
     suffix = args.enregistrement or args.jour or "tout"
-    outcomes = (
-        _OutcomeOutput(cfg, settings, cfg.paths.report_dir / "resultats", suffix) if args.resultats else None
-    )
+    outcomes: _OutcomeOutput | None = None
+    options: _OptionsFeed | None = None
+    if args.resultats:
+        mapping, monitor = _federgex_engine(cfg)
+        days = sorted({manifest.parent.name for manifest in archive.manifests})
+        options_output = _OptionsOutput(
+            cfg,
+            mapping,
+            monitor,
+            mode,
+            None
+            if args.sans_fichier
+            else cfg.paths.report_dir / "options" / f"options_rejeu_es_{suffix}.jsonl",
+            quiet=args.resume,
+            source={
+                "donnees": "FederGEX, archive brute FLUXES rejouée à côté des barres ES",
+                "journees": days,
+            },
+        )
+        options = _OptionsFeed(cfg, mapping, monitor, mode, days, options_output)
+        outcomes = _OutcomeOutput(
+            cfg,
+            settings,
+            cfg.paths.report_dir / "resultats",
+            suffix,
+            extra_dimensions=options_output.engine.context_names,
+        )
     engine = OrderFlowEngine(
         settings,
         cfg.instruments,
@@ -1165,9 +1535,17 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
             quiet=args.resume,
             source=source,
         ),
+        options=options,
     )
     print(f"Rejeu order flow : {len(archive.manifests)} segment(s) scellé(s), chacun vérifié avant lecture.")
     print(_orderflow_banner(settings))
+    if options is not None:
+        print(
+            f"Contexte options (--resultats) : réponses FederGEX archivées des mêmes jours, lues au fil des "
+            f"barres ; conditions du canal {cfg.options.context_channel} à la fin de chaque barre (moteurs "
+            "options v1 NON VALIDÉS STATISTIQUEMENT, config/options.yaml) ; chaque événement options devient "
+            "une observation de chaque symbole, connue à sa réception (heure du PC)."
+        )
     try:
         stats = replay_orderflow(archive.manifests, engine, output)
     finally:
@@ -1834,8 +2212,16 @@ def build_parser() -> argparse.ArgumentParser:
     rejouer.add_argument("--canaux", nargs="+", metavar="CANAL", help="par défaut : canaux actifs (SPX SPY)")
     rejouer.add_argument("--jour", metavar="AAAA-MM-JJ", help="un seul jour d'archive (défaut : tous)")
     rejouer.add_argument(
-        "--resume", action="store_true", help="seulement l'audit des champs, sans les lignes"
+        "--resume",
+        action="store_true",
+        help="seulement l'audit des champs et le bilan des moteurs options, sans les lignes",
     )
+    rejouer.add_argument(
+        "--sans-fichier",
+        action="store_true",
+        help="ne pas écrire les états et événements des moteurs options dans reports/options",
+    )
+    rejouer.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
     rejouer.set_defaults(func=cmd_federgex_rejouer)
 
     qtw = sub.add_parser("quantower", help="passerelle de données Quantower (ES/MES)").add_subparsers(

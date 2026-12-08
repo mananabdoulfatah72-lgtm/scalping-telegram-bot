@@ -1,0 +1,36 @@
+# FLUXES - moteurs options v1 sur les snapshots FederGEX (cahier 4.1 Options Intelligence, 4.2 Gamma
+# Dynamics, 4.3 Greeks Intelligence). Regles de calcul, unites et limites : docs/formulas/options_v1.md
+#
+# Valeurs de DEPART, NON VALIDEES STATISTIQUEMENT : elles se calibrent sur vos rejeux reels. Aucun seuil
+# absolu : une variation est dite significative quand son ampleur est rare parmi les variations de la
+# meme mesure, sur le meme horizon, aux memes heures des seances precedentes du meme canal. Chaque
+# evenement porte la mention "NON VALIDE STATISTIQUEMENT". Aucune valeur du fournisseur n'est convertie
+# en dollars ; aucun signe n'est lu comme une direction de marche. FLUXES ne passe aucun ordre.
+#
+# Champs utilises : uniquement ceux de config/mappings/federgex_snapshot_v1.yaml (vus dans de vraies
+# reponses). Heures de la seance reguliere et age maximal : config/sessions.yaml et
+# config/sources/federgex.yaml (freshness).
+schema_version: 1
+status: PROVISIONAL             # seule valeur acceptee tant qu'aucune calibration n'est documentee
+
+context_channel: SPX            # canal dont le contexte accompagne chaque observation ES du rejeu commun
+
+horizons_minutes: [5, 15]       # variations mesurees sur 5 et 15 minutes...
+since_open: true                # ...et depuis l'ouverture (valeur de la minute 09:30-09:31 New York)
+
+reference:
+  sessions: 20                  # seances precedentes du meme canal dans la reference
+  minutes: 15                   # memes heures +/- 15 min (seance reguliere seulement)
+  min_values: 100               # en dessous : INDETERMINE (reference insuffisante)
+
+quantiles:                      # coupures du rang centile parmi les valeurs de reference
+  significant: 0.95             # variation significative : ampleur parmi les 5 % les plus fortes
+  unusual_low: 0.05             # niveau inhabituellement bas : 5 % les plus bas
+  unusual_high: 0.95            # niveau inhabituellement haut : 5 % les plus hauts
+
+confirm_snapshots: 3            # un croisement, un changement de signe ou un niveau deplace n'est
+                                # annonce qu'apres 3 reponses utilisables de suite (environ 15 s)
+
+concentration_strikes: 3        # concentration : part du gamma portee par les 3 strikes les plus forts
+near_level_strikes: 3           # gamma autour d'un niveau : les 3 strikes les plus proches de ce niveau
+add_share_minutes: 5            # part des ajouts (Add) parmi les classifications des 5 dernieres minutes

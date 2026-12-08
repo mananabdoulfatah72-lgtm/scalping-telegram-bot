@@ -61,14 +61,14 @@ livre les événements dans l'ordre de l'instant où l'information était connue
 | `ingestion/rithmic` | voie directe R\|Protocol (repli) : contrat lecture seule et garde-fou de sortie | 3 | non nécessaire |
 | `normalization` | correspondance FederGEX versionnée, verdict de fraîcheur | 2 | fait, en direct |
 | `orderflow` | barres, delta, CVD, footprint, carnet reconstruit (v0) ; analyse v1 | 3-4 | v0 en direct ; v1 non validée statistiquement |
-| `options`, `gamma`, `greeks` | contexte d'exposition options | 4 | à faire |
+| `options`, `gamma`, `greeks` | expositions FederGEX par canal (SPX, SPY) : une valeur par minute de séance, jamais d'une réponse périmée ; croisements du spot, niveaux déplacés, signes (jamais une direction), concentration, variation par strike, impulsions Flow et Build, Add/Remove, écart GEX volume / OI, DEX, Vanna, Charm, IV ; variations et niveaux classés par rang parmi les mêmes heures des séances précédentes ; profils de journée ; contexte des observations ES du rejeu commun (`docs/formulas/options_v1.md`) | 4 | v1 écrite, testée sur données synthétiques ; pas encore rejouée sur vos réponses réelles ; non validée statistiquement |
 | `market_structure` | niveaux du jour et de la veille, opening ranges, VWAP et bandes, sommets et creux, BOS/MSS, cassures et leur suivi, consolidations, expansions, régimes | 4 | v1 écrite, testée sur données synthétiques ; non validée statistiquement |
 | `volatility` | volatilité réalisée, rapport court/long, efficacité, volume, classés par rang parmi les mêmes heures des séances précédentes ; régimes, changements de régime, expansions directionnelles, volumes inhabituels, périodes de la journée, profils de journée | 4 | v1 écrite, testée sur données synthétiques ; non validée statistiquement |
 | `cross_market` | relation ES et SPX | 4 | à faire |
 | `intelligence`, `contradictions` | scénarios, preuves, contradictions | 5-6 | à faire |
 | `multi_horizon` | résultats futurs de chaque observation par horizon, après coûts (v1), aussi répartis par période de la journée et par régime ; comparaison et sélection des horizons | 5-6 | résultats futurs v1 écrits, testés sur données synthétiques ; sélection à faire |
 | `validation` | statistiques d'un échantillon (v1) ; validation statistique (walk-forward, hors échantillon, ablation) | 6 | statistiques écrites et testées ; validation à faire |
-| `risk`, `replay`, `shadow_mode`, `dashboard` | risque, rejeu commun avec FederGEX, mode ombre, affichage | 5-7 | à faire |
+| `risk`, `replay`, `shadow_mode`, `dashboard` | risque, rejeu commun avec FederGEX, mode ombre, affichage | 5-7 | à faire (le rejeu commun des barres ES et des réponses FederGEX archivées existe déjà : `fluxes orderflow rejouer --resultats`) |
 | `runtime` | collecte de séance (deux suivis côte à côte, chacun dans son processus), contrôles avant départ, mesure de l'horloge (SNTP), inventaire du jour | 2-3 | écrit, testé sur données synthétiques ; essai réel à faire |
 | `tools` | registre de conformité du cahier des charges | 1 | fait |
 | `cli` | `status`, `config check`, `federgex`, `quantower recette`, `orderflow`, `seance`, `inventaire`, `conformite` | 1-4 | fait |

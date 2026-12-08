@@ -9,6 +9,7 @@ data/normalized/<mode>/<jeu>/date=<AAAA-MM-JJ>/...   données normalisées valid
 data/analytics/<mode>/<jeu>/run=<id>/...             caractéristiques, scénarios
 data/analytics/live/market_structure/jours/<SYM>_<AAAA-MM-JJ>.json   niveaux d'une journée (direct et rejeu)
 data/analytics/live/volatility/jours/<ES|MES>_<AAAA-MM-JJ>.json      profil de volatilité d'une journée (direct et rejeu)
+data/analytics/live/options/jours/<SPX|SPY>_<AAAA-MM-JJ>.json        profil options d'une journée (direct et rejeu)
 data/audit/<mode>/<AAAA-MM-JJ>.audit.jsonl           journal de décision chaîné
 data/inventory/<mode>/<AAAA-MM-JJ>.json             inventaire d'un jour de New York : couverture, trous, causes
 ```
@@ -81,6 +82,17 @@ Le bilan de `fluxes seance` et le journal de chaque suivi sont écrits dans
   Le direct et le rejeu d'un enregistrement réel partagent ce dossier ; un profil déjà enregistré
   n'est remplacé que par un profil aux valeurs connues plus nombreuses. Les données synthétiques
   des tests ont leur propre dossier.
+* `reports/options/` : moteurs options v1 (4.1 à 4.3), une ligne par minute de séance et par canal
+  (état), par événement et par journée terminée : `options_direct_<suivi>.jsonl` (`fluxes federgex
+  suivre`, donc `fluxes seance`), `options_rejeu_<jour|tout>.jsonl` (`fluxes federgex rejouer`),
+  `options_rejeu_es_<...>.jsonl` (`fluxes orderflow rejouer --resultats`). Ces fichiers décrivent
+  vos données FederGEX : usage personnel, ne pas les publier.
+* Le profil options d'une journée terminée (valeurs connues de chaque mesure par minute, montants
+  des impulsions, cadence des mises à jour) est rangé dans `data/analytics/live/options/jours/`, par
+  canal et par journée. Les journées suivantes s'y comparent, jamais les précédentes. Le direct et
+  le rejeu des réponses archivées partagent ce dossier ; un profil déjà enregistré n'est remplacé que
+  par un profil aux valeurs connues plus nombreuses. Les données synthétiques des tests ont leur
+  propre dossier.
 * `reports/resultats/` : résultats futurs d'un rejeu lancé avec `--resultats`, une ligne par
   observation et par horizon avec son contexte (`resultats_rejeu_<...>.jsonl`), leur synthèse
   (`synthese_rejeu_<...>.md`) et le tableau par période de la journée et par régime

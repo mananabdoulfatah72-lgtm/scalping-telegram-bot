@@ -109,6 +109,35 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
   clôture due à la fin du flux enregistré n'est plus observée : elle ne dit rien du marché.
 
   Méthode : `docs/formulas/volatility_v1.md`.
+* Moteurs options v1 (chapitres 4.1 Options Intelligence, 4.2 Gamma Dynamics et 4.3 Greeks
+  Intelligence du cahier), **non validés statistiquement**, paramètres de départ dans
+  `config/options.yaml`. Ils sont écrits et testés sur données synthétiques, **pas encore rejoués
+  sur vos réponses FederGEX réelles** :
+  - seuls les champs de la correspondance versionnée sont lus, tels que fournis : GEX net par
+    volume et par OI, zéro gamma, niveaux majeurs, gamma par strike, Flow, Build, DEX, Vanna,
+    Charm, IV ; jamais convertis en dollars, aucun signe lu comme une direction ;
+  - une valeur par minute de séance (SPX, SPY), celle de la dernière réponse utilisable reçue avant
+    la fin de la minute : jamais d'une réponse de plus de 30 s, ni de ce qui est reçu après ;
+  - mesures calculées : concentration du gamma, plus forte variation d'un strike, impulsions Flow
+    et Build, part des ajouts, gamma autour des niveaux, écart entre les profils GEX volume et OI
+    normalisés, écarts du spot aux niveaux et aux extrêmes des Greeks, IV au strike le plus proche
+    du spot ;
+  - aucun seuil absolu : variations sur 5 et 15 min et depuis l'ouverture, niveaux et montants des
+    impulsions classés par leur rang parmi les mêmes heures des séances précédentes du même canal ;
+    « indéterminé » sous 100 valeurs de référence (environ 4 à 7 séances enregistrées) ;
+  - croisements du spot, niveaux et extrêmes déplacés, changements de signe annoncés après 3
+    réponses utilisables de suite ; chaque événement garde ses faits et les références brutes des
+    réponses de l'archive ;
+  - chaque bloc Greek est jugé sur sa propre heure source ; leur âge et la cadence des mises à
+    jour sont mesurés ;
+  - profil de chaque journée dans `data/analytics/live/options/jours/`, référence des journées
+    suivantes seulement.
+
+  Ils tournent dans `fluxes federgex suivre` (donc `fluxes seance`) et `fluxes federgex rejouer`.
+  Avec `fluxes orderflow rejouer --resultats`, les réponses FederGEX archivées des mêmes jours sont
+  lues au fil des barres : chaque observation ES porte le contexte SPX de la minute finie à la fin
+  de sa barre, et chaque événement options devient une observation. Une erreur interne n'arrête
+  qu'eux. Méthode : `docs/formulas/options_v1.md`.
 
 ## Phase 2 (2026-12-03)
 
