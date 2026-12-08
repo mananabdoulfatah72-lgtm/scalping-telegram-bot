@@ -131,8 +131,11 @@ séance non enregistrée est perdue pour le contexte options.
 commandes séparées (`fluxes federgex suivre`, `fluxes orderflow suivre`) restent le repli.
 
 Resynchroniser l'horloge du PC avant la séance (`w32tm /resync`). Idéalement, enregistrer aussi la
-nuit, pour les plus hauts et plus bas de la nuit et de la veille. Une heure de séance ES en milieu
-de journée occupe environ 42 Mo d'archive compressée ; l'ouverture est plus chargée.
+nuit, pour les plus hauts et plus bas de la nuit et de la veille. Lancer la collecte au moins une
+heure avant l'ouverture (08:30 New York, en général 14:30 à Paris) : sinon la première heure n'a pas
+de volatilité longue, qui demande 60 barres de suite (`docs/formulas/volatility_v1.md`, § 13). Une
+heure de séance ES en milieu de journée occupe environ 42 Mo d'archive compressée ; l'ouverture est
+plus chargée.
 
 ## Ordre de construction (révisé le 2026-12-07, à votre demande)
 

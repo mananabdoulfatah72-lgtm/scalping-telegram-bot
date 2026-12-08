@@ -257,6 +257,10 @@ des périodes qui ne se suivent pas ou portent le même nom, et tout statut autr
 - Les régimes décrivent le passé récent ; ils ne prédisent rien.
 - La référence ne vient que des séances enregistrées : les premières séances sont INDETERMINE, et
   les heures jamais enregistrées n'ont aucune référence.
+- Après chaque départ de l'enregistrement et chaque trou, la volatilité courte et l'efficacité
+  attendent 15 barres de suite, le rapport court/long 60. Une collecte lancée à 09:30 New York
+  laisse donc la première heure sans rapport court/long : la période d'ouverture n'a alors aucun
+  régime de tendance de volatilité. Lancée au moins une heure avant l'ouverture, elle les mesure.
 - Le calendrier ne connaît ni les jours fériés ni les séances raccourcies : leurs périodes
   apparaissent incomplètes, et leurs valeurs entrent dans la référence des jours suivants telles
   qu'enregistrées.
