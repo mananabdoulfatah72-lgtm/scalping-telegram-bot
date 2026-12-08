@@ -138,6 +138,22 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
   lues au fil des barres : chaque observation ES porte le contexte SPX de la minute finie à la fin
   de sa barre, et chaque événement options devient une observation. Une erreur interne n'arrête
   qu'eux. Méthode : `docs/formulas/options_v1.md`.
+* Vérification des moteurs options sur vos réponses FederGEX archivées (`fluxes valider options`).
+  Elle est écrite et testée sur données synthétiques, **pas encore lancée sur vos réponses
+  réelles**. Elle relit les réponses d'un jour (ou de tous) sans écrire aucun profil :
+  - **horodatages** : ordre `timestamp`, `fetchedAt` et réception de chaque réponse, avance de
+    l'heure source, `session_id` stable dans la journée, heures des blocs Greeks et des impulsions
+    Flow et Build. Une seule incohérence met le contrôle « à examiner », avec ses exemples ;
+  - **fraîcheur** : verdicts pendant la séance, trous de plus de 30 s sans réponse utilisable
+    (ouverture et clôture comprises), minutes calculées et raisons des minutes manquantes, retards
+    mesurés (récupération, réception, `age_ms`, blocs Greeks) ;
+  - **changements de régime** : côtés du spot (zéro gamma, niveaux majeurs) et signes (GEX, DEX,
+    Vanna, Charm), bruts et confirmés, avec leurs durées ;
+  - **déterminisme** : deux passes complètes doivent donner une empreinte identique.
+
+  Console compacte, détail dans `reports/validation/` (usage personnel, à ne pas publier). Ces
+  contrôles disent si les moteurs lisent correctement vos données, jamais si une mesure prédit
+  quoi que ce soit. Méthode : `docs/formulas/validation_options_v1.md`.
 
 ## Phase 2 (2026-12-03)
 

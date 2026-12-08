@@ -13,6 +13,7 @@
     fluxes orderflow suivre       the same bars live, from the Quantower bridge (raw stream recorded)
     fluxes seance                 a whole session in ONE command: checks, both collections, inventory
     fluxes inventaire             what a trading day holds in the local archive, and its gaps
+    fluxes valider options        checks of the options engines on the REAL archived FederGEX responses
 
 Messages are in French (the user's language); exceptions keep their English technical text.
 """
@@ -146,6 +147,7 @@ from fluxes.runtime.inventory import (
     write_inventory,
 )
 from fluxes.runtime.session import ChildSpec, SessionOutcome, Supervisor
+from fluxes.runtime.validation_runs import options_validation
 from fluxes.storage.layout import inventory_dir, raw_stream_dir
 from fluxes.storage.raw_archive import RawArchiveWriter, RawRecord, iter_records
 from fluxes.tools import conformite as conf
@@ -2027,6 +2029,31 @@ def cmd_seance(args: argparse.Namespace) -> int:
 _LARGEUR = 46
 
 
+# ------------------------------------------------------------------------------- valider
+def cmd_valider_options(args: argparse.Namespace) -> int:
+    """Checks of the options engines v1 on the archived REAL FederGEX responses (read-only)."""
+    cfg = _setup(args)
+    mapping, settings = _federgex_engine(cfg)
+    channels: list[str] = args.canaux or list(cfg.federgex.channels.enabled)
+    folder = None if args.sans_fichier else cfg.paths.report_dir / "validation"
+    print(
+        f"Validation des moteurs options sur l'archive FederGEX ({', '.join(channels)}"
+        f"{f', journée {args.jour}' if args.jour else ', toutes les journées'}) : lecture seule, deux passes."
+    )
+    report = options_validation(
+        cfg,
+        mapping,
+        settings,
+        channels=channels,
+        day=args.jour,
+        test_data=bool(args.donnees_de_test),
+        folder=folder,
+    )
+    for line in report.lines:
+        print(line)
+    return 0 if report.found else 1
+
+
 def _ligne_comptes(titre: str, exigences: tuple[conf.Exigence, ...]) -> str:
     compte = conf.compter(exigences)
     titre = titre if len(titre) <= _LARGEUR else titre[: _LARGEUR - 1] + "…"
@@ -2335,6 +2362,25 @@ def build_parser() -> argparse.ArgumentParser:
     inventaire.add_argument("--jour", metavar="AAAA-MM-JJ", help="jour de New York (défaut : aujourd'hui)")
     inventaire.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
     inventaire.set_defaults(func=cmd_inventaire)
+
+    valider = sub.add_parser(
+        "valider", help="contrôler les moteurs sur vos données réelles archivées (lecture seule)"
+    ).add_subparsers(dest="valider_command", required=True)
+    val_options = valider.add_parser(
+        "options",
+        help="moteurs options v1 sur vos réponses FederGEX : horodatages, fraîcheur, régimes, déterminisme",
+    )
+    val_options.add_argument(
+        "--canaux", nargs="+", metavar="CANAL", help="par défaut : canaux actifs (SPX SPY)"
+    )
+    val_options.add_argument(
+        "--jour", metavar="AAAA-MM-JJ", help="un seul jour d'archive (UTC ; défaut : tous)"
+    )
+    val_options.add_argument(
+        "--sans-fichier", action="store_true", help="ne rien écrire dans reports/validation"
+    )
+    val_options.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
+    val_options.set_defaults(func=cmd_valider_options)
 
     conformite = sub.add_parser("conformite", help="état de chaque exigence du cahier des charges")
     conformite.add_argument("--details", action="store_true", help="lister chaque exigence")

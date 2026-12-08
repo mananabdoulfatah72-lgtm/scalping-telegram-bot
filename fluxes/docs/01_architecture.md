@@ -67,11 +67,11 @@ livre les événements dans l'ordre de l'instant où l'information était connue
 | `cross_market` | relation ES et SPX | 4 | à faire |
 | `intelligence`, `contradictions` | scénarios, preuves, contradictions | 5-6 | à faire |
 | `multi_horizon` | résultats futurs de chaque observation par horizon, après coûts (v1), aussi répartis par période de la journée et par régime ; comparaison et sélection des horizons | 5-6 | résultats futurs v1 écrits, testés sur données synthétiques ; sélection à faire |
-| `validation` | statistiques d'un échantillon (v1) ; validation statistique (walk-forward, hors échantillon, ablation) | 6 | statistiques écrites et testées ; validation à faire |
+| `validation` | statistiques d'un échantillon (v1) ; contrôles des moteurs options sur les réponses FederGEX archivées : cohérence des horodatages, fraîcheur, changements de régime, déterminisme (`docs/formulas/validation_options_v1.md`) ; validation statistique (walk-forward, hors échantillon, ablation) | 4-6 | statistiques et contrôles écrits, testés sur données synthétiques ; contrôles pas encore lancés sur vos réponses réelles ; validation statistique à faire |
 | `risk`, `replay`, `shadow_mode`, `dashboard` | risque, rejeu commun avec FederGEX, mode ombre, affichage | 5-7 | à faire (le rejeu commun des barres ES et des réponses FederGEX archivées existe déjà : `fluxes orderflow rejouer --resultats`) |
-| `runtime` | collecte de séance (deux suivis côte à côte, chacun dans son processus), contrôles avant départ, mesure de l'horloge (SNTP), inventaire du jour | 2-3 | écrit, testé sur données synthétiques ; essai réel à faire |
+| `runtime` | collecte de séance (deux suivis côte à côte, chacun dans son processus), contrôles avant départ, mesure de l'horloge (SNTP), inventaire du jour ; contrôles des moteurs options sur les réponses archivées (`fluxes valider options`) | 2-4 | écrit, testé sur données synthétiques ; essai réel à faire |
 | `tools` | registre de conformité du cahier des charges | 1 | fait |
-| `cli` | `status`, `config check`, `federgex`, `quantower recette`, `orderflow`, `seance`, `inventaire`, `conformite` | 1-4 | fait |
+| `cli` | `status`, `config check`, `federgex`, `quantower recette`, `orderflow`, `seance`, `inventaire`, `valider`, `conformite` | 1-4 | fait |
 
 ## Lecture du compte (décidée le 2026-12-04, à construire en phase 5)
 

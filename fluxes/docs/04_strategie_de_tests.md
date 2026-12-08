@@ -41,3 +41,10 @@ uv run mypy
    présence, plages, champs attendus trouvés ou non, champs inattendus.
 3. Le mapping et ses tests de non-régression sont écrits à partir de ces réponses archivées,
    rejouées localement (jamais committées : données FederGEX non redistribuables).
+4. Chaque moteur construit est suivi de sa vérification sur les données réelles disponibles, pas
+   seulement sur des données synthétiques (votre demande du 2026-12-08). Moteurs options v1 :
+   `fluxes valider options [--jour AAAA-MM-JJ] [--canaux SPX SPY]` relit les réponses archivées et
+   vérifie la cohérence des horodatages, la fraîcheur, les changements de régime et que deux passes
+   donnent le même résultat (`docs/formulas/validation_options_v1.md`). Un contrôle `A_EXAMINER`
+   se lit avec ses exemples. Ces contrôles disent si les moteurs lisent correctement vos données,
+   jamais si une mesure a une valeur prédictive.

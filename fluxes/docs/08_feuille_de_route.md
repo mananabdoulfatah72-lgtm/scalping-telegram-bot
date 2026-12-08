@@ -154,6 +154,13 @@ contrôleur de risque passe donc après eux ; il reste obligatoire avant toute a
 mode ombre. Chemin convenu pour une configuration : la trouver sur les rejeux, la figer, la vérifier
 hors échantillon, la suivre en mode ombre, puis seulement l'appliquer à 1 MES, risque au plus 250 $.
 
+Le 2026-12-08, vous avez ajouté deux règles :
+
+* chaque moteur construit est suivi de sa vérification sur les données réelles disponibles, pas
+  seulement sur des données synthétiques ;
+* aucune confluence n'est jugée pertinente ou rentable sans comparaison statistique indépendante
+  (`docs/05`).
+
 1. Collecte de séance en une commande (`fluxes seance`) : écrite et testée ; utilisée chaque
    séance à partir du 2026-12-08. L'order flow v1 est stabilisé (rejeu réel fait) ; reste son gel.
 2. Moteurs quantitatifs des chapitres 4 à 6, dans cet ordre :
@@ -173,9 +180,15 @@ hors échantillon, la suivre en mode ombre, puis seulement l'appliquer à 1 MES,
    * **Options (4.1 à 4.3)** : écrits et testés sur données synthétiques le 2026-12-08
      (`docs/formulas/options_v1.md`), sur les champs FederGEX réels uniquement ; ils tournent avec
      `fluxes federgex suivre` (donc `fluxes seance`) et `fluxes federgex rejouer`, et donnent leur
-     contexte aux observations ES de `fluxes orderflow rejouer --resultats`. Reste leur rejeu sur vos
-     réponses réelles archivées, qui construit la référence des séances précédentes.
-   * **Cross-Market (4.7)** : correspondance ES et SPX avec son incertitude.
+     contexte aux observations ES de `fluxes orderflow rejouer --resultats`. Leur vérification sur vos
+     réponses réelles archivées est écrite et testée sur données synthétiques le 2026-12-08 :
+     `fluxes valider options` (cohérence des horodatages, fraîcheur, changements de régime,
+     déterminisme, `docs/formulas/validation_options_v1.md`). Restent son lancement sur votre PC et
+     le rejeu de vos réponses réelles, qui construit la référence des séances précédentes.
+   * **Cross-Market (4.7)** : correspondance ES et SPX avec son incertitude (en cours).
+   * **Cadre de fusion** : une table à date par barre ES réunissant order flow, volatilité,
+     structure, GEX, Gamma Dynamics, Greeks et inter-marchés, et le protocole de comparaison
+     des confluences (à faire, après 4.7).
    * Order flow : éléments de 4.4 non encore faits (accélérations, divergences delta/prix,
      changements de déséquilibre du carnet…).
    * **Chapitres 5 et 6** : multi-horizons, configurations A à F, contradictions.

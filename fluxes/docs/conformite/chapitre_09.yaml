@@ -172,6 +172,7 @@ sections:
     - tests/unit/test_core_metrics_canonical_ids.py::test_canonical_hash_is_deterministic
     - tests/unit/test_storage.py::test_bytes_written_are_platform_independent
     - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    - tests/unit/test_validation_options.py::test_two_identical_passes_agree_and_a_difference_is_shown
     reste: moteur de replay (phase 6)
   - texte: Ne jamais supposer que l'historique MBP-10 existe si le fournisseur ne le fournit pas.
     statut: A_FAIRE

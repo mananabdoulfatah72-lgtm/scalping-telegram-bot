@@ -69,3 +69,8 @@ résultat n'est présenté sans coûts.
    ordre, sur une période suffisante.
 7. Statuts : `DRAFT` -> `IN_SAMPLE_TESTED` -> `OUT_OF_SAMPLE_TESTED` -> `VALIDATED` ou `REJECTED`.
    Seul `VALIDATED` peut produire un scénario `CANDIDATE`.
+8. **Confluences** (votre demande du 2026-12-08) : aucune combinaison de couches (order flow,
+   volatilité, structure, GEX, Gamma Dynamics, Greeks, inter-marchés) n'est jugée pertinente ou
+   rentable sans comparaison statistique indépendante. Elle est comparée, hors échantillon, à
+   chacune de ses composantes seules et à la référence (toutes les barres), avec correction des
+   tests multiples et des intervalles calculés par journées entières.

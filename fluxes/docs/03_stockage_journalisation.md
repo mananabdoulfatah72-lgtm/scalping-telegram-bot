@@ -98,6 +98,13 @@ Le bilan de `fluxes seance` et le journal de chaque suivi sont écrits dans
   (`synthese_rejeu_<...>.md`) et le tableau par période de la journée et par régime
   (`regimes_rejeu_<...>.csv`, séparateur « ; », virgule décimale). Description de l'échantillon,
   pas une validation (`docs/formulas/resultats_futurs_v1.md`).
+* `reports/validation/` : contrôles des moteurs options sur les réponses FederGEX archivées
+  (`fluxes valider options`) : rapport détaillé `options_<jour|tout>.txt`, un contrôle par ligne
+  (`..._controles.csv`), les trous de la séance (`..._trous.csv`) et les changements de régime
+  confirmés (`..._regimes.csv`), séparateur « ; ». Une nouvelle vérification du même jour remplace
+  ces fichiers. La commande lit les profils de journée sans jamais les modifier. Ces fichiers
+  décrivent vos données FederGEX : usage personnel, ne pas les publier
+  (`docs/formulas/validation_options_v1.md`).
 
 ## Journal d'audit chaîné
 

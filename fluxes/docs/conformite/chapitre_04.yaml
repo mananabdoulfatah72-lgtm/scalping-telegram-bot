@@ -27,7 +27,13 @@ sections:
     - tests/unit/test_options.py::test_each_minute_takes_the_last_usable_response_received_before_its_end
     - tests/unit/test_options.py::test_a_change_is_significant_against_the_same_minutes_of_the_previous_sessions
     - tests/unit/test_options.py::test_cli_federgex_replay_runs_the_options_engines
-    reste: rejouer les réponses FederGEX réelles déjà archivées (uv run fluxes federgex rejouer) pour construire
+    - src/fluxes/validation/federgex_checks.py
+    - docs/formulas/validation_options_v1.md
+    - tests/unit/test_validation_options.py::test_cli_validates_the_archive_without_writing_any_profile
+    reste: lancer « uv run fluxes valider options » sur vos réponses réelles
+      archivées (cohérence des horodatages, fraîcheur, changements de régime, deux passes identiques), outil prêt et
+      essayé sur données synthétiques seulement ; rejouer les réponses FederGEX réelles déjà archivées
+      (uv run fluxes federgex rejouer) pour construire
       la référence des séances précédentes, puis suivi en direct ; variations, niveaux et impulsions INDETERMINE
       tant que la référence est insuffisante (environ 4 à 7 séances enregistrées) ; validation statistique des
       paramètres de départ (config/options.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique, hors
@@ -143,13 +149,19 @@ sections:
     - tests/unit/test_federgex_normalization.py::test_frozen_content_without_greeks
     - tests/unit/test_options.py::test_each_minute_takes_the_last_usable_response_received_before_its_end
     - tests/unit/test_options.py::test_out_of_order_and_unusable_responses_are_never_used
+    - src/fluxes/validation/federgex_checks.py
+    - docs/formulas/validation_options_v1.md
+    - tests/unit/test_validation_options.py::test_holes_and_coverage_of_the_session
     essai_reel: '2026-12-04 : rejeu des réponses réelles SPX et SPY du 2026-12-03 : 17 réponses nouvelles par canal
       pendant la séance, puis contenu figé reconnu après 16 h 00 (New York) ; avec la séance prolongée pour l''essai,
       verdict « périmé » par l''heure source des Greeks alors que FederGEX annonçait encore « live » ; 2026-12-04,
       votre PC, pendant la séance : « fluxes federgex suivre » 600 s, 120 réponses SPX et 120 SPY, toutes jugées
       nouvelles (FRAIS), les trois blocs Greeks dans chaque réponse, aucun champ absent ni inconnu'
     note: 'Moteurs options v1 : seules les réponses FRAIS ou INCHANGE de la séance régulière sont lues ; aucune
-      minute n''est calculée sur une réponse de plus de 30 s (minute PERIME, avec sa raison).'
+      minute n''est calculée sur une réponse de plus de 30 s (minute PERIME, avec sa raison). « fluxes valider
+      options » mesure sur les réponses archivées les trous de plus de 30 s pendant la séance, la part des réponses
+      utilisables et des minutes calculées (docs/formulas/validation_options_v1.md §4) ; pas encore lancé sur vos
+      réponses réelles.'
   - Contexte d'exposition statique.
   - Variations intraday.
   - Variations significatives.
@@ -200,7 +212,13 @@ sections:
     - tests/unit/test_options.py::test_a_pulse_of_unusual_amount_is_announced_as_the_provider_classifies_it
     - tests/unit/test_options.py::test_an_unusual_level_is_announced_when_it_becomes_unusual
     - tests/unit/test_options.py::test_the_session_closes_at_16_00_and_its_day_is_kept_for_the_next_sessions
-    reste: rejouer les réponses FederGEX réelles déjà archivées (uv run fluxes federgex rejouer) pour construire
+    - src/fluxes/validation/federgex_checks.py
+    - docs/formulas/validation_options_v1.md
+    - tests/unit/test_validation_options.py::test_cli_validates_the_archive_without_writing_any_profile
+    reste: lancer « uv run fluxes valider options » sur vos réponses réelles
+      archivées (cohérence des horodatages, fraîcheur, changements de régime, deux passes identiques), outil prêt et
+      essayé sur données synthétiques seulement ; rejouer les réponses FederGEX réelles déjà archivées
+      (uv run fluxes federgex rejouer) pour construire
       la référence des séances précédentes, puis suivi en direct ; variations, niveaux et impulsions INDETERMINE
       tant que la référence est insuffisante (environ 4 à 7 séances enregistrées) ; validation statistique des
       paramètres de départ (config/options.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique, hors
@@ -254,7 +272,13 @@ sections:
     - tests/unit/test_options.py::test_greek_sign_changes_and_extremes_that_moved
     - tests/unit/test_options.py::test_a_greek_block_older_than_the_maximum_age_gives_no_value
     - tests/unit/test_options.py::test_cli_federgex_replay_runs_the_options_engines
-    reste: rejouer les réponses FederGEX réelles déjà archivées (uv run fluxes federgex rejouer) pour construire
+    - src/fluxes/validation/federgex_checks.py
+    - docs/formulas/validation_options_v1.md
+    - tests/unit/test_validation_options.py::test_cli_validates_the_archive_without_writing_any_profile
+    reste: lancer « uv run fluxes valider options » sur vos réponses réelles
+      archivées (cohérence des horodatages, fraîcheur, changements de régime, deux passes identiques), outil prêt et
+      essayé sur données synthétiques seulement ; rejouer les réponses FederGEX réelles déjà archivées
+      (uv run fluxes federgex rejouer) pour construire
       la référence des séances précédentes, puis suivi en direct ; variations INDETERMINE tant que la référence est
       insuffisante (environ 4 à 7 séances enregistrées) ; validation statistique des paramètres de départ
       (config/options.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
@@ -323,12 +347,15 @@ sections:
     - src/fluxes/greeks/engine.py
     - tests/unit/test_options.py::test_a_greek_block_older_than_the_maximum_age_gives_no_value
     - tests/unit/test_options.py::test_the_session_closes_at_16_00_and_its_day_is_kept_for_the_next_sessions
+    - tests/unit/test_validation_options.py::test_coherent_responses_pass_every_timestamp_rule
     essai_reel: '2026-12-03 : chaque Greek a son propre horodatage (charm parfois une seconde derrière delta et
       vanna), distinct de celui du snapshot'
     note: 'Chaque valeur porte son heure d''événement : l''heure du snapshot pour les métriques générales, l''heure
       source de son bloc pour delta, vanna et charm ; le verdict de fraîcheur retient la plus ancienne. Moteurs
       options v1 : chaque bloc Greek est jugé sur sa propre heure source, son âge à la réception et l''intervalle
-      entre ses mises à jour sont mesurés (bilan, profil de journée).'
+      entre ses mises à jour sont mesurés (bilan, profil de journée) ; « fluxes valider options » mesure aussi
+      le retard de chaque bloc sur le snapshot et le pas de chaque horloge (docs/formulas/validation_options_v1.md
+      §3).'
 - id: '4.4'
   titre: 'Moteur Futures Order Flow : analyse Bid/Ask'
   debut: 4.4 Moteur Futures Order Flow

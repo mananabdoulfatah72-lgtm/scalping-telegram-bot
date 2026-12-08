@@ -191,12 +191,17 @@ sections:
     - docs/02_contrats_de_donnees.md
     - config/mappings/federgex_snapshot_v1.yaml
     - tests/unit/test_federgex_ingestion.py::test_registry_comes_from_the_specification
+    - src/fluxes/validation/federgex_checks.py
+    - docs/formulas/validation_options_v1.md
+    - tests/unit/test_validation_options.py::test_each_incoherent_time_is_shown_with_its_example
     essai_reel: horodatages identifiés (millisecondes) sur les réponses réelles
     reste: unité des IV non précisée par le support
     depend_de:
     - support_federgex
     note: 'Support FederGEX (réponse écrite du 2026-12-04) : horodatages en millisecondes Unix, niveaux dans l''échelle
-      du sous-jacent, expositions dans l''échelle propre au fournisseur.'
+      du sous-jacent, expositions dans l''échelle propre au fournisseur. Cohérence des horodatages de chaque réponse
+      archivée (timestamp, fetchedAt, réception, blocs Greeks, impulsions) vérifiée par « fluxes valider options »
+      ; pas encore lancé sur vos réponses réelles.'
   - texte: Stocker les snapshots bruts.
     statut: FAIT
     phase: 2

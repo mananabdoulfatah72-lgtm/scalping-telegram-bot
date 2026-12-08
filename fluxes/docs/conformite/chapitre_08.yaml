@@ -33,6 +33,7 @@ sections:
     preuves:
     - tests/unit/test_data_quality.py::test_source_age_not_hidden_by_recent_receipt
     - tests/unit/test_data_quality.py::test_missing_source_timestamp_cannot_be_called_fresh
+    - tests/unit/test_validation_options.py::test_each_incoherent_time_is_shown_with_its_example
     reste: 'surveillance continue du flux futures Quantower dans le moteur order flow (phase 4), mesurée à ce jour
       par les recettes du 2026-12-04 ; FederGEX : surveillé en direct depuis le 2026-12-04'
   - texte: Horodatages de réception.
@@ -41,6 +42,7 @@ sections:
     preuves:
     - tests/unit/test_data_quality.py::test_receipt_reference_detects_silent_feed
     - tests/unit/test_federgex_ingestion.py::test_capture_classifies_and_archives
+    - tests/unit/test_validation_options.py::test_each_incoherent_time_is_shown_with_its_example
     reste: 'surveillance continue du flux futures Quantower dans le moteur order flow (phase 4), mesurée à ce jour
       par les recettes du 2026-12-04 ; FederGEX : surveillé en direct depuis le 2026-12-04'
   - texte: Horodatages de traitement.
@@ -57,6 +59,7 @@ sections:
     preuves:
     - tests/unit/test_data_quality.py::test_fresh_stale_and_boundary
     - tests/unit/test_federgex_normalization.py::test_stale_whatever_the_status_says
+    - tests/unit/test_validation_options.py::test_holes_and_coverage_of_the_session
     reste: 'surveillance continue du flux futures Quantower dans le moteur order flow (phase 4), mesurée à ce jour
       par les recettes du 2026-12-04 ; FederGEX : surveillé en direct depuis le 2026-12-04'
   - texte: Décalage des horloges.
