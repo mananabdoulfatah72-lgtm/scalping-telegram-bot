@@ -87,6 +87,11 @@ Le bilan de `fluxes seance` et le journal de chaque suivi sont écrits dans
   suivre`, donc `fluxes seance`), `options_rejeu_<jour|tout>.jsonl` (`fluxes federgex rejouer`),
   `options_rejeu_es_<...>.jsonl` (`fluxes orderflow rejouer --resultats`). Ces fichiers décrivent
   vos données FederGEX : usage personnel, ne pas les publier.
+* `reports/intermarche/` : correspondance inter-marchés v1 (4.7) d'un rejeu lancé avec
+  `--resultats` : une ligne par minute de séance, canal et symbole (basis, fenêtre, zones ES du spot
+  et des niveaux, statut, référence brute de la réponse utilisée), par journée et par bilan SPY /
+  SPX (`intermarche_rejeu_es_<...>.jsonl`). Ces fichiers décrivent vos données FederGEX et ES :
+  usage personnel, ne pas les publier.
 * Le profil options d'une journée terminée (valeurs connues de chaque mesure par minute, montants
   des impulsions, cadence des mises à jour) est rangé dans `data/analytics/live/options/jours/`, par
   canal et par journée. Les journées suivantes s'y comparent, jamais les précédentes. Le direct et
@@ -104,7 +109,11 @@ Le bilan de `fluxes seance` et le journal de chaque suivi sont écrits dans
   confirmés (`..._regimes.csv`), séparateur « ; ». Une nouvelle vérification du même jour remplace
   ces fichiers. La commande lit les profils de journée sans jamais les modifier. Ces fichiers
   décrivent vos données FederGEX : usage personnel, ne pas les publier
-  (`docs/formulas/validation_options_v1.md`).
+  (`docs/formulas/validation_options_v1.md`). Les mesures de l'inter-marchés sur vos
+  enregistrements (`fluxes valider intermarche`) y écrivent `intermarche_<jour|tout>.txt`,
+  `..._controles.csv`, `..._minutes.csv` (basis, zone ES du spot, statut, minute par minute) et
+  `..._decalages.csv` (dispersion du basis par décalage essayé), en lecture seule
+  (`docs/formulas/cross_market_v1.md` §9).
 
 ## Journal d'audit chaîné
 

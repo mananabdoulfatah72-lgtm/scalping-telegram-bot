@@ -107,47 +107,61 @@ sections:
     - tests/unit/test_federgex_normalization.py::test_spx_snapshot_is_typed_with_units_and_limitations
     reste: normalisation FederGEX écrite et testée ; normalisation des flux futures (phase 4)
   - texte: src\options
-    statut: PARTIEL
+    statut: FAIT
     phase: 1
     preuves:
     - src/fluxes/options/__init__.py
-    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+    - src/fluxes/options/engine.py
+    - tests/unit/test_options.py::test_cli_federgex_replay_runs_the_options_engines
+    note: Moteur v1 écrit et testé sur données synthétiques, NON VALIDÉ STATISTIQUEMENT.
   - texte: src\gamma
-    statut: PARTIEL
+    statut: FAIT
     phase: 1
     preuves:
     - src/fluxes/gamma/__init__.py
-    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+    - src/fluxes/gamma/engine.py
+    - tests/unit/test_options.py::test_concentration_nearest_strikes_and_profile_distance
+    note: Moteur v1 écrit et testé sur données synthétiques, NON VALIDÉ STATISTIQUEMENT.
   - texte: src\greeks
-    statut: PARTIEL
+    statut: FAIT
     phase: 1
     preuves:
     - src/fluxes/greeks/__init__.py
-    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+    - src/fluxes/greeks/engine.py
+    - tests/unit/test_options.py::test_the_iv_nearest_to_the_spot_skips_the_sentinels
+    note: Moteur v1 écrit et testé sur données synthétiques, NON VALIDÉ STATISTIQUEMENT.
   - texte: src\orderflow
-    statut: PARTIEL
+    statut: FAIT
     phase: 1
     preuves:
     - src/fluxes/orderflow/__init__.py
-    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+    - src/fluxes/orderflow/engine.py
+    - tests/unit/test_orderflow.py::test_replay_of_the_recorded_bridge_gives_the_same_bars
+    note: Moteur v1 écrit et testé sur données synthétiques, NON VALIDÉ STATISTIQUEMENT.
   - texte: src\market_structure
-    statut: PARTIEL
+    statut: FAIT
     phase: 1
     preuves:
     - src/fluxes/market_structure/__init__.py
-    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+    - src/fluxes/market_structure/engine.py
+    - tests/unit/test_market_structure.py::test_session_vwap_sigma_bands_and_gap_are_exact
+    note: Moteur v1 écrit et testé sur données synthétiques, NON VALIDÉ STATISTIQUEMENT.
   - texte: src\volatility
-    statut: PARTIEL
+    statut: FAIT
     phase: 1
     preuves:
     - src/fluxes/volatility/__init__.py
-    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+    - src/fluxes/volatility/engine.py
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_volatility_and_keeps_the_day_profile
+    note: Moteur v1 écrit et testé sur données synthétiques, NON VALIDÉ STATISTIQUEMENT.
   - texte: src\cross_market
-    statut: PARTIEL
+    statut: FAIT
     phase: 1
     preuves:
     - src/fluxes/cross_market/__init__.py
-    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 4)
+    - src/fluxes/cross_market/engine.py
+    - tests/unit/test_cross_market.py::test_a_steady_relation_is_mapped_and_covers_the_next_pair
+    note: Moteur v1 écrit et testé sur données synthétiques, NON VALIDÉ STATISTIQUEMENT.
   - texte: src\intelligence
     statut: PARTIEL
     phase: 1

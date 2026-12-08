@@ -8,20 +8,34 @@ use only, never to be published or redistributed.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections import Counter
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from fluxes.config.loader import FluxesConfig
 from fluxes.core.enums import DataMode
 from fluxes.core.ids import deterministic_run_id
+from fluxes.cross_market.engine import CrossMarketEngine, CrossStep, min_pairs
+from fluxes.cross_market.render import day_lines, fr, spy_spx_lines
 from fluxes.ingestion.federgex.follow import archived_records, build_monitors, first_record, merged_records
+from fluxes.ingestion.quantower.orderflow_feed import bridge_archive, replay_orderflow
 from fluxes.normalization.federgex_mapping import FederGexMapping
-from fluxes.normalization.federgex_monitor import MonitorSettings
+from fluxes.normalization.federgex_monitor import ChannelMonitor, MonitorSettings, SnapshotObservation
 from fluxes.options.engine import OptionsEngine
 from fluxes.options.render import clock_label
 from fluxes.options.series import OptionsDayProfile
 from fluxes.options.store import load_profiles, profiles_dir
+from fluxes.orderflow.bars import FlowBar
+from fluxes.orderflow.engine import OrderFlowEngine, OrderFlowSettings
+from fluxes.storage.raw_archive import RawRecord
+from fluxes.validation.cross_market_checks import (
+    day_checks,
+    lags_csv,
+    minutes_csv,
+    response_checks,
+    spy_spx_checks,
+)
 from fluxes.validation.federgex_checks import (
     OptionsValidation,
     RunDigest,
@@ -33,6 +47,7 @@ from fluxes.validation.federgex_checks import (
 )
 
 PRIVATE_NOTE = "Ces lignes décrivent vos données FederGEX : usage personnel, ne pas les publier."
+PRIVATE_NOTE_BOTH = "Ces lignes décrivent vos données FederGEX et ES : usage personnel, ne pas les publier."
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,4 +159,166 @@ def options_validation(
             f"{', '.join(str(p) for p in files[1:])}"
         )
     lines.append(PRIVATE_NOTE)
+    return ValidationReport(tuple(lines), tuple(files))
+
+
+class _ArchiveBeside:
+    """The archived FederGEX responses of some days, merged in receipt order and read lazily beside the ES
+    bars: what was received before the end of a bar is observed before that bar."""
+
+    def __init__(
+        self,
+        data_dir: Path,
+        channels: Sequence[str],
+        days: Sequence[str],
+        mode: DataMode,
+        monitors: Mapping[str, ChannelMonitor],
+    ) -> None:
+        def stream(channel: str) -> Iterator[RawRecord]:
+            for day in days:
+                yield from archived_records(data_dir, channel, day, mode=mode)
+
+        self._records = merged_records(stream(channel) for channel in channels)
+        self._next: RawRecord | None = next(self._records, None)
+        self._monitors = monitors
+        self.read: Counter[str] = Counter()
+
+    def read_before(self, until_ns: int) -> list[SnapshotObservation]:
+        out: list[SnapshotObservation] = []
+        while self._next is not None and self._next.ts_recv_ns < until_ns:
+            record = self._next
+            self._next = next(self._records, None)
+            monitor = self._monitors.get(record.stream)
+            if monitor is None:
+                continue
+            out.append(
+                monitor.observe(
+                    record.body,
+                    ts_recv_ns=record.ts_recv_ns,
+                    ts_recv_mono_ns=record.ts_recv_mono_ns,
+                    raw_ref=record.record_id,
+                )
+            )
+            self.read[record.stream] += 1
+        return out
+
+
+def cross_market_validation(
+    cfg: FluxesConfig,
+    mapping: FederGexMapping,
+    monitor: MonitorSettings,
+    *,
+    day: str | None,
+    symbols: Sequence[str] | None,
+    test_data: bool,
+    folder: Path | None,
+    bar_seconds: float = 60.0,
+) -> ValidationReport:
+    """The recorded ES stream (sealed bridge segments) and the archived FederGEX responses of the same days,
+    replayed together through the order-flow bars and the cross-market engine v1, read-only: the measures
+    of docs/formulas/cross_market_v1.md §9. ``folder``: where to write the report and its tables."""
+    archive_mode = DataMode.SYNTHETIC_TEST if test_data else DataMode.LIVE
+    mode = DataMode.SYNTHETIC_TEST if test_data else DataMode.REPLAY
+    data_dir = cfg.paths.data_dir
+    archive = bridge_archive(data_dir, mode=archive_mode, day=day)
+    if not archive.manifests:
+        return ValidationReport(
+            (
+                "Validation inter-marchés : aucun enregistrement ES scellé"
+                f"{f' le {day}' if day else ''} sous {data_dir}.",
+                "Enregistrez d'abord une séance (fluxes seance ou fluxes orderflow suivre), puis relancez "
+                "cette commande.",
+            ),
+            found=False,
+        )
+    days = sorted({manifest.parent.name for manifest in archive.manifests})
+    channels = list(cfg.federgex.channels.enabled)
+    firsts = [
+        r
+        for ch in channels
+        for d in days
+        if (r := first_record(data_dir, ch, d, mode=archive_mode)) is not None
+    ]
+    if not firsts:
+        return ValidationReport(
+            (
+                "Validation inter-marchés : aucune réponse FederGEX archivée pour les jours de "
+                f"l'enregistrement ES ({', '.join(days)}) sous {data_dir}.",
+                "Lancez la collecte FederGEX pendant la même séance (fluxes seance), puis relancez cette "
+                "commande.",
+            ),
+            found=False,
+        )
+    label = clock_label(cfg.general.runtime.display_timezone)
+    settings = OrderFlowSettings.from_config(
+        cfg.quality,
+        cfg.sessions,
+        cfg.general.runtime.display_timezone,
+        bar_seconds=bar_seconds,
+        book_near_ticks=cfg.orderflow.book_flow.near_best_ticks,
+    )
+    cross = CrossMarketEngine(cfg.cross_market, monitor)
+    engine = OrderFlowEngine(
+        settings, cfg.instruments, data_mode=mode, symbols=symbols, on_trade=cross.on_trade
+    )
+    run_id = deterministic_run_id(mode, min(r.ts_recv_ns for r in firsts), mapping.mapping_version, *channels)
+    feed = _ArchiveBeside(
+        data_dir,
+        channels,
+        days,
+        archive_mode,
+        build_monitors(channels, mapping, monitor, run_id=run_id, data_mode=mode),
+    )
+    out = CrossStep()
+
+    def collect(step: CrossStep) -> None:
+        out.minutes.extend(step.minutes)
+        out.days.extend(step.days)
+        out.spy_spx.extend(step.spy_spx)
+
+    def on_bar(bar: FlowBar) -> None:
+        for obs in feed.read_before(bar.end_ns):
+            collect(cross.on_observation(obs))
+        collect(cross.on_bar(bar, engine.flows[bar.symbol].spec))
+
+    stats = replay_orderflow(archive.manifests, engine, on_bar)
+    collect(cross.finish())
+    checks = response_checks(cross.skipped, cross.fresh)
+    for one in out.days:
+        checks.extend(day_checks(one, label))
+    for ratio in out.spy_spx:
+        checks.extend(spy_spx_checks(ratio))
+    s = cfg.cross_market
+    read = ", ".join(f"{ch} {n}" for ch, n in sorted(feed.read.items())) or "aucune"
+    head = [
+        "Validation du moteur inter-marchés v1 sur vos enregistrements : "
+        f"{f'journée {day}' if day else 'toutes les journées'} ({', '.join(days)}), ES "
+        f"{', '.join(sorted(engine.flows)) or 'aucun'}, canaux FederGEX {', '.join(channels)}.",
+        "Méthode : docs/formulas/cross_market_v1.md. Toutes les lignes sont des mesures (INFO), jamais une "
+        "validation statistique : elles disent si la correspondance est utilisable sur vos données, pas si "
+        "un niveau prédit quoi que ce soit.",
+        f"Paramètres de départ NON VALIDÉS (config/cross_market.yaml) : décalage {fr(s.lag_seconds, 1)} s, "
+        f"transaction ES au plus {fr(s.es_max_age_seconds, 1)} s avant, fenêtre {s.window_minutes} min, "
+        f"{fr(100 * (1 - 2 * s.quantile), 0)} % centraux, au moins {min_pairs(s.quantile)} paires. Heures "
+        f"affichées : {cfg.general.runtime.display_timezone}.",
+        f"Réponses FederGEX lues à côté des barres : {read} ; lignes de la passerelle lues : "
+        f"{fr(stats.lines, 0)}, refusées : {fr(sum(stats.rejected.values()), 0)}.",
+    ]
+    lines = [*head, *report_lines(checks, details=False)]
+    files: list[Path] = []
+    if folder is not None:
+        suffix = day or "tout"
+        summary = [line for one in out.days for line in day_lines(one, label)]
+        summary += [line for ratio in out.spy_spx for line in spy_spx_lines(ratio)]
+        text = "\n".join([*head, *report_lines(checks), "", *summary, PRIVATE_NOTE_BOTH]) + "\n"
+        files.append(_write(folder, f"intermarche_{suffix}.txt", text))
+        files.append(_write(folder, f"intermarche_{suffix}_controles.csv", checks_csv(checks)))
+        files.append(_write(folder, f"intermarche_{suffix}_minutes.csv", minutes_csv(out.minutes, label)))
+        files.append(_write(folder, f"intermarche_{suffix}_decalages.csv", lags_csv(out.days)))
+        lines.append(
+            f"Rapport détaillé (ce que mesure chaque contrôle) : {files[0]} ; tableurs (séparateur « ; ») "
+            "des contrôles, des minutes (basis, zone ES du spot, statut) et des décalages : "
+            f"{', '.join(str(p) for p in files[1:])}"
+        )
+    lines.append(PRIVATE_NOTE_BOTH)
     return ValidationReport(tuple(lines), tuple(files))

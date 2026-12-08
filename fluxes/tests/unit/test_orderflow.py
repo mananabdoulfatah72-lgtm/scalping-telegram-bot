@@ -933,6 +933,10 @@ def test_cli_replay_measures_what_followed_each_bar_and_event(
         "options_vanna": "INDETERMINE",
         "options_charm": "INDETERMINE",
         "options_variation_gex_vol_5min": "INDETERMINE",
+        "intermarche_correspondance": "NON_MESURE",
+        "intermarche_es_zero_gamma": "INDETERMINE",
+        "intermarche_es_majeur_positif": "INDETERMINE",
+        "intermarche_es_majeur_negatif": "INDETERMINE",
     }
     assert "Contexte options : aucune réponse FederGEX archivée pour les jours de ces barres" in out
     # 1 min from 10:01:07 needs the bar of 10:02, which stopped before its end: no value, only the reason
@@ -954,7 +958,7 @@ def test_cli_replay_measures_what_followed_each_bar_and_event(
     split = folder / "regimes_rejeu_tout.csv"
     assert f"Résultats par période de la journée et par régime (tableur) : {split}" in out
     table = split.read_bytes().decode("utf-8-sig").splitlines()
-    assert len(table) == 1 + 9 * 17  # header; per horizon, the whole group then its 16 conditions
+    assert len(table) == 1 + 9 * 21  # header; per horizon, the whole group then its 20 conditions
     assert table[1] == (
         "ES;barre;BARRE;;;A;30 s;toutes;toutes;1;3;-1,000;;-1,0;0,0000;1,0000;-41,48;0,0000;;-41,48;0,000;"
         "-16,48;0,0000;;-16,48;0,000;0,00;1,00"

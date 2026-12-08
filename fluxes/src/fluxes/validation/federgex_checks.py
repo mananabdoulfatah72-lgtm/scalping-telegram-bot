@@ -110,7 +110,7 @@ def spread(values: Iterable[float]) -> Spread:
     return Spread(len(ordered), ordered[0], float(statistics.median(ordered)), ordered[rank - 1], ordered[-1])
 
 
-def _number_text(value: float, digits: int) -> str:
+def number_text(value: float, digits: int) -> str:
     text = f"{value:,.{digits}f}".replace(",", " ")
     return text.replace(".", ",") if digits else text
 
@@ -118,9 +118,10 @@ def _number_text(value: float, digits: int) -> str:
 def spread_text(s: Spread, unit: str, digits: int = 0) -> str:
     if not s.n or s.low is None or s.median is None or s.p90 is None or s.high is None:
         return "aucune mesure"
+    u = f" {unit}" if unit else ""
     return (
-        f"min {_number_text(s.low, digits)} {unit}, médiane {_number_text(s.median, digits)} {unit}, "
-        f"90 % sous {_number_text(s.p90, digits)} {unit}, max {_number_text(s.high, digits)} {unit} "
+        f"min {number_text(s.low, digits)}{u}, médiane {number_text(s.median, digits)}{u}, "
+        f"90 % sous {number_text(s.p90, digits)}{u}, max {number_text(s.high, digits)}{u} "
         f"({s.n} mesure(s))"
     )
 
@@ -624,7 +625,7 @@ class _Channel:
                 t,
                 "verdicts_seance",
                 CheckStatus.INFO if total else CheckStatus.NON_MESURABLE,
-                f"{verdicts} ({_number_text(100 * usable / total, 1)} % utilisables)"
+                f"{verdicts} ({number_text(100 * usable / total, 1)} % utilisables)"
                 if total
                 else "aucune réponse en séance",
                 f"verdicts du moniteur pendant la séance régulière ; hors séance : {self.outside} "
@@ -671,9 +672,7 @@ class _Channel:
                 "minutes_fraiches",
                 CheckStatus.INFO if self.minutes else CheckStatus.NON_MESURABLE,
                 f"{self.fresh_minutes} sur {self.minutes} minute(s) fermée(s)"
-                + (
-                    f" ({_number_text(100 * self.fresh_minutes / self.minutes, 1)} %)" if self.minutes else ""
-                ),
+                + (f" ({number_text(100 * self.fresh_minutes / self.minutes, 1)} %)" if self.minutes else ""),
                 f"minutes de séance dont la valeur vient d'une réponse utilisable de moins de {max_age}"
                 + (f" ; sinon : {others}" if others else ""),
             )

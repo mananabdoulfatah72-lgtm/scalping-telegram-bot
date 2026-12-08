@@ -63,18 +63,22 @@ sections:
     preuves:
     - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
     - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
-    reste: format en colonnes (Parquet / DuckDB) ; métriques des moteurs options, volatilité et cross-market (4.1
-      à 4.3, 4.6, 4.7)
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_volatility_and_keeps_the_day_profile
+    - tests/unit/test_options.py::test_cli_federgex_replay_runs_the_options_engines
+    - tests/unit/test_cross_market.py::test_cli_replay_joins_the_cross_market_context_to_the_bars
+    reste: format en colonnes (Parquet / DuckDB)
     note: Rejeu et suivi écrivent les métriques order flow v1 et structure de marché v1 (reports/orderflow, reports/structure),
-      et le rejeu les résultats futurs (reports/resultats).
+      le rejeu les résultats futurs (reports/resultats), la volatilité (reports/volatilite), les moteurs options
+      (reports/options) et l'inter-marchés (reports/intermarche).
   - texte: Événements analytiques.
     statut: PARTIEL
     phase: 4
     preuves:
     - tests/unit/test_orderflow.py::test_cli_replay_prints_bars_and_writes_the_footprint
-    reste: format en colonnes (Parquet / DuckDB) ; événements des moteurs options, volatilité et cross-market (4.1
-      à 4.3, 4.6, 4.7)
-    note: Chaque événement order flow v1 et structure v1 est écrit avec ses faits justificatifs.
+    - tests/unit/test_orderflow.py::test_cli_replay_joins_the_options_context_and_events_to_the_bars
+    reste: format en colonnes (Parquet / DuckDB)
+    note: Chaque événement order flow v1, structure v1, volatilité v1 et options v1 est écrit avec ses faits
+      justificatifs ; l'inter-marchés ne produit pas d'événement, seulement des mesures et des conditions.
   - texte: Scénarios proposés.
     statut: A_FAIRE
     phase: 5
@@ -116,7 +120,10 @@ sections:
     - tests/unit/test_orderflow.py::test_replay_of_the_recorded_bridge_gives_the_same_bars
     - tests/unit/test_outcomes.py::test_price_path_orders_trades_and_finds_them
     - tests/unit/test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over
-    reste: rejeu commun avec FederGEX dans l'ordre du temps (4.7)
+    - tests/unit/test_orderflow.py::test_cli_replay_joins_the_options_context_and_events_to_the_bars
+    - tests/unit/test_cross_market.py::test_cli_replay_joins_the_cross_market_context_to_the_bars
+    reste: la réception FederGEX est datée par l'horloge du PC, les barres par l'heure de la bourse ; resynchroniser
+      l'horloge du PC (écart mesuré par uv run fluxes seance)
     note: Le rejeu order flow nourrit les moteurs dans l'ordre des messages enregistrés ; les résultats futurs trient
       les transactions par heure source.
   - texte: Aucun biais d'anticipation.
@@ -126,8 +133,9 @@ sections:
     - tests/unit/test_data_quality.py::test_gate_refuses_future_assessment
     - docs/formulas/resultats_futurs_v1.md
     - tests/unit/test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over
-    reste: FederGEX dans le même rejeu (4.7) ; configurations figées avant l'observation de leurs résultats (phase
-      6)
+    - tests/unit/test_cross_market.py::test_cli_replay_joins_the_cross_market_context_to_the_bars
+    reste: une réponse FederGEX peut être lue trop tôt d'au plus l'écart entre l'horloge du PC (sa réception) et
+      l'heure de la bourse (les barres) ; configurations figées avant l'observation de leurs résultats (phase 6)
     note: Les résultats futurs ne sont calculés qu'une fois la journée de l'observation terminée et ne retournent
       jamais vers les moteurs.
   - texte: Aucun accès à une information future.
@@ -137,8 +145,9 @@ sections:
     - tests/unit/test_data_quality.py::test_gate_refuses_future_assessment
     - docs/formulas/resultats_futurs_v1.md
     - tests/unit/test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over
-    reste: FederGEX dans le même rejeu (4.7) ; configurations figées avant l'observation de leurs résultats (phase
-      6)
+    - tests/unit/test_cross_market.py::test_cli_replay_joins_the_cross_market_context_to_the_bars
+    reste: une réponse FederGEX peut être lue trop tôt d'au plus l'écart entre l'horloge du PC (sa réception) et
+      l'heure de la bourse (les barres) ; configurations figées avant l'observation de leurs résultats (phase 6)
     note: Les résultats futurs ne sont calculés qu'une fois la journée de l'observation terminée et ne retournent
       jamais vers les moteurs.
   - texte: Gestion explicite des données manquantes.
@@ -146,7 +155,10 @@ sections:
     preuves:
     - tests/unit/test_outcomes.py::test_missing_data_gives_no_result_only_the_reason
     - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
-    reste: données FederGEX manquantes dans le rejeu commun (4.7)
+    - tests/unit/test_cross_market.py::test_the_context_needs_a_usable_and_recent_response
+    - tests/unit/test_cross_market.py::test_pairs_need_a_recent_trade_in_a_complete_bar
+    reste: vérifier sur des séances réelles où FederGEX ou la passerelle s'interrompent (uv run fluxes valider options,
+      uv run fluxes valider intermarche)
     note: Une fenêtre non couverte par des barres contiguës et complètes ne donne aucune valeur, seulement sa raison
       (trou, barre incomplète, enregistrement arrêté).
   - texte: Frais et slippage.

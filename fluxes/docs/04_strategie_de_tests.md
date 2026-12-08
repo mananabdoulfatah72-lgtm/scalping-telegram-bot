@@ -47,4 +47,8 @@ uv run mypy
    vérifie la cohérence des horodatages, la fraîcheur, les changements de régime et que deux passes
    donnent le même résultat (`docs/formulas/validation_options_v1.md`). Un contrôle `A_EXAMINER`
    se lit avec ses exemples. Ces contrôles disent si les moteurs lisent correctement vos données,
-   jamais si une mesure a une valeur prédictive.
+   jamais si une mesure a une valeur prédictive. Inter-marchés v1 : `fluxes valider intermarche
+   [--jour AAAA-MM-JJ]` relit l'enregistrement ES et les réponses FederGEX des mêmes jours dans
+   l'ordre où ils étaient connus, et mesure les paires, l'âge des prix ES, le décalage d'horloge, le
+   basis, la part des minutes `OK`, `REJETE` et `NON_MESURE` et la couverture des zones un pas en
+   avant (`docs/formulas/cross_market_v1.md` §9).

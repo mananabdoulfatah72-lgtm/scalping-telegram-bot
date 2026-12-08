@@ -48,7 +48,7 @@ passerelle de marché (décidé le 2026-12-04, voir `docs/01`).
 | Structure des prix, VWAP | transactions enregistrées | Market Structure (4.5) | v1 écrite, testée sur données synthétiques, non validée |
 | Volatilité et régimes | transactions enregistrées ; volatilité implicite FederGEX par strike (sens confirmé ; unité et échéance non précisées) | Volatility & Regime (4.6) | v1 sur les transactions écrite, testée sur données synthétiques, non validée ; régimes indéterminés jusqu'à environ 4 à 7 séances ; IV FederGEX pas encore utilisée |
 | Options SPX et SPY | FederGEX, voir ci-dessous | Options, Gamma Dynamics, Greeks (4.1 à 4.3) | ingestion en direct ; moteurs v1 écrits, testés sur données synthétiques, non validés ; variations, niveaux et impulsions indéterminés jusqu'à environ 4 à 7 séances ; positions du spot et signes disponibles dès la première minute |
-| Relation ES et SPX | prix ES et spot SPX alignés dans le temps | Cross-Market (4.7) | à faire : basis mesuré avec son incertitude, jamais un strike SPX recopié en niveau ES |
+| Relation ES et SPX | spot FederGEX à l'heure du snapshot, dernière transaction ES à cette heure | Cross-Market (4.7) | v1 écrite, testée sur données synthétiques, non validée ; en rejeu seulement ; jamais un strike SPX recopié en niveau ES : zone avec son incertitude, refusée si elle est trop large |
 
 Champs FederGEX vus dans les vraies réponses, et dont le sens est confirmé par écrit par le support
 (2026-12-04) :
@@ -171,8 +171,8 @@ Le 2026-12-08, vous avez ajouté deux règles :
      futurs de chaque barre et de chaque événement, par horizon (30 s à la fin de séance), après
      coûts, avec `fluxes orderflow rejouer --resultats`. Les réponses FederGEX archivées des mêmes
      jours y sont fusionnées dans l'ordre du temps depuis le 2026-12-08 (contexte options de chaque
-     observation, événements options devenus observations). Reste la table des caractéristiques à
-     date (avec 4.7).
+     observation, événements options devenus observations), puis les conditions inter-marchés
+     (4.7). Reste la table des caractéristiques à date (cadre de fusion).
    * **Volatility & Regime (4.6)** : écrit et testé sur données synthétiques le 2026-12-08
      (`docs/formulas/volatility_v1.md`) ; il tourne avec `fluxes orderflow suivre` et `rejouer`.
      Les résultats futurs sont aussi répartis par période de la journée et par régime. Les
@@ -185,10 +185,15 @@ Le 2026-12-08, vous avez ajouté deux règles :
      `fluxes valider options` (cohérence des horodatages, fraîcheur, changements de régime,
      déterminisme, `docs/formulas/validation_options_v1.md`). Restent son lancement sur votre PC et
      le rejeu de vos réponses réelles, qui construit la référence des séances précédentes.
-   * **Cross-Market (4.7)** : correspondance ES et SPX avec son incertitude (en cours).
+   * **Cross-Market (4.7)** : écrit et testé sur données synthétiques le 2026-12-08
+     (`docs/formulas/cross_market_v1.md`) ; il tourne avec `fluxes orderflow rejouer --resultats`
+     (en rejeu seulement : les deux flux sont collectés par deux processus séparés). Sa vérification
+     sur vos enregistrements est `fluxes valider intermarche` : paires, décalage d'horloge, basis,
+     correspondance, couverture. Restent son lancement sur votre PC, puis plusieurs séances des deux
+     flux.
    * **Cadre de fusion** : une table à date par barre ES réunissant order flow, volatilité,
      structure, GEX, Gamma Dynamics, Greeks et inter-marchés, et le protocole de comparaison
-     des confluences (à faire, après 4.7).
+     des confluences (à faire, prochaine étape).
    * Order flow : éléments de 4.4 non encore faits (accélérations, divergences delta/prix,
      changements de déséquilibre du carnet…).
    * **Chapitres 5 et 6** : multi-horizons, configurations A à F, contradictions.

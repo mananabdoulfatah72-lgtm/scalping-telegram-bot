@@ -612,6 +612,35 @@ class OptionsSettings(Strict):
         return self
 
 
+# =========================================================================== cross_market.yaml
+class CrossMarketSettings(Strict):
+    """Parameters of the cross-market engine v1 (spec 4.7, docs/formulas/cross_market_v1.md). Starting
+    values, never statistically validated: only PROVISIONAL is accepted."""
+
+    schema_version: Literal[1]
+    status: Literal["PROVISIONAL"]
+    context_channel: str = Field(pattern=r"^[A-Z]{2,6}$")
+    """Channel whose levels, mapped onto ES, go with every ES observation of the joint replay."""
+    lag_seconds: float = Field(ge=-10.0, le=10.0)
+    """The ES price is taken at (provider snapshot time - lag); never adjusted by FLUXES itself."""
+    es_max_age_seconds: float = Field(gt=0.0, le=30.0)
+    window_minutes: int = Field(ge=1, le=60)
+    quantile: float = Field(gt=0.0, lt=0.5)
+    """The ratio interval keeps the central 1 - 2q of the window's pairs; at least 1/q pairs needed."""
+    lag_candidates_seconds: tuple[float, ...] = Field(min_length=1, max_length=41)
+    """Lags whose basis dispersion is reported (diagnostic only, never applied)."""
+    spy_spx_max_gap_seconds: float = Field(gt=0.0, le=10.0)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        lags = list(self.lag_candidates_seconds)
+        if lags != sorted(set(lags)) or any(abs(lag) > 10.0 for lag in lags):
+            raise ValueError("lag_candidates_seconds: increasing values in -10..10, without repetition")
+        if self.lag_seconds not in lags:
+            raise ValueError("lag_candidates_seconds must contain lag_seconds (the diagnostic compares them)")
+        return self
+
+
 # =============================================================================== horizons.yaml
 class HorizonFamily(Strict):
     """One family of holding horizons (spec 5.1 to 5.3)."""

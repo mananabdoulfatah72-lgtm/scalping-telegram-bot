@@ -1,0 +1,29 @@
+# FLUXES - moteur inter-marches v1 (cahier 4.7 Cross-Market Mapping) : relation entre les prix SPX et
+# SPY (FederGEX) et ES/MES (passerelle Quantower). Regles de calcul, unites et limites :
+# docs/formulas/cross_market_v1.md
+#
+# Valeurs de DEPART, NON VALIDEES STATISTIQUEMENT. Aucun strike ni niveau SPX n'est jamais copie comme
+# prix ES : il passe par le rapport ES / SPX mesure sur les paires recentes, avec son incertitude. Quand
+# cette incertitude depasse la moitie de l'ecart entre les strikes du fournisseur autour du niveau, la
+# correspondance est REJETEE (la zone pourrait appartenir au strike voisin). FLUXES ne passe aucun ordre.
+#
+# Une paire = une reponse FederGEX NOUVELLE (FRAIS) de la seance reguliere, son spot a l'heure du
+# snapshot fournie par FederGEX (timestamp), et la derniere transaction ES a cette heure (heure source de
+# la bourse). Les deux heures viennent de l'exterieur du PC : son decalage d'horloge n'entre pas dans une
+# paire.
+schema_version: 1
+status: PROVISIONAL             # seule valeur acceptee tant qu'aucune calibration n'est documentee
+
+context_channel: SPX            # canal dont les niveaux, ramenes sur ES, accompagnent chaque observation ES
+
+lag_seconds: 0                  # prix ES pris a (heure du snapshot - decalage) ; jamais ajuste par FLUXES
+es_max_age_seconds: 1.0         # derniere transaction ES au plus 1 s avant cette heure, sinon paire ecartee
+window_minutes: 5               # fenetre glissante des paires (heure du snapshot)
+quantile: 0.1                   # intervalle du rapport : les 80 % centraux des paires de la fenetre ;
+                                # il faut au moins 1 / 0,1 = 10 paires, sinon NON_MESURE
+
+# Diagnostic du decalage : dispersion du basis pour chaque decalage, rapportee, JAMAIS appliquee.
+lag_candidates_seconds: [-3, -2, -1, -0.5, 0, 0.5, 1, 2, 3]
+
+spy_spx_max_gap_seconds: 1.0    # rapport SPY / SPX direct : deux snapshots a moins de 1 s d'intervalle
+                                # (heures du fournisseur)

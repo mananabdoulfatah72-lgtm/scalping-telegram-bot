@@ -14,6 +14,8 @@
     fluxes seance                 a whole session in ONE command: checks, both collections, inventory
     fluxes inventaire             what a trading day holds in the local archive, and its gaps
     fluxes valider options        checks of the options engines on the REAL archived FederGEX responses
+    fluxes valider intermarche    measures of the cross-market mapping on the recorded ES stream and the
+                                  archived FederGEX responses of the same days
 
 Messages are in French (the user's language); exceptions keep their English technical text.
 """
@@ -46,6 +48,13 @@ from fluxes.core.errors import FluxesError
 from fluxes.core.ids import IdSequence, deterministic_run_id, new_run_id
 from fluxes.core.instruments import InstrumentSpec
 from fluxes.core.time import NS_PER_MS, NS_PER_S, datetime_to_ns, ns_to_zone
+from fluxes.cross_market.engine import CrossDay, CrossMarketEngine, CrossStep, SpySpxDay
+from fluxes.cross_market.engine import absent_context as cross_absent_context
+from fluxes.cross_market.render import day_lines as cross_day_lines
+from fluxes.cross_market.render import day_to_dict as cross_day_to_dict
+from fluxes.cross_market.render import minute_to_dict as cross_minute_to_dict
+from fluxes.cross_market.render import skipped_lines as cross_skipped_lines
+from fluxes.cross_market.render import spy_spx_lines, spy_spx_to_dict
 from fluxes.ingestion.federgex.capture import Classification, SnapshotCapture
 from fluxes.ingestion.federgex.client import FederGexClient, key_injection_from_env, limiter_windows
 from fluxes.ingestion.federgex.discovery import discover, render_markdown
@@ -147,7 +156,7 @@ from fluxes.runtime.inventory import (
     write_inventory,
 )
 from fluxes.runtime.session import ChildSpec, SessionOutcome, Supervisor
-from fluxes.runtime.validation_runs import options_validation
+from fluxes.runtime.validation_runs import cross_market_validation, options_validation
 from fluxes.storage.layout import inventory_dir, raw_stream_dir
 from fluxes.storage.raw_archive import RawArchiveWriter, RawRecord, iter_records
 from fluxes.tools import conformite as conf
@@ -496,7 +505,8 @@ class _OptionsFeed:
     and read lazily (never the whole archive at once): at the end of each bar, the options engines read the
     responses received before it, then close their minutes ended by it; the conditions of the context
     channel (config/options.yaml) at that time join the bar's. Only the archive days of the ES segments
-    are read; the responses of the days before the first bar are skipped."""
+    are read; the responses of the days before the first bar are skipped. ``listeners`` (the cross-market
+    engine) are given each observation read during the ES stream."""
 
     def __init__(
         self,
@@ -532,6 +542,7 @@ class _OptionsFeed:
         self._next: RawRecord | None = next(self._records, None)
         self.read: Counter[str] = Counter()
         self.skipped = 0
+        self.listeners: list[Callable[[SnapshotObservation], None]] = []
         self._floor_ns: int | None = None
         self._last_ns: int | None = None
 
@@ -542,6 +553,8 @@ class _OptionsFeed:
         return datetime_to_ns(datetime.combine(day, clock_time(0), tzinfo=ns_to_zone(ts_ns, zone).tzinfo))
 
     def _read_before(self, until_ns: int, events: list[OptionsEvent] | None) -> None:
+        """``events`` None: the end of the ES stream (the rest of its last day, for the day profiles of the
+        options engines): nothing then goes to the listeners, whose ES prices stopped with the stream."""
         while self._next is not None and self._next.ts_recv_ns < until_ns:
             record = self._next
             self._next = next(self._records, None)
@@ -557,8 +570,12 @@ class _OptionsFeed:
             )
             self.read[record.stream] += 1
             step = self.output.on_observation(obs)
-            if step is not None and events is not None:
+            if events is None:
+                continue
+            if step is not None:
                 events.extend(step.events)
+            for listener in self.listeners:
+                listener(obs)
 
     def advance(self, until_ns: int) -> list[OptionsEvent]:
         """The options events known by ``until_ns`` (the end of an ES bar)."""
@@ -596,6 +613,116 @@ class _OptionsFeed:
             f"barre) : {self.skipped}",
             *self.output.report_lines(),
         ]
+
+
+class _CrossOutput:
+    """Cross-market mapping v1 (4.7) in a replay with ``--resultats``: fed the ES trades, the FederGEX
+    observations read beside the bars (``_OptionsFeed.listeners``) and the closed bars; its conditions
+    join each bar's (mapping status of the context channel's spot, where the close stands against the
+    mapped levels); its minutes, sessions and SPY / SPX days are appended to a JSON-lines file. An error
+    stops this engine only, never the bars, the recording nor the other analyses."""
+
+    def __init__(
+        self, cfg: FluxesConfig, monitor: MonitorSettings, path: Path | None, *, quiet: bool
+    ) -> None:
+        self.engine = CrossMarketEngine(cfg.cross_market, monitor)
+        self.label = clock_label(cfg.general.runtime.display_timezone)
+        self.path = path
+        self.quiet = quiet
+        self.error: str | None = None
+        self.days: list[CrossDay] = []
+        self.spy_spx: list[SpySpxDay] = []
+        self._file: TextIO | None = None
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._file = path.open("w", encoding="utf-8")
+
+    def _failed(self, exc: Exception) -> None:
+        self.error = f"{type(exc).__name__} : {exc}"
+        print(
+            f"  MOTEUR INTER-MARCHÉS v1 ARRÊTÉ (erreur interne {self.error}) : les barres et les autres "
+            "analyses continuent ; signalez cette erreur.",
+            flush=True,
+        )
+
+    def _emit(self, step: CrossStep) -> None:
+        self.days.extend(step.days)
+        self.spy_spx.extend(step.spy_spx)
+        if not self.quiet:
+            for day in step.days:
+                for line in cross_day_lines(day, self.label):
+                    print(line, flush=True)
+        if self._file is None:
+            return
+        records = [cross_minute_to_dict(minute, self.label) for minute in step.minutes]
+        records += [cross_day_to_dict(day, self.label) for day in step.days]
+        records += [spy_spx_to_dict(day) for day in step.spy_spx]
+        for record in records:
+            self._file.write(json.dumps(record, ensure_ascii=False) + "\n")
+        if records:
+            self._file.flush()
+
+    def _run(self, action: Callable[[], CrossStep]) -> CrossStep | None:
+        """``action``'s step, emitted; None once the engine is stopped."""
+        if self.error is not None:
+            return None
+        try:
+            step = action()
+            self._emit(step)
+        except Exception as exc:  # noqa: BLE001 - the cross-market engine never stops the rest
+            self._failed(exc)
+            return None
+        return step
+
+    def on_trade(self, symbol: str, ts_ns: int, price_ticks: int) -> None:
+        if self.error is None:
+            try:
+                self.engine.on_trade(symbol, ts_ns, price_ticks)
+            except Exception as exc:  # noqa: BLE001 - same isolation
+                self._failed(exc)
+
+    def on_observation(self, obs: SnapshotObservation) -> None:
+        self._run(lambda: self.engine.on_observation(obs))
+
+    def on_bar(self, bar: FlowBar, spec: InstrumentSpec) -> Context:
+        """The conditions at the end of ``bar`` (NON_MESURE then INDETERMINE once the engine is stopped)."""
+        step = self._run(lambda: self.engine.on_bar(bar, spec))
+        return cross_absent_context() if step is None else step.context
+
+    def finish(self) -> None:
+        """End of the stream: the waiting responses are paired with the ES trades received, the sessions
+        under way are closed as far as the ES stream went."""
+        self._run(self.engine.finish)
+
+    def close(self) -> None:
+        if self._file is not None:
+            self._file.close()
+            self._file = None
+
+    def report_lines(self) -> list[str]:
+        lines = [line for day in self.days for line in cross_day_lines(day, self.label)]
+        lines += [line for day in self.spy_spx for line in spy_spx_lines(day)]
+        lines += cross_skipped_lines(self.engine.skipped, self.engine.fresh)
+        if self.error is not None:
+            lines.append(
+                f"Moteur inter-marchés v1 arrêté en cours de flux par une erreur interne : {self.error}"
+            )
+        if self.path is not None and (self.days or self.spy_spx):
+            lines.append(f"Inter-marchés v1 détaillé (minutes, journées, SPY / SPX) : {self.path}")
+        return lines
+
+
+def _trades_to(*outputs: _OutcomeOutput | _CrossOutput | None) -> Callable[[str, int, int], None] | None:
+    """One listener of the ES trades for the outputs that follow them (each isolates its own errors)."""
+    listeners = [output.on_trade for output in outputs if output is not None]
+    if not listeners:
+        return None
+
+    def on_trade(symbol: str, ts_ns: int, price_ticks: int) -> None:
+        for listener in listeners:
+            listener(symbol, ts_ns, price_ticks)
+
+    return on_trade
 
 
 def cmd_federgex_rejouer(args: argparse.Namespace) -> int:
@@ -1105,6 +1232,7 @@ class _BarOutput:
         outcomes: _OutcomeOutput | None = None,
         volatility: _VolatilityOutput | None = None,
         options: _OptionsFeed | None = None,
+        cross: _CrossOutput | None = None,
     ) -> None:
         self.engine = engine
         self.path = path
@@ -1125,6 +1253,7 @@ class _BarOutput:
         self.outcome_lines: list[str] = []
         self.volatility = volatility
         self.options = options
+        self.cross = cross
         self._file = self._open(path)
         self._analysis_file = self._open(self.analysis_path)
         self._structure_file = self._open(self.structure_path)
@@ -1167,8 +1296,12 @@ class _BarOutput:
             if self.outcomes is not None:
                 self.outcomes.on_options_events(options_events)
             options_context = self.options.context(bar.end_ns)
+        cross_context: Context = ()
+        if self.cross is not None:
+            cross_context = self.cross.on_bar(bar, flow.spec)
         if self.outcomes is not None:
-            self.outcomes.on_bar(bar, flow.spec, _regime_context(volatility, structure) + options_context)
+            context = _regime_context(volatility, structure) + options_context + cross_context
+            self.outcomes.on_bar(bar, flow.spec, context)
         if self._file is None and self.kept is None:
             return
         line = json.dumps(bar_to_dict(bar, flow.spec, self.engine.settings), ensure_ascii=False)
@@ -1281,6 +1414,8 @@ class _BarOutput:
                 self.volatility.finish()
             if self.options is not None:
                 self.options.finish()
+            if self.cross is not None:
+                self.cross.finish()
             if self.outcomes is not None:
                 self.outcome_lines = self.outcomes.close()
         finally:
@@ -1292,6 +1427,8 @@ class _BarOutput:
                 self.volatility.close()
             if self.options is not None:
                 self.options.output.close()
+            if self.cross is not None:
+                self.cross.close()
 
 
 def _orderflow_settings(cfg: FluxesConfig, args: argparse.Namespace) -> OrderFlowSettings:
@@ -1363,6 +1500,9 @@ def _orderflow_report(
                 print(line)
     if output.options is not None:
         for line in output.options.report_lines():
+            print(line)
+    if output.cross is not None:
+        for line in output.cross.report_lines():
             print(line)
     notes = [*output.days_notes, *(output.volatility.notes if output.volatility is not None else ())]
     for note in notes:
@@ -1466,6 +1606,7 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
     suffix = args.enregistrement or args.jour or "tout"
     outcomes: _OutcomeOutput | None = None
     options: _OptionsFeed | None = None
+    cross: _CrossOutput | None = None
     if args.resultats:
         mapping, monitor = _federgex_engine(cfg)
         days = sorted({manifest.parent.name for manifest in archive.manifests})
@@ -1484,19 +1625,28 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
             },
         )
         options = _OptionsFeed(cfg, mapping, monitor, mode, days, options_output)
+        cross = _CrossOutput(
+            cfg,
+            monitor,
+            None
+            if args.sans_fichier
+            else cfg.paths.report_dir / "intermarche" / f"intermarche_rejeu_es_{suffix}.jsonl",
+            quiet=args.resume,
+        )
+        options.listeners.append(cross.on_observation)
         outcomes = _OutcomeOutput(
             cfg,
             settings,
             cfg.paths.report_dir / "resultats",
             suffix,
-            extra_dimensions=options_output.engine.context_names,
+            extra_dimensions=(*options_output.engine.context_names, *cross.engine.context_names),
         )
     engine = OrderFlowEngine(
         settings,
         cfg.instruments,
         data_mode=mode,
         symbols=args.symboles,
-        on_trade=None if outcomes is None else outcomes.on_trade,
+        on_trade=_trades_to(outcomes, cross),
     )
     folder = cfg.paths.report_dir / "orderflow"
     path = None if args.sans_fichier else folder / f"barres_rejeu_{suffix}.jsonl"
@@ -1538,6 +1688,7 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
             source=source,
         ),
         options=options,
+        cross=cross,
     )
     print(f"Rejeu order flow : {len(archive.manifests)} segment(s) scellé(s), chacun vérifié avant lecture.")
     print(_orderflow_banner(settings))
@@ -1547,6 +1698,15 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
             f"barres ; conditions du canal {cfg.options.context_channel} à la fin de chaque barre (moteurs "
             "options v1 NON VALIDÉS STATISTIQUEMENT, config/options.yaml) ; chaque événement options devient "
             "une observation de chaque symbole, connue à sa réception (heure du PC)."
+        )
+    if cross is not None:
+        s = cfg.cross_market
+        print(
+            f"Contexte inter-marchés (--resultats) : niveaux du canal {s.context_channel} portés sur la "
+            f"grille de chaque symbole par le rapport ES / spot mesuré sur les {s.window_minutes} dernières "
+            "minutes (moteur inter-marchés v1 NON VALIDÉ STATISTIQUEMENT, config/cross_market.yaml) ; "
+            "position de la clôture de chaque barre face au zéro gamma et aux niveaux majeurs, INDETERMINE "
+            "quand la correspondance n'est pas OK."
         )
     try:
         stats = replay_orderflow(archive.manifests, engine, output)
@@ -2054,6 +2214,31 @@ def cmd_valider_options(args: argparse.Namespace) -> int:
     return 0 if report.found else 1
 
 
+def cmd_valider_intermarche(args: argparse.Namespace) -> int:
+    """Measures of the cross-market mapping v1 on the recorded ES stream and the archived FederGEX
+    responses of the same days (read-only)."""
+    cfg = _setup(args)
+    mapping, monitor = _federgex_engine(cfg)
+    folder = None if args.sans_fichier else cfg.paths.report_dir / "validation"
+    print(
+        "Validation du moteur inter-marchés sur vos enregistrements ES et FederGEX "
+        f"({f'journée {args.jour}' if args.jour else 'toutes les journées'}) : lecture seule."
+    )
+    report = cross_market_validation(
+        cfg,
+        mapping,
+        monitor,
+        day=args.jour,
+        symbols=args.symboles,
+        test_data=bool(args.donnees_de_test),
+        folder=folder,
+        bar_seconds=args.barre,
+    )
+    for line in report.lines:
+        print(line)
+    return 0 if report.found else 1
+
+
 def _ligne_comptes(titre: str, exigences: tuple[conf.Exigence, ...]) -> str:
     compte = conf.compter(exigences)
     titre = titre if len(titre) <= _LARGEUR else titre[: _LARGEUR - 1] + "…"
@@ -2381,6 +2566,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     val_options.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
     val_options.set_defaults(func=cmd_valider_options)
+    val_cross = valider.add_parser(
+        "intermarche",
+        help="moteur inter-marchés v1 sur vos enregistrements ES et réponses FederGEX : paires, basis, "
+        "correspondance des niveaux, décalage",
+    )
+    val_cross.add_argument(
+        "--jour", metavar="AAAA-MM-JJ", help="un seul jour d'archive (UTC ; défaut : tous)"
+    )
+    val_cross.add_argument("--symboles", nargs="+", metavar="SYMBOLE", help="ex. ESZ6 (défaut : tous)")
+    val_cross.add_argument(
+        "--barre", type=float, default=60.0, help="durée d'une barre en secondes (défaut 60)"
+    )
+    val_cross.add_argument(
+        "--sans-fichier", action="store_true", help="ne rien écrire dans reports/validation"
+    )
+    val_cross.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
+    val_cross.set_defaults(func=cmd_valider_intermarche)
 
     conformite = sub.add_parser("conformite", help="état de chaque exigence du cahier des charges")
     conformite.add_argument("--details", action="store_true", help="lister chaque exigence")

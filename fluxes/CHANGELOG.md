@@ -154,6 +154,22 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
   Console compacte, détail dans `reports/validation/` (usage personnel, à ne pas publier). Ces
   contrôles disent si les moteurs lisent correctement vos données, jamais si une mesure prédit
   quoi que ce soit. Méthode : `docs/formulas/validation_options_v1.md`.
+* Correspondance inter-marchés v1 (4.7), **non validée statistiquement**, avec des paramètres de
+  départ (`config/cross_market.yaml`) :
+  - paires mesurées : spot FederGEX d'une réponse nouvelle à l'heure de son snapshot, dernière
+    transaction ES ou MES à cette heure (au plus 1 s avant, dans une barre complète) ; l'horloge
+    du PC n'y entre pas ;
+  - rapport ES / canal et basis sur les 5 dernières minutes : 80 % centraux, au moins 10 paires ;
+  - spot, zéro gamma et niveaux majeurs portés sur la grille ES avec leur incertitude, jamais
+    recopiés ; `REJETE` quand l'incertitude dépasse la moitié de l'écart des strikes ;
+  - diagnostics jamais appliqués : décalage d'horloge le moins dispersé, couverture un pas en
+    avant, erreur du centre, rapport SPY / SPX ;
+  - 4 conditions de plus pour chaque observation de `fluxes orderflow rejouer --resultats`
+    (`reports/intermarche/`), en rejeu seulement. Une erreur interne n'arrête que lui.
+
+  Vérification sur vos enregistrements : `fluxes valider intermarche`, écrite et testée sur données
+  synthétiques, **pas encore lancée sur vos données réelles**. Méthode :
+  `docs/formulas/cross_market_v1.md`.
 
 ## Phase 2 (2026-12-03)
 

@@ -58,9 +58,12 @@ sections:
     - docs/formulas/options_v1.md
     - tests/unit/test_orderflow.py::test_an_analysis_error_never_stops_the_bars
     - tests/unit/test_options.py::test_options_errors_stop_the_options_engines_only
-    reste: 'construire le moteur inter-marchés (4.7) avec ses tests ; order flow, structure de marché, volatilité
-      et options (4.1 à 4.3) sont faits, chacun documenté (docs/formulas/), testé et isolé : une erreur interne
-      n''arrête que lui'
+    - docs/formulas/cross_market_v1.md
+    - tests/unit/test_cross_market.py::test_a_cross_market_error_stops_that_engine_only
+    reste: 'faire tourner l''inter-marchés (4.7) sur vos enregistrements réels des deux flux (uv run fluxes valider
+      intermarche) ; les sept moteurs (order flow, structure de marché, volatilité, options 4.1 à 4.3,
+      inter-marchés) sont écrits, chacun documenté (docs/formulas/), testé sur données synthétiques et isolé : une
+      erreur interne n''arrête que lui'
   - GEX Volume net.
   - GEX OI net.
   - texte: Concentrations Gamma par strike.
@@ -314,8 +317,8 @@ sections:
     - docs/formulas/options_v1.md
     - tests/unit/test_options.py::test_a_greek_block_older_than_the_maximum_age_gives_no_value
     - tests/unit/test_orderflow.py::test_cli_replay_joins_the_options_context_and_events_to_the_bars
-    reste: étude sur plusieurs semaines de séances enregistrées des deux flux (phase 6) ; la correspondance des
-      niveaux SPX et ES relève du moteur inter-marchés (4.7)
+    - tests/unit/test_cross_market.py::test_cli_replay_joins_the_cross_market_context_to_the_bars
+    reste: étude sur plusieurs semaines de séances enregistrées des deux flux (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -1616,7 +1619,25 @@ sections:
     phase: 4
     depend_de: *id002
   exigences:
-  - Construire un modèle de relation SPX/SPY ↔ ES/MES.
+  - texte: Construire un modèle de relation SPX/SPY ↔ ES/MES.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/cross_market/engine.py
+    - docs/formulas/cross_market_v1.md
+    - config/cross_market.yaml
+    - tests/unit/test_cross_market.py::test_a_steady_relation_is_mapped_and_covers_the_next_pair
+    - tests/unit/test_cross_market.py::test_cli_replay_joins_the_cross_market_context_to_the_bars
+    - tests/unit/test_cross_market.py::test_cli_validates_the_mapping_on_the_recordings
+    reste: faire tourner le moteur sur vos enregistrements réels des deux flux (uv run fluxes valider intermarche) ;
+      validation statistique des paramètres de départ (config/cross_market.yaml, PROVISIONAL) sur plusieurs
+      semaines (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Inter-marchés v1, NON VALIDÉ STATISTIQUEMENT : paires mesurées (spot FederGEX à l''heure du snapshot,
+      dernière transaction ES à cette heure), rapport ES / canal sur une fenêtre glissante de 5 min, jamais un écart
+      supposé constant ; en rejeu seulement (deux processus séparés en séance). docs/formulas/cross_market_v1.md.'
   - texte: Synchronisation des horodatages.
     statut: PARTIEL
     preuves:
@@ -1624,21 +1645,61 @@ sections:
     - tests/unit/test_core_time.py::test_epoch_to_ns_is_exact
     - tests/unit/test_core_time.py::test_zone_conversion_follows_dst
     - tests/unit/test_data_quality.py::test_clock_skew_statuses
-    reste: aligner FederGEX et le flux futures sur une même horloge (phase 4) ; resynchroniser l'horloge du PC (retard
-      d'au moins 0,22 s mesuré le 2026-12-04)
+    - tests/unit/test_cross_market.py::test_pairs_need_a_recent_trade_in_a_complete_bar
+    - tests/unit/test_cross_market.py::test_the_lag_diagnostic_finds_a_late_spot_but_never_applies_it
+    reste: mesurer le décalage entre l'heure du spot FederGEX et l'heure de la bourse sur plusieurs séances réelles
+      (uv run fluxes valider intermarche) avant de toucher lag_seconds ; resynchroniser l'horloge du PC (retard d'au
+      moins 0,22 s mesuré le 2026-12-04), qui date la réception FederGEX
     depend_de: *id002
-  - Relation entre les prix.
-  - Surveillance du basis ES/SPX.
-  - texte: Relation SPY/SPX.
-    statut: A_FAIRE
+    note: 'Une paire n''utilise que des heures extérieures au PC (heure du snapshot FederGEX, heure source de la
+      bourse) ; le PC n''entre que dans la fraîcheur et le contexte (heure de réception). Le décalage le moins
+      dispersé est rapporté, jamais appliqué. docs/formulas/cross_market_v1.md §3, §8.'
+  - texte: Relation entre les prix.
+    statut: PARTIEL
     phase: 4
-    note: Réalisable avec les seules données FederGEX.
+    preuves:
+    - src/fluxes/cross_market/engine.py
+    - tests/unit/test_cross_market.py::test_the_window_sets_aside_k_pairs_at_each_end
+    - tests/unit/test_cross_market.py::test_a_steady_relation_is_mapped_and_covers_the_next_pair
+    reste: mesurer sur vos enregistrements réels (uv run fluxes valider intermarche) ; validation hors échantillon
+      (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: Rapport ES / canal (multiplicatif, le contrat est l'indice porté jusqu'à l'échéance) et basis ES - canal
+      de chaque paire, par canal et par symbole ; intervalle des 80 % centraux sur la fenêtre, au moins 10 paires.
+  - texte: Surveillance du basis ES/SPX.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/cross_market/render.py
+    - src/fluxes/validation/cross_market_checks.py
+    - tests/unit/test_cross_market.py::test_records_lines_and_checks_of_a_session
+    reste: mesurer sur vos enregistrements réels (uv run fluxes valider intermarche)
+    depend_de:
+    - rithmic
+    note: Basis médian de chaque minute (reports/intermarche, reports/validation/intermarche_<…>_minutes.csv) et
+      bilan de chaque séance (premier, dernier, plus bas, plus haut).
+  - texte: Relation SPY/SPX.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/cross_market/engine.py
+    - tests/unit/test_cross_market.py::test_spy_and_spx_snapshots_close_in_time_give_their_ratio
+    reste: mesurer sur vos réponses réelles des deux canaux (uv run fluxes valider intermarche, limitée à la période
+      couverte par l'enregistrement ES)
+    note: 'Réalisable avec les seules données FederGEX : chaque snapshot SPY nouveau est apparié au snapshot SPX
+      nouveau le plus proche en heure du fournisseur (moins de 1 s) ; rapport, dispersion, écart.'
   - texte: Prise en compte des sessions.
     statut: PARTIEL
     preuves:
     - config/sessions.yaml
     - tests/unit/test_core_time.py::test_zone_conversion_follows_dst
+    - tests/unit/test_cross_market.py::test_a_snapshot_time_before_the_open_makes_no_pair
+    - tests/unit/test_cross_market.py::test_a_session_closes_once_its_responses_are_all_read
     reste: vérifier les horaires sur la page officielle CME et définir le calendrier des jours fériés
+    note: Paires et conditions seulement dans la séance régulière (09:30-16:00 New York) ; une journée est close
+      34 s après 16:00 ; chaque contrat (roulement compris) a sa propre série.
   - texte: Métadonnées propres à chaque instrument.
     statut: FAIT
     preuves:
@@ -1647,17 +1708,61 @@ sections:
     - tests/unit/test_core_instruments.py::test_project_instrument_file_is_consistent
     - tests/unit/test_core_instruments.py::test_index_requires_price_decimals
     - tests/unit/test_core_instruments.py::test_dollar_value
-  - Correspondance des prix.
-  - Évolution du basis.
-  - Contrôle de qualité.
-  - texte: Ne jamais copier directement un strike SPX comme niveau de prix ES ou MES.
+  - texte: Correspondance des prix.
     statut: PARTIEL
+    phase: 4
     preuves:
+    - src/fluxes/cross_market/engine.py
+    - tests/unit/test_cross_market.py::test_a_level_is_carried_onto_the_es_grid_never_copied
+    - tests/unit/test_cross_market.py::test_a_close_stands_above_inside_or_below_an_ok_zone_only
+    - tests/unit/test_cross_market.py::test_an_uncertain_mapping_is_rejected_and_says_nothing_of_the_levels
+    reste: mesurer la part des minutes OK, REJETE et NON_MESURE sur vos enregistrements réels (uv run fluxes valider
+      intermarche)
+    depend_de:
+    - rithmic
+    note: Zone ES d'un niveau [L x bas, L x haut] élargie à la grille des ticks, centre L x médian, incertitude =
+      demi-largeur ; positions de la clôture de chaque barre face au zéro gamma et aux niveaux majeurs.
+  - texte: Évolution du basis.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/cross_market/render.py
+    - tests/unit/test_cross_market.py::test_records_lines_and_checks_of_a_session
+    - tests/unit/test_cross_market.py::test_cli_replay_joins_the_cross_market_context_to_the_bars
+    reste: suivre le basis de séance en séance sur vos enregistrements réels, roulement de contrat compris
+    depend_de:
+    - rithmic
+    - historique
+  - texte: Contrôle de qualité.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/validation/cross_market_checks.py
+    - tests/unit/test_cross_market.py::test_pairs_need_a_recent_trade_in_a_complete_bar
+    - tests/unit/test_cross_market.py::test_the_context_needs_a_usable_and_recent_response
+    - tests/unit/test_cross_market.py::test_a_steady_relation_is_mapped_and_covers_the_next_pair
+    reste: mesurer la couverture un pas en avant et l'erreur du centre sur vos enregistrements réels (uv run fluxes
+      valider intermarche)
+    depend_de:
+    - rithmic
+    note: Seules les réponses nouvelles de la séance font des paires, avec une transaction ES d'au plus 1 s dans une
+      barre complète ; chaque nouvelle paire est comparée à la zone de la fenêtre qui la précède.
+  - texte: Ne jamais copier directement un strike SPX comme niveau de prix ES ou MES.
+    statut: FAIT
+    preuves:
+    - src/fluxes/cross_market/engine.py
     - tests/unit/test_core_instruments.py::test_index_has_no_tick_grid
-    reste: modèle de correspondance avec mesure d'incertitude (phase 4)
-    depend_de: *id002
-    note: Un prix d'indice ne peut pas être converti en ticks ES sans correspondance explicite.
+    - tests/unit/test_cross_market.py::test_a_level_is_carried_onto_the_es_grid_never_copied
+    note: Un prix SPX ou SPY n'atteint la grille ES ou MES que par la correspondance mesurée (rapport de la fenêtre,
+      zone, incertitude), jamais par copie.
   - texte: Si l'incertitude de correspondance devient trop élevée, rejeter les scénarios qui en dépendent.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 5
+    preuves:
+    - tests/unit/test_cross_market.py::test_an_uncertain_mapping_is_rejected_and_says_nothing_of_the_levels
+    - tests/unit/test_cross_market.py::test_the_context_needs_a_usable_and_recent_response
+    reste: les scénarios (chapitre 5) restent à construire ; ils devront refuser toute condition intermarche_*
+      autre que OK
     depend_de: *id002
+    note: Correspondance REJETE quand l'incertitude dépasse la moitié de l'écart entre les strikes autour du niveau ;
+      les positions passent alors à INDETERMINE.
