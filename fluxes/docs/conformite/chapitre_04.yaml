@@ -30,10 +30,12 @@ sections:
     - src/fluxes/validation/federgex_checks.py
     - docs/formulas/validation_options_v1.md
     - tests/unit/test_validation_options.py::test_cli_validates_the_archive_without_writing_any_profile
-    reste: lancer « uv run fluxes valider options » sur vos réponses réelles
-      archivées (cohérence des horodatages, fraîcheur, changements de régime, deux passes identiques), outil prêt et
-      essayé sur données synthétiques seulement ; rejouer les réponses FederGEX réelles déjà archivées
-      (uv run fluxes federgex rejouer) pour construire
+    - tests/unit/test_runtime_session.py::test_the_day_validations_follow_the_bilan_and_never_cost_it
+    essai_reel: '2026-12-08, votre PC : « fluxes valider options » sur une séance réelle complète de SPX et SPY
+      (horodatages, fraîcheur, changements de régime, deux passes identiques) ; points à examiner expliqués :
+      horloge du PC en retard sur celle de FederGEX, blocs Greeks parfois calculés après l''horodatage du snapshot
+      (aucune donnée utilisée avant sa réception)'
+    reste: refaire ces contrôles chaque jour (désormais en fin de « fluxes seance ») ; construire
       la référence des séances précédentes, puis suivi en direct ; variations, niveaux et impulsions INDETERMINE
       tant que la référence est insuffisante (environ 4 à 7 séances enregistrées) ; validation statistique des
       paramètres de départ (config/options.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique, hors
@@ -218,10 +220,12 @@ sections:
     - src/fluxes/validation/federgex_checks.py
     - docs/formulas/validation_options_v1.md
     - tests/unit/test_validation_options.py::test_cli_validates_the_archive_without_writing_any_profile
-    reste: lancer « uv run fluxes valider options » sur vos réponses réelles
-      archivées (cohérence des horodatages, fraîcheur, changements de régime, deux passes identiques), outil prêt et
-      essayé sur données synthétiques seulement ; rejouer les réponses FederGEX réelles déjà archivées
-      (uv run fluxes federgex rejouer) pour construire
+    - tests/unit/test_runtime_session.py::test_the_day_validations_follow_the_bilan_and_never_cost_it
+    essai_reel: '2026-12-08, votre PC : « fluxes valider options » sur une séance réelle complète de SPX et SPY
+      (horodatages, fraîcheur, changements de régime, deux passes identiques) ; points à examiner expliqués :
+      horloge du PC en retard sur celle de FederGEX, blocs Greeks parfois calculés après l''horodatage du snapshot
+      (aucune donnée utilisée avant sa réception)'
+    reste: refaire ces contrôles chaque jour (désormais en fin de « fluxes seance ») ; construire
       la référence des séances précédentes, puis suivi en direct ; variations, niveaux et impulsions INDETERMINE
       tant que la référence est insuffisante (environ 4 à 7 séances enregistrées) ; validation statistique des
       paramètres de départ (config/options.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique, hors
@@ -278,10 +282,12 @@ sections:
     - src/fluxes/validation/federgex_checks.py
     - docs/formulas/validation_options_v1.md
     - tests/unit/test_validation_options.py::test_cli_validates_the_archive_without_writing_any_profile
-    reste: lancer « uv run fluxes valider options » sur vos réponses réelles
-      archivées (cohérence des horodatages, fraîcheur, changements de régime, deux passes identiques), outil prêt et
-      essayé sur données synthétiques seulement ; rejouer les réponses FederGEX réelles déjà archivées
-      (uv run fluxes federgex rejouer) pour construire
+    - tests/unit/test_runtime_session.py::test_the_day_validations_follow_the_bilan_and_never_cost_it
+    essai_reel: '2026-12-08, votre PC : « fluxes valider options » sur une séance réelle complète de SPX et SPY
+      (horodatages, fraîcheur, changements de régime, deux passes identiques) ; points à examiner expliqués :
+      horloge du PC en retard sur celle de FederGEX, blocs Greeks parfois calculés après l''horodatage du snapshot
+      (aucune donnée utilisée avant sa réception)'
+    reste: refaire ces contrôles chaque jour (désormais en fin de « fluxes seance ») ; construire
       la référence des séances précédentes, puis suivi en direct ; variations INDETERMINE tant que la référence est
       insuffisante (environ 4 à 7 séances enregistrées) ; validation statistique des paramètres de départ
       (config/options.yaml, statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
@@ -1629,8 +1635,10 @@ sections:
     - tests/unit/test_cross_market.py::test_a_steady_relation_is_mapped_and_covers_the_next_pair
     - tests/unit/test_cross_market.py::test_cli_replay_joins_the_cross_market_context_to_the_bars
     - tests/unit/test_cross_market.py::test_cli_validates_the_mapping_on_the_recordings
-    reste: faire tourner le moteur sur vos enregistrements réels des deux flux (uv run fluxes valider intermarche) ;
-      validation statistique des paramètres de départ (config/cross_market.yaml, PROVISIONAL) sur plusieurs
+    essai_reel: '2026-12-07 et 2026-12-08, votre PC : « fluxes valider intermarche » et rejeu commun sur deux
+      séances réelles : niveaux SPX et SPY portés sur ES à toutes les minutes de la séance enregistrée,
+      incertitude bien en dessous de la limite configurée'
+    reste: validation statistique des paramètres de départ (config/cross_market.yaml, PROVISIONAL) sur plusieurs
       semaines (phase 6)
     depend_de:
     - rithmic
@@ -1647,8 +1655,11 @@ sections:
     - tests/unit/test_data_quality.py::test_clock_skew_statuses
     - tests/unit/test_cross_market.py::test_pairs_need_a_recent_trade_in_a_complete_bar
     - tests/unit/test_cross_market.py::test_the_lag_diagnostic_finds_a_late_spot_but_never_applies_it
-    reste: mesurer le décalage entre l'heure du spot FederGEX et l'heure de la bourse sur plusieurs séances réelles
-      (uv run fluxes valider intermarche) avant de toucher lag_seconds ; resynchroniser l'horloge du PC (retard d'au
+    essai_reel: '2026-12-07 et 2026-12-08, votre PC : « fluxes valider intermarche » et rejeu commun sur deux
+      séances réelles : le décalage le moins dispersé est le même d''une séance à l''autre pour chaque
+      canal, et différent entre SPX et SPY'
+    reste: décider de lag_seconds sur davantage de séances, avec une règle fixée d'avance (jamais d'après une
+      seule séance) ; resynchroniser l'horloge du PC (retard d'au
       moins 0,22 s mesuré le 2026-12-04), qui date la réception FederGEX
     depend_de: *id002
     note: 'Une paire n''utilise que des heures extérieures au PC (heure du snapshot FederGEX, heure source de la
@@ -1661,8 +1672,9 @@ sections:
     - src/fluxes/cross_market/engine.py
     - tests/unit/test_cross_market.py::test_the_window_sets_aside_k_pairs_at_each_end
     - tests/unit/test_cross_market.py::test_a_steady_relation_is_mapped_and_covers_the_next_pair
-    reste: mesurer sur vos enregistrements réels (uv run fluxes valider intermarche) ; validation hors échantillon
-      (phase 6)
+    essai_reel: '2026-12-07 et 2026-12-08, votre PC : « fluxes valider intermarche » et rejeu commun sur deux
+      séances réelles : rapport ES / canal mesuré à chaque paire'
+    reste: validation hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
@@ -1675,7 +1687,9 @@ sections:
     - src/fluxes/cross_market/render.py
     - src/fluxes/validation/cross_market_checks.py
     - tests/unit/test_cross_market.py::test_records_lines_and_checks_of_a_session
-    reste: mesurer sur vos enregistrements réels (uv run fluxes valider intermarche)
+    essai_reel: '2026-12-07 et 2026-12-08, votre PC : « fluxes valider intermarche » et rejeu commun sur deux
+      séances réelles : basis médian de chaque minute'
+    reste: suivre sa stabilité sur plusieurs semaines (désormais mesuré en fin de « fluxes seance »)
     depend_de:
     - rithmic
     note: Basis médian de chaque minute (reports/intermarche, reports/validation/intermarche_<…>_minutes.csv) et
@@ -1686,8 +1700,9 @@ sections:
     preuves:
     - src/fluxes/cross_market/engine.py
     - tests/unit/test_cross_market.py::test_spy_and_spx_snapshots_close_in_time_give_their_ratio
-    reste: mesurer sur vos réponses réelles des deux canaux (uv run fluxes valider intermarche, limitée à la période
-      couverte par l'enregistrement ES)
+    essai_reel: '2026-12-07 et 2026-12-08, votre PC : « fluxes valider intermarche » et rejeu commun sur deux
+      séances réelles : rapport SPY / SPX mesuré sur les snapshots proches en temps'
+    reste: suivre sa stabilité sur plusieurs semaines
     note: 'Réalisable avec les seules données FederGEX : chaque snapshot SPY nouveau est apparié au snapshot SPX
       nouveau le plus proche en heure du fournisseur (moins de 1 s) ; rapport, dispersion, écart.'
   - texte: Prise en compte des sessions.

@@ -2404,7 +2404,49 @@ def cmd_seance(args: argparse.Namespace) -> int:
     print()
     print("\n".join(lines))
     print(f"Bilan écrit : {bilan}")
+    _day_validations(args, day, test)
     return 0 if all(child.clean for child in outcome.children) else 1
+
+
+def _day_validations(args: argparse.Namespace, day: date, test: bool) -> None:
+    """After the bilan: the checks of the options engines and, when ES was collected, of the
+    cross-market mapping, on the day just archived (read-only, the same as « fluxes valider »). A check
+    that fails is reported and never costs the bilan, already written."""
+    if test or args.sans_federgex:
+        return  # both checks need FederGEX answers, which have no test data
+    jour = day.isoformat()
+    runs: list[tuple[str, Callable[[argparse.Namespace], int], argparse.Namespace]] = [
+        (
+            "options",
+            cmd_valider_options,
+            argparse.Namespace(canaux=None, jour=jour, sans_fichier=False, donnees_de_test=False),
+        )
+    ]
+    if not args.sans_orderflow:
+        runs.append(
+            (
+                "intermarche",
+                cmd_valider_intermarche,
+                argparse.Namespace(
+                    jour=jour,
+                    symboles=args.symboles,
+                    barre=args.barre,
+                    sans_fichier=False,
+                    donnees_de_test=False,
+                ),
+            )
+        )
+    print()
+    print("Validations du jour sur vos données réelles (lecture seule, quelques minutes)...", flush=True)
+    for name, command, namespace in runs:
+        print()
+        try:
+            command(namespace)
+        except Exception as exc:  # noqa: BLE001 - the session and its bilan are already done
+            print(
+                f"Validation {name} du jour impossible ({type(exc).__name__} : {exc}) : relancez "
+                f"« uv run fluxes valider {name} --jour {jour} »."
+            )
 
 
 # ------------------------------------------------------------------------------- conformite

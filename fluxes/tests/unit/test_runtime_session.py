@@ -384,3 +384,38 @@ def test_seance_runs_the_order_flow_collection_then_writes_inventory_and_report(
     assert content["mode"] == "SYNTHETIC_TEST"
     esz6 = next(s for s in content["flux"] if s["nom"] == "ESZ6")
     assert esz6["comptes"]["liaisons"] == 1
+
+
+# ============================================================== validations after the session
+def test_the_day_validations_follow_the_bilan_and_never_cost_it(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[tuple[str, dict[str, object]]] = []
+
+    def options(args: object) -> int:
+        calls.append(("options", vars(args)))
+        raise RuntimeError("archive illisible")  # the cross-market check must still run
+
+    def cross(args: object) -> int:
+        calls.append(("intermarche", vars(args)))
+        return 0
+
+    monkeypatch.setattr(cli, "cmd_valider_options", options)
+    monkeypatch.setattr(cli, "cmd_valider_intermarche", cross)
+    day = datetime(2026, 12, 8, tzinfo=UTC).date()
+    seance = cli.build_parser().parse_args(["seance", "--symboles", "ESZ6"])
+    cli._day_validations(seance, day, test=False)
+    assert [name for name, _ in calls] == ["options", "intermarche"]
+    assert calls[0][1]["jour"] == calls[1][1]["jour"] == "2026-12-08"
+    assert calls[1][1]["symboles"] == ["ESZ6"] and calls[1][1]["barre"] == 60.0
+    out = capsys.readouterr().out
+    assert "Validation options du jour impossible (RuntimeError : archive illisible)" in out
+    assert "uv run fluxes valider options --jour 2026-12-08" in out
+
+    calls.clear()
+    cli._day_validations(cli.build_parser().parse_args(["seance", "--sans-orderflow"]), day, test=False)
+    assert [name for name, _ in calls] == ["options"]  # no ES collected: nothing to pair
+    calls.clear()
+    cli._day_validations(cli.build_parser().parse_args(["seance", "--sans-federgex"]), day, test=False)
+    cli._day_validations(seance, day, test=True)
+    assert calls == []  # both checks need FederGEX answers, which have no test data

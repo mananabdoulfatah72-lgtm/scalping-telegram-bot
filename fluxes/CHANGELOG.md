@@ -212,6 +212,10 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
   entre deux liaisons. Entre deux liaisons, le résumé dit combien de messages la passerelle n'a pas
   envoyés faute de récepteur connecté, d'après son propre compteur : elle numérote aussi ces
   messages, par exemple entre deux suivis. Ce ne sont pas des pertes d'un enregistrement.
+* `fluxes seance` lance, après l'inventaire et le bilan, les contrôles du jour : `fluxes valider options`,
+  puis `fluxes valider intermarche` si ES a été collecté. Ils sont en lecture seule. Un contrôle qui
+  échoue est signalé, avec la commande pour le relancer ; le bilan déjà écrit n'est jamais touché.
+  Premiers contrôles sur une séance réelle complète (2026-12-08) : moteurs options et inter-marchés.
 
 ## Phase 2 (2026-12-03)
 
