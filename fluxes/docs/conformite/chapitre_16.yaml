@@ -367,8 +367,17 @@ sections:
   exigences:
   - Construire et tester chaque moteur séparément.
   - texte: Construire les correspondances, hypothèses, confluences, contradictions et modèles par horizon.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 5
+    preuves:
+    - src/fluxes/cross_market/engine.py
+    - src/fluxes/intelligence/fusion.py
+    - src/fluxes/validation/confluences.py
+    - tests/unit/test_confluences.py::test_cli_evaluates_the_frozen_confluences_on_the_fusion_tables
+    reste: contradictions (chapitre 6), modèles par horizon ; vos hypothèses à geler puis à juger sur données réelles
+    depend_de:
+    - historique
+    note: Correspondances SPX vers ES (intermarché v1), table de fusion v1 et protocole des confluences gelées.
   - texte: Développer Replay, Shadow Mode, métriques et tests de robustesse.
     statut: A_FAIRE
     phase: 6

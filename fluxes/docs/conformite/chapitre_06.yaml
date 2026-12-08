@@ -13,55 +13,126 @@ sections:
   - 'Combiner :'
   - 'Étudier au minimum les familles suivantes :'
   defaut:
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 5
-    note: Couche déjà nommée dans les contrats de preuve (AnalysisLayer).
+    preuves:
+    - src/fluxes/intelligence/fusion.py
+    - docs/formulas/fusion_v1.md
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    - tests/unit/test_fusion.py::test_a_row_is_read_back_as_written
+    reste: aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)
+    depend_de:
+    - historique
+    note: Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par
+      ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées.
   exigences:
   - 1. Options Intelligence.
   - 2. Gamma Dynamics.
   - 3. Greeks Intelligence.
   - texte: 4. Futures Order Flow.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 5
+    preuves:
+    - src/fluxes/intelligence/fusion.py
+    - docs/formulas/fusion_v1.md
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    - tests/unit/test_fusion.py::test_a_row_is_read_back_as_written
+    reste: aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)
     depend_de: &id001
     - rithmic
-    note: Couche déjà nommée dans les contrats de preuve (AnalysisLayer).
+    - historique
+    note: Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par
+      ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées.
   - texte: 5. Comportement du DOM.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 5
+    preuves:
+    - src/fluxes/intelligence/fusion.py
+    - docs/formulas/fusion_v1.md
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    - tests/unit/test_fusion.py::test_a_row_is_read_back_as_written
+    reste: les éléments restants du moteur DOM (4.4) ; aucune combinaison encore jugée hors échantillon sur données
+      réelles (confluences gelées, phase 6)
     depend_de: *id001
-    note: Couche déjà nommée dans les contrats de preuve (AnalysisLayer).
+    note: Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par
+      ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées.
   - texte: 6. Market Structure.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 5
+    preuves:
+    - src/fluxes/intelligence/fusion.py
+    - docs/formulas/fusion_v1.md
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    - tests/unit/test_fusion.py::test_a_row_is_read_back_as_written
+    reste: aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)
     depend_de: *id001
-    note: Couche déjà nommée dans les contrats de preuve (AnalysisLayer).
+    note: Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par
+      ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées.
   - texte: 7. Volatility Regime.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 5
+    preuves:
+    - src/fluxes/intelligence/fusion.py
+    - docs/formulas/fusion_v1.md
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    - tests/unit/test_fusion.py::test_a_row_is_read_back_as_written
+    reste: aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)
     depend_de: *id001
-    note: Couche déjà nommée dans les contrats de preuve (AnalysisLayer).
+    note: Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par
+      ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées.
   - texte: 8. Cross-Market Mapping.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 5
+    preuves:
+    - src/fluxes/intelligence/fusion.py
+    - docs/formulas/fusion_v1.md
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    - tests/unit/test_fusion.py::test_a_row_is_read_back_as_written
+    reste: aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)
     depend_de: *id001
-    note: Couche déjà nommée dans les contrats de preuve (AnalysisLayer).
+    note: Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par
+      ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées.
   - texte: 9. Horizon de trading.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 5
-    note: Horizon déjà présent dans le contrat de scénario.
+    preuves:
+    - docs/formulas/fusion_v1.md
+    - src/fluxes/validation/confluences.py
+    - tests/unit/test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event
+    reste: choisir l'horizon d'une configuration seulement après sa validation sur plusieurs horizons (5.5, phase 6)
+    depend_de:
+    - historique
+    note: Chaque ligne de la table de fusion porte ses résultats sur les 9 horizons ; chaque confluence gelée fixe
+      le sien avant son évaluation.
   - texte: Construire d'abord des hypothèses indépendantes, puis combiner leurs preuves.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 5
+    preuves:
+    - src/fluxes/validation/confluences.py
+    - docs/formulas/confluences_v1.md
+    - research/confluences_exemple.yaml
+    - tests/unit/test_confluences.py::test_a_condition_that_adds_nothing_fails_its_ablation
+    reste: vos hypothèses, écrites puis gelées, jugées sur les séances qui suivent leur gel (phase 6)
+    depend_de:
+    - historique
+    note: Une confluence est une hypothèse écrite et gelée avant son évaluation ; combinée, elle doit faire mieux
+      que chacune de ses conditions retirée.
 - id: 6-A
   titre: Configuration A — Gamma Zone Reversal
   debut: Configuration A — Gamma Zone Reversal
   defaut:
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 6
+    preuves:
+    - research/confluences_exemple.yaml
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it
+    reste: écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel
     depend_de: &id002
     - rithmic
     - historique
+    note: L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la
+      famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée.
   exigences:
   - Étudier si les réactions du prix autour des niveaux options présentent statistiquement des caractéristiques
     de retournement.
@@ -70,9 +141,16 @@ sections:
   titre: Configuration B — Gamma Context Breakout
   debut: Configuration B — Gamma Context Breakout
   defaut:
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 6
+    preuves:
+    - research/confluences_exemple.yaml
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it
+    reste: écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel
     depend_de: *id002
+    note: L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la
+      famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée.
   exigences:
   - Étudier si le contexte options, combiné au flux futures et à l'acceptation du prix, améliore la détection des
     breakouts.
@@ -80,18 +158,32 @@ sections:
   titre: Configuration C — Gamma Regime Expansion
   debut: Configuration C — Gamma Regime Expansion
   defaut:
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 6
+    preuves:
+    - research/confluences_exemple.yaml
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it
+    reste: écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel
     depend_de: *id002
+    note: L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la
+      famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée.
   exigences:
   - Étudier si les expositions options et la volatilité aident à identifier les périodes d'expansion directionnelle.
 - id: 6-D
   titre: Configuration D — Order Flow Only
   debut: Configuration D — Order Flow Only
   defaut:
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 6
+    preuves:
+    - research/confluences_exemple.yaml
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it
+    reste: écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel
     depend_de: *id002
+    note: L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la
+      famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée.
   exigences:
   - Construire un modèle indépendant sans FederGEX.
   - Il constitue le groupe de contrôle.
@@ -99,27 +191,45 @@ sections:
   titre: Configuration E — Structure + Order Flow
   debut: Configuration E — Structure + Order Flow
   defaut:
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 6
+    preuves:
+    - research/confluences_exemple.yaml
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it
+    reste: écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel
     depend_de: *id002
+    note: L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la
+      famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée.
   exigences:
   - Mesurer l'apport de la structure et de l'Order Flow sans données options.
 - id: 6-F
   titre: Configuration F — FLUXES complet
   debut: Configuration F — FLUXES complet
   defaut:
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 6
+    preuves:
+    - research/confluences_exemple.yaml
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it
+    reste: écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel
     depend_de: *id002
+    note: L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la
+      famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée.
   exigences:
   - Combiner les options validées, l'Order Flow, la structure et la volatilité.
   - Chaque famille doit être évaluée sur les différents horizons lorsque les données et la fréquence des observations
     le permettent.
   - texte: Ne jamais supposer que le modèle complet est automatiquement supérieur.
-    statut: A_FAIRE
+    statut: FAIT
     phase: 6
-    depend_de: *id002
-    note: Mesuré par les études d'ablation (chapitre 10).
+    preuves:
+    - src/fluxes/validation/confluences.py
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_a_condition_that_adds_nothing_fails_its_ablation
+    note: Toute confluence de plusieurs conditions est comparée à son absence et à chacune de ses conditions retirée
+      ; une seule comparaison non concluante suffit à la déclarer NON SUPÉRIEURE.
 - id: 6-contradictions
   titre: Détection des contradictions
   debut: Détection des contradictions

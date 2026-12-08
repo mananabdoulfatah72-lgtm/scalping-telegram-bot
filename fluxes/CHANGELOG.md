@@ -170,6 +170,32 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
   Vérification sur vos enregistrements : `fluxes valider intermarche`, écrite et testée sur données
   synthétiques, **pas encore lancée sur vos données réelles**. Méthode :
   `docs/formulas/cross_market_v1.md`.
+* Table de fusion v1 (chapitre 6 : un même cadre pour order flow, volatilité, structure, GEX, Gamma
+  Dynamics et Greeks). `fluxes orderflow rejouer --resultats` écrit aussi
+  `reports/resultats/fusion_rejeu_<...>.csv` :
+  - une ligne par barre de la séance régulière, avec les 20 conditions de tous les moteurs et les
+    événements du flux ES connus à sa clôture ;
+  - la complétude des données de la barre et les moteurs arrêtés ;
+  - à part, ses résultats sur les 9 horizons ;
+  - une empreinte des paramètres des moteurs : deux paramétrages ne se mélangent jamais.
+
+  Même archive et même configuration redonnent le même fichier, octet pour octet. Méthode :
+  `docs/formulas/fusion_v1.md`.
+* Confluences gelées v1 (chapitres 6, 10 et 12), écrites et testées sur données synthétiques ;
+  **aucune confluence n'est encore gelée ni jugée sur vos données** :
+  - `fluxes confluences geler` scelle vos hypothèses (`research/private/confluences.yaml`, hors
+    Git) dans un registre chaîné. Elles ne se modifient ni ne se retirent : une nouvelle version
+    est une nouvelle confluence. Une valeur, un genre ou un sens impossible est refusé avant le gel,
+    avec la liste des possibles ;
+  - `fluxes confluences evaluer` juge chaque confluence sur les seules séances après son gel, au
+    nombre fixé au gel. Elle est comparée à son absence et à chacune de ses conditions retirée
+    (ablation) : bootstrap par journées, correction de Holm sur tout le registre ;
+  - verdicts : en attente, échantillon insuffisant, non supérieure, supérieure hors échantillon.
+    Jamais « rentable » : la suite reste le mode shadow, puis 1 MES avec un risque d'au plus 250 $.
+
+  Exemple de forme par famille A à F du chapitre 6 : `research/confluences_exemple.yaml` (ce ne sont
+  pas des hypothèses ; leurs identifiants sont refusés au gel). Méthode :
+  `docs/formulas/confluences_v1.md`.
 
 ## Phase 2 (2026-12-03)
 

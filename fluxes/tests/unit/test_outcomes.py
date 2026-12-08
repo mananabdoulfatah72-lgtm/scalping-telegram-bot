@@ -344,7 +344,15 @@ def test_results_with_different_costs_are_never_mixed(cfg: FluxesConfig, costs: 
 
 @dataclass
 class StatusBar(Bar):
+    """A bar as the common replay gives it: its quality, and its data complete unless it has gaps."""
+
     status: QualityStatus = QualityStatus.OK
+
+    def content_gaps(self) -> list[str]:
+        return list(self.gaps)
+
+    def book_flow_gaps(self) -> list[str]:
+        return list(self.gaps)
 
 
 def structure_event(

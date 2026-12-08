@@ -172,7 +172,7 @@ Le 2026-12-08, vous avez ajouté deux règles :
      coûts, avec `fluxes orderflow rejouer --resultats`. Les réponses FederGEX archivées des mêmes
      jours y sont fusionnées dans l'ordre du temps depuis le 2026-12-08 (contexte options de chaque
      observation, événements options devenus observations), puis les conditions inter-marchés
-     (4.7). Reste la table des caractéristiques à date (cadre de fusion).
+     (4.7). La table de fusion à date existe depuis le 2026-12-08 (ci-dessous).
    * **Volatility & Regime (4.6)** : écrit et testé sur données synthétiques le 2026-12-08
      (`docs/formulas/volatility_v1.md`) ; il tourne avec `fluxes orderflow suivre` et `rejouer`.
      Les résultats futurs sont aussi répartis par période de la journée et par régime. Les
@@ -191,13 +191,24 @@ Le 2026-12-08, vous avez ajouté deux règles :
      sur vos enregistrements est `fluxes valider intermarche` : paires, décalage d'horloge, basis,
      correspondance, couverture. Restent son lancement sur votre PC, puis plusieurs séances des deux
      flux.
-   * **Cadre de fusion** : une table à date par barre ES réunissant order flow, volatilité,
-     structure, GEX, Gamma Dynamics, Greeks et inter-marchés, et le protocole de comparaison
-     des confluences (à faire, prochaine étape).
+   * **Cadre de fusion** : écrit et testé sur données synthétiques le 2026-12-08.
+     * La table à date (`docs/formulas/fusion_v1.md`) met une ligne par barre ES de la séance,
+       réunissant order flow, volatilité, structure, GEX, Gamma Dynamics, Greeks et inter-marchés.
+       Elle est écrite par `fluxes orderflow rejouer --resultats`.
+     * Le protocole des confluences gelées (`docs/formulas/confluences_v1.md`) s'utilise avec
+       `fluxes confluences geler` puis `evaluer`.
+     * Restent vos premières hypothèses à geler, puis leur jugement sur les séances qui suivent le
+       gel.
    * Order flow : éléments de 4.4 non encore faits (accélérations, divergences delta/prix,
      changements de déséquilibre du carnet…).
    * **Chapitres 5 et 6** : multi-horizons, configurations A à F, contradictions.
-3. Registre des configurations et moteur de validation (walk-forward, hors échantillon, ablation).
+3. Registre des configurations et moteur de validation. Le gel des confluences et leur jugement
+   hors échantillon, avec ablation et correction des tests multiples, existent depuis le
+   2026-12-08. Restent :
+   * le walk-forward ;
+   * la robustesse et la sensibilité des paramètres ;
+   * le registre des configurations complètes (entrée, invalidation, sortie).
+
    Ils sont testés sur données synthétiques, puis appliqués quand l'historique suffit.
 4. Contrôleur de risque Apex, déterministe et sans aucune action sur le compte.
    * **Contrôle d'un plan avant l'entrée.** La perte au stop vaut distance × taille × valeur du

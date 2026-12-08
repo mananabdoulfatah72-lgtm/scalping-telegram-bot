@@ -641,6 +641,44 @@ class CrossMarketSettings(Strict):
         return self
 
 
+# ============================================================================ confluences.yaml
+class ConfluenceSettings(Strict):
+    """Protocol of comparison of the frozen confluences (docs/formulas/confluences_v1.md). Statistical
+    conventions fixed before any evaluation, never adjusted on results: only PROVISIONAL is accepted."""
+
+    schema_version: Literal[1]
+    status: Literal["PROVISIONAL"]
+    alpha: float = Field(gt=0.0, le=0.1)
+    """Level of the one-sided test, after Holm's correction over every frozen confluence."""
+    replicates: int = Field(ge=999, le=100_000)
+    """Bootstrap draws (by day)."""
+    seed: int = Field(ge=0)
+    confidence: float = Field(ge=0.8, lt=1.0)
+    """Of the interval of the mean net result of the confluence."""
+    default_evaluation_days: int
+    """Sessions after the freeze on which a confluence is judged, when its file does not say."""
+    min_evaluation_days: int = Field(ge=5)
+    max_evaluation_days: int = Field(le=250)
+    min_present: int = Field(ge=10)
+    """Bars where the confluence holds, at least, in its sessions of evaluation."""
+    min_present_days: int = Field(ge=3)
+    """Distinct sessions where it holds, at least: the bootstrap resamples days."""
+    min_compared: int = Field(ge=10)
+    """Bars of each comparison group, at least."""
+    ok_bars_only: bool
+    """Only bars of quality OK (their data on time and complete) are evaluated."""
+    candidates_file: str = Field(min_length=1)
+    register_file: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if not self.min_evaluation_days <= self.default_evaluation_days <= self.max_evaluation_days:
+            raise ValueError("default_evaluation_days entre min_evaluation_days et max_evaluation_days")
+        if self.min_present_days > self.min_evaluation_days:
+            raise ValueError("min_present_days ne peut dépasser min_evaluation_days")
+        return self
+
+
 # =============================================================================== horizons.yaml
 class HorizonFamily(Strict):
     """One family of holding horizons (spec 5.1 to 5.3)."""

@@ -38,7 +38,7 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 
 ## Synthèse
 
-783 exigences : 275 faites, 293 partielles, 215 à faire, 0 bloquées.
+783 exigences : 276 faites, 328 partielles, 179 à faire, 0 bloquées.
 
 | Chapitre | Exigences | ✅ Fait | 🟡 Partiel | ⬜ À faire | ⛔ Bloqué |
 |---|---:|---:|---:|---:|---:|
@@ -48,33 +48,33 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 | 3. Sources et intégration des données | 112 | 82 | 29 | 1 | 0 |
 | 4. Moteurs quantitatifs principaux | 127 | 24 | 89 | 14 | 0 |
 | 5. Moteur multi-horizons | 70 | 1 | 28 | 41 | 0 |
-| 6. Intelligence multi-couches et contradictions | 33 | 0 | 6 | 27 | 0 |
+| 6. Intelligence multi-couches et contradictions | 33 | 1 | 25 | 7 | 0 |
 | 7. Moteur directionnel et justification des scénarios | 34 | 17 | 16 | 1 | 0 |
 | 8. Qualité et synchronisation des données | 22 | 9 | 13 | 0 | 0 |
 | 9. Historique, replay et mode ombre | 39 | 2 | 15 | 22 | 0 |
-| 10. Validation quantitative | 33 | 0 | 18 | 15 | 0 |
+| 10. Validation quantitative | 33 | 0 | 25 | 8 | 0 |
 | 11. Gestion du risque | 29 | 3 | 24 | 2 | 0 |
-| 12. Configurations et recherche | 17 | 0 | 2 | 15 | 0 |
+| 12. Configurations et recherche | 17 | 0 | 10 | 7 | 0 |
 | 13. Interface du terminal | 52 | 1 | 1 | 50 | 0 |
 | 14. Sécurité et conformité | 11 | 11 | 0 | 0 | 0 |
 | 15. Structure du projet | 36 | 23 | 13 | 0 | 0 |
-| 16. Méthode de développement | 41 | 32 | 4 | 5 | 0 |
+| 16. Méthode de développement | 41 | 32 | 5 | 4 | 0 |
 | 17. Critères d'acceptation | 21 | 16 | 3 | 2 | 0 |
 | 18. Première mission | 21 | 20 | 1 | 0 | 0 |
 | DF. Directive finale | 15 | 1 | 9 | 5 | 0 |
 | PI. Première instruction | 23 | 17 | 4 | 2 | 0 |
-| **Total** | 783 | 275 | 293 | 215 | 0 |
+| **Total** | 783 | 276 | 328 | 179 | 0 |
 
 ## Éléments extérieurs attendus
 
 | Dépendance | Ce qu'il faut | Exigences concernées |
 |---|---|---:|
-| `rithmic` | Flux futures réel ES/MES. Voie retenue : connexion Rithmic de votre compte Apex dans Quantower, lue par la passerelle de données FLUXES (API officielle Quantower, en local). Opérationnelle en direct : recettes du 2026-12-04 sur MESZ6 (nuit, 8 critères sur 8) et ESZ6 (séance américaine, 7 sur 8). Restent : l'horloge du PC, une coupure de la connexion Rithmic, le roulement de décembre. Voir docs/07. | 167 |
+| `rithmic` | Flux futures réel ES/MES. Voie retenue : connexion Rithmic de votre compte Apex dans Quantower, lue par la passerelle de données FLUXES (API officielle Quantower, en local). Opérationnelle en direct : recettes du 2026-12-04 sur MESZ6 (nuit, 8 critères sur 8) et ESZ6 (séance américaine, 7 sur 8). Restent : l'horloge du PC, une coupure de la connexion Rithmic, le roulement de décembre. Voir docs/07. | 166 |
 | `apex` | Règles de votre évaluation Apex Legacy 50K confirmées le 2026-12-04 par le texte officiel fourni par vous, et vos limites internes toutes déclarées le même jour, commissions et glissement compris : politique complète et vérifiée (config/risk/apex_50k.yaml). Rien n'attend plus de vous sur ce point. Voir docs/05. | 0 |
 | `commissions` | Commissions Rithmic d'Apex relevées le 2026-12-04 : ES 3,98 $, MES 1,02 $ aller-retour (config/costs.yaml), à confirmer sur un relevé de votre compte ; le glissement reste à mesurer. | 11 |
 | `support_federgex` | Réponse écrite du support FederGEX reçue le 2026-12-04 : sens des champs (DEX, Vanna, Charm, GEX, Flow, Build, horodatages) et règle des unités confirmés. Restent non précisés : unité, échéance et méthode des IV, et quelques champs annexes (priors, providerLevels, minDte) ; formules et conventions de signe non divulguées. Voir docs/07. | 8 |
 | `pc_windows` | Votre PC Windows 11 : installation, recettes live (MES, ES) et suivi FederGEX en séance faits le 2026-12-04 ; chaque nouvel essai réel s'y exécute. La session de développement tourne sous Linux et n'a pas accès à votre PC. | 6 |
-| `historique` | Plusieurs semaines de données réelles collectées (FederGEX et Rithmic) : aucune validation statistique n'est possible avant. | 145 |
+| `historique` | Plusieurs semaines de données réelles collectées (FederGEX et Rithmic) : aucune validation statistique n'est possible avant. | 161 |
 
 ## Détail
 
@@ -612,68 +612,68 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 6.01 | 1. Options Intelligence. | ⬜ À faire | 5 | Note : Couche déjà nommée dans les contrats de preuve (AnalysisLayer). |
-| 6.02 | 2. Gamma Dynamics. | ⬜ À faire | 5 | Note : Couche déjà nommée dans les contrats de preuve (AnalysisLayer). |
-| 6.03 | 3. Greeks Intelligence. | ⬜ À faire | 5 | Note : Couche déjà nommée dans les contrats de preuve (AnalysisLayer). |
-| 6.04 | 4. Futures Order Flow. | ⬜ À faire | 5 | **Dépend de :** rithmic<br>Note : Couche déjà nommée dans les contrats de preuve (AnalysisLayer). |
-| 6.05 | 5. Comportement du DOM. | ⬜ À faire | 5 | **Dépend de :** rithmic<br>Note : Couche déjà nommée dans les contrats de preuve (AnalysisLayer). |
-| 6.06 | 6. Market Structure. | ⬜ À faire | 5 | **Dépend de :** rithmic<br>Note : Couche déjà nommée dans les contrats de preuve (AnalysisLayer). |
-| 6.07 | 7. Volatility Regime. | ⬜ À faire | 5 | **Dépend de :** rithmic<br>Note : Couche déjà nommée dans les contrats de preuve (AnalysisLayer). |
-| 6.08 | 8. Cross-Market Mapping. | ⬜ À faire | 5 | **Dépend de :** rithmic<br>Note : Couche déjà nommée dans les contrats de preuve (AnalysisLayer). |
-| 6.09 | 9. Horizon de trading. | ⬜ À faire | 5 | Note : Horizon déjà présent dans le contrat de scénario. |
-| 6.10 | Construire d'abord des hypothèses indépendantes, puis combiner leurs preuves. | ⬜ À faire | 5 |  |
+| 6.01 | 1. Options Intelligence. | 🟡 Partiel | 5 | Preuves : `src/fluxes/intelligence/fusion.py`, `docs/formulas/fusion_v1.md`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`, `test_fusion.py::test_a_row_is_read_back_as_written`<br>**Reste :** aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)<br>**Dépend de :** historique<br>Note : Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées. |
+| 6.02 | 2. Gamma Dynamics. | 🟡 Partiel | 5 | Preuves : `src/fluxes/intelligence/fusion.py`, `docs/formulas/fusion_v1.md`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`, `test_fusion.py::test_a_row_is_read_back_as_written`<br>**Reste :** aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)<br>**Dépend de :** historique<br>Note : Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées. |
+| 6.03 | 3. Greeks Intelligence. | 🟡 Partiel | 5 | Preuves : `src/fluxes/intelligence/fusion.py`, `docs/formulas/fusion_v1.md`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`, `test_fusion.py::test_a_row_is_read_back_as_written`<br>**Reste :** aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)<br>**Dépend de :** historique<br>Note : Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées. |
+| 6.04 | 4. Futures Order Flow. | 🟡 Partiel | 5 | Preuves : `src/fluxes/intelligence/fusion.py`, `docs/formulas/fusion_v1.md`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`, `test_fusion.py::test_a_row_is_read_back_as_written`<br>**Reste :** aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)<br>**Dépend de :** rithmic, historique<br>Note : Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées. |
+| 6.05 | 5. Comportement du DOM. | 🟡 Partiel | 5 | Preuves : `src/fluxes/intelligence/fusion.py`, `docs/formulas/fusion_v1.md`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`, `test_fusion.py::test_a_row_is_read_back_as_written`<br>**Reste :** les éléments restants du moteur DOM (4.4) ; aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)<br>**Dépend de :** rithmic, historique<br>Note : Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées. |
+| 6.06 | 6. Market Structure. | 🟡 Partiel | 5 | Preuves : `src/fluxes/intelligence/fusion.py`, `docs/formulas/fusion_v1.md`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`, `test_fusion.py::test_a_row_is_read_back_as_written`<br>**Reste :** aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)<br>**Dépend de :** rithmic, historique<br>Note : Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées. |
+| 6.07 | 7. Volatility Regime. | 🟡 Partiel | 5 | Preuves : `src/fluxes/intelligence/fusion.py`, `docs/formulas/fusion_v1.md`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`, `test_fusion.py::test_a_row_is_read_back_as_written`<br>**Reste :** aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)<br>**Dépend de :** rithmic, historique<br>Note : Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées. |
+| 6.08 | 8. Cross-Market Mapping. | 🟡 Partiel | 5 | Preuves : `src/fluxes/intelligence/fusion.py`, `docs/formulas/fusion_v1.md`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`, `test_fusion.py::test_a_row_is_read_back_as_written`<br>**Reste :** aucune combinaison encore jugée hors échantillon sur données réelles (confluences gelées, phase 6)<br>**Dépend de :** rithmic, historique<br>Note : Table de fusion v1 (rejeu --resultats), une ligne par barre de la séance ; la couche y figure par ses conditions et ses événements connus à la clôture de la barre, utilisables par les confluences gelées. |
+| 6.09 | 9. Horizon de trading. | 🟡 Partiel | 5 | Preuves : `docs/formulas/fusion_v1.md`, `src/fluxes/validation/confluences.py`, `test_orderflow.py::test_cli_replay_measures_what_followed_each_bar_and_event`<br>**Reste :** choisir l'horizon d'une configuration seulement après sa validation sur plusieurs horizons (5.5, phase 6)<br>**Dépend de :** historique<br>Note : Chaque ligne de la table de fusion porte ses résultats sur les 9 horizons ; chaque confluence gelée fixe le sien avant son évaluation. |
+| 6.10 | Construire d'abord des hypothèses indépendantes, puis combiner leurs preuves. | 🟡 Partiel | 5 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `research/confluences_exemple.yaml`, `test_confluences.py::test_a_condition_that_adds_nothing_fails_its_ablation`<br>**Reste :** vos hypothèses, écrites puis gelées, jugées sur les séances qui suivent leur gel (phase 6)<br>**Dépend de :** historique<br>Note : Une confluence est une hypothèse écrite et gelée avant son évaluation ; combinée, elle doit faire mieux que chacune de ses conditions retirée. |
 
 #### 6-A — Configuration A — Gamma Zone Reversal
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 6-A.01 | Étudier si les réactions du prix autour des niveaux options présentent statistiquement des caractéristiques de retournement. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique |
-| 6-A.02 | Exiger des preuves de prix et une confirmation futures adaptée à l'horizon. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique |
+| 6-A.01 | Étudier si les réactions du prix autour des niveaux options présentent statistiquement des caractéristiques de retournement. | 🟡 Partiel | 6 | Preuves : `research/confluences_exemple.yaml`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it`<br>**Reste :** écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel<br>**Dépend de :** rithmic, historique<br>Note : L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée. |
+| 6-A.02 | Exiger des preuves de prix et une confirmation futures adaptée à l'horizon. | 🟡 Partiel | 6 | Preuves : `research/confluences_exemple.yaml`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it`<br>**Reste :** écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel<br>**Dépend de :** rithmic, historique<br>Note : L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée. |
 
 #### 6-B — Configuration B — Gamma Context Breakout
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 6-B.01 | Étudier si le contexte options, combiné au flux futures et à l'acceptation du prix, améliore la détection des breakouts. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique |
+| 6-B.01 | Étudier si le contexte options, combiné au flux futures et à l'acceptation du prix, améliore la détection des breakouts. | 🟡 Partiel | 6 | Preuves : `research/confluences_exemple.yaml`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it`<br>**Reste :** écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel<br>**Dépend de :** rithmic, historique<br>Note : L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée. |
 
 #### 6-C — Configuration C — Gamma Regime Expansion
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 6-C.01 | Étudier si les expositions options et la volatilité aident à identifier les périodes d'expansion directionnelle. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique |
+| 6-C.01 | Étudier si les expositions options et la volatilité aident à identifier les périodes d'expansion directionnelle. | 🟡 Partiel | 6 | Preuves : `research/confluences_exemple.yaml`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it`<br>**Reste :** écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel<br>**Dépend de :** rithmic, historique<br>Note : L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée. |
 
 #### 6-D — Configuration D — Order Flow Only
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 6-D.01 | Construire un modèle indépendant sans FederGEX. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique |
-| 6-D.02 | Il constitue le groupe de contrôle. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique |
+| 6-D.01 | Construire un modèle indépendant sans FederGEX. | 🟡 Partiel | 6 | Preuves : `research/confluences_exemple.yaml`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it`<br>**Reste :** écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel<br>**Dépend de :** rithmic, historique<br>Note : L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée. |
+| 6-D.02 | Il constitue le groupe de contrôle. | 🟡 Partiel | 6 | Preuves : `research/confluences_exemple.yaml`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it`<br>**Reste :** écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel<br>**Dépend de :** rithmic, historique<br>Note : L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée. |
 
 #### 6-E — Configuration E — Structure + Order Flow
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 6-E.01 | Mesurer l'apport de la structure et de l'Order Flow sans données options. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique |
+| 6-E.01 | Mesurer l'apport de la structure et de l'Order Flow sans données options. | 🟡 Partiel | 6 | Preuves : `research/confluences_exemple.yaml`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it`<br>**Reste :** écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel<br>**Dépend de :** rithmic, historique<br>Note : L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée. |
 
 #### 6-F — Configuration F — FLUXES complet
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 6-F.01 | Combiner les options validées, l'Order Flow, la structure et la volatilité. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique |
-| 6-F.02 | Chaque famille doit être évaluée sur les différents horizons lorsque les données et la fréquence des observations le permettent. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique |
-| 6-F.03 | Ne jamais supposer que le modèle complet est automatiquement supérieur. | ⬜ À faire | 6 | **Dépend de :** rithmic, historique<br>Note : Mesuré par les études d'ablation (chapitre 10). |
+| 6-F.01 | Combiner les options validées, l'Order Flow, la structure et la volatilité. | 🟡 Partiel | 6 | Preuves : `research/confluences_exemple.yaml`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it`<br>**Reste :** écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel<br>**Dépend de :** rithmic, historique<br>Note : L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée. |
+| 6-F.02 | Chaque famille doit être évaluée sur les différents horizons lorsque les données et la fréquence des observations le permettent. | 🟡 Partiel | 6 | Preuves : `research/confluences_exemple.yaml`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it`<br>**Reste :** écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel<br>**Dépend de :** rithmic, historique<br>Note : L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée. |
+| 6-F.03 | Ne jamais supposer que le modèle complet est automatiquement supérieur. | ✅ Fait | 6 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_a_condition_that_adds_nothing_fails_its_ablation`<br>Note : Toute confluence de plusieurs conditions est comparée à son absence et à chacune de ses conditions retirée ; une seule comparaison non concluante suffit à la déclarer NON SUPÉRIEURE. |
 
 #### 6-contradictions — Détection des contradictions
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
 | 6-contradictions.01 | Développer un moteur spécifique de contradictions. | ⬜ À faire | 5 | Note : Paquet src/fluxes/contradictions créé ; moteur à construire. |
-| 6-contradictions.02 | Contexte Gamma positif mais forte expansion directionnelle. | ⬜ À faire | 5 | **Dépend de :** rithmic |
-| 6-contradictions.03 | CVD positif mais échec de progression du prix. | ⬜ À faire | 5 | **Dépend de :** rithmic |
-| 6-contradictions.04 | Absorption apparente mais poursuite du mouvement agressif. | ⬜ À faire | 5 | **Dépend de :** rithmic |
-| 6-contradictions.05 | Contexte options haussier mais Order Flow vendeur. | ⬜ À faire | 5 | **Dépend de :** rithmic |
-| 6-contradictions.06 | Déséquilibre DOM important sans réaction du prix. | ⬜ À faire | 5 | **Dépend de :** rithmic |
-| 6-contradictions.07 | Snapshot options périmé alors que le futures est en direct. | ⬜ À faire | 5 | **Dépend de :** rithmic<br>Note : La fraîcheur de chaque flux est déjà évaluée séparément (chapitre 8). |
+| 6-contradictions.02 | Contexte Gamma positif mais forte expansion directionnelle. | ⬜ À faire | 5 | **Dépend de :** rithmic, historique |
+| 6-contradictions.03 | CVD positif mais échec de progression du prix. | ⬜ À faire | 5 | **Dépend de :** rithmic, historique |
+| 6-contradictions.04 | Absorption apparente mais poursuite du mouvement agressif. | ⬜ À faire | 5 | **Dépend de :** rithmic, historique |
+| 6-contradictions.05 | Contexte options haussier mais Order Flow vendeur. | ⬜ À faire | 5 | **Dépend de :** rithmic, historique |
+| 6-contradictions.06 | Déséquilibre DOM important sans réaction du prix. | ⬜ À faire | 5 | **Dépend de :** rithmic, historique |
+| 6-contradictions.07 | Snapshot options périmé alors que le futures est en direct. | ⬜ À faire | 5 | **Dépend de :** rithmic, historique<br>Note : La fraîcheur de chaque flux est déjà évaluée séparément (chapitre 8). |
 | 6-contradictions.08 | SUPPORTING | 🟡 Partiel |  | Preuves : `src/fluxes/core/enums.py`, `test_contracts.py::test_contradictory_and_insufficient`<br>**Reste :** classement par le moteur de contradictions (phase 5) |
 | 6-contradictions.09 | CONTRADICTING | 🟡 Partiel |  | Preuves : `src/fluxes/core/enums.py`, `test_contracts.py::test_contradictory_and_insufficient`<br>**Reste :** classement par le moteur de contradictions (phase 5) |
 | 6-contradictions.10 | NEUTRAL | 🟡 Partiel |  | Preuves : `src/fluxes/core/enums.py`, `test_contracts.py::test_contradictory_and_insufficient`<br>**Reste :** classement par le moteur de contradictions (phase 5) |
@@ -810,7 +810,7 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 | 9-shadow.16 | Slippage. | ⬜ À faire | 8 | **Dépend de :** rithmic |
 | 9-shadow.17 | Motif du rejet. | ⬜ À faire | 8 | **Dépend de :** rithmic |
 | 9-shadow.18 | Apport mesurable des données options. | ⬜ À faire | 8 | **Dépend de :** rithmic |
-| 9-shadow.19 | Ne jamais modifier rétroactivement un déclencheur après observation du résultat. | 🟡 Partiel |  | Preuves : `src/fluxes/storage/audit_log.py`, `test_storage.py::test_any_retroactive_change_is_detected`, `test_storage.py::test_tampering_is_detected`<br>**Reste :** enregistrer chaque déclencheur au moment du scénario, avant le résultat (phase 8) |
+| 9-shadow.19 | Ne jamais modifier rétroactivement un déclencheur après observation du résultat. | 🟡 Partiel |  | Preuves : `src/fluxes/storage/audit_log.py`, `test_storage.py::test_any_retroactive_change_is_detected`, `test_storage.py::test_tampering_is_detected`, `src/fluxes/validation/confluences.py`, `test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed`<br>**Reste :** enregistrer chaque déclencheur au moment du scénario, avant le résultat (phase 8)<br>Note : Les confluences gelées sont scellées et chaînées ; un contenu changé ou une ligne retirée est refusé. |
 
 ### 10. Validation quantitative
 
@@ -836,21 +836,21 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 | 10.16 | Résultats par famille de configurations. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.17 | Résultats nets après coûts. | 🟡 Partiel | 6 | Preuves : `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`, `test_outcomes.py::test_results_with_different_costs_are_never_mixed`<br>**Reste :** sur des configurations, avec des tests hors échantillon (phase 6)<br>**Dépend de :** historique, commissions |
 | 10.18 | Tests in-sample. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.19 | Tests out-of-sample. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.20 | Walk-forward. | ⬜ À faire | 6 | **Dépend de :** historique |
+| 10.19 | Tests out-of-sample. | 🟡 Partiel | 6 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_only_the_fixed_sessions_after_the_freeze_are_judged`, `test_confluences.py::test_a_planted_effect_is_found_out_of_sample`<br>**Reste :** appliquer à vos confluences gelées, sur les séances qui suivent leur gel<br>**Dépend de :** historique<br>Note : Une confluence n'est jugée que sur les séances après le jour de son gel, au nombre fixé au gel (protocole confluences_v1). |
+| 10.20 | Walk-forward. | ⬜ À faire | 6 | **Dépend de :** historique<br>Note : Le gel suivi d'un jugement sur les séances suivantes (confluences_v1) en est la base ; le walk-forward à fenêtres glissantes, avec ré-estimation des paramètres, reste à construire. |
 | 10.21 | Tests de robustesse. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.22 | Sensibilité des paramètres. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.23 | Ablation studies. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.24 | Taille d'échantillon. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.25 | Intervalles de confiance lorsque pertinents. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `test_outcomes.py::test_statistics_of_a_sample`<br>**Reste :** intervalles qui tiennent compte du chevauchement des observations (phase 6)<br>Note : Erreur type du mouvement moyen affichée, avec l'avertissement qu'elle est optimiste quand les observations se chevauchent. |
-| 10.26 | Surapprentissage. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.27 | Tests multiples. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.28 | Biais de sélection. | ⬜ À faire | 6 | **Dépend de :** historique |
-| 10.29 | Biais d'anticipation. | 🟡 Partiel |  | Preuves : `docs/formulas/resultats_futurs_v1.md`, `test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over`, `test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock`<br>**Reste :** contrôle des configurations (figées avant l'observation de leurs résultats, phase 6) |
-| 10.30 | Data snooping. | ⬜ À faire | 6 | **Dépend de :** historique |
+| 10.23 | Ablation studies. | 🟡 Partiel | 6 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_a_condition_that_adds_nothing_fails_its_ablation`<br>**Reste :** appliquer à vos confluences gelées, sur les séances qui suivent leur gel<br>**Dépend de :** historique<br>Note : Chaque confluence de plusieurs conditions est comparée à chacune de ses conditions retirée. |
+| 10.24 | Taille d'échantillon. | 🟡 Partiel | 6 | Preuves : `src/fluxes/validation/confluences.py`, `config/confluences.yaml`, `test_confluences.py::test_too_rare_a_confluence_is_insufficient_not_failed`<br>**Reste :** appliquer à vos confluences gelées, sur les séances qui suivent leur gel<br>**Dépend de :** historique<br>Note : Minimums de barres et de séances fixés avant toute évaluation ; en dessous, ÉCHANTILLON INSUFFISANT et rien n'est conclu. |
+| 10.25 | Intervalles de confiance lorsque pertinents. | 🟡 Partiel |  | Preuves : `src/fluxes/validation/metrics.py`, `test_outcomes.py::test_statistics_of_a_sample`, `src/fluxes/validation/confluences.py`, `test_confluences.py::test_a_planted_effect_is_found_out_of_sample`<br>**Reste :** l'erreur type de la synthèse des rejeux reste optimiste quand les observations se chevauchent ; intervalles des confluences sur données réelles (phase 6)<br>Note : Erreur type du mouvement moyen affichée, avec l'avertissement qu'elle est optimiste quand les observations se chevauchent. |
+| 10.26 | Surapprentissage. | 🟡 Partiel | 6 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_only_the_fixed_sessions_after_the_freeze_are_judged`<br>**Reste :** appliquer à vos confluences gelées, sur les séances qui suivent leur gel<br>**Dépend de :** historique<br>Note : Les données qui ont inspiré une confluence ne la jugent jamais ; ses séances d'évaluation sont fixées au gel. |
+| 10.27 | Tests multiples. | 🟡 Partiel | 6 | Preuves : `src/fluxes/validation/confluences.py`, `test_confluences.py::test_pure_noise_is_never_superior_after_holm`, `test_confluences.py::test_holm_by_hand`<br>**Reste :** appliquer à vos confluences gelées, sur les séances qui suivent leur gel<br>**Dépend de :** historique<br>Note : Correction de Holm sur toutes les confluences du registre, celles pas encore jugées comptant pour p = 1. |
+| 10.28 | Biais de sélection. | 🟡 Partiel | 6 | Preuves : `src/fluxes/validation/confluences.py`, `test_confluences.py::test_a_line_taken_out_of_the_register_breaks_its_chain`<br>**Reste :** appliquer à vos confluences gelées, sur les séances qui suivent leur gel<br>**Dépend de :** historique<br>Note : Registre chaîné ; une confluence gelée ne se retire pas et compte toujours dans la correction. |
+| 10.29 | Biais d'anticipation. | 🟡 Partiel |  | Preuves : `docs/formulas/resultats_futurs_v1.md`, `test_outcomes.py::test_each_trading_day_is_resolved_once_it_is_over`, `test_no_order_capability.py::test_analysis_layers_do_not_read_the_clock`, `docs/formulas/fusion_v1.md`, `test_confluences.py::test_only_the_fixed_sessions_after_the_freeze_are_judged`<br>**Reste :** même contrôle pour les configurations complètes (chapitre 7, phase 6) |
+| 10.30 | Data snooping. | 🟡 Partiel | 6 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed`<br>**Reste :** appliquer à vos confluences gelées, sur les séances qui suivent leur gel<br>**Dépend de :** historique<br>Note : Hypothèse écrite et scellée avant les données qui la jugent ; une nouvelle version est une nouvelle confluence. |
 | 10.31 | Corrélations entre caractéristiques. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 10.32 | Hypothèses d'exécution irréalistes. | 🟡 Partiel |  | Preuves : `config/horizons.yaml`, `src/fluxes/multi_horizon/outcomes.py`, `test_outcomes.py::test_entry_exit_and_excursions_after_costs`<br>**Reste :** calibrer la réaction et le glissement en mode ombre ; confirmer les commissions sur un relevé<br>Note : Entrée à la première transaction 5 s après le moment où l'information est connue, glissement d'un tick par côté, commission aller-retour. |
-| 10.33 | Une configuration ne doit jamais être déclarée rentable uniquement parce qu'elle a bien fonctionné sur les données de développement. | 🟡 Partiel |  | Preuves : `src/fluxes/core/enums.py`, `test_contracts.py::test_candidate_invariants`<br>**Reste :** moteur de validation (phase 6)<br>Note : Cycle imposé : DRAFT, IN_SAMPLE_TESTED, OUT_OF_SAMPLE_TESTED puis VALIDATED. |
+| 10.33 | Une configuration ne doit jamais être déclarée rentable uniquement parce qu'elle a bien fonctionné sur les données de développement. | 🟡 Partiel |  | Preuves : `src/fluxes/core/enums.py`, `test_contracts.py::test_candidate_invariants`, `src/fluxes/validation/confluences_render.py`, `test_confluences.py::test_the_report_never_says_profitable`<br>**Reste :** même règle pour les configurations complètes (entrée, stop, objectif, chapitre 7), puis le mode shadow<br>Note : Cycle imposé : DRAFT, IN_SAMPLE_TESTED, OUT_OF_SAMPLE_TESTED puis VALIDATED. |
 
 ### 11. Gestion du risque
 
@@ -899,22 +899,22 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
-| 12.01 | Identifiant unique. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
-| 12.02 | Version. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
-| 12.03 | Hypothèse. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
-| 12.04 | Entrées. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
-| 12.05 | Paramètres. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
+| 12.01 | Identifiant unique. | 🟡 Partiel | 5 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed`<br>**Reste :** registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)<br>Note : Une confluence gelée garde son identifiant ; un identifiant ne se gèle qu'une fois. |
+| 12.02 | Version. | 🟡 Partiel | 5 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed`<br>**Reste :** registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)<br>Note : Une nouvelle version est une nouvelle confluence (C001-v2), gelée à son tour. |
+| 12.03 | Hypothèse. | 🟡 Partiel | 5 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed`<br>**Reste :** registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)<br>Note : Hypothèse obligatoire, écrite avant le gel et scellée avec la confluence. |
+| 12.04 | Entrées. | 🟡 Partiel | 5 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed`<br>**Reste :** registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)<br>Note : Conditions (états et événements de la table de fusion) de chaque confluence. |
+| 12.05 | Paramètres. | 🟡 Partiel | 5 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed`<br>**Reste :** registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)<br>Note : Empreinte des paramètres de tous les moteurs, scellée au gel. |
 | 12.06 | Données requises. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
-| 12.07 | Horizon. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
+| 12.07 | Horizon. | 🟡 Partiel | 5 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed`<br>**Reste :** registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)<br>Note : Horizon fixé au gel. |
 | 12.08 | Règles d'entrée. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
 | 12.09 | Règles d'invalidation. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
 | 12.10 | Règles de sortie. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
-| 12.11 | Jeu de données de test. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
+| 12.11 | Jeu de données de test. | 🟡 Partiel | 5 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed`<br>**Reste :** registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)<br>Note : Les séances après le gel, au nombre fixé au gel. |
 | 12.12 | Jeu de validation. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
-| 12.13 | Résultats. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
+| 12.13 | Résultats. | 🟡 Partiel | 5 | Preuves : `src/fluxes/validation/confluences.py`, `docs/formulas/confluences_v1.md`, `test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed`<br>**Reste :** registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)<br>Note : Rapport et tableur de « fluxes confluences evaluer », dans reports/confluences. |
 | 12.14 | Limites connues. | ⬜ À faire | 5 | Note : Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id). |
 | 12.15 | Ne jamais écraser les résultats historiques lors d'une modification du modèle. | 🟡 Partiel |  | Preuves : `src/fluxes/storage/audit_log.py`, `test_storage.py::test_any_retroactive_change_is_detected`<br>**Reste :** registre des résultats de recherche en ajout seul (phase 6) |
-| 12.16 | Chaque nouvelle version doit être identifiable et reproductible. | 🟡 Partiel |  | Preuves : `uv.lock`, `test_config.py::test_config_hash_is_stable`, `test_core_metrics_canonical_ids.py::test_canonical_hash_is_deterministic`<br>**Reste :** versionner chaque configuration et ses résultats (phases 5 et 6) |
+| 12.16 | Chaque nouvelle version doit être identifiable et reproductible. | 🟡 Partiel |  | Preuves : `uv.lock`, `test_config.py::test_config_hash_is_stable`, `test_core_metrics_canonical_ids.py::test_canonical_hash_is_deterministic`, `test_confluences.py::test_the_draws_are_reproducible`<br>**Reste :** versionner les configurations complètes (chapitre 7) et leurs résultats (phases 5 et 6) |
 | 12.17 | Aucune adaptation automatique des règles en mode réel. | ⬜ À faire | 5 | Note : Aucune adaptation automatique n'existe ; garde-fou à tester avec le registre des configurations. |
 
 ### 13. Interface du terminal
@@ -1046,11 +1046,11 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 | 15.19 | src\market_structure | ✅ Fait | 1 | Preuves : `src/fluxes/market_structure/__init__.py`, `src/fluxes/market_structure/engine.py`, `test_market_structure.py::test_session_vwap_sigma_bands_and_gap_are_exact`<br>Note : Moteur v1 écrit et testé sur données synthétiques, NON VALIDÉ STATISTIQUEMENT. |
 | 15.20 | src\volatility | ✅ Fait | 1 | Preuves : `src/fluxes/volatility/__init__.py`, `src/fluxes/volatility/engine.py`, `test_orderflow.py::test_cli_replay_measures_volatility_and_keeps_the_day_profile`<br>Note : Moteur v1 écrit et testé sur données synthétiques, NON VALIDÉ STATISTIQUEMENT. |
 | 15.21 | src\cross_market | ✅ Fait | 1 | Preuves : `src/fluxes/cross_market/__init__.py`, `src/fluxes/cross_market/engine.py`, `test_cross_market.py::test_a_steady_relation_is_mapped_and_covers_the_next_pair`<br>Note : Moteur v1 écrit et testé sur données synthétiques, NON VALIDÉ STATISTIQUEMENT. |
-| 15.22 | src\intelligence | 🟡 Partiel | 1 | Preuves : `src/fluxes/intelligence/__init__.py`<br>**Reste :** paquet créé avec son périmètre documenté ; moteur à construire (phase 5) |
+| 15.22 | src\intelligence | 🟡 Partiel | 1 | Preuves : `src/fluxes/intelligence/__init__.py`, `src/fluxes/intelligence/fusion.py`, `test_fusion.py::test_a_row_is_read_back_as_written`<br>**Reste :** table de fusion v1 écrite et testée ; scénarios et contradictions à construire (phases 5 et 8) |
 | 15.23 | src\contradictions | 🟡 Partiel | 1 | Preuves : `src/fluxes/contradictions/__init__.py`<br>**Reste :** paquet créé avec son périmètre documenté ; moteur à construire (phase 5) |
 | 15.24 | src\multi_horizon | 🟡 Partiel | 1 | Preuves : `src/fluxes/multi_horizon/__init__.py`<br>**Reste :** paquet créé avec son périmètre documenté ; moteur à construire (phase 5) |
 | 15.25 | src\risk | 🟡 Partiel | 1 | Preuves : `src/fluxes/risk/__init__.py`<br>**Reste :** paquet créé avec son périmètre documenté ; moteur à construire (phase 5) |
-| 15.26 | src\validation | 🟡 Partiel | 1 | Preuves : `src/fluxes/validation/__init__.py`<br>**Reste :** paquet créé avec son périmètre documenté ; moteur à construire (phase 6) |
+| 15.26 | src\validation | 🟡 Partiel | 1 | Preuves : `src/fluxes/validation/__init__.py`, `src/fluxes/validation/confluences.py`, `test_confluences.py::test_a_planted_effect_is_found_out_of_sample`<br>**Reste :** protocole des confluences gelées écrit et testé ; walk-forward, robustesse et sensibilité des paramètres à construire (phase 6) |
 | 15.27 | src\replay | 🟡 Partiel | 1 | Preuves : `src/fluxes/replay/__init__.py`<br>**Reste :** paquet créé avec son périmètre documenté ; moteur à construire (phase 6) |
 | 15.28 | src\shadow_mode | 🟡 Partiel | 1 | Preuves : `src/fluxes/shadow_mode/__init__.py`<br>**Reste :** paquet créé avec son périmètre documenté ; moteur à construire (phase 8) |
 | 15.29 | src\storage | ✅ Fait | 1 | Preuves : `src/fluxes/storage/raw_archive.py`, `test_storage.py::test_roundtrip_preserves_exact_bytes` |
@@ -1125,7 +1125,7 @@ uv run fluxes conformite --cahier "C:\FLUXES\mon_cahier_des_charges.txt"
 | ID | Exigence du cahier | État | Phase | Preuves, reste à faire |
 |---|---|---|---:|---|
 | 16-P4.01 | Construire et tester chaque moteur séparément. | ⬜ À faire | 4 |  |
-| 16-P4.02 | Construire les correspondances, hypothèses, confluences, contradictions et modèles par horizon. | ⬜ À faire | 5 |  |
+| 16-P4.02 | Construire les correspondances, hypothèses, confluences, contradictions et modèles par horizon. | 🟡 Partiel | 5 | Preuves : `src/fluxes/cross_market/engine.py`, `src/fluxes/intelligence/fusion.py`, `src/fluxes/validation/confluences.py`, `test_confluences.py::test_cli_evaluates_the_frozen_confluences_on_the_fusion_tables`<br>**Reste :** contradictions (chapitre 6), modèles par horizon ; vos hypothèses à geler puis à juger sur données réelles<br>**Dépend de :** historique<br>Note : Correspondances SPX vers ES (intermarché v1), table de fusion v1 et protocole des confluences gelées. |
 | 16-P4.03 | Développer Replay, Shadow Mode, métriques et tests de robustesse. | ⬜ À faire | 6 | **Dépend de :** historique |
 | 16-P4.04 | Construire l'interface une fois les calculs validés. | ⬜ À faire | 7 |  |
 | 16-P4.05 | Faire fonctionner le moteur sans ordres et recueillir suffisamment d'observations pour évaluer les avantages statistiques. | ⬜ À faire | 8 | **Dépend de :** rithmic |

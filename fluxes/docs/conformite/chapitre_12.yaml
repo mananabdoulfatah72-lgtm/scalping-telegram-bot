@@ -16,19 +16,83 @@ sections:
     phase: 5
     note: Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id).
   exigences:
-  - Identifiant unique.
-  - Version.
-  - Hypothèse.
-  - Entrées.
-  - Paramètres.
+  - texte: Identifiant unique.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/validation/confluences.py
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
+    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
+    note: Une confluence gelée garde son identifiant ; un identifiant ne se gèle qu'une fois.
+  - texte: Version.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/validation/confluences.py
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
+    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
+    note: Une nouvelle version est une nouvelle confluence (C001-v2), gelée à son tour.
+  - texte: Hypothèse.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/validation/confluences.py
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
+    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
+    note: Hypothèse obligatoire, écrite avant le gel et scellée avec la confluence.
+  - texte: Entrées.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/validation/confluences.py
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
+    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
+    note: Conditions (états et événements de la table de fusion) de chaque confluence.
+  - texte: Paramètres.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/validation/confluences.py
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
+    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
+    note: Empreinte des paramètres de tous les moteurs, scellée au gel.
   - Données requises.
-  - Horizon.
+  - texte: Horizon.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/validation/confluences.py
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
+    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
+    note: Horizon fixé au gel.
   - Règles d'entrée.
   - Règles d'invalidation.
   - Règles de sortie.
-  - Jeu de données de test.
+  - texte: Jeu de données de test.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/validation/confluences.py
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
+    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
+    note: Les séances après le gel, au nombre fixé au gel.
   - Jeu de validation.
-  - Résultats.
+  - texte: Résultats.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/validation/confluences.py
+    - docs/formulas/confluences_v1.md
+    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
+    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
+    note: Rapport et tableur de « fluxes confluences evaluer », dans reports/confluences.
   - Limites connues.
   - texte: Ne jamais écraser les résultats historiques lors d'une modification du modèle.
     statut: PARTIEL
@@ -42,7 +106,8 @@ sections:
     - uv.lock
     - tests/unit/test_config.py::test_config_hash_is_stable
     - tests/unit/test_core_metrics_canonical_ids.py::test_canonical_hash_is_deterministic
-    reste: versionner chaque configuration et ses résultats (phases 5 et 6)
+    - tests/unit/test_confluences.py::test_the_draws_are_reproducible
+    reste: versionner les configurations complètes (chapitre 7) et leurs résultats (phases 5 et 6)
   - texte: Aucune adaptation automatique des règles en mode réel.
     statut: A_FAIRE
     phase: 5

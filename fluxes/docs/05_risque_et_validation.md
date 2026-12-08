@@ -71,6 +71,12 @@ résultat n'est présenté sans coûts.
    Seul `VALIDATED` peut produire un scénario `CANDIDATE`.
 8. **Confluences** (votre demande du 2026-12-08) : aucune combinaison de couches (order flow,
    volatilité, structure, GEX, Gamma Dynamics, Greeks, inter-marchés) n'est jugée pertinente ou
-   rentable sans comparaison statistique indépendante. Elle est comparée, hors échantillon, à
-   chacune de ses composantes seules et à la référence (toutes les barres), avec correction des
-   tests multiples et des intervalles calculés par journées entières.
+   rentable sans comparaison statistique indépendante. Protocole écrit le 2026-12-08
+   (`docs/formulas/confluences_v1.md`) :
+   * gelée avant les séances qui la jugent ;
+   * comparée, hors échantillon, à son absence et à chacune de ses conditions retirée, ces groupes
+     ne se recouvrant pas. Les groupes disjoints mesurent directement ce que chaque condition
+     ajoute aux autres, là où une comparaison à « toutes les barres » ou à une composante seule
+     contiendrait la confluence elle-même ;
+   * correction de Holm sur toutes les confluences gelées, bootstrap et intervalles par journées
+     entières.

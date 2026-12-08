@@ -13,6 +13,7 @@ import threading
 import time
 from collections import Counter
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -38,6 +39,7 @@ from fluxes.ingestion.quantower.orderflow_feed import (
 )
 from fluxes.ingestion.quantower.protocol import parse_message
 from fluxes.ingestion.quantower.recorder import BridgeRecorder, BridgeRecording, open_bridge_recording
+from fluxes.intelligence import fusion
 from fluxes.market_structure.engine import DaySummary, MarketStructure, StructureEvent, StructureStep
 from fluxes.multi_horizon.outcomes import OutcomeCollector
 from fluxes.orderflow.analysis import AnalysisStep, FlowEvent, OrderFlowAnalysis
@@ -964,10 +966,56 @@ def test_cli_replay_measures_what_followed_each_bar_and_event(
         "-16,48;0,0000;;-16,48;0,000;0,00;1,00"
     )
     assert table[2].startswith("ES;barre;BARRE;;;A;30 s;periode;OUVERTURE;1;3;-1,000;")
+    # the fusion table: one row per bar of the session, its conditions and events as known at its close,
+    # its results per horizon apart (f:...), read back as written
+    fusion_path = folder / "fusion_rejeu_tout.csv"
+    lines = fusion_path.read_bytes().decode("utf-8-sig").splitlines()
+    header = lines[0].split(";")
+    assert header[:13] == list(fusion.ID_COLUMNS)
+    assert [c for c in header if c.startswith("c:")] == [f"c:{name}" for name in first["contexte"]]
+    assert header[13 + 20 : 16 + 20] == list(fusion.EVENT_COLUMNS)
+    assert len(header) == 13 + 20 + 3 + 9 * 6 and header[-1] == "f:fin de séance:net_vente_usd"
+    assert len(lines) == 4
+    assert lines[1].startswith("ESZ6;ES;2026-12-03;2026-12-03T15:00:00.000000000Z;")
+    fingerprint = lines[1].split(";")[header.index("empreinte")]
+    assert (
+        f"Table de fusion v1 (3 barre(s) de la séance, une ligne par barre : conditions de tous les "
+        f"moteurs, événements de la barre, résultats par horizon à part ; empreinte des paramètres "
+        f"{fingerprint}) : {fusion_path}"
+    ) in out
+    with fusion_path.open(encoding="utf-8-sig", newline="") as handle:
+        read = fusion.read_table(fusion_path.name, handle)
+    assert read.problems == () and len(read.rows) == 3
+    assert read.horizons == (
+        "30 s",
+        "1 min",
+        "2 min",
+        "5 min",
+        "15 min",
+        "30 min",
+        "1 h",
+        "2 h",
+        "fin de séance",
+    )
+    row = read.rows[0]
+    assert dict(row.conditions)["periode"] == "OUVERTURE"
+    assert dict(row.conditions)["options_fraicheur"] == "ABSENTE"
+    assert (row.futures["30 s"].net("ACHAT"), row.futures["30 s"].net("VENTE")) == (
+        Decimal("-41.48"),
+        Decimal("-16.48"),
+    )
+    assert row.futures["1 min"].status == "INCOMPLET" and row.futures["1 min"].net("ACHAT") is None
+    assert row.facts.complete == {"prix": True, "agresseur": True, "carnet": True}
+    assert row.facts.stopped == () and row.facts.events == frozenset()
     # reproducible: the same archive and the same configuration give the same files, byte for byte
-    first_files = detail.read_bytes(), synthesis.read_bytes(), split.read_bytes()
+    first_files = detail.read_bytes(), synthesis.read_bytes(), split.read_bytes(), fusion_path.read_bytes()
     assert cli.main(["orderflow", "rejouer", "--donnees-de-test", "--resume", "--resultats"]) == 0
-    assert (detail.read_bytes(), synthesis.read_bytes(), split.read_bytes()) == first_files
+    assert (
+        detail.read_bytes(),
+        synthesis.read_bytes(),
+        split.read_bytes(),
+        fusion_path.read_bytes(),
+    ) == first_files
 
 
 def test_cli_replay_joins_the_options_context_and_events_to_the_bars(

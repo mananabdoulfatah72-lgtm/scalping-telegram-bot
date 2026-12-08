@@ -1,0 +1,30 @@
+# FLUXES - comparaison des confluences gelees v1 (cahier 6, 10 et 12). Methode : docs/formulas/confluences_v1.md
+#
+# Une confluence = des conditions connues a la cloture d'une barre de la seance reguliere (etats des moteurs,
+# evenements du flux ES), un sens (ACHAT ou VENTE), un horizon et un instrument. Elle est ecrite avec son
+# hypothese et GELEE avant d'etre jugee : seules les seances APRES le jour du gel comptent, et seulement les
+# premieres « jours_evaluation » (nombre fixe au gel : on ne s'arrete pas quand le resultat plait).
+#
+# Conventions statistiques fixees AVANT toute evaluation, jamais ajustees sur les resultats. Aucun verdict ne
+# dit « rentable » : une confluence SUPERIEURE_HORS_ECHANTILLON passe ensuite en mode shadow, puis 1 MES avec
+# un risque d'au plus 250 $. FLUXES ne passe aucun ordre.
+schema_version: 1
+status: PROVISIONAL             # seule valeur acceptee
+
+alpha: 0.05                     # test unilateral, apres correction de Holm sur toutes les confluences gelees
+replicates: 4999                # tirages du bootstrap par journees (les barres d'une meme journee se chevauchent)
+seed: 20261208                  # graine : la meme evaluation donne toujours le meme resultat
+confidence: 0.95                # intervalle du resultat net moyen de la confluence
+
+default_evaluation_days: 20     # seances jugees apres le gel, si le fichier de la confluence ne le dit pas
+min_evaluation_days: 10         # en dessous, trop peu de journees independantes pour le bootstrap
+max_evaluation_days: 120
+
+min_present: 30                 # barres ou la confluence est reunie, au moins, dans ses seances jugees
+min_present_days: 8             # seances distinctes ou elle est reunie, au moins
+min_compared: 30                # barres de chaque groupe de comparaison, au moins
+ok_bars_only: true              # seules les barres de qualite OK (donnees completes et a l'heure)
+
+# Fichiers sur VOTRE PC, exclus de Git (research/private) : vos hypotheses ne sont pas publiees.
+candidates_file: research/private/confluences.yaml
+register_file: research/private/confluences_gelees.jsonl

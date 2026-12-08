@@ -52,3 +52,9 @@ uv run mypy
    l'ordre où ils étaient connus, et mesure les paires, l'âge des prix ES, le décalage d'horloge, le
    basis, la part des minutes `OK`, `REJETE` et `NON_MESURE` et la couverture des zones un pas en
    avant (`docs/formulas/cross_market_v1.md` §9).
+5. Le protocole des confluences (`tests/unit/test_confluences.py`) est testé sur des effets
+   synthétiques plantés exprès : un effet réel est trouvé hors échantillon ; une condition qui
+   n'apporte rien fait échouer l'ablation ; du bruit pur n'est jamais déclaré supérieur après Holm ;
+   les séances du gel et d'avant, puis celles après la fenêtre fixée, ne changent jamais le verdict ;
+   un registre modifié est refusé. Ces tests vérifient le protocole, jamais une confluence : seules
+   les séances qui suivent un gel sur vos données le pourront.

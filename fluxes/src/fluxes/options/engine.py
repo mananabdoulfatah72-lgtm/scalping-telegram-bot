@@ -78,6 +78,13 @@ ABSENT: Final = "ABSENTE"
 """No closed minute of the context channel for that time (not followed, outside the session...)."""
 STALE: Final = "PERIME"
 FRESH: Final = "OK"
+POSITIONS: Final = ("AU_DESSUS", "AU_DESSOUS", "AU_NIVEAU")
+"""Spot against a level: above, below, on it."""
+BETWEEN: Final = ("AU_DESSUS_DES_DEUX", "AU_DESSOUS_DES_DEUX", "ENTRE_LES_DEUX")
+"""Spot against the two major levels."""
+SIGNS: Final = ("POSITIF", "NEGATIF", "NUL")
+VARIATIONS: Final = ("HAUSSE_SIGNIFICATIVE", "BAISSE_SIGNIFICATIVE")
+"""Significant change of the net GEX (volume) over the first horizon; else NON_SIGNIFICATIVE."""
 
 Context = tuple[tuple[str, str], ...]
 
@@ -96,6 +103,19 @@ def context_dimensions(settings: OptionsSettings) -> tuple[str, ...]:
         "options_charm",
         f"options_variation_gex_vol_{first}",
     )
+
+
+def context_values(settings: OptionsSettings) -> dict[str, frozenset[str]]:
+    """Every known value each condition of :func:`context_dimensions` can take (INDETERMINE aside)."""
+    names = context_dimensions(settings)
+    values = (
+        frozenset({FRESH, STALE, ABSENT}),
+        frozenset(POSITIONS),
+        frozenset(BETWEEN),
+        *(frozenset(SIGNS) for _ in range(5)),
+        frozenset({NOT_SIGNIFICANT, *VARIATIONS}),
+    )
+    return dict(zip(names, values, strict=True))
 
 
 def absent_context(names: Sequence[str]) -> Context:
@@ -715,30 +735,30 @@ def _position(spot: float | None, level: float | None) -> str:
     if spot is None or level is None:
         return UNDETERMINED
     if spot > level:
-        return "AU_DESSUS"
+        return POSITIONS[0]
     if spot < level:
-        return "AU_DESSOUS"
-    return "AU_NIVEAU"
+        return POSITIONS[1]
+    return POSITIONS[2]
 
 
 def _between(spot: float | None, first: float | None, second: float | None) -> str:
     if spot is None or first is None or second is None:
         return UNDETERMINED
     if spot > max(first, second):
-        return "AU_DESSUS_DES_DEUX"
+        return BETWEEN[0]
     if spot < min(first, second):
-        return "AU_DESSOUS_DES_DEUX"
-    return "ENTRE_LES_DEUX"
+        return BETWEEN[1]
+    return BETWEEN[2]
 
 
 def _sign_label(value: float | None) -> str:
     if value is None:
         return UNDETERMINED
     if value > 0:
-        return "POSITIF"
+        return SIGNS[0]
     if value < 0:
-        return "NEGATIF"
-    return "NUL"
+        return SIGNS[1]
+    return SIGNS[2]
 
 
 def _variation_label(rank: SeriesRank | None) -> str:
@@ -746,7 +766,7 @@ def _variation_label(rank: SeriesRank | None) -> str:
         return UNDETERMINED
     if rank.label == NOT_SIGNIFICANT:
         return NOT_SIGNIFICANT
-    return "HAUSSE_SIGNIFICATIVE" if rank.value > 0 else "BAISSE_SIGNIFICATIVE"
+    return VARIATIONS[0] if rank.value > 0 else VARIATIONS[1]
 
 
 # ======================================================================================= engine

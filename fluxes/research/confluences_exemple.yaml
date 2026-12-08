@@ -1,0 +1,115 @@
+# EXEMPLE de fichier de confluences candidates (FLUXES, protocole confluences_v1,
+# docs/formulas/confluences_v1.md).
+#
+# Ce ne sont PAS des hypotheses de FLUXES, ni des recommandations, ni des configurations testees :
+# seulement la forme a respecter, une par famille du cahier des charges (chapitre 6, A a F).
+# Les identifiants EXEMPLE-... sont refuses au gel.
+#
+# Utilisation :
+#   1. copiez ce fichier vers research/private/confluences.yaml (dossier exclu de Git) ;
+#   2. remplacez chaque exemple par VOTRE hypothese, sous votre identifiant (C001, C002...) ;
+#   3. uv run fluxes confluences geler
+#   4. apres les seances suivantes et leur rejeu (uv run fluxes orderflow rejouer --resultats --resume) :
+#      uv run fluxes confluences evaluer
+#
+# Regles :
+# - une confluence gelee ne se modifie jamais et ne se retire pas : une nouvelle version est une
+#   nouvelle confluence (C001-v2), gelee a son tour ; toutes comptent dans la correction des tests
+#   multiples ;
+# - elle n'est jugee que sur les seances APRES le jour de son gel (date de New York), et seulement
+#   sur les jours_evaluation premieres (10 a 120, 20 par defaut), un nombre fixe au gel ;
+# - elle est comparee a son absence et, si elle a plusieurs conditions, a chacune de ses conditions
+#   retiree : une condition qui n'apporte rien la fait echouer ;
+# - 1 a 4 conditions, toutes vraies a la cloture d'une meme barre de la seance reguliere :
+#     * un etat : dimension + valeur (valeurs possibles : docs/formulas/confluences_v1.md ; le gel
+#       affiche la liste si une valeur est impossible) ;
+#     * un evenement du flux ES, connu a la cloture de cette barre : source/GENRE ou source/GENRE/SENS,
+#       source orderflow, structure ou volatilite ;
+# - INDETERMINE et INDISPONIBLE ne sont jamais des conditions ; les evenements options ne sont pas des
+#   conditions en v1 : le contexte options passe par les dimensions options_... et intermarche_... ;
+# - sens : ACHAT ou VENTE (le resultat net est mesure apres couts, du cote choisi) ;
+# - horizon : 30 s, 1 min, 2 min, 5 min, 15 min, 30 min, 1 h, 2 h ou fin de séance.
+
+confluences:
+  - id: EXEMPLE-A
+    hypothese: >-
+      Forme d'une famille A (Gamma Zone Reversal) : le prix ES dans la zone du zero gamma convertie
+      depuis SPX, avec une absorption potentielle cote acheteurs passifs, serait suivi d'un rebond
+      net de couts a 15 minutes plus souvent qu'en son absence.
+    instrument: MES
+    sens: ACHAT
+    horizon: 15 min
+    jours_evaluation: 20
+    conditions:
+      - dimension: intermarche_es_zero_gamma
+        valeur: DANS_LA_ZONE
+      - evenement: orderflow/ABSORPTION_POTENTIELLE/BID
+
+  - id: EXEMPLE-B
+    hypothese: >-
+      Forme d'une famille B (Gamma Context Breakout) : une cassure haussiere tenue, avec le spot SPX
+      sous son zero gamma, serait suivie d'une continuation nette de couts a 30 minutes.
+    instrument: MES
+    sens: ACHAT
+    horizon: 30 min
+    conditions:
+      - dimension: options_spot_zero_gamma
+        valeur: AU_DESSOUS
+      - evenement: structure/CASSURE_TENUE/HAUSSE
+
+  - id: EXEMPLE-C
+    hypothese: >-
+      Forme d'une famille C (Gamma Regime Expansion) : GEX net (volume) negatif et volatilite en
+      expansion dans une structure baissiere precederaient une baisse nette de couts a 1 heure.
+    instrument: MES
+    sens: VENTE
+    horizon: 1 h
+    conditions:
+      - dimension: options_gex_vol
+        valeur: NEGATIF
+      - dimension: tendance_volatilite
+        valeur: EXPANSION
+      - dimension: structure
+        valeur: BAISSIERE
+
+  - id: EXEMPLE-D
+    hypothese: >-
+      Forme d'une famille D (Order Flow seul, groupe de controle sans FederGEX) : des desequilibres
+      empiles a l'achat seraient suivis d'une hausse nette de couts a 5 minutes.
+    instrument: MES
+    sens: ACHAT
+    horizon: 5 min
+    conditions:
+      - evenement: orderflow/DESEQUILIBRES_EMPILES/ACHAT
+
+  - id: EXEMPLE-E
+    hypothese: >-
+      Forme d'une famille E (Structure + Order Flow, sans options) : des desequilibres empiles a la
+      vente dans une structure baissiere et un regime directionnel seraient suivis d'une baisse nette
+      de couts a 15 minutes.
+    instrument: MES
+    sens: VENTE
+    horizon: 15 min
+    conditions:
+      - evenement: orderflow/DESEQUILIBRES_EMPILES/VENTE
+      - dimension: structure
+        valeur: BAISSIERE
+      - dimension: regime_structure
+        valeur: DIRECTIONNEL
+
+  - id: EXEMPLE-F
+    hypothese: >-
+      Forme d'une famille F (FLUXES complet) : la famille A, dans une structure haussiere et une
+      volatilite normale ; chaque condition retiree sert de comparaison : le modele complet n'est
+      jamais suppose superieur.
+    instrument: MES
+    sens: ACHAT
+    horizon: 15 min
+    conditions:
+      - dimension: intermarche_es_zero_gamma
+        valeur: DANS_LA_ZONE
+      - evenement: orderflow/ABSORPTION_POTENTIELLE/BID
+      - dimension: structure
+        valeur: HAUSSIERE
+      - dimension: volatilite
+        valeur: NORMALE

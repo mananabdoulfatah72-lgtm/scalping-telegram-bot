@@ -167,7 +167,9 @@ sections:
     phase: 1
     preuves:
     - src/fluxes/intelligence/__init__.py
-    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 5)
+    - src/fluxes/intelligence/fusion.py
+    - tests/unit/test_fusion.py::test_a_row_is_read_back_as_written
+    reste: table de fusion v1 écrite et testée ; scénarios et contradictions à construire (phases 5 et 8)
   - texte: src\contradictions
     statut: PARTIEL
     phase: 1
@@ -191,7 +193,10 @@ sections:
     phase: 1
     preuves:
     - src/fluxes/validation/__init__.py
-    reste: paquet créé avec son périmètre documenté ; moteur à construire (phase 6)
+    - src/fluxes/validation/confluences.py
+    - tests/unit/test_confluences.py::test_a_planted_effect_is_found_out_of_sample
+    reste: protocole des confluences gelées écrit et testé ; walk-forward, robustesse et sensibilité des paramètres
+      à construire (phase 6)
   - texte: src\replay
     statut: PARTIEL
     phase: 1

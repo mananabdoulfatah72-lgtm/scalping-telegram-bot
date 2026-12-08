@@ -87,6 +87,14 @@ _EPS: Final = 1e-9
 Context = tuple[tuple[str, str], ...]
 
 
+def context_values() -> dict[str, frozenset[str]]:
+    """Every known value each condition of ``CONTEXT_NAMES`` can take (INDETERMINE aside)."""
+    return {
+        CONTEXT_NAMES[0]: frozenset(STATUSES),
+        **{name: frozenset({ABOVE, INSIDE, BELOW}) for name in CONTEXT_NAMES[1:]},
+    }
+
+
 def absent_context() -> Context:
     """The conditions when nothing can be said (engine stopped, no response of the context channel...)."""
     return ((CONTEXT_NAMES[0], NOT_MEASURED), *((name, UNDETERMINED) for name in CONTEXT_NAMES[1:]))

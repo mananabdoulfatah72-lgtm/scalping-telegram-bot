@@ -245,4 +245,7 @@ sections:
     - src/fluxes/storage/audit_log.py
     - tests/unit/test_storage.py::test_any_retroactive_change_is_detected
     - tests/unit/test_storage.py::test_tampering_is_detected
+    - src/fluxes/validation/confluences.py
+    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
     reste: enregistrer chaque déclencheur au moment du scénario, avant le résultat (phase 8)
+    note: Les confluences gelées sont scellées et chaînées ; un contenu changé ou une ligne retirée est refusé.

@@ -42,14 +42,18 @@ from typing import Final, TextIO
 
 from fluxes import __version__
 from fluxes.config.loader import FluxesConfig, find_project_root, load_config, load_secrets
+from fluxes.config.yaml_strict import load_yaml_file
+from fluxes.contracts.events import Sens
 from fluxes.core.canonical import to_jsonable
-from fluxes.core.enums import DataMode, Source
-from fluxes.core.errors import FluxesError
+from fluxes.core.enums import DataMode, InstrumentKind, QualityStatus, Source
+from fluxes.core.errors import ConfigurationError, FluxesError
 from fluxes.core.ids import IdSequence, deterministic_run_id, new_run_id
 from fluxes.core.instruments import InstrumentSpec
 from fluxes.core.time import NS_PER_MS, NS_PER_S, datetime_to_ns, ns_to_zone
+from fluxes.cross_market.engine import FORMULA_ID as CROSS_FORMULA
 from fluxes.cross_market.engine import CrossDay, CrossMarketEngine, CrossStep, SpySpxDay
 from fluxes.cross_market.engine import absent_context as cross_absent_context
+from fluxes.cross_market.engine import context_values as cross_context_values
 from fluxes.cross_market.render import day_lines as cross_day_lines
 from fluxes.cross_market.render import day_to_dict as cross_day_to_dict
 from fluxes.cross_market.render import minute_to_dict as cross_minute_to_dict
@@ -80,13 +84,17 @@ from fluxes.ingestion.quantower.orderflow_feed import (
 )
 from fluxes.ingestion.quantower.recette import run_recette
 from fluxes.ingestion.quantower.recorder import BridgeRecording, open_bridge_recording
+from fluxes.intelligence import fusion as fusion_table
+from fluxes.market_structure.engine import FORMULA_ID as STRUCTURE_FORMULA
 from fluxes.market_structure.engine import (
     DaySummary,
     MarketStructure,
+    Regime,
     StructureEvent,
     StructureKind,
     StructureState,
     StructureStep,
+    Trend,
 )
 from fluxes.market_structure.render import (
     event_line as structure_event_line,
@@ -101,6 +109,7 @@ from fluxes.market_structure.render import (
     summary_to_dict,
 )
 from fluxes.market_structure.store import days_dir, load_history, save_summary
+from fluxes.multi_horizon.outcomes import FORMULA_ID as OUTCOMES_FORMULA
 from fluxes.multi_horizon.outcomes import (
     REFERENCE,
     CostAssumption,
@@ -122,6 +131,7 @@ from fluxes.normalization.federgex_monitor import (
 )
 from fluxes.observability.logging_setup import configure_logging
 from fluxes.options.engine import OptionsEngine, OptionsStep, absent_context
+from fluxes.options.engine import context_values as options_context_values
 from fluxes.options.events import OptionsEvent
 from fluxes.options.render import clock_label
 from fluxes.options.render import event_lines as options_event_lines
@@ -130,11 +140,14 @@ from fluxes.options.render import profile_line as options_profile_line
 from fluxes.options.render import profile_to_dict as options_profile_to_dict
 from fluxes.options.render import state_to_dict as options_state_to_dict
 from fluxes.options.render import summary_lines as options_summary_lines
+from fluxes.options.series import FORMULA_ID as OPTIONS_FORMULA
 from fluxes.options.series import OptionsDayProfile
 from fluxes.options.store import load_profiles as load_options_profiles
 from fluxes.options.store import profiles_dir as options_profiles_dir
 from fluxes.options.store import save_profile as save_options_profile
+from fluxes.orderflow.analysis import FORMULA_ID as ORDERFLOW_FORMULA
 from fluxes.orderflow.analysis import AnalysisStep, FlowEvent, OrderFlowAnalysis
+from fluxes.orderflow.analysis import EventKind as FlowEventKind
 from fluxes.orderflow.bars import FlowBar
 from fluxes.orderflow.engine import OrderFlowEngine, OrderFlowSettings
 from fluxes.orderflow.render import (
@@ -160,12 +173,26 @@ from fluxes.runtime.validation_runs import cross_market_validation, options_vali
 from fluxes.storage.layout import inventory_dir, raw_stream_dir
 from fluxes.storage.raw_archive import RawArchiveWriter, RawRecord, iter_records
 from fluxes.tools import conformite as conf
+from fluxes.validation.confluences import (
+    Frozen,
+    Vocabulary,
+    chain_problems,
+    evaluate,
+    frozen_from_dict,
+    frozen_to_dict,
+    parse_confluence,
+)
+from fluxes.validation.confluences import problems as confluence_problems
+from fluxes.validation.confluences_render import evaluation_csv, frozen_line, report_lines
+from fluxes.volatility.engine import FORMULA_ID as VOLATILITY_FORMULA
+from fluxes.volatility.engine import LABELS as VOLATILITY_LABELS
 from fluxes.volatility.engine import (
     UNDETERMINED,
     DayProfile,
     Dimension,
     VolatilityEngine,
     VolatilityEvent,
+    VolatilityKind,
     VolatilityState,
     VolatilityStep,
 )
@@ -864,6 +891,8 @@ Context = tuple[tuple[str, str], ...]
 """Conditions of an observation, as (dimension, value)."""
 _CONTEXT_DIMENSIONS: Final = ("periode", *(d.value for d in Dimension), "structure", "regime_structure")
 """Conditions attached to every observation of a replay: its results are also split by each of them."""
+_OUTSIDE_PERIODS: Final = "HORS_PERIODE"
+"""Period of a bar outside every period of config/volatility.yaml."""
 _CONTEXT_BARS: Final = 64
 """Contexts kept per symbol, to give an event resting on an earlier bar the context of that bar."""
 
@@ -871,12 +900,39 @@ _CONTEXT_BARS: Final = 64
 def _regime_context(volatility: VolatilityState | None, structure: StructureState | None) -> Context:
     """The conditions at the end of a bar as the engines saw them then: period of the day, volatility
     regimes, market structure; INDETERMINE when one is unknown (too little data, or engine stopped)."""
-    period = UNDETERMINED if volatility is None else (volatility.period or "HORS_PERIODE")
+    period = UNDETERMINED if volatility is None else (volatility.period or _OUTSIDE_PERIODS)
     out = [("periode", period)]
     out += [(d.value, UNDETERMINED if volatility is None else volatility.label(d)) for d in Dimension]
     out.append(("structure", UNDETERMINED if structure is None else structure.trend.value))
     out.append(("regime_structure", UNDETERMINED if structure is None else structure.regime.value))
     return tuple(out)
+
+
+def _parameters_fingerprint(cfg: FluxesConfig, settings: OrderFlowSettings) -> str:
+    """What gives the conditions of the fusion table their meaning: formula versions, bar duration and the
+    parameters of every engine, horizons and costs. A confluence frozen under one is evaluated on its rows."""
+    return fusion_table.parameters_fingerprint(
+        {
+            "formules": [
+                ORDERFLOW_FORMULA,
+                STRUCTURE_FORMULA,
+                VOLATILITY_FORMULA,
+                OPTIONS_FORMULA,
+                CROSS_FORMULA,
+                OUTCOMES_FORMULA,
+                fusion_table.FORMULA_ID,
+            ],
+            "barre_ns": settings.bar_ns,
+            "grace_ns": settings.close_grace_ns,
+            "orderflow": cfg.orderflow.model_dump(mode="json"),
+            "structure": cfg.market_structure.model_dump(mode="json"),
+            "volatilite": cfg.volatility.model_dump(mode="json"),
+            "options": cfg.options.model_dump(mode="json"),
+            "intermarche": cfg.cross_market.model_dump(mode="json"),
+            "horizons": cfg.horizons.model_dump(mode="json"),
+            "couts": cfg.costs.model_dump(mode="json"),
+        }
+    )
 
 
 class _OutcomeOutput:
@@ -908,6 +964,12 @@ class _OutcomeOutput:
         self.path = folder / f"resultats_rejeu_{suffix}.jsonl"
         self.synthesis_path = folder / f"synthese_rejeu_{suffix}.md"
         self.split_path = folder / f"regimes_rejeu_{suffix}.csv"
+        self.fusion_path = folder / f"fusion_rejeu_{suffix}.csv"
+        self.fingerprint = _parameters_fingerprint(cfg, settings)
+        self.fusion = fusion_table.FusionAssembler([h.name for h in self.horizons])
+        self.fusion_rows = 0
+        self._bar_events: list[Observation] | None = None
+        """Events observed while a bar is given (its events), for that bar's row of the fusion table."""
         self.title = f"rejeu {suffix}"
         self.observed: Counter[str] = Counter()
         self.error: str | None = None
@@ -921,6 +983,10 @@ class _OutcomeOutput:
         """Per symbol: index in ``_options`` of the first event it has not been given."""
         folder.mkdir(parents=True, exist_ok=True)
         self._file: TextIO | None = self.path.open("w", encoding="utf-8")
+        self._fusion_file: TextIO | None = self.fusion_path.open("w", encoding="utf-8-sig", newline="")
+        self._fusion_file.write(
+            fusion_table.csv_line(fusion_table.header(self.dimensions, [h.name for h in self.horizons]))
+        )
 
     def _failed(self, exc: Exception) -> None:
         self.error = f"{type(exc).__name__} : {exc}"
@@ -937,10 +1003,15 @@ class _OutcomeOutput:
             except Exception as exc:  # noqa: BLE001 - the results never stop the bars
                 self._failed(exc)
 
-    def _observe(self, observation: Observation) -> None:
-        if self.settings.calendar.is_rth(observation.known_ns):
-            self.collector.observe(observation)
-            self.observed[observation.source] += 1
+    def _observe(self, observation: Observation) -> bool:
+        """Follow ``observation`` if it was known during the regular session; True when followed."""
+        if not self.settings.calendar.is_rth(observation.known_ns):
+            return False
+        self.collector.observe(observation)
+        self.observed[observation.source] += 1
+        if self._bar_events is not None and observation.source != REFERENCE:
+            self._bar_events.append(observation)
+        return True
 
     def _context_at(self, symbol: str, at_ns: int) -> Context:
         """The conditions at the end of the last bar of ``symbol`` ended by ``at_ns``."""
@@ -996,8 +1067,11 @@ class _OutcomeOutput:
             for symbol in self._options_cursor:
                 self._options_cursor[symbol] -= done
 
-    def on_bar(self, bar: FlowBar, spec: InstrumentSpec, context: Context = ()) -> None:
-        """``context``: the conditions at the end of ``bar``, once every engine has read it."""
+    def on_bar(
+        self, bar: FlowBar, spec: InstrumentSpec, context: Context = (), stopped: Sequence[str] = ()
+    ) -> None:
+        """``context``: the conditions at the end of ``bar``, once every engine has read it; ``stopped``:
+        the engines stopped by an internal error by then (their events of the bar are unknown)."""
         if self.error is not None:
             return
         try:
@@ -1009,24 +1083,72 @@ class _OutcomeOutput:
             if history is None:
                 history = self._contexts[bar.symbol] = deque(maxlen=_CONTEXT_BARS)
             history.append((bar.end_ns, known))
-            self._flush(bar)  # the events of this bar first: an earlier day is resolved by the next line
-            self._give_options(bar)
+            events: list[Observation] = []
+            self._bar_events = events
+            try:
+                self._flush(bar)  # the events of this bar first: an earlier day is resolved by the next line
+                self._give_options(bar)
+            finally:
+                self._bar_events = None
             self._write(self.collector.on_bar(bar))
             stamp = ns_to_zone(bar.start_ns, "UTC")
-            self._observe(
-                Observation(
-                    f"{bar.symbol}-{stamp:%Y%m%dT%H%M%S}Z-BARRE",
-                    REFERENCE,
-                    "BARRE",
-                    None,
-                    bar.symbol,
-                    bar.end_ns + self.settings.close_grace_ns,
-                    bar.status.value,
-                    known,
-                )
+            reference = Observation(
+                f"{bar.symbol}-{stamp:%Y%m%dT%H%M%S}Z-BARRE",
+                REFERENCE,
+                "BARRE",
+                None,
+                bar.symbol,
+                bar.end_ns + self.settings.close_grace_ns,
+                bar.status.value,
+                known,
             )
+            if self._observe(reference):
+                self.fusion.bar(reference.observation_id, self._facts(bar, spec, reference, events, stopped))
         except Exception as exc:  # noqa: BLE001 - the results never stop the bars
             self._failed(exc)
+
+    def _facts(
+        self,
+        bar: FlowBar,
+        spec: InstrumentSpec,
+        reference: Observation,
+        events: Sequence[Observation],
+        stopped: Sequence[str],
+    ) -> fusion_table.BarFacts:
+        """What the row of ``bar`` in the fusion table holds before its results."""
+        stream: set[str] = set()
+        degraded: set[str] = set()
+        options: set[str] = set()
+        for event in events:
+            token = fusion_table.event_token(event.source, event.kind, event.sens)
+            if event.source not in fusion_table.STREAM_SOURCES:
+                ok = event.quality == QualityStatus.OK.value
+                options.add(token if ok else f"{token} ({event.quality})")
+            elif event.quality == QualityStatus.OK.value:
+                stream.add(token)
+            else:
+                degraded.add(token)
+        return fusion_table.BarFacts(
+            symbol=bar.symbol,
+            instrument=spec.root,
+            day=self.settings.calendar.trading_day(bar.start_ns),
+            bar_start_ns=bar.start_ns,
+            known_ns=reference.known_ns,
+            known_label=self.settings.label(reference.known_ns),
+            bar_quality=bar.status.value,
+            complete={
+                fusion_table.PRICES: not bar.price_gaps(),
+                fusion_table.SIDES: not bar.content_gaps(),
+                fusion_table.BOOK: not bar.book_flow_gaps(),
+            },
+            stopped=tuple(stopped),
+            costs=fusion_table.costs_text(self.costs[bar.symbol]),
+            fingerprint=self.fingerprint,
+            conditions=reference.context,
+            events=frozenset(stream),
+            degraded_events=frozenset(degraded),
+            options_events=frozenset(options),
+        )
 
     def on_events(self, source: str, events: Sequence[FlowEvent | StructureEvent | VolatilityEvent]) -> None:
         if self.error is not None:
@@ -1051,11 +1173,18 @@ class _OutcomeOutput:
     def _write(self, outcomes: Sequence[Outcome]) -> None:
         if self._file is None:
             return
+        names = [h.name for h in self.horizons]
         for outcome in outcomes:
             symbol = outcome.observation.symbol
             self.summary.add(outcome)
             record = outcome_to_dict(outcome, self.specs[symbol], self.settings.label)
             self._file.write(json.dumps(record, ensure_ascii=False) + "\n")
+            row = self.fusion.outcome(outcome)
+            if row is not None and self._fusion_file is not None:
+                self._fusion_file.write(
+                    fusion_table.csv_line(fusion_table.row_cells(row, self.dimensions, names))
+                )
+                self.fusion_rows += 1
 
     def close(self) -> list[str]:
         """The last days' results, the synthesis file; returns the lines of the final report."""
@@ -1070,6 +1199,9 @@ class _OutcomeOutput:
             if self._file is not None:
                 self._file.close()
                 self._file = None
+            if self._fusion_file is not None:
+                self._fusion_file.close()
+                self._fusion_file = None
         if self.error is not None:
             return [f"Résultats futurs arrêtés par une erreur interne : {self.error}"]
         observed = " ; ".join(f"{name} : {n}" for name, n in sorted(self.observed.items()))
@@ -1093,6 +1225,9 @@ class _OutcomeOutput:
             f"Résultats détaillés (une ligne par observation et par horizon) : {self.path}",
             f"Synthèse par groupe d'observations et par horizon : {self.synthesis_path}",
             f"Résultats par période de la journée et par régime (tableur) : {self.split_path}",
+            f"Table de fusion v1 ({self.fusion_rows} barre(s) de la séance, une ligne par barre : "
+            "conditions de tous les moteurs, événements de la barre, résultats par horizon à part ; "
+            f"empreinte des paramètres {self.fingerprint}) : {self.fusion_path}",
         ]
 
 
@@ -1301,7 +1436,7 @@ class _BarOutput:
             cross_context = self.cross.on_bar(bar, flow.spec)
         if self.outcomes is not None:
             context = _regime_context(volatility, structure) + options_context + cross_context
-            self.outcomes.on_bar(bar, flow.spec, context)
+            self.outcomes.on_bar(bar, flow.spec, context, self._stopped())
         if self._file is None and self.kept is None:
             return
         line = json.dumps(bar_to_dict(bar, flow.spec, self.engine.settings), ensure_ascii=False)
@@ -1310,6 +1445,17 @@ class _BarOutput:
         if self._file is not None:
             self._file.write(line + "\n")
             self._file.flush()
+
+    def _stopped(self) -> list[str]:
+        """Engines that are not running (absent, or stopped by an internal error): for the fusion table."""
+        running = {
+            "orderflow": self.analysis is not None and self.analysis_error is None,
+            "structure": self.structure is not None and self.structure_error is None,
+            "volatilite": self.volatility is not None and self.volatility.error is None,
+            "options": self.options is not None and self.options.output.error is None,
+            "intermarche": self.cross is not None and self.cross.error is None,
+        }
+        return [name for name, on in running.items() if not on]
 
     def _analysed(self, step: AnalysisStep) -> None:
         settings = self.engine.settings
@@ -2239,6 +2385,246 @@ def cmd_valider_intermarche(args: argparse.Namespace) -> int:
     return 0 if report.found else 1
 
 
+# -------------------------------------------------------------------------------- confluences
+def _confluence_vocabulary(cfg: FluxesConfig) -> Vocabulary:
+    """What a confluence may refer to: the conditions of the common replay with their known values, its
+    events, its horizons, the futures instruments."""
+    values: dict[str, frozenset[str]] = {
+        "periode": frozenset({*(p.name for p in cfg.volatility.periods), _OUTSIDE_PERIODS}),
+        **{d.value: frozenset(VOLATILITY_LABELS[d]) for d in Dimension},
+        "structure": frozenset(t.value for t in Trend),
+        "regime_structure": frozenset(r.value for r in Regime),
+        **options_context_values(cfg.options),
+        **cross_context_values(),
+    }
+    return Vocabulary(
+        values=values,
+        event_kinds={
+            "orderflow": frozenset(k.value for k in FlowEventKind),
+            "structure": frozenset(k.value for k in StructureKind if k is not StructureKind.NIVEAU),
+            "volatilite": frozenset(k.value for k in VolatilityKind),
+        },
+        sens={
+            # orderflow v1: stacked imbalances carry the aggressor's side; absorption and the book's
+            # liquidity events, the passive side; a follow-up, the side of the event it follows
+            "orderflow": frozenset({Sens.ACHAT, Sens.VENTE, Sens.BID, Sens.ASK}),
+            f"orderflow/{FlowEventKind.DESEQUILIBRES_EMPILES}": frozenset({Sens.ACHAT, Sens.VENTE}),
+            **{
+                f"orderflow/{kind}": frozenset({Sens.BID, Sens.ASK})
+                for kind in (
+                    FlowEventKind.ABSORPTION_POTENTIELLE,
+                    FlowEventKind.RETRAIT_LIQUIDITE,
+                    FlowEventKind.RECONSTITUTION_LIQUIDITE,
+                )
+            },
+            "structure": frozenset({Sens.HAUSSE, Sens.BAISSE}),
+            "volatilite": frozenset({Sens.HAUSSE, Sens.BAISSE}),
+        },
+        horizons=tuple(h.name for h in horizons_from(cfg.horizons)),
+        instruments=frozenset(
+            spec.root for spec in cfg.instruments.values() if spec.kind is InstrumentKind.FUTURE
+        ),
+    )
+
+
+def _read_register(path: Path) -> tuple[list[Frozen], list[str]]:
+    """The frozen confluences, each checked against its seal; the problems refuse the whole register."""
+    if not path.is_file():
+        return [], []
+    frozen: list[Frozen] = []
+    problems: list[str] = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            problems.append(f"ligne {number} : vide (le registre n'a que des lignes écrites au gel)")
+            continue
+        try:
+            frozen.append(frozen_from_dict(json.loads(line)))
+        except ValueError as exc:  # json.JSONDecodeError included
+            problems.append(f"ligne {number} : {exc}")
+    if not problems:
+        problems = chain_problems(frozen)
+    return frozen, problems
+
+
+def cmd_confluences_geler(args: argparse.Namespace) -> int:
+    """Freeze the candidate confluences of the user's file: appended to the register with their seal, the
+    parameters fingerprint and the date; judged only on the sessions after that date."""
+    cfg = _setup(args)
+    settings = cfg.confluences
+    root = cfg.paths.project_root
+    path = Path(args.fichier) if args.fichier else root / settings.candidates_file
+    register_path = root / settings.register_file
+    if not path.is_file():
+        print(
+            f"Aucun fichier de confluences candidates : {path}. Copiez l'exemple "
+            "research/confluences_exemple.yaml à cet endroit, écrivez vos confluences avec leur hypothèse, "
+            "puis relancez « fluxes confluences geler »."
+        )
+        return 1
+    try:
+        raw = load_yaml_file(path)
+    except ConfigurationError as exc:
+        print(f"Fichier des confluences illisible : {exc}")
+        return 1
+    items = raw.get("confluences") if isinstance(raw, Mapping) else None
+    if not isinstance(items, list) or not items:
+        print(f"{path} : une liste « confluences: » est attendue (voir research/confluences_exemple.yaml).")
+        return 1
+    register, problems = _read_register(register_path)
+    if problems:
+        print(f"Registre des confluences gelées refusé ({register_path}) : rien n'est gelé.")
+        for problem in problems:
+            print(f"  - {problem}")
+        return 1
+    vocabulary = _confluence_vocabulary(cfg)
+    known = {f.confluence.confluence_id: f for f in register}
+    errors: list[str] = []
+    new: dict[str, object] = {}
+    unchanged: list[Frozen] = []
+    candidates = []
+    for number, item in enumerate(items, start=1):
+        try:
+            confluence = parse_confluence(item, settings.default_evaluation_days)
+        except ValueError as exc:
+            errors.append(f"confluence n° {number} : {exc}")
+            continue
+        found = confluence_problems(confluence, vocabulary, settings)
+        name = confluence.confluence_id
+        if found:
+            errors += [f"{name} : {problem}" for problem in found]
+        elif name in new:
+            errors.append(f"{name} : deux fois dans le fichier")
+        elif name in known:
+            earlier = known[name]
+            if earlier.confluence.content_digest == confluence.content_digest:
+                unchanged.append(earlier)
+            else:
+                errors.append(
+                    f"{name} : déjà gelée le {earlier.frozen_day.isoformat()} avec un autre contenu ; une "
+                    "confluence gelée ne se modifie jamais : donnez à la nouvelle version un nouvel "
+                    f"identifiant (par exemple {name}-v2)"
+                )
+        else:
+            new[name] = confluence
+            candidates.append(confluence)
+    if errors:
+        print(
+            "Aucune confluence gelée : corrigez d'abord ces points "
+            "(rien n'est gelé tant qu'un seul est faux)."
+        )
+        for error in errors:
+            print(f"  - {error}")
+        return 1
+    for earlier in unchanged:
+        print(
+            f"Déjà gelée, inchangée : {earlier.confluence.confluence_id} "
+            f"(le {earlier.frozen_day.isoformat()})."
+        )
+    if not candidates:
+        print("Rien de nouveau à geler.")
+        return 0
+    now = time.time_ns()
+    tz = cfg.sessions.us_cash_equities.timezone
+    moment = ns_to_zone(now, tz)
+    fingerprint = _parameters_fingerprint(cfg, _orderflow_settings(cfg, args))
+    frozen: list[Frozen] = []
+    previous = register[-1].seal if register else ""
+    for confluence in candidates:
+        frozen.append(Frozen(confluence, now, moment.date(), fingerprint, previous))
+        previous = frozen[-1].seal
+    register_path.parent.mkdir(parents=True, exist_ok=True)
+    with register_path.open("a", encoding="utf-8") as handle:
+        for item in frozen:
+            handle.write(json.dumps(frozen_to_dict(item), ensure_ascii=False) + "\n")
+    label = f"{moment:%H:%M:%S} New York"
+    print(f"Confluence(s) gelée(s) le {moment.date().isoformat()} à {label} :")
+    for item in frozen:
+        print(f"  {frozen_line(item, label)}")
+    print(
+        f"Registre : {register_path} (sur votre PC, exclu de Git). Seules les séances APRÈS le "
+        f"{moment.date().isoformat()} les jugeront ; une confluence gelée ne se modifie jamais."
+    )
+    return 0
+
+
+def cmd_confluences_evaluer(args: argparse.Namespace) -> int:
+    """Judge the frozen confluences on the fusion tables of the replays (read-only)."""
+    cfg = _setup(args)
+    settings = cfg.confluences
+    register_path = cfg.paths.project_root / settings.register_file
+    register, problems = _read_register(register_path)
+    if problems:
+        print(f"Registre des confluences gelées refusé ({register_path}) : aucune évaluation.")
+        for problem in problems:
+            print(f"  - {problem}")
+        return 1
+    if not register:
+        print(
+            f"Aucune confluence gelée ({register_path}) : écrivez vos candidates dans "
+            f"{settings.candidates_file}, puis « fluxes confluences geler »."
+        )
+        return 1
+    folder = cfg.paths.report_dir / "resultats"
+    paths = [Path(p) for p in args.tables] if args.tables else sorted(folder.glob("fusion_rejeu_*.csv"))
+    if not paths:
+        print(
+            f"Aucune table de fusion dans {folder} : lancez d'abord « fluxes orderflow rejouer --resultats »."
+        )
+        return 1
+    rows: list[fusion_table.FusionRow] = []
+    seen: dict[tuple[str, int], str] = {}
+    overlaps: Counter[tuple[str, str]] = Counter()
+    notes: list[str] = []
+    for path in paths:
+        if not path.is_file():
+            print(f"Table introuvable : {path}")
+            return 1
+        with path.open(encoding="utf-8-sig", newline="") as handle:
+            table = fusion_table.read_table(path.name, handle)
+        notes.extend(table.problems)
+        for row in table.rows:
+            key = (row.facts.symbol, row.facts.bar_start_ns)
+            other = seen.get(key)
+            if other is not None:
+                overlaps[(other, path.name)] += 1
+                continue
+            seen[key] = path.name
+            rows.append(row)
+    if overlaps:
+        print(
+            "Des barres figurent dans plusieurs tables de fusion : aucune évaluation (une barre ne "
+            "compte qu'une fois). Choisissez les tables avec --tables."
+        )
+        for (first, second), n in sorted(overlaps.items()):
+            print(f"  - {first} et {second} : {n} barre(s) en commun")
+        everything = folder / "fusion_rejeu_tout.csv"
+        if everything in paths:
+            print(f"Par exemple, la seule table du rejeu de tous les jours : --tables {everything}")
+        return 1
+    for note in notes[:10]:
+        print(f"  Ligne écartée : {note}")
+    if len(notes) > 10:
+        print(f"  ... et {len(notes) - 10} autre(s) ligne(s) écartée(s)")
+    days = sorted({row.facts.day for row in rows})
+    tables = f"{len(paths)} fichier(s), {len(rows)} barre(s)" + (
+        f", séances du {days[0].isoformat()} au {days[-1].isoformat()}" if days else ""
+    )
+    evaluations = evaluate(register, rows, settings)
+    lines = report_lines(evaluations, settings, tables)
+    for line in lines:
+        print(line)
+    if not args.sans_fichier:
+        out = cfg.paths.report_dir / "confluences"
+        out.mkdir(parents=True, exist_ok=True)
+        stamp = ns_to_zone(time.time_ns(), cfg.sessions.us_cash_equities.timezone).date().isoformat()
+        text_path = out / f"evaluation_{stamp}.md"
+        csv_path = out / f"evaluation_{stamp}.csv"
+        text_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        csv_path.write_text(evaluation_csv(evaluations), encoding="utf-8-sig", newline="")
+        print(f"Rapport : {text_path} ; tableur : {csv_path}")
+    return 0
+
+
 def _ligne_comptes(titre: str, exigences: tuple[conf.Exigence, ...]) -> str:
     compte = conf.compter(exigences)
     titre = titre if len(titre) <= _LARGEUR else titre[: _LARGEUR - 1] + "…"
@@ -2583,6 +2969,31 @@ def build_parser() -> argparse.ArgumentParser:
     )
     val_cross.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
     val_cross.set_defaults(func=cmd_valider_intermarche)
+
+    confluences = sub.add_parser(
+        "confluences",
+        help="confluences gelées avant d'être jugées sur les séances suivantes (cahier 6, 10, 12)",
+    ).add_subparsers(dest="confluences_command", required=True)
+    geler = confluences.add_parser(
+        "geler", help="geler vos confluences candidates (jamais modifiées ensuite), avec leur hypothèse"
+    )
+    geler.add_argument(
+        "--fichier", help="fichier des candidates (défaut : candidates_file de config/confluences.yaml)"
+    )
+    geler.add_argument(
+        "--barre", type=float, default=60.0, help="durée d'une barre en secondes de vos rejeux (défaut 60)"
+    )
+    geler.set_defaults(func=cmd_confluences_geler)
+    evaluer = confluences.add_parser(
+        "evaluer", help="juger les confluences gelées sur les tables de fusion de vos rejeux (lecture seule)"
+    )
+    evaluer.add_argument(
+        "--tables", nargs="+", metavar="FICHIER", help="tables de fusion (défaut : toutes, reports/resultats)"
+    )
+    evaluer.add_argument(
+        "--sans-fichier", action="store_true", help="ne rien écrire dans reports/confluences"
+    )
+    evaluer.set_defaults(func=cmd_confluences_evaluer)
 
     conformite = sub.add_parser("conformite", help="état de chaque exigence du cahier des charges")
     conformite.add_argument("--details", action="store_true", help="lister chaque exigence")

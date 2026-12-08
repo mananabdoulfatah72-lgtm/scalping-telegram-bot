@@ -102,7 +102,15 @@ Le bilan de `fluxes seance` et le journal de chaque suivi sont écrits dans
   observation et par horizon avec son contexte (`resultats_rejeu_<...>.jsonl`), leur synthèse
   (`synthese_rejeu_<...>.md`) et le tableau par période de la journée et par régime
   (`regimes_rejeu_<...>.csv`, séparateur « ; », virgule décimale). Description de l'échantillon,
-  pas une validation (`docs/formulas/resultats_futurs_v1.md`).
+  pas une validation (`docs/formulas/resultats_futurs_v1.md`). La table de fusion
+  (`fusion_rejeu_<...>.csv`) y met une ligne par barre de la séance : conditions de tous les
+  moteurs, événements, résultats par horizon à part (`docs/formulas/fusion_v1.md`). Elle contient
+  des valeurs dérivées de FederGEX : usage personnel, ne pas la publier.
+* `reports/confluences/` : jugement des confluences gelées (`fluxes confluences evaluer`), rapport
+  `evaluation_<AAAA-MM-JJ>.md` et tableur `.csv`, une ligne par comparaison. Vos candidates
+  (`research/private/confluences.yaml`) et leur registre scellé et chaîné
+  (`research/private/confluences_gelees.jsonl`) restent sur votre PC, hors Git ; le registre ne se
+  modifie qu'en ajout, par `fluxes confluences geler` (`docs/formulas/confluences_v1.md`).
 * `reports/validation/` : contrôles des moteurs options sur les réponses FederGEX archivées
   (`fluxes valider options`) : rapport détaillé `options_<jour|tout>.txt`, un contrôle par ligne
   (`..._controles.csv`), les trous de la séance (`..._trous.csv`) et les changements de régime
