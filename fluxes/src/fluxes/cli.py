@@ -172,6 +172,7 @@ from fluxes.runtime.session import ChildSpec, SessionOutcome, Supervisor
 from fluxes.runtime.validation_runs import cross_market_validation, options_validation
 from fluxes.storage.layout import inventory_dir, raw_stream_dir
 from fluxes.storage.raw_archive import RawArchiveWriter, RawRecord, iter_records
+from fluxes.storage.recovery import RecoveryReport, seal_interrupted
 from fluxes.tools import conformite as conf
 from fluxes.validation.confluences import (
     Frozen,
@@ -1738,7 +1739,8 @@ def cmd_orderflow_rejouer(args: argparse.Namespace) -> int:
     if archive.unsealed:
         print(
             f"{len(archive.unsealed)} segment(s) non scellé(s) ignoré(s) (enregistrement interrompu : "
-            "son intégrité ne peut pas être vérifiée)."
+            "son intégrité ne peut pas être vérifiée ; « fluxes sceller » les vérifie ligne par ligne et "
+            "les scelle)."
         )
     if not archive.manifests:
         which = f" pour l'enregistrement {args.enregistrement}" if args.enregistrement else ""
@@ -1934,7 +1936,8 @@ def _recording_report(data_dir: Path, recording: BridgeRecording | None, error: 
     if archive.unsealed:
         print(
             f"  ATTENTION : {len(archive.unsealed)} segment(s) NON scellé(s) (intégrité non vérifiable, "
-            "jamais rejoués) : " + ", ".join(p.name for p in archive.unsealed)
+            "jamais rejoués ; « fluxes sceller » les vérifie ligne par ligne et les scelle) : "
+            + ", ".join(p.name for p in archive.unsealed)
         )
     test = " --donnees-de-test" if recording.data_mode is DataMode.SYNTHETIC_TEST else ""
     command = f"uv run fluxes orderflow rejouer --enregistrement {recording.run_id}{test}"
@@ -2073,6 +2076,69 @@ def _inventory(cfg: FluxesConfig, day: date, mode: DataMode) -> tuple[DayInvento
     return inv, write_inventory(inv, inventory_dir(cfg.paths.data_dir, mode))
 
 
+_UNLOCKED_QUIET_S: Final = 600.0
+"""A segment whose run left no lock file (FLUXES version without locks, or a writer whose seal
+failed at ``close()``) is sealed only once unchanged for this long: a safety margin against
+sealing a file that is still being written, not an analysis threshold."""
+
+
+def _seal_interrupted(cfg: FluxesConfig, mode: DataMode) -> RecoveryReport:
+    return seal_interrupted(
+        cfg.paths.data_dir, mode, cfg.general.storage.raw.compression_on_seal, quiet_s=_UNLOCKED_QUIET_S
+    )
+
+
+def _recovery_lines(report: RecoveryReport, data_dir: Path, tz: str) -> list[str]:
+    def rel(path: Path) -> str:
+        try:
+            return path.relative_to(data_dir).as_posix()
+        except ValueError:
+            return str(path)
+
+    def hms(ns: int | None) -> str:
+        return "?" if ns is None else f"{ns_to_zone(ns, tz):%H:%M:%S}"
+
+    if report.nothing_found:
+        return ["Archive : aucun segment laissé ouvert par une collecte interrompue."]
+    lines = [
+        "Archive : segments laissés ouverts par une collecte interrompue (coupure, plantage, arrêt forcé)"
+    ]
+    for item in report.sealed:
+        lines.append(
+            f"  SCELLÉ : {rel(item.segment)} - {item.records} ligne(s), chacune vérifiée, reçues de "
+            f"{hms(item.first_ts_ns)} à {hms(item.last_ts_ns)} (New York)"
+        )
+        if item.cut_bytes:
+            lines.append(
+                f"    dernière ligne coupée par l'interruption ({item.cut_bytes} octet(s)) : mise de côté "
+                "dans le fichier .corrupt-tail voisin, jamais utilisée"
+            )
+    for path in report.running:
+        lines.append(f"  EN COURS : {rel(path)} - une collecte écrit encore dedans : laissé tel quel")
+    for path in report.recent:
+        lines.append(
+            f"  RÉCENT : {rel(path)} - modifié il y a moins de {_UNLOCKED_QUIET_S / 60:g} min et sans verrou "
+            "à interroger : laissé tel quel, relancez « fluxes sceller » plus tard"
+        )
+    for path, why in report.failed:
+        lines.append(f"  ILLISIBLE : {rel(path)} - {why} : laissé tel quel, jamais utilisé")
+    if report.sealed:
+        lines.append(
+            "  Les segments scellés sont lus comme les autres (inventaire, validations, rejeu) ; leur "
+            "manifeste indique qu'ils ont été récupérés. Ce qui n'était pas encore écrit sur le disque au "
+            "moment de la coupure manque : l'inventaire le montre comme un trou."
+        )
+    return lines
+
+
+def cmd_sceller(args: argparse.Namespace) -> int:
+    cfg = _setup(args)
+    mode = DataMode.SYNTHETIC_TEST if args.donnees_de_test else DataMode.LIVE
+    report = _seal_interrupted(cfg, mode)
+    print("\n".join(_recovery_lines(report, cfg.paths.data_dir, cfg.sessions.us_cash_equities.timezone)))
+    return 1 if report.failed else 0
+
+
 def cmd_inventaire(args: argparse.Namespace) -> int:
     cfg = _setup(args)
     tz = cfg.sessions.us_cash_equities.timezone
@@ -2201,7 +2267,7 @@ def _bilan_lines(
         if child.stopped_early:
             detail += ", arrêtée AVANT l'heure prévue"
         if child.forced:
-            detail += ", arrêt FORCÉ après le délai de grâce (dernier segment non scellé)"
+            detail += ", arrêt FORCÉ après le délai de grâce (dernier segment laissé ouvert)"
         lines.append(
             f"  {spec.label.strip()} ({' '.join(spec.argv[3:5])}) : {state} à {ended} ({detail}) ; "
             f"journal complet : {rel(spec.log_path)}"
@@ -2308,6 +2374,16 @@ def cmd_seance(args: argparse.Namespace) -> int:
     )
     outcome = supervisor.run()
     clock_end = _measure_clock(cfg, not args.sans_horloge)
+    try:  # a collection stopped by force, or an earlier one cut by a power failure
+        recovery = _seal_interrupted(cfg, mode)
+    except Exception as exc:  # noqa: BLE001 - never costs the inventory and the bilan
+        print(
+            f"Archive : scellement des segments interrompus impossible ({exc}) ; « fluxes sceller » "
+            "plus tard."
+        )
+    else:
+        if not recovery.nothing_found:
+            print("\n".join(_recovery_lines(recovery, cfg.paths.data_dir, tz)), flush=True)
     print("Inventaire du jour (lecture vérifiée des archives)...", flush=True)
     inv, inventory_path = _inventory(cfg, day, mode)
     lines = _bilan_lines(
@@ -2926,6 +3002,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     seance.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
     seance.set_defaults(func=cmd_seance)
+
+    sceller = sub.add_parser(
+        "sceller",
+        help="sceller, après vérification de chaque ligne, les segments d'archive laissés ouverts par une "
+        "collecte interrompue (coupure, plantage)",
+    )
+    sceller.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
+    sceller.set_defaults(func=cmd_sceller)
 
     inventaire = sub.add_parser(
         "inventaire", help="ce que contient l'archive locale pour un jour de séance, et ses trous"

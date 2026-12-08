@@ -149,6 +149,8 @@ class DayInventory:
     thresholds_s: Mapping[str, float]
     built_at_ns: int
     fluxes_version: str
+    recovered: tuple[str, ...] = ()
+    """Segments sealed AFTER an interruption (``fluxes sceller``): verified line by line, used."""
 
     def to_dict(self) -> dict[str, Any]:
         def interval(i: Interval) -> dict[str, Any]:
@@ -185,6 +187,7 @@ class DayInventory:
                 for s in self.streams
             ],
             "segments_non_scelles": list(self.unsealed),
+            "segments_recuperes_apres_interruption": list(self.recovered),
             "segments_corrompus": list(self.corrupt),
             "construit_ns": self.built_at_ns,
             "version_fluxes": self.fluxes_version,
@@ -217,6 +220,7 @@ def session_window(day: date, settings: InventorySettings) -> Interval:
 class _Scan:
     unsealed: list[str] = field(default_factory=list)
     corrupt: list[str] = field(default_factory=list)
+    recovered: list[str] = field(default_factory=list)
 
 
 def _day_folders(day: date) -> tuple[str, str]:
@@ -233,9 +237,21 @@ def _segments(stream_dir: Path, day: date, data_dir: Path, scan: _Scan) -> list[
         for path in sorted(folder.iterdir()):
             if path.name.endswith(MANIFEST_SUFFIX):
                 manifests.append(path)
+                _note_recovered(path, data_dir, scan)
             elif path.name.endswith(".jsonl") and not Path(str(path) + MANIFEST_SUFFIX).exists():
                 scan.unsealed.append(path.relative_to(data_dir).as_posix())
     return manifests
+
+
+def _note_recovered(manifest: Path, data_dir: Path, scan: _Scan) -> None:
+    try:
+        content = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return  # listed as corrupt when its segment is read
+    if isinstance(content, dict) and content.get("recovered_after_interruption") is True:
+        cut = content.get("corrupt_tail_bytes") or 0
+        note = f" (fin coupée par l'interruption : {cut} octet(s) mis de côté)" if cut else ""
+        scan.recovered.append(manifest.relative_to(data_dir).as_posix() + note)
 
 
 def run_of(manifest: Path) -> str:
@@ -567,6 +583,7 @@ def build_inventory(
         streams=(*streams, *bridge),
         unsealed=tuple(scan.unsealed),
         corrupt=tuple(scan.corrupt),
+        recovered=tuple(dict.fromkeys(scan.recovered)),
         thresholds_s={
             "federgex_sans_reponse_valide": settings.federgex_max_gap_s,
             "passerelle_sans_battement": settings.bridge_heartbeat_timeout_s,
@@ -632,9 +649,17 @@ def render_lines(inv: DayInventory) -> list[str]:
     if inv.unsealed:
         lines.append(
             f"  {len(inv.unsealed)} segment(s) NON scellé(s) (collecte interrompue : intégrité non "
-            "vérifiable, non utilisés) : "
+            "vérifiable, non utilisés ; « fluxes sceller » les vérifie ligne par ligne et les scelle) : "
             + ", ".join(inv.unsealed[:5])
             + (" ..." if len(inv.unsealed) > 5 else "")
+        )
+    if inv.recovered:
+        lines.append(
+            f"  {len(inv.recovered)} segment(s) récupéré(s) après une interruption (chaque ligne vérifiée "
+            "avant scellement ; ce qui n'était pas encore écrit sur le disque au moment de la coupure "
+            "manque, et apparaît comme un trou) : "
+            + ", ".join(inv.recovered[:5])
+            + (" ..." if len(inv.recovered) > 5 else "")
         )
     if inv.corrupt:
         lines.append(

@@ -196,6 +196,18 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
   Exemple de forme par famille A à F du chapitre 6 : `research/confluences_exemple.yaml` (ce ne sont
   pas des hypothèses ; leurs identifiants sont refusés au gel). Méthode :
   `docs/formulas/confluences_v1.md`.
+* Collecte interrompue (PC éteint, plantage, arrêt forcé) : le dernier segment de l'archive, resté
+  ouvert, n'était jamais utilisé. Désormais :
+  - chaque collecte tient un verrou que le système libère à sa mort, quelle qu'en soit la cause ;
+  - `fluxes sceller` scelle les segments ouverts dont aucune collecte ne tient plus le verrou, ou,
+    pour les collectes d'avant les verrous, sans écriture depuis 10 min ;
+  - chaque ligne est vérifiée avant le scellement. Une dernière ligne coupée est mise de côté
+    (`.corrupt-tail`) et comptée ; un segment illisible ailleurs reste tel quel et est signalé ;
+  - le manifeste indique que le segment a été récupéré, et l'inventaire le liste ;
+  - `fluxes seance` le fait aussi en fin de séance, avant l'inventaire.
+
+  Testé avec un vrai processus tué en pleine écriture ; ce qui n'était pas écrit sur le disque au
+  moment de la coupure manque et apparaît comme un trou.
 
 ## Phase 2 (2026-12-03)
 

@@ -19,7 +19,11 @@ sections:
     statut: PARTIEL
     preuves:
     - src/fluxes/storage/raw_archive.py
+    - src/fluxes/storage/recovery.py
     - tests/unit/test_storage.py::test_crash_recovery_keeps_valid_records_and_isolates_partial_tail
+    - tests/unit/test_storage.py::test_a_collection_killed_while_writing_is_sealed_afterwards
+    - tests/unit/test_storage.py::test_the_segment_of_a_running_collection_is_never_touched
+    - tests/unit/test_runtime_inventory.py::test_cli_seals_a_segment_left_open_and_the_inventory_uses_it_again
     - tests/unit/test_storage.py::test_tampering_is_detected
     - tests/unit/test_storage.py::test_any_retroactive_change_is_detected
     essai_reel: '2026-12-03 : 54 réponses réelles archivées et vérifiées'

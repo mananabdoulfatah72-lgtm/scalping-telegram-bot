@@ -4,7 +4,9 @@ whose receive times, gaps and verdicts are chosen here."""
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import time
 from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -28,7 +30,7 @@ from fluxes.runtime.inventory import (
     write_inventory,
 )
 from fluxes.storage.compression import zstd_available
-from fluxes.storage.raw_archive import RawArchiveWriter, RawRecord
+from fluxes.storage.raw_archive import MANIFEST_SUFFIX, RawArchiveWriter, RawRecord, iter_records
 from quantower_synthetic import SyntheticBridge
 
 TZ = "America/New_York"
@@ -222,3 +224,61 @@ def test_cli_inventory(
     assert (tmp_path / "data" / "inventory" / "synthetic_test" / "2026-12-07.json").is_file()
     assert cli.main(["inventaire", "--jour", "07/12/2026"]) == 1
     assert "Date invalide" in capsys.readouterr().out
+
+
+def test_cli_seals_a_segment_left_open_and_the_inventory_uses_it_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A power cut leaves the 15:xx UTC FederGEX segment open, its last line cut in the middle:
+    the inventory sets it aside, « fluxes sceller » checks and seals it, the inventory uses it again."""
+    root = Path(__file__).resolve().parents[2]
+    shutil.copytree(root / "config", tmp_path / "config")
+    shutil.copy(root / "pyproject.toml", tmp_path / "pyproject.toml")
+    if CODEC != "zstd":  # Python 3.13: no compression.zstd
+        main = tmp_path / "config" / "fluxes.yaml"
+        main.write_text(main.read_text(encoding="utf-8").replace("on_seal: zstd", "on_seal: gzip"), "utf-8")
+    monkeypatch.setenv("FLUXES_HOME", str(tmp_path))
+    for name in ("FLUXES_DATA_DIR", "FLUXES_LOG_DIR", "FLUXES_REPORT_DIR"):
+        monkeypatch.delenv(name, raising=False)
+    data = tmp_path / "data"
+    _federgex(data, tmp_path / "reports")
+    inventory = ["inventaire", "--jour", "2026-12-07", "--donnees-de-test"]
+
+    def spx_line() -> str:
+        assert cli.main(inventory) == 0
+        out = capsys.readouterr().out
+        return next(line for line in out.splitlines() if "FederGEX SPX :" in line) + out
+
+    before = spx_line().splitlines()[0]
+    folder = data / "raw" / "synthetic_test" / "FEDERGEX" / "SPX" / DAY.isoformat()
+    manifest = next(folder.glob("SPX_20261207T15_*" + MANIFEST_SUFFIX))
+    sealed = manifest.with_name(json.loads(manifest.read_text(encoding="utf-8"))["segment"])
+    active = Path(str(manifest).removesuffix(MANIFEST_SUFFIX))
+    active.write_bytes(b"".join(r.to_line() for r in iter_records(sealed)) + b'{"cut by the')
+    manifest.unlink()
+    sealed.unlink()
+    old = time.time() - 3600
+    os.utime(active, (old, old))
+
+    out = spx_line()
+    assert "1 segment(s) NON scellé(s)" in out and "« fluxes sceller »" in out
+    assert out.splitlines()[0] != before  # the 15:xx UTC answers are missing
+
+    assert cli.main(["sceller", "--donnees-de-test"]) == 0
+    out = capsys.readouterr().out
+    assert (
+        "SCELLÉ : raw/synthetic_test/FEDERGEX/SPX/2026-12-07/SPX_20261207T15_fgxrun_p0001.jsonl - "
+        "98 ligne(s), chacune vérifiée, reçues de 10:00:00 à 10:10:05 (New York)"
+    ) in out
+    assert "dernière ligne coupée par l'interruption (12 octet(s))" in out
+
+    out = spx_line()
+    assert out.splitlines()[0] == before  # the same day as before the cut
+    assert "NON scellé" not in out
+    assert "1 segment(s) récupéré(s) après une interruption" in out
+    assert "(fin coupée par l'interruption : 12 octet(s) mis de côté)" in out
+    content = json.loads((data / "inventory" / "synthetic_test" / "2026-12-07.json").read_text("utf-8"))
+    assert len(content["segments_recuperes_apres_interruption"]) == 1
+
+    assert cli.main(["sceller", "--donnees-de-test"]) == 0
+    assert "aucun segment laissé ouvert" in capsys.readouterr().out

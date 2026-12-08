@@ -6,6 +6,7 @@
     <data_dir>/analytics/<mode>/<dataset>/run=<run_id>/...       features, events, scenarios
     <data_dir>/audit/<mode>/<YYYY-MM-DD>.audit.jsonl             hash-chained decision journal
     <data_dir>/inventory/<mode>/<YYYY-MM-DD>.json                what a trading day holds, its gaps
+    <data_dir>/locks/<mode>/<run_id>/<pid>-<token>.lock          one per archive writer still running
     <data_dir>/historical/<provider>/<dataset>/...               imported history + provenance manifest
 
 Raw data is, by definition, data actually received: only LIVE (and unit-test fixtures) may be
@@ -61,3 +62,15 @@ def audit_dir(data_dir: Path, mode: DataMode) -> Path:
 def inventory_dir(data_dir: Path, mode: DataMode) -> Path:
     """Day inventories (``fluxes inventaire``): one JSON file per New York trading day."""
     return data_dir / "inventory" / mode_dir(mode)
+
+
+def raw_mode_dir(data_dir: Path, mode: DataMode) -> Path:
+    """Every raw stream of one data mode."""
+    if mode not in RAW_MODES:
+        raise DataModeError(f"the raw archive only stores received data (LIVE) or test fixtures, not {mode}")
+    return data_dir / "raw" / mode_dir(mode)
+
+
+def run_locks_dir(data_dir: Path, mode: DataMode) -> Path:
+    """Locks of the archive writers (``storage.run_lock``): one folder per collection run."""
+    return data_dir / "locks" / mode_dir(mode)

@@ -1,18 +1,23 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 import threading
+import time
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+import fluxes
 from fluxes.core.enums import DataMode, Source
 from fluxes.core.errors import ConfigurationError, ContractViolationError, DataModeError, IntegrityError
 from fluxes.storage import compression, raw_archive
 from fluxes.storage.audit_log import AuditKind, AuditLog, verify_chain, verify_directory
-from fluxes.storage.layout import raw_stream_dir, safe_component
+from fluxes.storage.layout import raw_stream_dir, run_locks_dir, safe_component
 from fluxes.storage.raw_archive import (
     MANIFEST_SUFFIX,
     RawArchiveWriter,
@@ -21,6 +26,8 @@ from fluxes.storage.raw_archive import (
     recover_unsealed,
     verify_sealed,
 )
+from fluxes.storage.recovery import seal_interrupted
+from fluxes.storage.run_lock import RunState, run_state
 from fluxes_testkit import NS, T0
 
 pytestmark = pytest.mark.unit
@@ -177,6 +184,121 @@ def test_a_segment_altered_after_writing_is_never_sealed(tmp_path: Path) -> None
     with pytest.raises(IntegrityError, match="differs from what was written"):
         w.close()
     assert active.exists() and not list(tmp_path.rglob("*" + MANIFEST_SUFFIX))
+
+
+# ============================================================ interrupted collections
+MODE = DataMode.SYNTHETIC_TEST
+QUIET_S = 600.0
+
+
+def crashed_segment(tmp_path: Path, run: str, lines: bytes, *, age_s: float = 3600.0) -> Path:
+    """An active segment as an interrupted collection leaves it: no manifest, last change ``age_s`` ago."""
+    folder = raw_stream_dir(tmp_path, MODE, Source.FEDERGEX, "SPX") / "2026-12-03"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"SPX_20261203T14_{run}_p0001.jsonl"
+    path.write_bytes(lines)
+    old = time.time() - age_s
+    os.utime(path, (old, old))
+    return path
+
+
+def test_a_writer_holds_the_lock_of_its_collection_until_closed(tmp_path: Path) -> None:
+    w = writer(tmp_path)
+    assert run_state(tmp_path, MODE, RUN) is RunState.RUNNING
+    w.append(rec(1))
+    w.close()
+    assert run_state(tmp_path, MODE, RUN) is RunState.NO_LOCK
+    assert not (run_locks_dir(tmp_path, MODE) / RUN).exists()  # nothing left behind by a clean close
+
+
+def test_the_segment_of_a_running_collection_is_never_touched(tmp_path: Path) -> None:
+    with writer(tmp_path) as w:
+        w.append(rec(1))
+        report = seal_interrupted(tmp_path, MODE, CODEC, quiet_s=0.0)
+        assert [p.name for p in report.running] == [f"SPX_20261203T14_{RUN}_p0001.jsonl"]
+        assert not report.sealed and not list(tmp_path.rglob("*" + MANIFEST_SUFFIX))
+        w.append(rec(2))  # the collection goes on, unaware
+    manifests = list(tmp_path.rglob("*" + MANIFEST_SUFFIX))
+    assert len(manifests) == 1 and verify_sealed(manifests[0])["records"] == 2
+    assert "recovered_after_interruption" not in verify_sealed(manifests[0])  # an ordinary seal
+
+
+def test_a_collection_killed_while_writing_is_sealed_afterwards(tmp_path: Path) -> None:
+    """A real interruption: a process writes, then dies without closing anything (like a PC that
+    switches off). The operating system frees its lock; what it had written is sealed, marked."""
+    code = (
+        "import os, sys\n"
+        "from fluxes.core.enums import DataMode, Source\n"
+        "from fluxes.storage.raw_archive import RawArchiveWriter, RawRecord\n"
+        "w = RawArchiveWriter(__import__('pathlib').Path(sys.argv[1]), data_mode=DataMode.SYNTHETIC_TEST,\n"
+        f"    run_id={RUN!r}, compression={CODEC!r}, fsync_every_records=1)\n"
+        "for n in range(1, 4):\n"
+        "    w.append(RawRecord(f'raw-{n}', Source.FEDERGEX, 'SPX', DataMode.SYNTHETIC_TEST,\n"
+        f"        {T0} + n, n, b'{{\"synthetic\": true}}', {{}}))\n"
+        "os._exit(9)\n"
+    )
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(Path(fluxes.__file__).parents[1]), *sys.path])}
+    argv = [sys.executable, "-c", code, str(tmp_path)]  # this test's own code, nothing external
+    done = subprocess.run(argv, env=env, timeout=60, check=False)  # noqa: S603
+    assert done.returncode == 9
+    assert run_state(tmp_path, MODE, RUN) is RunState.ENDED  # its lock file is left, but free
+    report = seal_interrupted(tmp_path, MODE, CODEC, quiet_s=QUIET_S)
+    assert not (report.running or report.recent or report.failed)
+    [item] = report.sealed
+    assert (item.records, item.first_ts_ns, item.last_ts_ns, item.cut_bytes) == (3, T0 + 1, T0 + 3, 0)
+    manifest = verify_sealed(item.manifest)
+    assert manifest["recovered_after_interruption"] is True and manifest["records"] == 3
+    assert [r.record_id for r in iter_records(item.manifest.with_name(manifest["segment"]))] == [
+        "raw-1",
+        "raw-2",
+        "raw-3",
+    ]
+    assert run_state(tmp_path, MODE, RUN) is RunState.NO_LOCK  # stale lock removed
+    assert seal_interrupted(tmp_path, MODE, CODEC, quiet_s=QUIET_S).nothing_found
+
+
+def test_a_line_cut_by_the_interruption_is_set_aside_and_counted(tmp_path: Path) -> None:
+    partial = rec(3).to_line()[:40]
+    path = crashed_segment(tmp_path, "crashed", rec(1).to_line() + rec(2).to_line() + partial)
+    [item] = seal_interrupted(tmp_path, MODE, CODEC, quiet_s=QUIET_S).sealed
+    assert (item.segment, item.records, item.cut_bytes) == (path, 2, len(partial))
+    assert Path(str(path) + ".corrupt-tail").read_bytes() == partial
+
+
+def test_without_a_lock_to_ask_a_recent_segment_waits(tmp_path: Path) -> None:
+    """No lock file (a FLUXES version without locks): only the file's age can tell, so a file changed
+    less than ``quiet_s`` ago is left for later."""
+    path = crashed_segment(tmp_path, "older-version", rec(1).to_line(), age_s=60.0)
+    report = seal_interrupted(tmp_path, MODE, CODEC, quiet_s=QUIET_S)
+    assert report.recent == (path,) and not report.sealed and path.exists()
+    old = time.time() - 2 * QUIET_S
+    os.utime(path, (old, old))
+    assert len(seal_interrupted(tmp_path, MODE, CODEC, quiet_s=QUIET_S).sealed) == 1
+
+
+def test_an_unreadable_segment_is_left_untouched_and_reported(tmp_path: Path) -> None:
+    damaged = rec(1).to_line() + rec(2).to_line().replace(b"synthetic", b"modified!") + rec(3).to_line()
+    bad = crashed_segment(tmp_path, "damaged", damaged)
+    good = crashed_segment(tmp_path, "crashed", rec(4).to_line())
+    report = seal_interrupted(tmp_path, MODE, CODEC, quiet_s=QUIET_S)
+    assert [item.segment for item in report.sealed] == [good]
+    [(path, why)] = report.failed
+    assert path == bad and "line 2" in why and "hash mismatch" in why
+    assert bad.read_bytes() == damaged and not Path(str(bad) + MANIFEST_SUFFIX).exists()
+
+
+def test_a_file_that_is_not_a_segment_is_never_sealed(tmp_path: Path) -> None:
+    folder = raw_stream_dir(tmp_path, MODE, Source.FEDERGEX, "SPX") / "2026-12-03"
+    folder.mkdir(parents=True)
+    (folder / "notes.jsonl").write_bytes(rec(1).to_line())
+    report = seal_interrupted(tmp_path, MODE, CODEC, quiet_s=0.0)
+    assert [(p.name, why) for p, why in report.failed] == [("notes.jsonl", "nom de segment inattendu")]
+    assert not report.sealed
+
+
+def test_undecodable_bytes_are_an_integrity_error() -> None:
+    with pytest.raises(IntegrityError, match="unreadable raw record"):
+        RawRecord.from_line(b"\xff\xfe" + rec(1).to_line())
 
 
 def test_missing_zstd_is_an_explicit_error(monkeypatch: pytest.MonkeyPatch) -> None:

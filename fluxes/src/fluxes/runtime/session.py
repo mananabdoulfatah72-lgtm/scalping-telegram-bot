@@ -8,7 +8,8 @@ separate processes, side by side, until the planned end.
 * Both stop by themselves at the planned end (their duration is computed at launch). Ctrl+C
   reaches them too (same console): each one stops cleanly (archive sealed, report printed) while
   the supervisor waits. One still running ``grace_s`` after the end (or after Ctrl+C) is stopped
-  by force, which leaves its last archive segment unsealed: it is reported, never hidden.
+  by force, which leaves its last archive segment open: it is reported, never hidden, and sealed
+  after a line-by-line check at the end of the session (``storage.recovery``).
 * Nothing here sends anything anywhere: the supervised commands only receive data.
 """
 
@@ -168,7 +169,8 @@ class Supervisor:
             proc = self._procs[outcome.spec.key]
             self.say(
                 f"!! {outcome.spec.label} ne s'est pas arrêté dans les {self.grace_ns // NS_PER_S} s de "
-                "grâce : arrêt forcé (son dernier segment d'archive restera non scellé, donc non rejoué)."
+                "grâce : arrêt forcé (son dernier segment d'archive, laissé ouvert, sera vérifié ligne par "
+                "ligne et scellé en fin de séance)."
             )
             proc.terminate()
             try:

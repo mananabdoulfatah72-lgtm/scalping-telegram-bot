@@ -4,8 +4,11 @@
   when it is not valid UTF-8) together with its SHA-256, so the original is always recoverable.
 * Files are written in binary mode: bytes and hashes are identical on Windows and Linux.
 * Active segments (``.jsonl``) rotate by UTC hour/day or size, then are SEALED: compressed,
-  hashed and described by a manifest. Segments left open by a crash are sealed at the next
-  start; a truncated last line is moved to ``.corrupt-tail`` (never silently dropped).
+  hashed and described by a manifest. Segments left open by an interrupted collection (power cut,
+  crash, forced stop) are sealed afterwards by ``storage.recovery`` (``fluxes sceller``, end of
+  ``fluxes seance``); a truncated last line is moved to ``.corrupt-tail`` (never silently dropped).
+* Each writer holds the lock of its collection (``storage.run_lock``) until ``close()`` ends: the
+  operating system frees it when the process dies, which tells an interrupted run from a live one.
 * A segment written by this writer is sealed in a background thread, without parsing its lines
   again: its count, times and SHA-256 are known from the writing, and the file is checked against
   that hash while it is compressed. The writer is called from live receivers that must never wait
@@ -33,6 +36,7 @@ from fluxes.core.errors import ContractViolationError, IntegrityError, StorageEr
 from fluxes.core.time import NS_PER_S, ns_to_datetime
 from fluxes.storage.compression import SUFFIX, Codec, compress_file, open_read, require_codec, sha256_file
 from fluxes.storage.layout import raw_stream_dir, safe_component
+from fluxes.storage.run_lock import RunLock
 
 SCHEMA_VERSION: Final = 1
 MANIFEST_SUFFIX: Final = ".manifest.json"
@@ -84,8 +88,8 @@ class RawRecord:
 
     @classmethod
     def from_line(cls, line: bytes | str) -> RawRecord:
-        text = line.decode("utf-8") if isinstance(line, bytes) else line
         try:
+            text = line.decode("utf-8") if isinstance(line, bytes) else line
             data = json.loads(text)
             encoding = data["body_encoding"]
             body = data["body"].encode("utf-8") if encoding == "utf-8" else base64.b64decode(data["body"])
@@ -160,6 +164,7 @@ class RawArchiveWriter:
         self._sealer: ThreadPoolExecutor | None = None
         self._pending: list[Future[Path]] = []
         self._failures: list[Exception] = []
+        self._lock: RunLock | None = RunLock(data_dir, self._mode, self._run_id)  # last: may raise
 
     def __enter__(self) -> RawArchiveWriter:
         return self
@@ -275,13 +280,17 @@ class RawArchiveWriter:
             if self._sealer is not None:
                 self._sealer.shutdown(wait=True)
                 self._sealer = None
+            if self._lock is not None:
+                self._lock.release()
+                self._lock = None
         if self._failures:
             raise self._failures[0]
         return list(self._sealed)
 
 
 def seal_segment(path: Path, codec: Codec) -> Path:
-    """Validate, compress and describe an active segment. Returns the manifest path.
+    """Validate, compress and describe a segment left open by an interrupted run (its manifest says
+    so: ``recovered_after_interruption``). Returns the manifest path.
 
     The segment is read line by line, never whole: sealing runs beside live receivers, and one
     operation over a whole segment (hundreds of MB) would hold the interpreter for a long time."""
@@ -324,7 +333,16 @@ def seal_segment(path: Path, codec: Codec) -> Path:
         final.unlink(missing_ok=True)
         raise IntegrityError(f"{path}: content changed while it was being sealed")
     return _finish_seal(
-        path, final, codec, records, first_ts, last_ts, digest.hexdigest(), len(tail), started_ns
+        path,
+        final,
+        codec,
+        records,
+        first_ts,
+        last_ts,
+        digest.hexdigest(),
+        len(tail),
+        started_ns,
+        recovered=True,
     )
 
 
@@ -359,6 +377,8 @@ def _finish_seal(
     sha256_uncompressed: str,
     corrupt_tail_bytes: int,
     started_ns: int,
+    *,
+    recovered: bool = False,
 ) -> Path:
     manifest = {
         "schema_version": SCHEMA_VERSION,
@@ -373,6 +393,8 @@ def _finish_seal(
         "seal_started_ns": started_ns,
         "sealed_at_ns": time.time_ns(),
     }
+    if recovered:
+        manifest["recovered_after_interruption"] = True
     manifest_path = Path(str(path) + MANIFEST_SUFFIX)
     tmp = Path(str(manifest_path) + ".tmp")
     tmp.write_bytes((canonical_json(manifest) + "\n").encode("utf-8"))
@@ -383,7 +405,8 @@ def _finish_seal(
 
 
 def recover_unsealed(stream_root: Path, codec: str = "zstd") -> list[Path]:
-    """Seal every active segment left by an interrupted run (no manifest next to it)."""
+    """Seal every active segment under ``stream_root`` (no manifest next to it), WITHOUT asking
+    whether a collection still writes in it: ``storage.recovery.seal_interrupted`` does."""
     resolved = require_codec(codec)
     manifests = []
     for active in sorted(stream_root.rglob("*.jsonl")):
