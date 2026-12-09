@@ -584,6 +584,9 @@ sections:
     - tests/unit/test_orderflow.py::test_snapshot_rewrites_only_the_window_it_covers
     - tests/unit/test_orderflow.py::test_rebuilt_book_is_checked_against_quantower_snapshots
     - tests/unit/test_orderflow.py::test_order_by_order_book_is_never_rebuilt_by_price
+    - tests/unit/test_orderflow.py::test_a_new_gateway_session_never_meets_the_identifiers_of_the_last_one
+    - tests/unit/test_orderflow.py::test_the_best_prices_of_a_past_session_never_classify_the_next_one
+    - tests/unit/test_orderflow.py::test_a_replay_over_several_recordings_keeps_the_book_of_each
     - tests/unit/test_orderflow.py::test_sequence_gap_degrades_the_bar_and_unsyncs_the_book
     - tests/unit/test_orderflow.py::test_a_level_entering_the_snapshot_window_unseen_is_a_difference_at_its_edge
     - tests/unit/test_orderflow.py::test_book_knows_which_prices_it_has_received

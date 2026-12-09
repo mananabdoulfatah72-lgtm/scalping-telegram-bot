@@ -312,6 +312,28 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
     avec d'autres paramètres des moteurs ont une autre empreinte et ne sont pas lues ;
   - attendre les séances jugées (20 à 60 selon la fiche), verdict EN ATTENTE jusque-là ;
   - simuler le stop de la méthode et l'objectif en mode shadow.
+* Correction du rejeu sur plusieurs enregistrements, trouvée le 2026-12-09 dans votre rejeu de toutes
+  les séances. Les identifiants des niveaux du carnet encore actifs à la fin d'une session de la
+  passerelle n'étaient jamais effacés. L'enregistrement suivant nomme ses niveaux autrement : lus
+  ensemble, ils faisaient croire à un carnet « ordre par ordre » (MBO). Le carnet restait alors non
+  synchronisé jusqu'à la fin du rejeu, et le flux du carnet n'était complet que sur le premier
+  enregistrement. Conséquences : retraits et reconstitutions de liquidité presque absents, contrôle
+  PRESSION_SANS_REACTION non évaluable et, par lui, occurrences des configurations bloquées
+  (« données insuffisantes »). Un Stop/Run de la passerelle pendant un suivi pouvait provoquer le même défaut.
+
+  Désormais, une nouvelle session de la passerelle, son arrêt ou des messages perdus effacent ces
+  identifiants et les meilleurs prix connus. Jusqu'à la cotation suivante, aucun incrément n'est
+  classé près ou loin d'un ancien bid ou ask, et aucune transaction n'y est comparée. Trois tests
+  échouent sans la correction, dont le rejeu de deux enregistrements de deux jours. Les paramètres
+  ne changent pas (même empreinte) ; les séances jugées par les fiches commencent après la
+  correction. Relancer `fluxes orderflow rejouer --resultats` récrit les tables.
+* Contrôlés sur le même rejeu, sans défaut trouvé, et laissés tels quels : les accélérations
+  agressives, rares par définition (fenêtre de 10 s au moins 3 fois la médiane des fenêtres les
+  plus fortes des 20 barres précédentes, et au moins 2 fois le côté opposé) ; les retraits nets de
+  liquidité (annulations moins ajouts), dont la référence en valeur absolue rend l'événement très
+  exigeant ; le delta sans progression du prix, sans aucun plafond par jour. Changer ces seuils
+  après avoir vu vos données serait un ajustement a posteriori. Cela changerait aussi l'empreinte
+  et rendrait les sept fiches v1 illisibles : ce sera, le cas échéant, une version 2 des moteurs.
 
 ## Phase 2 (2026-12-03)
 

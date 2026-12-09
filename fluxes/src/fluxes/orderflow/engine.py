@@ -426,8 +426,15 @@ class SymbolFlow:
 
     def _invalidate(self, reason: str) -> None:
         self._last_quote = None  # a quote may have been missed: the next one starts a new reference
+        # nor are the best prices those of the market any more (the last quote of a gateway session ended
+        # the day before, in a replay over several days): until the next quote, no increment is set near or
+        # far from them and no trade is compared with them
+        self._bid = self._ask = None
         if not self.mbo_observed:
             self.book.invalidate(reason)
+            # the identifiers belong to the book just lost (another gateway session, missed messages): the
+            # removals of its levels may never come, so they never meet those of the book rebuilt next
+            self._live_ids.clear()
 
     def _interrupted(self) -> None:
         """The stream of the platform may have stopped during the current bar: trades may be missing."""
@@ -847,6 +854,7 @@ class SymbolFlow:
                     book_side[price] = size
             sides.append(tuple(sorted(book_side.items(), reverse=side is BookSide.BID)))
         self.book.replace(sides[0], sides[1])
+        self._live_ids.clear()  # a whole new book: the identifiers seen before describe the one replaced
 
     def _book_view(self) -> BookView:
         book = self.book

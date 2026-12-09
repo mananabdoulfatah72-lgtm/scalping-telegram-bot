@@ -684,6 +684,61 @@ def test_order_by_order_book_is_never_rebuilt_by_price(engine: OrderFlowEngine) 
     assert "comportement ordre par ordre (MBO) observé" in "\n".join(summary_lines(flow))
 
 
+def test_a_new_gateway_session_never_meets_the_identifiers_of_the_last_one(engine: OrderFlowEngine) -> None:
+    """Stop/Run in Quantower, or the next recording of a replay over several days: the levels still live when
+    a session ended never get their removal, and the next session names its levels anew. Read together, they
+    once looked like an order-by-order book, and the book stayed unsynchronised for the rest of the stream."""
+    first = SyntheticBridge(sid="a" * 32)
+    lines = opening(first)
+    t = RTH + NS
+    lines.append((t, first.l2(t, "Bid", 6000.0, 4, "first-6000")))  # still live when its session ends
+    second = SyntheticBridge(sid="b" * 32)
+    t2 = RTH + 61 * NS
+    lines += opening(second, t2)
+    t3 = t2 + NS
+    lines.append((t3, second.l2(t3, "Bid", 6000.0, 6, "second-6000")))
+    t4 = RTH + 121 * NS
+    lines += [(t4, second.l2(t4, "Bid", 6000.0, 7, "second-6000")), (t4, second.trade(t4))]
+    bars = run(engine, lines)
+    flow = engine.flows["ESZ6"]
+    assert not flow.mbo_observed and flow.totals.initial_syncs == 2
+    last = bars[-1]
+    assert last.start_ns == RTH + 120 * NS and last.book_gaps == 0
+    assert last.book_end.usable and last.book_end.bids[0] == (24000, 7)
+    # an order-by-order book within the new session is still seen at once
+    lines = [(t4 + NS, second.l2(t4 + NS, "Bid", 6000.0, 2, "second-other"))]
+    feed(engine, lines)
+    assert flow.mbo_observed
+
+
+def test_the_best_prices_of_a_past_session_never_classify_the_next_one(engine: OrderFlowEngine) -> None:
+    """The last quote of a gateway session (the day before, in a replay over several days) is not the market
+    of the next one: until its first quote, a book increment is counted without a known best price, never
+    set near or far from an old bid, and a trade is never compared with an old bid / ask."""
+    first = SyntheticBridge(sid="a" * 32)
+    lines = opening(first)  # best bid 6000.00, best ask 6000.25
+    second = SyntheticBridge(sid="b" * 32)
+    t = RTH + 61 * NS
+    lines += [
+        (t, second.hello(t)),
+        (t, second.mbp(t, best_bid=6100.0)),  # the book of the new session comes before its first quote
+        (t, second.l2(t, "Bid", 6100.0, 15, "x")),  # 400 ticks above the old bid: once taken as near
+        (t, second.trade(t, 6100.25, 1, aggr="Buy")),
+    ]
+    t2 = t + NS
+    lines += [(t2, second.quote(t2, 6100.0, 6100.25)), (t2, second.l2(t2, "Bid", 6100.0, 16, "x"))]
+    bars = run(engine, lines)
+    bar = bars[-1]
+    assert bar.start_ns == RTH + 60 * NS
+    assert bar.near_unknown == 1 and bar.book_gaps == 0
+    assert dict(bar.level_flow) == {
+        (ASK, 24401): LevelFlow(0, 0, 10),  # seen at the trade only
+        (BID, 24400): LevelFlow(1, 0, 16),  # the increment after the quote, not the one before
+    }
+    assert "1 incrément(s) reçu(s) sans meilleur prix connu" in bar.book_flow_gaps()
+    assert engine.flows["ESZ6"].totals.aggressor_check == Counter({"sans meilleur prix connu": 1})
+
+
 def test_unsupported_symbols_are_ignored_and_counted(engine: OrderFlowEngine) -> None:
     b = SyntheticBridge(sym="NQZ6", root="NQ")
     run(engine, opening(b))
@@ -692,25 +747,25 @@ def test_unsupported_symbols_are_ignored_and_counted(engine: OrderFlowEngine) ->
 
 
 # ================================================================== replay, live, command line
-def _session(b: SyntheticBridge) -> list[tuple[int, bytes]]:
-    lines = opening(b)
+def _session(b: SyntheticBridge, start: int = RTH, level_id: str = "B6000") -> list[tuple[int, bytes]]:
+    lines = opening(b, start)
     for i in range(1, 150):
-        t = RTH + i * NS
+        t = start + i * NS
         lines.append(
             (t, b.trade(t, 6000.25 if i % 3 else 6000.0, 1 + i % 4, aggr="Buy" if i % 2 else "Sell"))
         )
-        lines.append((t, b.l2(t, "Bid", 6000.0, 10 + i % 5, "B6000")))
+        lines.append((t, b.l2(t, "Bid", 6000.0, 10 + i % 5, level_id)))
         if i % 5 == 0:
             lines.append((t, b.mbp(t)))
     return lines
 
 
-def _record(data_dir: Path, lines: list[tuple[int, bytes]]) -> None:
-    writer = RawArchiveWriter(data_dir, data_mode=DataMode.SYNTHETIC_TEST, run_id="test", compression=CODEC)
+def _record(data_dir: Path, lines: list[tuple[int, bytes]], run_id: str = "test") -> None:
+    writer = RawArchiveWriter(data_dir, data_mode=DataMode.SYNTHETIC_TEST, run_id=run_id, compression=CODEC)
     recorder = BridgeRecorder(
         writer,
         data_mode=DataMode.SYNTHETIC_TEST,
-        run_id="test",
+        run_id=run_id,
         batch_max_seconds=1.0,
         batch_max_bytes=1 << 20,
     )
@@ -1146,6 +1201,24 @@ def test_cli_replay_measures_volatility_and_keeps_the_day_profile(
     # replayed again: the stored profile of that same day is never its own reference
     assert cli.main(["orderflow", "rejouer", "--donnees-de-test", "--resume"]) == 0
     assert "Référence : 0 séance(s) précédente(s) de ES disponible(s) au départ" in capsys.readouterr().out
+
+
+def test_a_replay_over_several_recordings_keeps_the_book_of_each(
+    project_copy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Two recordings, the next day: each opens its own gateway session, which names its levels anew. Their
+    identifiers never meet: once they made the book look order-by-order from the second recording on, and
+    left it unsynchronised for the rest of the replay (seen on the real recordings of several days)."""
+    _record(project_copy / "data", _session(SyntheticBridge(sid="a" * 32)), run_id="test-1")
+    next_day = RTH + 24 * 3600 * NS
+    second = _session(SyntheticBridge(sid="b" * 32), next_day, "B6000-2")
+    _record(project_copy / "data", second, run_id="test-2")
+    assert cli.main(["orderflow", "rejouer", "--donnees-de-test"]) == 0
+    out = capsys.readouterr().out
+    assert "session(s) de la passerelle : 2" in out
+    assert "2 synchronisation(s) initiale(s) ; 58 comparaison(s) avec le carnet reconstruit : 58 " in out
+    assert "nature observée : par prix (MBP) : un seul identifiant actif par prix" in out
+    assert "Barres analysées : 6 ; contenu complet (transactions) : 4 ; flux du carnet complet : 4" in out
 
 
 @pytest.mark.parametrize("failing", ["on_bar", "finish"])
