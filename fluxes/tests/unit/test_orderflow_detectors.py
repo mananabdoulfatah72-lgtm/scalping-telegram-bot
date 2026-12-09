@@ -80,6 +80,7 @@ PARAMS = OrderFlowAnalysisSettings.model_validate(
         },
         "acceleration": {"window_seconds": 10, "multiple": 3.0, "dominance_ratio": 2.0},
         "divergence": {"delta_multiple": 1.0},
+        "reaction": {"delta_multiple": 2.0},
         "profile": {"min_bars": 5, "high_multiple": 2.0, "low_fraction": 0.5, "min_width_ticks": 2},
     }
 )
@@ -113,6 +114,7 @@ def make_bar(
     ofi: int | None = None,
     ofi_terms: int = 0,
     best_depth: float | None = None,
+    mid_change: int | None = None,
     imbalance: float | None = None,
     cvd: int = 0,
     lost: int = 0,
@@ -187,6 +189,7 @@ def make_bar(
         ofi=ofi,
         ofi_terms=ofi_terms,
         mean_best_depth=best_depth,
+        mid_change_half_ticks=mid_change,
     )
 
 
@@ -285,6 +288,26 @@ def test_engine_keeps_the_tape_snapshots_increments_and_quote_imbalance(
     assert bar.mean_best_depth == ((10 + 12) + (15 + 12)) / 4
 
 
+def test_the_mid_price_change_follows_the_ofi_terms(cfg: FluxesConfig, settings: OrderFlowSettings) -> None:
+    engine = OrderFlowEngine(settings, cfg.instruments, data_mode=DataMode.SYNTHETIC_TEST)
+    b = SyntheticBridge()
+    t1, t2 = RTH + NS, RTH + 2 * NS
+    lines = [
+        (RTH, b.hello(RTH)),
+        (RTH, _quote(b, RTH, 6000.0, 10, 6000.25, 12)),
+        (t1, _quote(b, t1, 6000.25, 4, 6000.5, 9)),  # bid and ask up one tick: mid +2 half-ticks
+        (t2, _quote(b, t2, 6000.25, 6, 6000.75, 3)),  # ask up one tick: mid +1 half-tick
+        (RTH + 63 * NS, b.quote(RTH + 63 * NS)),
+    ]
+    bars = []
+    for t, raw in lines:
+        bars.extend(engine.feed(parse_message(raw), t + 200_000))
+    (bar,) = bars
+    first = ofi_term((24000, 10, 24001, 12), (24001, 4, 24002, 9))
+    second = ofi_term((24001, 4, 24002, 9), (24001, 6, 24003, 3))
+    assert (bar.ofi, bar.ofi_terms, bar.mid_change_half_ticks) == (first + second, 2, 3)
+
+
 def test_a_lost_message_restarts_the_quote_reference(cfg: FluxesConfig, settings: OrderFlowSettings) -> None:
     engine = OrderFlowEngine(settings, cfg.instruments, data_mode=DataMode.SYNTHETIC_TEST)
     b = SyntheticBridge()
@@ -297,6 +320,7 @@ def test_a_lost_message_restarts_the_quote_reference(cfg: FluxesConfig, settings
         bars.extend(engine.feed(parse_message(raw), t + 200_000))
     (bar,) = bars
     assert (bar.lost_messages, bar.quote_updates, bar.ofi, bar.ofi_terms) == (1, 2, None, 0)
+    assert bar.mid_change_half_ticks is None
 
 
 # ================================================================== pure measures
@@ -654,6 +678,51 @@ def test_significant_delta_price_divergence(analyzer: SymbolAnalyzer) -> None:
     assert of_kind(other.on_bar(make_bar(5, higher, cvd=195)).events, EventKind.DIVERGENCE_DELTA_PRIX) == []
 
 
+# ================================================================== facts read by the contradictions engine
+def test_delta_without_price_progress(analyzer: SymbolAnalyzer) -> None:
+    feed(analyzer, [make_bar(i, [*QUIET, (50_000, P + 3, 10, 1 if i % 2 else -1)]) for i in range(5)])
+    stuck = make_bar(5, [*QUIET, (50_000, P, 30, 1)])  # delta +30, closes at its open
+    (event,) = of_kind(analyzer.on_bar(stuck).events, EventKind.DELTA_SANS_PROGRESSION)
+    check_contract(event)
+    f = facts(event)
+    assert (event.nature, event.sens) == (Nature.FAIT_OBSERVE, Sens.ACHAT)
+    assert (f["delta_barre"], f["reference_mediane_delta_absolu"]) == (30, 10.0)
+    assert f["variation_ouverture_cloture_ticks"] == 0
+    assert "aucune hausse" in event.text
+    progressed = make_bar(6, [*QUIET, (50_000, P + 5, 30, 1)])  # the price rose with the buyers
+    assert of_kind(analyzer.on_bar(progressed).events, EventKind.DELTA_SANS_PROGRESSION) == []
+    sellers = make_bar(7, [*QUIET, (50_000, P + 3, 40, -1)])  # sellers dominate, the price rose 3 ticks
+    (down,) = of_kind(analyzer.on_bar(sellers).events, EventKind.DELTA_SANS_PROGRESSION)
+    assert down.sens is Sens.VENTE and facts(down)["variation_ouverture_cloture_ticks"] == 3
+    small = make_bar(8, [*QUIET, (50_000, P, 15, 1)])  # under 2 x the median of |delta|
+    assert of_kind(analyzer.on_bar(small).events, EventKind.DELTA_SANS_PROGRESSION) == []
+
+
+def test_book_pressure_without_price_reaction(analyzer: SymbolAnalyzer) -> None:
+    feed(analyzer, [make_bar(i, QUIET, ofi=10 if i % 2 else -10, ofi_terms=40) for i in range(5)])
+    step = analyzer.on_bar(make_bar(5, QUIET, ofi=40, ofi_terms=40, mid_change=0))
+    assert len(of_kind(step.events, EventKind.PRESSION_CARNET)) == 1  # the pressure itself is reported too
+    (event,) = of_kind(step.events, EventKind.PRESSION_SANS_REACTION)
+    check_contract(event)
+    assert (event.nature, event.sens) == (Nature.FAIT_OBSERVE, Sens.BID)
+    assert (facts(event)["desequilibre_flux_meilleurs_prix"], facts(event)["variation_prix_moyen_ticks"]) == (
+        40,
+        0.0,
+    )
+    assert "aucune hausse" in event.text
+    moved = analyzer.on_bar(make_bar(6, QUIET, ofi=40, ofi_terms=40, mid_change=4))
+    assert of_kind(moved.events, EventKind.PRESSION_CARNET) and not of_kind(
+        moved.events, EventKind.PRESSION_SANS_REACTION
+    )
+    (ask,) = of_kind(
+        analyzer.on_bar(make_bar(7, QUIET, ofi=-45, ofi_terms=40, mid_change=1)).events,
+        EventKind.PRESSION_SANS_REACTION,
+    )
+    assert ask.sens is Sens.ASK and facts(ask)["variation_prix_moyen_ticks"] == 0.5
+    quiet = analyzer.on_bar(make_bar(8, QUIET, ofi=12, ofi_terms=40, mid_change=-3))  # not unusual
+    assert of_kind(quiet.events, EventKind.PRESSION_SANS_REACTION) == []
+
+
 # ================================================================== 4.4 E: volume profile
 def test_session_profile_zones_are_point_in_time_and_reset_by_session(analyzer: SymbolAnalyzer) -> None:
     sizes = [8, 40, 45, 2, 1, 2, 38, 42, 2, 1]
@@ -711,6 +780,12 @@ def test_fusion_knows_which_data_each_new_kind_needs() -> None:
         EventKind.CHANGEMENT_DESEQUILIBRE,
     ):
         assert fusion.data_need("orderflow", kind.value) == fusion.BOOK
+    assert fusion.data_need("orderflow", EventKind.PRESSION_SANS_REACTION.value) == fusion.BOOK
     assert fusion.data_need("orderflow", EventKind.CASSURE_REJETEE.value) == fusion.PRICES
-    for kind in (EventKind.TRAVERSEE_AGRESSIVE, EventKind.SWEEP_POTENTIEL, EventKind.DIVERGENCE_DELTA_PRIX):
+    for kind in (
+        EventKind.TRAVERSEE_AGRESSIVE,
+        EventKind.SWEEP_POTENTIEL,
+        EventKind.DIVERGENCE_DELTA_PRIX,
+        EventKind.DELTA_SANS_PROGRESSION,
+    ):
         assert fusion.data_need("orderflow", kind.value) == fusion.SIDES

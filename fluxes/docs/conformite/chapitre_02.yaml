@@ -99,8 +99,12 @@ sections:
     statut: PARTIEL
     preuves:
     - src/fluxes/contracts/scenario.py
+    - src/fluxes/contradictions/engine.py
     - tests/unit/test_contracts.py::test_contradictory_and_insufficient
-    reste: moteur de contradictions (phase 5) et affichage (phase 7)
+    - tests/unit/test_contradictions.py::test_a_major_contradiction_blocks_and_a_minor_one_is_shown
+    reste: affichage dans le terminal de décision (phase 7)
+    note: Une contradiction mineure est gardée et montrée, classée NEUTRAL avec la raison pour laquelle elle ne bloque pas
+      ; le bilan fluxes contradictions analyser compte aussi les règles non évaluables.
   - texte: Ne jamais transmettre automatiquement d'ordres.
     statut: FAIT
     preuves:

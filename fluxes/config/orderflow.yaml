@@ -73,6 +73,9 @@ acceleration:
 divergence:
   delta_multiple: 1.0           # ecart de delta cumule >= 1 x la mediane de |delta| par barre
 
+reaction:                       # faits lus par le moteur de contradictions (methode, par. 29 et 30)
+  delta_multiple: 2.0           # delta sans progression : |delta| de la barre >= 2 x la mediane des |delta|
+
 profile:
   min_bars: 30                  # zones du profil de la seance apres 30 barres
   high_multiple: 2.0            # zone de volume eleve : volume par prix >= 2 x la mediane des prix echanges

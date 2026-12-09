@@ -466,6 +466,8 @@ KIND_FR: Final[Mapping[EventKind, str]] = {
     EventKind.ACCELERATION_AGRESSIVE: "ACCÉLÉRATION AGRESSIVE",
     EventKind.CHANGEMENT_DESEQUILIBRE: "CHANGEMENT DE DÉSÉQUILIBRE",
     EventKind.DIVERGENCE_DELTA_PRIX: "DIVERGENCE DELTA / PRIX",
+    EventKind.DELTA_SANS_PROGRESSION: "DELTA SANS PROGRESSION DU PRIX",
+    EventKind.PRESSION_SANS_REACTION: "PRESSION DU CARNET SANS RÉACTION DU PRIX",
 }
 _AGGRESSORS_FR: Final[Mapping[AggressorSide, str]] = {
     AggressorSide.BUY: "acheteurs",
@@ -553,7 +555,9 @@ def _detector_lines(analyzer: SymbolAnalyzer) -> list[str]:
         "abandonné(s) faute de données",
         f"Accélérations agressives (fenêtre de {p.acceleration.window_seconds} s) : "
         f"{e[EventKind.ACCELERATION_AGRESSIVE]} ; divergences delta / prix : "
-        f"{e[EventKind.DIVERGENCE_DELTA_PRIX]}",
+        f"{e[EventKind.DIVERGENCE_DELTA_PRIX]} ; delta sans progression du prix : "
+        f"{e[EventKind.DELTA_SANS_PROGRESSION]} ; pression du carnet sans réaction du prix : "
+        f"{e[EventKind.PRESSION_SANS_REACTION]}",
         profile[0].upper() + profile[1:],
     ]
 

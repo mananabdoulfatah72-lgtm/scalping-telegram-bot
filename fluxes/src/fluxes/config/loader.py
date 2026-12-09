@@ -17,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 
 from fluxes.config.models import (
     ConfluenceSettings,
+    ContradictionSettings,
     CostSettings,
     CrossMarketSettings,
     FederGexSettings,
@@ -54,6 +55,7 @@ CONFIG_FILES: Final = {
     "options": "options.yaml",
     "cross_market": "cross_market.yaml",
     "confluences": "confluences.yaml",
+    "contradictions": "contradictions.yaml",
     "costs": "costs.yaml",
     "risk": "risk/apex_50k.yaml",
 }
@@ -85,6 +87,7 @@ class FluxesConfig:
     options: OptionsSettings
     cross_market: CrossMarketSettings
     confluences: ConfluenceSettings
+    contradictions: ContradictionSettings
     costs: CostSettings
     risk_policy: RiskPolicy
     config_hash: str
@@ -152,6 +155,9 @@ def load_config(project_root: Path | None = None, environ: Mapping[str, str] | N
         options=_validate(OptionsSettings, raw["options"], CONFIG_FILES["options"]),
         cross_market=_validate(CrossMarketSettings, raw["cross_market"], CONFIG_FILES["cross_market"]),
         confluences=_validate(ConfluenceSettings, raw["confluences"], CONFIG_FILES["confluences"]),
+        contradictions=_validate(
+            ContradictionSettings, raw["contradictions"], CONFIG_FILES["contradictions"]
+        ),
         costs=_validate(CostSettings, raw["costs"], CONFIG_FILES["costs"]),
         risk_policy=_validate(RiskPolicy, raw["risk"], CONFIG_FILES["risk"]),
         config_hash=canonical_hash(raw),

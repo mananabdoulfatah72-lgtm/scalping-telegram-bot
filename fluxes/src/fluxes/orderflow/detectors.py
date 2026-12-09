@@ -192,6 +192,7 @@ class OrderFlowDetectors:
             self._sweep_starts(bar, crossings, rng, events)
             windows = self._accelerations(bar, events)
             self._divergence(bar, events)
+            self._no_progress(bar, events)
             self._deltas.append(abs(bar.delta))
         if prices_ok and rng is not None:
             self._breakout_starts(bar, rng, rejected, events)
@@ -321,6 +322,9 @@ class OrderFlowDetectors:
             median = _median(ref)
             if median > 0 and abs(ofi) >= q.pressure_multiple * median:
                 events.append(self._pressure_event(bar, ofi, per_depth, median))
+                move = bar.mid_change_half_ticks
+                if move is not None and move * ofi <= 0:  # the mid-price did not move with the pressure
+                    events.append(self._no_reaction_event(bar, ofi, move, median))
         ref.append(abs(ofi))
         return ofi, per_depth
 
@@ -352,6 +356,35 @@ class OrderFlowDetectors:
         return self._event(
             bar,
             EventKind.PRESSION_CARNET,
+            Nature.FAIT_OBSERVE,
+            text,
+            facts,
+            (),
+            params,
+            None,
+            Sens.BID if ofi > 0 else Sens.ASK,
+        )
+
+    def _no_reaction_event(self, bar: FlowBar, ofi: int, move: int, median: float) -> FlowEvent:
+        side, way = ("bid", "aucune hausse") if ofi > 0 else ("ask", "aucune baisse")
+        text = (
+            f"pression du carnet côté {side} sans réaction du prix : OFI de {ofi:+d} contrats "
+            f"({abs(ofi) / median:.1f} x la médiane {median:g} des |OFI| de référence), mais le prix moyen "
+            f"(milieu du meilleur bid et du meilleur ask) a varié de {move / 2:+g} tick(s) sur les mêmes "
+            f"{bar.ofi_terms} mises à jour des meilleurs prix : {way}. Fait observé : la relation entre OFI "
+            "et variation du prix (Cont, Kukanov et Stoikov 2014) ne s'est pas vérifiée sur cette barre"
+        )
+        facts = (
+            self._fact(bar, "desequilibre_flux_meilleurs_prix", ofi, Unit.CONTRACTS),
+            self._fact(bar, "variation_prix_moyen_ticks", move / 2, Unit.TICKS),
+            self._fact(bar, "mises_a_jour_des_meilleurs_prix", bar.ofi_terms, Unit.COUNT),
+            self._fact(bar, "reference_mediane_ofi_absolu", median, Unit.CONTRACTS),
+            self._fact(bar, "rapport_a_la_reference", self._ratio(abs(ofi), median), Unit.RATIO),
+        )
+        params = {"multiple": self.host.params.dom.pressure_multiple, "barres_reference": self.n}
+        return self._event(
+            bar,
+            EventKind.PRESSION_SANS_REACTION,
             Nature.FAIT_OBSERVE,
             text,
             facts,
@@ -868,6 +901,51 @@ class OrderFlowDetectors:
             params,
             (level, level),
             Sens.HAUSSE if up else Sens.BAISSE,
+        )
+
+    def _no_progress(self, bar: FlowBar, events: list[FlowEvent]) -> None:
+        """Delta of the bar unusually large, without any price progress in its direction (section 29)."""
+        delta = bar.delta
+        if len(self._deltas) < self.n or bar.open_ticks is None or bar.close_ticks is None or delta == 0:
+            return
+        median = _median(self._deltas)
+        multiple = self.host.params.reaction.delta_multiple
+        if median <= 0 or abs(delta) < multiple * median:
+            return
+        move = bar.close_ticks - bar.open_ticks
+        if move * delta > 0:
+            return  # the price progressed with the delta
+        h = self.host
+        buyers = delta > 0
+        who, way = ("acheteurs", "aucune hausse") if buyers else ("vendeurs", "aucune baisse")
+        text = (
+            f"delta sans progression du prix : delta de {delta:+d} contrats sur la barre (les {who} "
+            f"agressifs ont dominé, {abs(delta) / median:.1f} x la médiane {median:g} des |delta| de "
+            "référence), mais "
+            f"clôture à {h._px(bar.close_ticks)} contre une ouverture à {h._px(bar.open_ticks)} "
+            f"({move:+d} tick(s)) : {way}. Fait observé, pas une prévision"
+        )
+        facts = (
+            self._fact(bar, "delta_barre", delta, Unit.CONTRACTS),
+            self._fact(bar, "reference_mediane_delta_absolu", median, Unit.CONTRACTS),
+            self._fact(bar, "rapport_a_la_reference", self._ratio(abs(delta), median), Unit.RATIO),
+            self._fact(bar, "ouverture", h._points(bar.open_ticks), Unit.INDEX_POINTS),
+            self._fact(bar, "cloture", h._points(bar.close_ticks), Unit.INDEX_POINTS),
+            self._fact(bar, "variation_ouverture_cloture_ticks", move, Unit.TICKS),
+        )
+        params = {"multiple_delta": multiple, "barres_reference": self.n}
+        events.append(
+            self._event(
+                bar,
+                EventKind.DELTA_SANS_PROGRESSION,
+                Nature.FAIT_OBSERVE,
+                text,
+                facts,
+                (),
+                params,
+                None,
+                Sens.ACHAT if buyers else Sens.VENTE,
+            )
         )
 
     # ------------------------------------------------------------------ 4.4 D: breakouts

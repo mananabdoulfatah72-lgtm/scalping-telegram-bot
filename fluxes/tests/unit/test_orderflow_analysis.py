@@ -81,6 +81,7 @@ PARAMS = OrderFlowAnalysisSettings.model_validate(
         },
         "acceleration": {"window_seconds": 10, "multiple": 3.0, "dominance_ratio": 2.0},
         "divergence": {"delta_multiple": 1.0},
+        "reaction": {"delta_multiple": 2.0},
         "profile": {"min_bars": 5, "high_multiple": 2.0, "low_fraction": 0.5, "min_width_ticks": 2},
     }
 )

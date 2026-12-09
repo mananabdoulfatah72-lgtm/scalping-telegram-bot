@@ -247,6 +247,37 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
 
   Données manquantes ou incomplètes : aucun événement. Méthode : `docs/formulas/orderflow_v1.md`,
   §15 à §28. Reste : le rejeu de vos enregistrements réels, puis la validation statistique.
+* Moteur de contradictions v1 (chapitre 6), écrit et testé, **non validé statistiquement** (règles
+  de départ dans `config/contradictions.yaml`, statut PROVISIONAL). Aucun poids, aucun score :
+  - six contrôles de marché sur chaque barre de la table de fusion. Chacun est présent, absent ou
+    non évaluable, toujours avec sa raison :
+    - contexte gamma positif mais forte expansion directionnelle ;
+    - delta sans progression du prix ;
+    - absorption puis poursuite du mouvement agressif ;
+    - pression du carnet sans réaction du prix ;
+    - options périmées alors que le flux ES est en direct ;
+    - correspondance SPX vers ES rejetée ;
+  - deux nouveaux événements order flow pour cela (§29 et §30) :
+    - delta sans progression du prix ;
+    - pression du carnet sans réaction du prix moyen, mesurée sur les mêmes mises à jour des
+      meilleurs prix que l'OFI ;
+  - une hypothèse est déclarée à l'avance : sens, conditions, confirmations, invalidations. Pour
+    elle, le moteur :
+    - classe chaque élément SUPPORTING, CONTRADICTING, NEUTRAL, INSUFFICIENT ou INVALID, avec sa
+      raison ;
+    - montre chaque contradiction, majeure ou mineure ; aucune n'est cachée ;
+    - rend un verdict qui bloque : INVALIDE, CONTRADICTOIRE, DONNÉES INSUFFISANTES ou
+      CONFIRMATION INSUFFISANTE. Sans contradiction majeure, l'hypothèse reste RESEARCH_ONLY ;
+  - aucun sens n'est déduit du signe du GEX, ni d'une condition options ou inter-marchés : une
+    configuration qui le ferait est refusée au chargement.
+
+  `fluxes contradictions analyser` applique les contrôles à vos tables de fusion, en lecture seule,
+  et écrit dans `reports/contradictions/`. Méthode : `docs/formulas/contradictions_v1.md`. Reste à
+  faire, dans l'ordre :
+  - relancer `fluxes orderflow rejouer --resultats` sur vos enregistrements, pour les deux
+    nouveaux événements ;
+  - lancer l'analyse ;
+  - comparer avec et sans blocage en mode shadow, hors échantillon.
 
 ## Phase 2 (2026-12-03)
 

@@ -30,7 +30,7 @@ Kept as received, for the analysis (never estimated):
 * ``book_updates``: book increments received per source second and side (synchronised book or not);
 * ``ofi``: order-flow imbalance at the best prices (Cont, Kukanov & Stoikov, 2014) summed over the quote
   updates of the bar, each against the quote received just before it (None when no quote update had a
-  known previous quote).
+  known previous quote), with the change of the mid-price over the same quotes (``mid_change_half_ticks``).
 
 A bar's CONTENT is complete when every trade of its period is in it, with its aggressor side
 (``content_gaps``); its book flow is complete when, besides, every book increment of the bar was
@@ -257,6 +257,9 @@ class FlowBar:
     ofi_terms: int = 0
     mean_best_depth: float | None = None
     """Mean of (bid size + ask size) / 2 at the best prices over the complete quote updates of the bar."""
+    mid_change_half_ticks: int | None = None
+    """Change of the mid-price summed over the same quote updates as ``ofi`` (each against the quote just
+    before it), in half-ticks: change of best bid + best ask, in ticks. None when ``ofi`` is None."""
 
     @property
     def delta(self) -> int:
@@ -366,6 +369,7 @@ class BarBuilder:
     ofi_terms: int = 0
     depth_sum: int = 0
     depth_n: int = 0
+    mid_change2: int = 0
 
     def note(self, text: str, status: QualityStatus = QualityStatus.DEGRADED) -> None:
         self.notes[text] = worse(self.notes.get(text, status), status)
@@ -443,6 +447,7 @@ class BarBuilder:
         if previous is not None:
             self.ofi += ofi_term(previous, current)
             self.ofi_terms += 1
+            self.mid_change2 += current[0] + current[2] - previous[0] - previous[2]
 
     def sample_snapshot(
         self, bids: tuple[Level, ...], asks: tuple[Level, ...], levels: int, t_bridge_ns: int | None = None
@@ -551,4 +556,5 @@ class BarBuilder:
             ofi=self.ofi if self.ofi_terms else None,
             ofi_terms=self.ofi_terms,
             mean_best_depth=self.depth_sum / (2 * self.depth_n) if self.depth_n else None,
+            mid_change_half_ticks=self.mid_change2 if self.ofi_terms else None,
         )

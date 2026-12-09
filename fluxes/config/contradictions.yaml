@@ -1,0 +1,54 @@
+# FLUXES - moteur de contradictions v1 (cahier 6, « Detection des contradictions »).
+# Methode : docs/formulas/contradictions_v1.md
+#
+# Des regles ecrites a l'avance, les memes pour toute hypothese : aucun poids, aucun score. Une hypothese est
+# bloquee par des donnees perimees ou rejetees, une contradiction majeure, des donnees manquantes ou trop peu
+# de confirmations. NON VALIDE STATISTIQUEMENT : le mode shadow mesurera si bloquer sur ces contradictions
+# aide ou non. Une modification de ce fichier change l'empreinte de la configuration. FLUXES ne passe aucun
+# ordre.
+schema_version: 1
+status: PROVISIONAL             # seule valeur acceptee
+
+# Exemple 1 du cahier : « Contexte Gamma positif mais forte expansion directionnelle ».
+# Contexte gamma positif : toutes ces conditions de la table de fusion, contexte options a jour. Jamais une
+# preuve que les teneurs de marche sont longs gamma (cahier 2) : seulement la lecture habituelle de ce
+# contexte (amortissement des mouvements), que la regle confronte au marche.
+gamma_positif:
+  options_gex_oi: POSITIF
+  options_gex_vol: POSITIF
+
+# Forte expansion directionnelle : toutes ces conditions (moteur de volatilite, docs/formulas/volatility_v1.md).
+expansion_directionnelle:
+  tendance_volatilite: EXPANSION
+  directionnalite: DIRECTIONNEL
+
+# Sens de prix que chaque observation est supposee accompagner : HAUSSE ou BAISSE, par genre d'evenement
+# (source/GENRE, puis sens de l'evenement) ou par condition (puis valeur). Une hypothese de recherche par
+# genre, jamais une relation universelle ; un genre absent de cette table n'est ni favorable ni contraire.
+# Aucune condition options ni inter-marches : le cahier interdit de deduire un sens du signe du GEX. Les
+# genres lus par une regle de contradiction (CONTINUATION, DELTA_SANS_PROGRESSION, PRESSION_SANS_REACTION)
+# n'y figurent pas : ils ne comptent qu'une fois.
+alignement:
+  # agressivite : les acheteurs (vendeurs) agressifs accompagnent une hausse (baisse)
+  orderflow/DESEQUILIBRES_EMPILES: {ACHAT: HAUSSE, VENTE: BAISSE}
+  orderflow/TRAVERSEE_AGRESSIVE: {ACHAT: HAUSSE, VENTE: BAISSE}
+  orderflow/ACCELERATION_AGRESSIVE: {ACHAT: HAUSSE, VENTE: BAISSE}
+  # carnet : OFI et variation du prix moyen de meme signe (Cont, Kukanov et Stoikov 2014) ; un cote vide
+  # par les agresseurs accompagne un mouvement vers lui
+  orderflow/PRESSION_CARNET: {BID: HAUSSE, ASK: BAISSE}
+  orderflow/CHANGEMENT_DESEQUILIBRE: {BID: HAUSSE, ASK: BAISSE}
+  orderflow/EPUISEMENT_LIQUIDITE: {BID: BAISSE, ASK: HAUSSE}
+  # absorption (indice) et son echec de continuation : dans le sens du cote qui absorbe
+  orderflow/ABSORPTION_POTENTIELLE: {BID: HAUSSE, ASK: BAISSE}
+  orderflow/ECHEC_CONTINUATION: {BID: HAUSSE, ASK: BAISSE}
+  # mouvements echoues : contre le mouvement tente
+  orderflow/CASSURE_REJETEE: {HAUSSE: BAISSE, BAISSE: HAUSSE}
+  orderflow/SWEEP_POTENTIEL: {ACHAT: BAISSE, VENTE: HAUSSE}
+  orderflow/DIVERGENCE_DELTA_PRIX: {HAUSSE: BAISSE, BAISSE: HAUSSE}
+  # structure : cassures dans leur sens, fausses cassures contre lui
+  structure/BOS: {HAUSSE: HAUSSE, BAISSE: BAISSE}
+  structure/MSS: {HAUSSE: HAUSSE, BAISSE: BAISSE}
+  structure/CASSURE_TENUE: {HAUSSE: HAUSSE, BAISSE: BAISSE}
+  structure/FAUSSE_CASSURE: {HAUSSE: BAISSE, BAISSE: HAUSSE}
+  volatilite/EXPANSION_DIRECTIONNELLE: {HAUSSE: HAUSSE, BAISSE: BAISSE}
+  structure: {HAUSSIERE: HAUSSE, BAISSIERE: BAISSE}

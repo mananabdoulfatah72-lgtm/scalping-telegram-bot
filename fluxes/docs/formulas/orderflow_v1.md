@@ -417,6 +417,14 @@ Ce sont des zones (mesures de chaque barre et état courant), pas des événemen
 | | `variation_prix_fenetre_ticks` | ticks |
 | divergence | `nouvel_extreme`, `extreme_precedent` | points |
 | | `delta_cumule_cloture`, `delta_cumule_extreme_precedent`, `ecart_delta_cumule`, `marge_delta` | contrats |
+| delta sans progression (§29) | `delta_barre`, `reference_mediane_delta_absolu` | contrats |
+| | `ouverture`, `cloture` | points |
+| | `variation_ouverture_cloture_ticks` | ticks |
+| | `rapport_a_la_reference` | rapport |
+| pression sans réaction (§30) | `desequilibre_flux_meilleurs_prix`, `reference_mediane_ofi_absolu` | contrats |
+| | `variation_prix_moyen_ticks` | ticks (demi-tick possible) |
+| | `mises_a_jour_des_meilleurs_prix` | nombre |
+| | `rapport_a_la_reference` | rapport |
 
 Tous sont `INTERNALLY_CALCULATED` (formule `orderflow_v1`) ; le test
 `tests/unit/test_orderflow_detectors.py` vérifie que chaque fait produit figure dans ce tableau.
@@ -433,3 +441,36 @@ Tous sont `INTERNALLY_CALCULATED` (formule `orderflow_v1`) ; le test
 - Le profil commence avec la séance suivie : une séance prise en cours n'a qu'un profil partiel.
 - Aucun de ces seuils n'est calibré : le rejeu de vos enregistrements dira combien d'événements
   chacun produit ; la validation statistique dira s'ils servent à quelque chose.
+
+## 29. Delta sans progression du prix (ajouté le 2026-12-09)
+
+Exemple du cahier (détection des contradictions) : « CVD positif mais échec de progression du prix ».
+Mesuré barre par barre : delta de la barre (achats agressifs moins ventes agressives, côté fourni par
+Quantower) et variation de la clôture par rapport à l'ouverture de la même barre (prix des
+transactions). Événement `DELTA_SANS_PROGRESSION` (fait observé, sens `ACHAT` si le delta est
+positif, `VENTE` sinon) quand :
+
+- `|delta| >= reaction.delta_multiple` x la médiane des `|delta|` des `baseline_bars` barres
+  précédentes au côté agresseur complet (référence pleine, médiane > 0) ;
+- et la clôture n'a pas progressé dans le sens du delta : `clôture - ouverture <= 0` pour un delta
+  positif, `>= 0` pour un delta négatif. Aucun seuil de progression : la moindre progression suffit
+  à écarter l'événement.
+
+Exige le côté agresseur de chaque transaction (comme le delta). Le moteur de contradictions le lit
+comme une contradiction entre le flux agressif et le prix (`docs/formulas/contradictions_v1.md`).
+
+## 30. Pression du carnet sans réaction du prix (ajouté le 2026-12-09)
+
+Exemple du cahier : « Déséquilibre DOM important sans réaction du prix ». Quand la pression du
+carnet de la barre est inhabituelle (événement `PRESSION_CARNET`, §18), FLUXES compare son OFI à la
+variation du prix moyen (milieu du meilleur bid et du meilleur ask) sur exactement les mêmes mises à
+jour des meilleurs prix : la somme, sur chaque terme de l'OFI, de la variation de (meilleur bid +
+meilleur ask), en demi-ticks (`mid_change_half_ticks` de la barre). Cont, Kukanov et Stoikov (2014)
+décrivent une relation positive entre l'OFI et la variation du prix moyen sur le même intervalle.
+
+Événement `PRESSION_SANS_REACTION` (fait observé, sens `BID` pour un OFI positif, `ASK` sinon) quand
+le prix moyen n'a pas varié dans le sens de l'OFI : variation `<= 0` pour un OFI positif, `>= 0` pour
+un OFI négatif. Mêmes données requises que la pression (§16), même référence. Une cotation
+incomplète ou une perte de message interrompt la chaîne des cotations : la transition manquante
+n'entre ni dans l'OFI ni dans la variation du prix moyen.
+

@@ -28,6 +28,9 @@ class EventKind(StrEnum):
     ACCELERATION_AGRESSIVE = "ACCELERATION_AGRESSIVE"
     CHANGEMENT_DESEQUILIBRE = "CHANGEMENT_DESEQUILIBRE"
     DIVERGENCE_DELTA_PRIX = "DIVERGENCE_DELTA_PRIX"
+    # observed facts read by the contradictions engine (sections 29 and 30 of the method)
+    DELTA_SANS_PROGRESSION = "DELTA_SANS_PROGRESSION"
+    PRESSION_SANS_REACTION = "PRESSION_SANS_REACTION"
 
 
 EVENT_CODES: Final[Mapping[EventKind, str]] = MappingProxyType(  # events of one bar (follow-ups: origin id)
@@ -47,6 +50,8 @@ EVENT_CODES: Final[Mapping[EventKind, str]] = MappingProxyType(  # events of one
         EventKind.ACCELERATION_AGRESSIVE: "ACC",
         EventKind.CHANGEMENT_DESEQUILIBRE: "DSQ",
         EventKind.DIVERGENCE_DELTA_PRIX: "DIV",
+        EventKind.DELTA_SANS_PROGRESSION: "DSP",
+        EventKind.PRESSION_SANS_REACTION: "PSR",
     }
 )
 
@@ -56,6 +61,7 @@ BOOK_KINDS: Final = frozenset(
         EventKind.RECONSTITUTION_LIQUIDITE,
         EventKind.CONCENTRATION_LIQUIDITE,
         EventKind.PRESSION_CARNET,
+        EventKind.PRESSION_SANS_REACTION,
         EventKind.INSTABILITE_LIQUIDITE,
         EventKind.CHANGEMENT_RAPIDE_CARNET,
         EventKind.CHANGEMENT_DESEQUILIBRE,

@@ -68,8 +68,15 @@ sections:
     statut: PARTIEL
     preuves:
     - src/fluxes/contracts/evidence.py
+    - src/fluxes/contradictions/engine.py
+    - docs/formulas/contradictions_v1.md
     - tests/unit/test_contracts.py::test_contradictory_and_insufficient
-    reste: moteur de contradictions (phase 5)
+    - tests/unit/test_contradictions.py::test_examples_2_3_and_5_read_the_order_flow_facts
+    - tests/unit/test_contradictions.py::test_a_major_contradiction_blocks_and_a_minor_one_is_shown
+    reste: configurations A à F (phase 5) ; analyse de vos données réelles ; validation statistique hors échantillon (phase
+      6)
+    note: 'Moteur de contradictions v1 : options, order flow, structure, volatilité et inter-marchés confrontés barre par
+      barre (docs/formulas/contradictions_v1.md).'
   - texte: 11. La validation statistique et le contrôle du risque.
     statut: PARTIEL
     preuves:
@@ -92,7 +99,15 @@ sections:
     - tests/unit/test_contracts.py::test_unvalidated_idea_is_research_only
     - tests/unit/test_contracts.py::test_contradictory_and_insufficient
     - tests/unit/test_data_quality.py::test_gate_blocks_unusable_status
-    reste: moteur de scénarios (phase 5) et de validation (phase 6)
+    - src/fluxes/contradictions/engine.py
+    - tests/unit/test_contradictions.py::test_a_major_contradiction_blocks_and_a_minor_one_is_shown
+    - tests/unit/test_contradictions.py::test_example_6_stale_options_while_the_futures_is_live
+    - tests/unit/test_contradictions.py::test_missing_or_unverifiable_data_is_insufficient
+    - tests/unit/test_contradictions.py::test_assessments_fit_the_scenario_contract
+    reste: moteur de scénarios (configurations A à F, phase 5) et de validation (phase 6)
+    note: 'Le moteur de contradictions bloque une hypothèse : données périmées ou rejetées (INVALIDE), contradiction majeure
+      (CONTRADICTOIRE), données manquantes (DONNÉES INSUFFISANTES), confirmations insuffisantes ; sans contradiction majeure,
+      elle reste RESEARCH_ONLY (non validée statistiquement).'
   - texte: L'objectif n'est pas de multiplier les signaux. L'objectif est de détecter les configurations qui présentent
       un avantage mesurable, et de déterminer dans quelles conditions cet avantage existe.
     statut: A_FAIRE

@@ -242,53 +242,175 @@ sections:
     depend_de: *id001
   exigences:
   - texte: Développer un moteur spécifique de contradictions.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 5
-    note: Paquet src/fluxes/contradictions créé ; moteur à construire.
-  - Contexte Gamma positif mais forte expansion directionnelle.
-  - CVD positif mais échec de progression du prix.
-  - Absorption apparente mais poursuite du mouvement agressif.
-  - Contexte options haussier mais Order Flow vendeur.
-  - Déséquilibre DOM important sans réaction du prix.
+    preuves:
+    - src/fluxes/contradictions/engine.py
+    - src/fluxes/contradictions/render.py
+    - config/contradictions.yaml
+    - docs/formulas/contradictions_v1.md
+    - src/fluxes/cli.py
+    - tests/unit/test_contradictions.py::test_the_shipped_rules_load_and_unknown_or_options_directions_are_refused
+    - tests/unit/test_contradictions.py::test_a_major_contradiction_blocks_and_a_minor_one_is_shown
+    - tests/unit/test_contradictions.py::test_cli_analyses_the_fusion_tables_of_the_replays
+    reste: analyse de vos tables de fusion réelles (fluxes orderflow rejouer --resultats, puis fluxes contradictions analyser)
+      ; comparaison avec et sans blocage en mode shadow, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Moteur v1, règles PROVISOIRES, NON VALIDÉES STATISTIQUEMENT (config/contradictions.yaml) : six contrôles de marché
+      sur chaque barre de la table de fusion ; pour une hypothèse déclarée à l''avance, chaque élément classé avec sa raison,
+      chaque contradiction majeure ou mineure, et un verdict qui bloque (INVALIDE, CONTRADICTOIRE, DONNÉES INSUFFISANTES,
+      CONFIRMATION INSUFFISANTE). Aucun poids, aucun score. Commande fluxes contradictions analyser.'
+  - texte: Contexte Gamma positif mais forte expansion directionnelle.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/contradictions/engine.py
+    - config/contradictions.yaml
+    - docs/formulas/contradictions_v1.md
+    - tests/unit/test_contradictions.py::test_example_1_positive_gamma_context_but_strong_directional_expansion
+    reste: analyse de vos tables de fusion réelles (fluxes orderflow rejouer --resultats, puis fluxes contradictions analyser)
+      ; comparaison avec et sans blocage en mode shadow, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Règle GAMMA_POSITIF_EXPANSION : GEX OI et GEX volume positifs (contexte options à jour) et volatilité en expansion
+      directionnelle. Elle contredit la lecture habituelle de ce contexte (amortissement des mouvements), jamais une preuve
+      que les teneurs de marché sont longs gamma.'
+  - texte: CVD positif mais échec de progression du prix.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/contradictions/engine.py
+    - src/fluxes/orderflow/detectors.py
+    - docs/formulas/orderflow_v1.md
+    - docs/formulas/contradictions_v1.md
+    - tests/unit/test_contradictions.py::test_examples_2_3_and_5_read_the_order_flow_facts
+    - tests/unit/test_orderflow_detectors.py::test_delta_without_price_progress
+    reste: analyse de vos tables de fusion réelles (fluxes orderflow rejouer --resultats, puis fluxes contradictions analyser)
+      ; comparaison avec et sans blocage en mode shadow, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Règle DELTA_SANS_PROGRESSION, sur l''événement order flow du même nom (orderflow_v1 §29) : delta de la barre (la
+      variation du CVD sur la barre) inhabituel et clôture qui n''a pas progressé dans son sens ; symétrique pour un delta
+      vendeur.'
+  - texte: Absorption apparente mais poursuite du mouvement agressif.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/contradictions/engine.py
+    - docs/formulas/contradictions_v1.md
+    - tests/unit/test_contradictions.py::test_examples_2_3_and_5_read_the_order_flow_facts
+    - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
+    reste: analyse de vos tables de fusion réelles (fluxes orderflow rejouer --resultats, puis fluxes contradictions analyser)
+      ; comparaison avec et sans blocage en mode shadow, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Règle ABSORPTION_PUIS_POURSUITE, sur le suivi CONTINUATION d''un indice d''absorption (orderflow_v1 §10) : une
+      transaction au-delà de la zone dans les barres suivantes.'
+  - texte: Contexte options haussier mais Order Flow vendeur.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/contradictions/engine.py
+    - config/contradictions.yaml
+    - docs/formulas/contradictions_v1.md
+    - tests/unit/test_contradictions.py::test_example_4_options_context_in_favour_but_order_flow_against
+    reste: analyse de vos tables de fusion réelles (fluxes orderflow rejouer --resultats, puis fluxes contradictions analyser)
+      ; comparaison avec et sans blocage en mode shadow, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Règle OPTIONS_CONTRE_FLUX, relative à une hypothèse : « haussier » au sens de l''hypothèse (ses conditions options
+      sont remplies), FLUXES ne déduisant aucun sens du signe du GEX ; une observation order flow contraire (alignement déclaré
+      dans config/contradictions.yaml) est majeure si l''hypothèse s''appuie aussi sur l''order flow, mineure et montrée sinon.'
+  - texte: Déséquilibre DOM important sans réaction du prix.
+    statut: PARTIEL
+    phase: 5
+    preuves:
+    - src/fluxes/contradictions/engine.py
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/bars.py
+    - docs/formulas/orderflow_v1.md
+    - docs/formulas/contradictions_v1.md
+    - tests/unit/test_contradictions.py::test_examples_2_3_and_5_read_the_order_flow_facts
+    - tests/unit/test_orderflow_detectors.py::test_book_pressure_without_price_reaction
+    - tests/unit/test_orderflow_detectors.py::test_the_mid_price_change_follows_the_ofi_terms
+    reste: analyse de vos tables de fusion réelles (fluxes orderflow rejouer --resultats, puis fluxes contradictions analyser)
+      ; comparaison avec et sans blocage en mode shadow, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Règle PRESSION_SANS_REACTION, sur l''événement order flow du même nom (orderflow_v1 §30) : pression du carnet aux
+      meilleurs prix inhabituelle (OFI) sans variation du prix moyen dans son sens, mesurée sur les mêmes mises à jour des
+      meilleurs prix.'
   - texte: Snapshot options périmé alors que le futures est en direct.
-    statut: A_FAIRE
+    statut: PARTIEL
     phase: 5
-    depend_de: *id001
-    note: La fraîcheur de chaque flux est déjà évaluée séparément (chapitre 8).
+    preuves:
+    - src/fluxes/contradictions/engine.py
+    - docs/formulas/contradictions_v1.md
+    - tests/unit/test_contradictions.py::test_example_6_stale_options_while_the_futures_is_live
+    reste: analyse de vos tables de fusion réelles (fluxes orderflow rejouer --resultats, puis fluxes contradictions analyser)
+      ; comparaison avec et sans blocage en mode shadow, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Règle OPTIONS_PERIMEES : options_fraicheur = PERIME sur la barre (la raison dit si le flux ES de la barre était
+      complet) ; une hypothèse qui lit une condition options est alors INVALIDE. La fraîcheur de chaque flux est aussi évaluée
+      séparément (chapitre 8).'
   - texte: SUPPORTING
     statut: PARTIEL
     preuves:
     - src/fluxes/core/enums.py
+    - src/fluxes/contradictions/engine.py
     - tests/unit/test_contracts.py::test_contradictory_and_insufficient
-    reste: classement par le moteur de contradictions (phase 5)
+    - tests/unit/test_contradictions.py::test_every_class_of_evidence_comes_with_its_reason
+    reste: classement des hypothèses des configurations A à F (phase 5), sur vos données réelles
   - texte: CONTRADICTING
     statut: PARTIEL
     preuves:
     - src/fluxes/core/enums.py
+    - src/fluxes/contradictions/engine.py
     - tests/unit/test_contracts.py::test_contradictory_and_insufficient
-    reste: classement par le moteur de contradictions (phase 5)
+    - tests/unit/test_contradictions.py::test_every_class_of_evidence_comes_with_its_reason
+    reste: classement des hypothèses des configurations A à F (phase 5), sur vos données réelles
   - texte: NEUTRAL
     statut: PARTIEL
     preuves:
     - src/fluxes/core/enums.py
+    - src/fluxes/contradictions/engine.py
     - tests/unit/test_contracts.py::test_contradictory_and_insufficient
-    reste: classement par le moteur de contradictions (phase 5)
+    - tests/unit/test_contradictions.py::test_every_class_of_evidence_comes_with_its_reason
+    reste: classement des hypothèses des configurations A à F (phase 5), sur vos données réelles
   - texte: INSUFFICIENT
     statut: PARTIEL
     preuves:
     - src/fluxes/core/enums.py
+    - src/fluxes/contradictions/engine.py
     - tests/unit/test_contracts.py::test_contradictory_and_insufficient
-    reste: classement par le moteur de contradictions (phase 5)
+    - tests/unit/test_contradictions.py::test_every_class_of_evidence_comes_with_its_reason
+    reste: classement des hypothèses des configurations A à F (phase 5), sur vos données réelles
   - texte: INVALID
     statut: PARTIEL
     preuves:
     - src/fluxes/core/enums.py
+    - src/fluxes/contradictions/engine.py
     - tests/unit/test_contracts.py::test_contradictory_and_insufficient
-    reste: classement par le moteur de contradictions (phase 5)
+    - tests/unit/test_contradictions.py::test_every_class_of_evidence_comes_with_its_reason
+    reste: classement des hypothèses des configurations A à F (phase 5), sur vos données réelles
   - texte: Expliquer systématiquement la raison.
     statut: PARTIEL
     preuves:
     - src/fluxes/contracts/evidence.py
+    - src/fluxes/contradictions/engine.py
+    - src/fluxes/contradictions/render.py
     - tests/unit/test_contracts.py::test_directional_evidence_needs_usable_metrics
-    reste: moteur de contradictions (phase 5)
-    note: Le contrat refuse toute preuve sans raison.
+    - tests/unit/test_contradictions.py::test_every_class_of_evidence_comes_with_its_reason
+    - tests/unit/test_contradictions.py::test_the_report_counts_each_rule_and_says_why_it_could_not_be_evaluated
+    reste: exécution sur vos données réelles ; affichage dans le terminal de décision (phase 7)
+    note: Le contrat refuse toute preuve sans raison ; chaque contrôle de marché, chaque élément classé et chaque verdict
+      du moteur de contradictions porte la sienne.

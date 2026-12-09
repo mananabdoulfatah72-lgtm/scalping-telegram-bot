@@ -428,6 +428,13 @@ class DivergenceAnalysis(Strict):
     delta_multiple: float = Field(gt=0)
 
 
+class ReactionAnalysis(Strict):
+    """Delta without price progress (section 29 of the method); the book pressure without price reaction
+    (section 30) reuses the threshold of the pressure."""
+
+    delta_multiple: float = Field(gt=0)
+
+
 class ProfileAnalysis(Strict):
     min_bars: int = Field(ge=1, le=5_000)
     high_multiple: float = Field(gt=1)
@@ -451,6 +458,7 @@ class OrderFlowAnalysisSettings(Strict):
     moves: MovesAnalysis
     acceleration: AccelerationAnalysis
     divergence: DivergenceAnalysis
+    reaction: ReactionAnalysis
     profile: ProfileAnalysis
 
 
@@ -684,6 +692,30 @@ class CrossMarketSettings(Strict):
             raise ValueError("lag_candidates_seconds: increasing values in -10..10, without repetition")
         if self.lag_seconds not in lags:
             raise ValueError("lag_candidates_seconds must contain lag_seconds (the diagnostic compares them)")
+        return self
+
+
+# ========================================================================= contradictions.yaml
+class ContradictionSettings(Strict):
+    """Rules of the contradictions engine v1 (docs/formulas/contradictions_v1.md): written in advance,
+    without weights, never statistically validated; only PROVISIONAL is accepted. The engine checks the
+    dimensions and kinds against the engines' vocabularies."""
+
+    schema_version: Literal[1]
+    status: Literal["PROVISIONAL"]
+    gamma_positif: dict[str, str] = Field(min_length=1)
+    """Conditions of the fusion table that together make a positive gamma context (example 1 of chapter 6)."""
+    expansion_directionnelle: dict[str, str] = Field(min_length=1)
+    """Conditions that together make a strong directional expansion."""
+    alignement: dict[str, dict[str, Literal["HAUSSE", "BAISSE"]]] = Field(min_length=1)
+    """Per kind of event (``source/GENRE``) or per condition: the price move each sens or value is supposed
+    to go with. A research hypothesis per kind, never a universal relation; absent kinds point nowhere."""
+
+    @model_validator(mode="after")
+    def _filled(self) -> Self:
+        empty = sorted(key for key, sens in self.alignement.items() if not sens)
+        if empty:
+            raise ValueError(f"alignement : aucun sens pour {', '.join(empty)}")
         return self
 
 

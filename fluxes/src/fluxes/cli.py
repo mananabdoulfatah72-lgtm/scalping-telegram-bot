@@ -45,6 +45,11 @@ from fluxes import __version__
 from fluxes.config.loader import FluxesConfig, find_project_root, load_config, load_secrets
 from fluxes.config.yaml_strict import load_yaml_file
 from fluxes.contracts.events import Sens
+from fluxes.contradictions.engine import Rules as ContradictionRules
+from fluxes.contradictions.engine import market_checks
+from fluxes.contradictions.render import checks_csv
+from fluxes.contradictions.render import summarize as summarize_contradictions
+from fluxes.contradictions.render import summary_lines as contradiction_summary_lines
 from fluxes.core.canonical import to_jsonable
 from fluxes.core.enums import DataMode, Direction, InstrumentKind, QualityStatus, RiskVerdict, Source
 from fluxes.core.errors import ConfigurationError, FluxesError
@@ -2669,6 +2674,59 @@ def cmd_confluences_geler(args: argparse.Namespace) -> int:
     return 0
 
 
+def _read_fusion_rows(
+    cfg: FluxesConfig, tables: Sequence[str] | None, refusal: str
+) -> tuple[list[fusion_table.FusionRow], str] | None:
+    """The bars of the fusion tables of the replays (default: all of reports/resultats), each counted once,
+    and what was read; None, after saying why, when there is no table or a bar is in two of them."""
+    folder = cfg.paths.report_dir / "resultats"
+    paths = [Path(p) for p in tables] if tables else sorted(folder.glob("fusion_rejeu_*.csv"))
+    if not paths:
+        print(
+            f"Aucune table de fusion dans {folder} : lancez d'abord « fluxes orderflow rejouer --resultats »."
+        )
+        return None
+    rows: list[fusion_table.FusionRow] = []
+    seen: dict[tuple[str, int], str] = {}
+    overlaps: Counter[tuple[str, str]] = Counter()
+    notes: list[str] = []
+    for path in paths:
+        if not path.is_file():
+            print(f"Table introuvable : {path}")
+            return None
+        with path.open(encoding="utf-8-sig", newline="") as handle:
+            table = fusion_table.read_table(path.name, handle)
+        notes.extend(table.problems)
+        for row in table.rows:
+            key = (row.facts.symbol, row.facts.bar_start_ns)
+            other = seen.get(key)
+            if other is not None:
+                overlaps[(other, path.name)] += 1
+                continue
+            seen[key] = path.name
+            rows.append(row)
+    if overlaps:
+        print(
+            f"Des barres figurent dans plusieurs tables de fusion : {refusal} (une barre ne "
+            "compte qu'une fois). Choisissez les tables avec --tables."
+        )
+        for (first, second), n in sorted(overlaps.items()):
+            print(f"  - {first} et {second} : {n} barre(s) en commun")
+        everything = folder / "fusion_rejeu_tout.csv"
+        if everything in paths:
+            print(f"Par exemple, la seule table du rejeu de tous les jours : --tables {everything}")
+        return None
+    for note in notes[:10]:
+        print(f"  Ligne écartée : {note}")
+    if len(notes) > 10:
+        print(f"  ... et {len(notes) - 10} autre(s) ligne(s) écartée(s)")
+    days = sorted({row.facts.day for row in rows})
+    label = f"{len(paths)} fichier(s), {len(rows)} barre(s)" + (
+        f", séances du {days[0].isoformat()} au {days[-1].isoformat()}" if days else ""
+    )
+    return rows, label
+
+
 def cmd_confluences_evaluer(args: argparse.Namespace) -> int:
     """Judge the frozen confluences on the fusion tables of the replays (read-only)."""
     cfg = _setup(args)
@@ -2686,51 +2744,10 @@ def cmd_confluences_evaluer(args: argparse.Namespace) -> int:
             f"{settings.candidates_file}, puis « fluxes confluences geler »."
         )
         return 1
-    folder = cfg.paths.report_dir / "resultats"
-    paths = [Path(p) for p in args.tables] if args.tables else sorted(folder.glob("fusion_rejeu_*.csv"))
-    if not paths:
-        print(
-            f"Aucune table de fusion dans {folder} : lancez d'abord « fluxes orderflow rejouer --resultats »."
-        )
+    read = _read_fusion_rows(cfg, args.tables, "aucune évaluation")
+    if read is None:
         return 1
-    rows: list[fusion_table.FusionRow] = []
-    seen: dict[tuple[str, int], str] = {}
-    overlaps: Counter[tuple[str, str]] = Counter()
-    notes: list[str] = []
-    for path in paths:
-        if not path.is_file():
-            print(f"Table introuvable : {path}")
-            return 1
-        with path.open(encoding="utf-8-sig", newline="") as handle:
-            table = fusion_table.read_table(path.name, handle)
-        notes.extend(table.problems)
-        for row in table.rows:
-            key = (row.facts.symbol, row.facts.bar_start_ns)
-            other = seen.get(key)
-            if other is not None:
-                overlaps[(other, path.name)] += 1
-                continue
-            seen[key] = path.name
-            rows.append(row)
-    if overlaps:
-        print(
-            "Des barres figurent dans plusieurs tables de fusion : aucune évaluation (une barre ne "
-            "compte qu'une fois). Choisissez les tables avec --tables."
-        )
-        for (first, second), n in sorted(overlaps.items()):
-            print(f"  - {first} et {second} : {n} barre(s) en commun")
-        everything = folder / "fusion_rejeu_tout.csv"
-        if everything in paths:
-            print(f"Par exemple, la seule table du rejeu de tous les jours : --tables {everything}")
-        return 1
-    for note in notes[:10]:
-        print(f"  Ligne écartée : {note}")
-    if len(notes) > 10:
-        print(f"  ... et {len(notes) - 10} autre(s) ligne(s) écartée(s)")
-    days = sorted({row.facts.day for row in rows})
-    tables = f"{len(paths)} fichier(s), {len(rows)} barre(s)" + (
-        f", séances du {days[0].isoformat()} au {days[-1].isoformat()}" if days else ""
-    )
+    rows, tables = read
     evaluations = evaluate(register, rows, settings)
     lines = report_lines(evaluations, settings, tables)
     for line in lines:
@@ -2744,6 +2761,30 @@ def cmd_confluences_evaluer(args: argparse.Namespace) -> int:
         text_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         csv_path.write_text(evaluation_csv(evaluations), encoding="utf-8-sig", newline="")
         print(f"Rapport : {text_path} ; tableur : {csv_path}")
+    return 0
+
+
+def cmd_contradictions_analyser(args: argparse.Namespace) -> int:
+    """The market rules of the contradictions engine on every bar of the fusion tables (read-only)."""
+    cfg = _setup(args)
+    rules = ContradictionRules(cfg.contradictions)
+    read = _read_fusion_rows(cfg, args.tables, "aucune analyse")
+    if read is None:
+        return 1
+    rows, tables = read
+    checked = [(row.facts, market_checks(row.facts, rules)) for row in rows]
+    lines = contradiction_summary_lines(summarize_contradictions(checked), tables)
+    for line in lines:
+        print(line)
+    if not args.sans_fichier:
+        out = cfg.paths.report_dir / "contradictions"
+        out.mkdir(parents=True, exist_ok=True)
+        stamp = ns_to_zone(time.time_ns(), cfg.sessions.us_cash_equities.timezone).date().isoformat()
+        text_path = out / f"contradictions_{stamp}.md"
+        csv_path = out / f"contradictions_{stamp}.csv"
+        text_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        csv_path.write_text(checks_csv(checked), encoding="utf-8-sig", newline="")
+        print(f"Rapport : {text_path} ; tableur (une ligne par barre) : {csv_path}")
     return 0
 
 
@@ -3229,6 +3270,21 @@ def build_parser() -> argparse.ArgumentParser:
         "--sans-fichier", action="store_true", help="ne rien écrire dans reports/confluences"
     )
     evaluer.set_defaults(func=cmd_confluences_evaluer)
+
+    contradictions = sub.add_parser(
+        "contradictions",
+        help="moteur de contradictions (cahier 6) : désaccords, données périmées ou manquantes (lecture)",
+    ).add_subparsers(dest="contradictions_command", required=True)
+    analyser = contradictions.add_parser(
+        "analyser", help="les règles de contradiction sur chaque barre des tables de fusion de vos rejeux"
+    )
+    analyser.add_argument(
+        "--tables", nargs="+", metavar="FICHIER", help="tables de fusion (défaut : toutes, reports/resultats)"
+    )
+    analyser.add_argument(
+        "--sans-fichier", action="store_true", help="ne rien écrire dans reports/contradictions"
+    )
+    analyser.set_defaults(func=cmd_contradictions_analyser)
 
     risque = sub.add_parser(
         "risque",
