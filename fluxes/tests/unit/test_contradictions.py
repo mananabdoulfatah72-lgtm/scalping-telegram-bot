@@ -117,6 +117,7 @@ def hypothesis(
     confirmations: Iterable[str] = (),
     min_confirmations: int = 0,
     invalidations: Iterable[str | tuple[str, str]] = (),
+    triggers: Iterable[str] = (),
 ) -> Hypothesis:
     def event(pattern: str) -> EventCondition:
         source, kind, *sens = pattern.split("/")
@@ -129,6 +130,7 @@ def hypothesis(
         tuple(event(p) for p in confirmations),
         min_confirmations,
         tuple(StateCondition(*i) if isinstance(i, tuple) else event(i) for i in invalidations),
+        tuple(event(p) for p in triggers),
     )
 
 
@@ -363,6 +365,28 @@ def test_declared_invalidations_and_failed_conditions_are_major(rules: Rules) ->
     failed = assess(hypothesis(conditions={"structure": "HAUSSIERE"}), bar({"structure": "BAISSIERE"}), rules)
     assert severities(failed) == [(Rule.CONDITION_NON_REMPLIE, Severity.MAJEURE)]
     assert failed.status is ScenarioStatus.NO_TRADE  # nothing in its favour: not even contradictory
+
+
+def test_a_trigger_supports_once_and_an_assessment_needs_one(rules: Rules) -> None:
+    """A configuration's trigger (chapter 7): observed, it supports the hypothesis and is not read again as an
+    observation; the other triggers are not needed; the order flow becomes one of its engines."""
+    reversal = ("orderflow/CASSURE_REJETEE/BAISSE", "structure/FAUSSE_CASSURE/BAISSE")
+    h = hypothesis(triggers=reversal, confirmations=("orderflow/ABSORPTION_POTENTIELLE/BID",))
+    assert h.engines == {"orderflow", "structure"}
+    a = assess(h, bar(events=(reversal[0],)), rules)
+    seen = classes(a)
+    assert seen[f"déclencheur {reversal[0]}"] is EvidenceClass.SUPPORTING
+    assert seen[f"déclencheur {reversal[1]}"] is EvidenceClass.NEUTRAL
+    assert f"observation {reversal[0]}" not in seen  # declared: counted once
+    assert a.verdict is Verdict.SANS_CONTRADICTION_MAJEURE and a.status is ScenarioStatus.RESEARCH_ONLY
+    against = assess(h, bar(events=(reversal[0], "orderflow/DESEQUILIBRES_EMPILES/VENTE")), rules)
+    assert severities(against) == [(Rule.DESACCORD, Severity.MAJEURE)]
+    assert against.status is ScenarioStatus.CONTRADICTORY
+    with pytest.raises(ContractViolationError, match="sans déclencheur observé"):
+        assess(h, bar(events=("structure/FAUSSE_CASSURE/HAUSSE",)), rules)
+    with pytest.raises(ContractViolationError):
+        hypothesis(triggers=("options GEX/CROISEMENT_ZERO_GAMMA",))
+    assert hypothesis(triggers=reversal).triggers  # a trigger alone is enough to state a hypothesis
 
 
 def test_hypotheses_are_checked_when_declared() -> None:

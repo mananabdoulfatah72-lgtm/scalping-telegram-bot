@@ -1,0 +1,29 @@
+# FLUXES - configurations A a F v1 (cahier 6, 7 et 12). Methode : docs/formulas/configurations_v1.md
+#
+# Une configuration = une fiche de recherche ecrite AVANT les seances qui la jugent (research/specs/<ID>/v<N>.yaml) :
+# contexte, declencheurs, confirmations, invalidations, sortie, horizons juges, controle. Elle est jugee
+# seulement sur les seances APRES le jour de son ecriture, et seulement les premieres « jours_evaluation » (fixe
+# dans la fiche : on ne s'arrete pas quand le resultat plait). Les seances anterieures sont decrites, jamais
+# jugees (echantillon de developpement).
+#
+# Conventions statistiques fixees AVANT toute evaluation, jamais ajustees sur les resultats. Aucun verdict ne
+# dit « rentable » : une configuration SUPERIEURE_HORS_ECHANTILLON passe ensuite en mode shadow, puis 1 MES avec
+# un risque d'au plus 250 $. FLUXES ne passe aucun ordre.
+schema_version: 1
+status: PROVISIONAL             # seule valeur acceptee
+
+specs_dir: research/specs       # fiches versionnees dans Git : des regles, aucune donnee de marche
+
+alpha: 0.05                     # test unilateral, apres correction de Holm sur tous les horizons juges de toutes les fiches
+replicates: 4999                # tirages du bootstrap par journees (les positions d'une meme journee ne sont pas independantes)
+seed: 20261209                  # graine : la meme evaluation donne toujours le meme resultat
+confidence: 0.95                # intervalle du resultat net moyen par position
+
+min_evaluation_days: 10         # une fiche ne peut pas se juger sur moins de seances
+max_evaluation_days: 120
+min_trades: 30                  # positions prises dans les seances jugees, au moins
+min_trade_days: 8               # seances distinctes avec une position, au moins
+min_compared: 30                # positions de chaque groupe de comparaison (hors contexte, controle), au moins
+max_judged_horizons: 2          # horizons juges par fiche : chacun est un test, tous corriges ensemble
+max_window_bars: 10             # fenetre de confirmation la plus longue acceptee (barres)
+ok_bars_only: true              # seule une barre de qualite OK donne une position

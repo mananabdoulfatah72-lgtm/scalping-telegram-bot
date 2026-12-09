@@ -508,6 +508,8 @@ class Hypothesis:
     min_confirmations: int
     invalidations: tuple[Condition, ...] = ()
     """States or events that, observed, are a major contradiction."""
+    triggers: tuple[EventCondition, ...] = ()
+    """Events that start it (configurations, chapter 7): one at least must be on the assessed bar."""
 
     def __post_init__(self) -> None:
         if not self.hypothesis_id:
@@ -518,9 +520,11 @@ class Hypothesis:
             raise ContractViolationError(
                 f"{self.hypothesis_id} : confirmations requises entre 0 et {len(self.confirmations)}"
             )
-        if not (self.conditions or self.confirmations):
-            raise ContractViolationError(f"{self.hypothesis_id} : au moins une condition ou une confirmation")
-        for item in (*self.conditions, *self.confirmations, *self.invalidations):
+        if not (self.conditions or self.confirmations or self.triggers):
+            raise ContractViolationError(
+                f"{self.hypothesis_id} : au moins une condition, une confirmation ou un déclencheur"
+            )
+        for item in (*self.conditions, *self.confirmations, *self.invalidations, *self.triggers):
             if isinstance(item, StateCondition):
                 engine_of(item.dimension)
             elif item.source not in STREAM_SOURCES or item.kind not in _KNOWN_KINDS[item.source]:
@@ -531,9 +535,9 @@ class Hypothesis:
 
     @property
     def engines(self) -> frozenset[str]:
-        """The engines it rests on: those of its conditions and confirmations."""
+        """The engines it rests on: those of its conditions, confirmations and triggers."""
         return frozenset(engine_of(c.dimension) for c in self.conditions) | frozenset(
-            c.source for c in self.confirmations
+            c.source for c in (*self.confirmations, *self.triggers)
         )
 
 
@@ -695,6 +699,30 @@ class _Assessor:
             self.out.add(AnalysisLayer.DATA_QUALITY, "barre complète", EvidenceClass.INSUFFICIENT, why)
             self.insufficient.append(why)
 
+    def triggers(self) -> None:
+        """The declared triggers: those observed support it, the others are shown as not needed."""
+        if not self.h.triggers:
+            return
+        observed: list[str] = []
+        for e in self.h.triggers:
+            claim, layer = f"déclencheur {e.pattern}", layer_of_event(e.source, e.kind)
+            fact = f"{e.source}/{e.kind}" not in _INTERPRETATIONS
+            present, why = event_state(e, self.facts)
+            if present:
+                observed.append(e.pattern)
+                metric = (e.pattern, True, ENGINE_FORMULAS[e.source])
+                found = self.out.add(
+                    layer, claim, EvidenceClass.SUPPORTING, why, metric=metric, observed_fact=fact
+                )
+                self.supports.append(found)
+            else:
+                why = f"non requis, un seul déclencheur suffit ({why})"
+                self.out.add(layer, claim, EvidenceClass.NEUTRAL, why, observed_fact=fact)
+        if not observed:
+            raise ContractViolationError(
+                f"{self.h.hypothesis_id} : évaluée sur {self.out.ref} sans déclencheur observé"
+            )
+
     def required_conditions(self) -> None:
         for c in self.h.conditions:
             engine, layer, claim = engine_of(c.dimension), layer_of_state(c.dimension), f"condition {c.label}"
@@ -786,6 +814,7 @@ class _Assessor:
     def observations(self) -> None:
         """Every other observation of the bar with a declared direction, then the disagreements."""
         declared = [
+            *self.h.triggers,
             *self.h.confirmations,
             *(i for i in self.h.invalidations if isinstance(i, EventCondition)),
         ]
@@ -861,6 +890,7 @@ def assess(
     checks = tuple(market_checks(facts, rules) if checks is None else checks)
     a = _Assessor(hypothesis, facts, rules)
     a.bar()
+    a.triggers()
     a.required_conditions()
     a.confirmations()
     a.invalidations()

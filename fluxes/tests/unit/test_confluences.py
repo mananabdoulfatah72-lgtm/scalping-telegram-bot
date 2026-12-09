@@ -634,6 +634,23 @@ def test_cli_vocabulary_is_the_replay_s() -> None:
     assert "NIVEAU" not in vocabulary.event_kinds["structure"]
     assert vocabulary.horizons[0] == "30 s" and vocabulary.horizons[-1] == "fin de séance"
     assert vocabulary.instruments == {"ES", "MES"}
+    # each order-flow kind accepts the sides its detector gives, and those only
+    sens, flow = vocabulary.sens, "orderflow/"
+    assert {k.removeprefix(flow) for k in sens if k.startswith(flow)} == vocabulary.event_kinds["orderflow"]
+    assert sens[f"{flow}CASSURE_REJETEE"] == sens[f"{flow}DIVERGENCE_DELTA_PRIX"] == {"HAUSSE", "BAISSE"}
+    assert sens[f"{flow}SWEEP_POTENTIEL"] == sens[f"{flow}DESEQUILIBRES_EMPILES"] == {"ACHAT", "VENTE"}
+    assert sens[f"{flow}ECHEC_CONTINUATION"] == sens[f"{flow}PRESSION_CARNET"] == {"BID", "ASK"}
+    base = {"id": "V1", "hypothese": "h", "instrument": "MES", "sens": "ACHAT", "horizon": "5 min"}
+
+    def found(event: str) -> list[str]:
+        confluence = parse_confluence({**base, "conditions": [{"evenement": event}]}, 20)
+        return problems(confluence, vocabulary, cfg.confluences)
+
+    assert found("orderflow/CASSURE_REJETEE/BAISSE") == []
+    assert found("orderflow/CASSURE_REJETEE/BID") == [
+        "événement orderflow/CASSURE_REJETEE/BID : sens impossible pour ce genre (sens possibles : BAISSE, "
+        "HAUSSE)"
+    ]
 
 
 def _write_table(path: Path, rows: Sequence[FusionRow]) -> None:

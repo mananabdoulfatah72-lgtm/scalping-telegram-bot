@@ -27,6 +27,7 @@ import asyncio
 import contextlib
 import json
 import os
+import re
 import shutil
 import signal
 import sys
@@ -44,6 +45,17 @@ from typing import Final, TextIO
 from fluxes import __version__
 from fluxes.config.loader import FluxesConfig, find_project_root, load_config, load_secrets
 from fluxes.config.yaml_strict import load_yaml_file
+from fluxes.configurations.engine import HOLDING_FAMILIES
+from fluxes.configurations.engine import occurrences as configuration_occurrences
+from fluxes.configurations.evaluation import Market, risk_stop_ticks
+from fluxes.configurations.evaluation import evaluate as evaluate_configurations
+from fluxes.configurations.render import occurrences_csv, positions_csv
+from fluxes.configurations.render import report_lines as configuration_report_lines
+from fluxes.configurations.render import spec_lines as configuration_spec_lines
+from fluxes.configurations.spec import Spec as ConfigurationSpec
+from fluxes.configurations.spec import parse_spec
+from fluxes.configurations.spec import problems as spec_problems
+from fluxes.configurations.spec import set_problems as spec_set_problems
 from fluxes.contracts.events import Sens
 from fluxes.contradictions.engine import Rules as ContradictionRules
 from fluxes.contradictions.engine import market_checks
@@ -156,6 +168,7 @@ from fluxes.orderflow.analysis import AnalysisStep, FlowEvent, OrderFlowAnalysis
 from fluxes.orderflow.analysis import EventKind as FlowEventKind
 from fluxes.orderflow.bars import FlowBar
 from fluxes.orderflow.engine import OrderFlowEngine, OrderFlowSettings
+from fluxes.orderflow.kinds import EVENT_SENS as FLOW_EVENT_SENS
 from fluxes.orderflow.render import (
     analysis_summary_lines,
     analysis_to_records,
@@ -190,6 +203,7 @@ from fluxes.validation.confluences import (
     evaluate,
     frozen_from_dict,
     frozen_to_dict,
+    one_contract,
     parse_confluence,
 )
 from fluxes.validation.confluences import problems as confluence_problems
@@ -2532,18 +2546,9 @@ def _confluence_vocabulary(cfg: FluxesConfig) -> Vocabulary:
             "volatilite": frozenset(k.value for k in VolatilityKind),
         },
         sens={
-            # orderflow v1: stacked imbalances carry the aggressor's side; absorption and the book's
-            # liquidity events, the passive side; a follow-up, the side of the event it follows
-            "orderflow": frozenset({Sens.ACHAT, Sens.VENTE, Sens.BID, Sens.ASK}),
-            f"orderflow/{FlowEventKind.DESEQUILIBRES_EMPILES}": frozenset({Sens.ACHAT, Sens.VENTE}),
-            **{
-                f"orderflow/{kind}": frozenset({Sens.BID, Sens.ASK})
-                for kind in (
-                    FlowEventKind.ABSORPTION_POTENTIELLE,
-                    FlowEventKind.RETRAIT_LIQUIDITE,
-                    FlowEventKind.RECONSTITUTION_LIQUIDITE,
-                )
-            },
+            # orderflow: the aggressors' side, the way of the price or the side of the book, per kind
+            # (orderflow.kinds.EVENT_SENS); structure and volatility: the way of the price
+            **{f"orderflow/{kind}": frozenset(sides) for kind, sides in FLOW_EVENT_SENS.items()},
             "structure": frozenset({Sens.HAUSSE, Sens.BAISSE}),
             "volatilite": frozenset({Sens.HAUSSE, Sens.BAISSE}),
         },
@@ -2785,6 +2790,142 @@ def cmd_contradictions_analyser(args: argparse.Namespace) -> int:
         text_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         csv_path.write_text(checks_csv(checked), encoding="utf-8-sig", newline="")
         print(f"Rapport : {text_path} ; tableur (une ligne par barre) : {csv_path}")
+    return 0
+
+
+_SPEC_FILE: Final = re.compile(r"^v([1-9][0-9]*)\.yaml$")
+
+
+def _read_specs(cfg: FluxesConfig) -> tuple[list[ConfigurationSpec], list[str]]:
+    """The research specs (research/specs/<ID>/v<N>.yaml), each checked alone, then against the others; the
+    refused ones with why. A refused spec is never evaluated, nor a spec whose control is refused."""
+    root = cfg.paths.project_root
+    folder = root / cfg.configurations.specs_dir
+    vocabulary = _confluence_vocabulary(cfg)
+    rules = ContradictionRules(cfg.contradictions)
+    specs: list[ConfigurationSpec] = []
+    refused: list[str] = []
+    for path in sorted(folder.glob("*/*.yaml")) if folder.is_dir() else []:
+        where = path.relative_to(root).as_posix()
+        number = _SPEC_FILE.match(path.name)
+        if number is None:
+            refused.append(f"{where} : nom de fichier v<N>.yaml attendu (v1.yaml, v2.yaml, ...)")
+            continue
+        try:
+            spec = parse_spec(load_yaml_file(path))
+        except (ValueError, ConfigurationError) as exc:
+            refused.append(f"{where} : {exc}")
+            continue
+        found = spec_problems(spec, vocabulary, cfg.configurations, rules)
+        if spec.config_id != path.parent.name:
+            found.append(f"identifiant {spec.config_id!r} rangé dans le dossier {path.parent.name}")
+        if spec.version != int(number.group(1)):
+            found.append(f"version {spec.version} dans le fichier {path.name}")
+        refused += [f"{where} : {problem}" for problem in found]
+        if not found:
+            specs.append(spec)
+    while problems := spec_set_problems(specs):
+        refused += [f"{name} : {problem}" for name, found in sorted(problems.items()) for problem in found]
+        specs = [s for s in specs if s.name not in problems]
+    return sorted(specs, key=lambda s: (s.config_id, s.version)), refused
+
+
+def _engine_fingerprint(cfg: FluxesConfig, bar_seconds: int) -> str:
+    """The fingerprint of the fusion tables a replay with bars of ``bar_seconds`` writes today."""
+    return _parameters_fingerprint(
+        cfg, _orderflow_settings(cfg, argparse.Namespace(barre=float(bar_seconds)))
+    )
+
+
+def cmd_configurations_lister(args: argparse.Namespace) -> int:
+    """The research specs as written, checked (read-only)."""
+    cfg = _setup(args)
+    folder = cfg.paths.project_root / cfg.configurations.specs_dir
+    specs, refused = _read_specs(cfg)
+    current: dict[int, str] = {}
+    for spec in specs:
+        if spec.bar_seconds not in current:
+            current[spec.bar_seconds] = _engine_fingerprint(cfg, spec.bar_seconds)
+        print()
+        for line in configuration_spec_lines(spec):
+            print(line)
+        if spec.fingerprint == current[spec.bar_seconds]:
+            print("    Empreinte des moteurs : celle de votre configuration actuelle.")
+        else:
+            print(
+                "    Empreinte des moteurs : votre configuration actuelle donne "
+                f"{current[spec.bar_seconds]} ; seules les barres des rejeux faits avec les paramètres de la "
+                "fiche seront lues."
+            )
+    if refused:
+        print()
+        print("Fiches refusées (jamais évaluées) :")
+        for why in refused:
+            print(f"  - {why}")
+    print()
+    print(
+        f"{len(specs)} fiche(s) acceptée(s), {len(refused)} refus, dans {folder}. Une fiche publiée ne se "
+        "modifie jamais : une nouvelle version est un nouveau fichier v<N>.yaml."
+    )
+    return 0 if specs and not refused else 1
+
+
+def cmd_configurations_evaluer(args: argparse.Namespace) -> int:
+    """Evaluate the research specs on the fusion tables of the replays (read-only; no order, ever)."""
+    cfg = _setup(args)
+    settings = cfg.configurations
+    specs, refused = _read_specs(cfg)
+    if not specs:
+        print(
+            f"Aucune fiche de configuration acceptée dans {cfg.paths.project_root / settings.specs_dir} : "
+            "aucune évaluation."
+        )
+        for why in refused:
+            print(f"  - {why}")
+        return 1
+    read = _read_fusion_rows(cfg, args.tables, "aucune évaluation")
+    if read is None:
+        return 1
+    rows, tables = read
+    chosen = one_contract(rows)
+    limit = cfg.risk_policy.internal_limits.max_risk_per_trade_usd
+    by_root = {spec.root: spec for spec in cfg.instruments.values()}
+    markets: dict[str, Market] = {}
+    for root in sorted({s.instrument for s in specs}):
+        costs = cost_assumption(cfg.costs, cfg.horizons, by_root[root])
+        stop = None if limit is None else risk_stop_ticks(costs, limit)
+        markets[root] = Market(rows, chosen, costs, stop, settings)
+    horizons = horizons_from(cfg.horizons)
+    durations = {h.name: None if h.seconds is None else h.seconds * NS_PER_S for h in horizons}
+    families = {h.name: HOLDING_FAMILIES[h.family] for h in horizons if h.family in HOLDING_FAMILIES}
+    rules = ContradictionRules(cfg.contradictions)
+    found = {
+        s.name: configuration_occurrences(s, markets[s.instrument].spec_rows(s), rules, families)
+        for s in specs
+    }
+    reaction_ns = round(cfg.horizons.reaction_seconds * NS_PER_S)
+    results = evaluate_configurations(specs, found, durations, reaction_ns, markets, settings)
+    lines = configuration_report_lines(results, settings, tables, markets, refused)
+    for line in lines:
+        print(line)
+    if not args.sans_fichier:
+        out = cfg.paths.report_dir / "configurations"
+        out.mkdir(parents=True, exist_ok=True)
+        stamp = ns_to_zone(time.time_ns(), cfg.sessions.us_cash_equities.timezone).date().isoformat()
+        text_path = out / f"configurations_{stamp}.md"
+        positions_path = out / f"positions_{stamp}.csv"
+        journal_path = out / f"occurrences_{stamp}.csv"
+        text_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        positions_path.write_text(positions_csv(results), encoding="utf-8-sig", newline="")
+        journal = [occ for result in results for occ in result.occurrences]
+        journal_path.write_text(
+            occurrences_csv(journal, list(durations), markets, sorted(_confluence_vocabulary(cfg).values)),
+            encoding="utf-8-sig",
+            newline="",
+        )
+        print(
+            f"Rapport : {text_path} ; positions : {positions_path} ; journal des occurrences : {journal_path}"
+        )
     return 0
 
 
@@ -3285,6 +3426,26 @@ def build_parser() -> argparse.ArgumentParser:
         "--sans-fichier", action="store_true", help="ne rien écrire dans reports/contradictions"
     )
     analyser.set_defaults(func=cmd_contradictions_analyser)
+
+    configurations = sub.add_parser(
+        "configurations",
+        help="configurations A à F (cahier 6, 12) : fiches écrites avant d'être jugées (lecture seule)",
+    ).add_subparsers(dest="configurations_command", required=True)
+    lister = configurations.add_parser(
+        "lister", help="les fiches de research/specs, telles qu'écrites, vérifiées"
+    )
+    lister.set_defaults(func=cmd_configurations_lister)
+    evaluer_conf = configurations.add_parser(
+        "evaluer",
+        help="occurrences, positions virtuelles et verdicts des fiches sur les tables de fusion (lecture)",
+    )
+    evaluer_conf.add_argument(
+        "--tables", nargs="+", metavar="FICHIER", help="tables de fusion (défaut : toutes, reports/resultats)"
+    )
+    evaluer_conf.add_argument(
+        "--sans-fichier", action="store_true", help="ne rien écrire dans reports/configurations"
+    )
+    evaluer_conf.set_defaults(func=cmd_configurations_evaluer)
 
     risque = sub.add_parser(
         "risque",

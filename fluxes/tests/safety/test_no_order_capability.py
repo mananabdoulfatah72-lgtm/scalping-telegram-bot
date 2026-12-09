@@ -23,6 +23,7 @@ SRC = Path(__file__).resolve().parents[2] / "src" / "fluxes"
 DEFINITION_SITES = {SRC / "core" / "safety.py"}
 
 PURE_PACKAGES = (
+    "configurations",
     "contracts",
     "contradictions",
     "core",

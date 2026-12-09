@@ -270,11 +270,11 @@ def problems(confluence: Confluence, vocabulary: Vocabulary, settings: Confluenc
     if len(set(keys)) != len(keys):
         out.append("deux conditions portent sur la même dimension ou le même événement")
     for condition in c.conditions:
-        out.extend(_condition_problems(condition, vocabulary))
+        out.extend(condition_problems(condition, vocabulary))
     return out
 
 
-def _condition_problems(condition: Condition, vocabulary: Vocabulary) -> list[str]:
+def condition_problems(condition: Condition, vocabulary: Vocabulary) -> list[str]:
     if isinstance(condition, StateCondition):
         if condition.dimension.startswith(FUTURE_PREFIX) or condition.dimension.startswith("futur"):
             return [f"{condition.dimension} : un résultat futur n'est jamais une condition"]
@@ -428,11 +428,11 @@ class Evaluation:
     family: int
 
 
-def _one_contract(views: Iterable[_View]) -> dict[tuple[str, date], str]:
+def one_contract(rows: Iterable[FusionRow]) -> dict[tuple[str, date], str]:
     """Per instrument and day, the contract with the most rows (two contracts of one root the same day, at a
-    roll, describe one market: one is kept, the same for every confluence)."""
+    roll, describe one market: one is kept, the same for every confluence and configuration)."""
     counts: Counter[tuple[str, date, str]] = Counter(
-        (v.row.facts.instrument, v.row.facts.day, v.row.facts.symbol) for v in views
+        (r.facts.instrument, r.facts.day, r.facts.symbol) for r in rows
     )
     chosen: dict[tuple[str, date], str] = {}
     for (instrument, day, symbol), n in sorted(counts.items(), key=lambda kv: (kv[0], -kv[1])):
@@ -446,7 +446,7 @@ def evaluate(
     register: Sequence[Frozen], rows: Sequence[FusionRow], settings: ConfluenceSettings
 ) -> list[Evaluation]:
     views = [_View(r, dict(r.facts.conditions)) for r in rows]
-    chosen = _one_contract(views)
+    chosen = one_contract(v.row for v in views)
     partial = [_evaluate(f, views, chosen, settings) for f in register]
     tested = [e.p_value for e in partial]
     adjusted = holm([1.0 if p is None else p for p in tested])
@@ -563,8 +563,8 @@ def _evaluate(
             if inside:
                 group_sum[g][i] += value
                 group_n[g][i] += 1
-    present = _stats(present_sum, present_n)
-    groups = [_stats(group_sum[g], group_n[g]) for g in range(len(names))]
+    present = group_stats(present_sum, present_n)
+    groups = [group_stats(group_sum[g], group_n[g]) for g in range(len(names))]
     later = len(all_days) - len(days)
     base = {
         "frozen": frozen,
@@ -630,7 +630,7 @@ def _evaluate(
                 exceed[g] += 1
     p_values = [(1 + e) / (settings.replicates + 1) for e in exceed]
     comparisons = tuple(
-        _comparison(name, stats, present, p, present_sum, present_n, group_sum[g], group_n[g])
+        compare_groups(name, stats, present, p, present_sum, present_n, group_sum[g], group_n[g])
         for g, (name, stats, p) in enumerate(zip(names, groups, p_values, strict=True))
     )
     return Evaluation(
@@ -641,7 +641,7 @@ def _evaluate(
         later,
         dict(excluded),
         present,
-        _interval(means, settings.confidence),
+        percentile_interval(means, settings.confidence),
         comparisons,
         max(p_values),
         None,
@@ -662,7 +662,7 @@ def _without_test(
 ) -> Evaluation:
     present: GroupStats = base["present"]
     comparisons = tuple(
-        _comparison(name, stats, present, None, present_sum, present_n, group_sum[g], group_n[g])
+        compare_groups(name, stats, present, None, present_sum, present_n, group_sum[g], group_n[g])
         for g, (name, stats) in enumerate(zip(names, groups, strict=True))
     )
     return Evaluation(
@@ -681,12 +681,12 @@ def _without_test(
     )
 
 
-def _stats(sums: Sequence[float], counts: Sequence[int]) -> GroupStats:
+def group_stats(sums: Sequence[float], counts: Sequence[int]) -> GroupStats:
     n = sum(counts)
     return GroupStats(n, sum(1 for k in counts if k), sum(sums) / n if n else None)
 
 
-def _comparison(
+def compare_groups(
     name: str,
     stats: GroupStats,
     present: GroupStats,
@@ -702,7 +702,7 @@ def _comparison(
     return Comparison(name, stats, difference, p_value, len(both), better)
 
 
-def _interval(values: Sequence[float], confidence: float) -> tuple[float, float] | None:
+def percentile_interval(values: Sequence[float], confidence: float) -> tuple[float, float] | None:
     """Percentile interval (nearest rank) of the bootstrap means."""
     if not values:
         return None

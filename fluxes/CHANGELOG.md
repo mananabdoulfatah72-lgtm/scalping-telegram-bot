@@ -278,6 +278,40 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
     nouveaux événements ;
   - lancer l'analyse ;
   - comparer avec et sans blocage en mode shadow, hors échantillon.
+* Configurations A à F v1 (chapitres 6, 7 et 12), écrites et testées, **non validées
+  statistiquement** (`config/configurations.yaml`, statut PROVISIONAL). Sept fiches de recherche
+  sont écrites le 2026-12-09, avant les séances qui les jugent (`research/specs/<ID>/v1.yaml`) :
+  - A : retournement après une cassure qui échoue, dans une zone gamma de SPX projetée sur ES ;
+  - B : cassure tenue confirmée par l'initiative agressive, spot SPX sous son zéro gamma ;
+  - C : expansion directionnelle de la volatilité, GEX (intérêt ouvert) négatif ;
+  - D1 et D2 : order flow seul (le retournement de A ; des déséquilibres empilés), sans FederGEX ;
+  - E : la cassure de B sans options ;
+  - F : B dans un marché directionnel, hors de la zone du plus grand niveau gamma positif.
+
+  Chaque fiche fixe son contexte, ses déclencheurs, confirmations et invalidations, sa sortie, ses
+  horizons jugés, son contrôle et le nombre de séances qui la jugent. Elle est scellée (empreinte
+  de son contenu) et liée à l'empreinte des paramètres des moteurs. Le moteur :
+  - lit chaque occurrence point-in-time, à la clôture des barres de sa fenêtre ; une lecture
+    inconnue n'est jamais lue comme une absence ;
+  - donne son stade et sa sortie du chapitre 7 (NO TRADE, INSUFFICIENT DATA, CONTRADICTORY, WAIT
+    ou RESEARCH ONLY), avec le contrôle du moteur de contradictions, mesuré à part ;
+  - prend une position virtuelle d'1 MES à la fois par fiche, sortie au temps à chaque horizon,
+    avec le stop de risque de la politique, supposé touché en premier ;
+  - juge chaque fiche sur les seules séances qui suivent son écriture, contre le reste de la
+    séance, son contexte retiré et son contrôle (F contre B, B contre E, E contre D2, A contre D1) :
+    bootstrap par journées, correction de Holm. Les séances jusqu'au 2026-12-09 sont décrites,
+    jamais jugées.
+
+  Pour cela, le sens possible de chaque genre d'événement order flow est fixé (une condition au
+  sens impossible est refusée), et une hypothèse du moteur de contradictions peut porter des
+  déclencheurs. `fluxes configurations lister` vérifie les fiches ; `fluxes configurations
+  evaluer` écrit le rapport, les positions et le journal des occurrences dans
+  `reports/configurations/`, hors Git. Méthode : `docs/formulas/configurations_v1.md`. Reste à
+  faire, dans l'ordre :
+  - relancer `fluxes orderflow rejouer --resultats` sur vos enregistrements : les tables écrites
+    avec d'autres paramètres des moteurs ont une autre empreinte et ne sont pas lues ;
+  - attendre les séances jugées (20 à 60 selon la fiche), verdict EN ATTENTE jusque-là ;
+  - simuler le stop de la méthode et l'objectif en mode shadow.
 
 ## Phase 2 (2026-12-03)
 

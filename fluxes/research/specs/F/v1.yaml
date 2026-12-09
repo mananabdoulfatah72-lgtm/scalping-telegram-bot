@@ -1,0 +1,147 @@
+# FLUXES - fiche de recherche F v1 (formule configurations_v1, docs/formulas/configurations_v1.md).
+#
+# NON VALIDEE STATISTIQUEMENT. Ecrite le 2026-12-09 (date de New York), avant les seances qui la jugent,
+# sans avoir vu aucun resultat de configuration. Elle ne se modifie jamais : son sceau (empreinte de son
+# contenu) le montre. Une evolution est un nouveau fichier v2.yaml, juge sur les seances qui suivent son
+# ecriture ; les resultats de cette version restent.
+#
+# FLUXES ne passe, ne modifie ni n'annule aucun ordre : une occurrence est une position virtuelle, mesuree.
+# Etapes avant tout usage reel : hors echantillon superieure, puis mode shadow, puis 1 MES avec un risque
+# d'au plus celui de votre politique de risque.
+
+formule: configurations_v1
+id: F
+version: 1
+famille: F
+titre: >-
+  FLUXES complet : cassure tenue et initiative agressive, gamma négatif, marché directionnel, hors de la
+  zone d'un niveau positif majeur
+ecrite_le: "2026-12-09"
+hypothese: >-
+  La configuration B (cassure tenue confirmée par l'initiative agressive, spot SPX sous son zéro gamma),
+  dans un marché que le moteur de volatilité classe directionnel et hors de la zone ES du plus grand
+  niveau gamma positif projeté (lecture habituelle : un tel niveau freinerait le mouvement), se
+  prolongerait davantage que les autres instants de la séance, que la même configuration hors de ce
+  contexte et que B. Le modèle complet n'est pas supposé supérieur : il doit battre B hors échantillon.
+entrees:
+  - "Options v1 : position du spot SPX par rapport à son zéro gamma"
+  - "Inter-marchés v1 : position d'ES par rapport à la zone projetée du plus grand niveau gamma positif"
+  - "Volatilité et régimes v1 : directionnalité"
+  - "Structure de marché v1 : cassures tenues des niveaux (3 clôtures de suivi)"
+  - >-
+    Order flow v1 : déséquilibres empilés, accélérations et traversées agressives, cassures rejetées,
+    absorption potentielle, divergence delta/prix
+  - "Moteur de contradictions v1 : contrôle de chaque occurrence (fraîcheur, contradictions), mesuré à part"
+donnees_requises:
+  - >-
+    Flux ES par la passerelle Quantower (transactions avec le côté agresseur fourni par la plateforme,
+    carnet MBP)
+  - >-
+    Instantanés FederGEX SPX à jour (âge du contexte options sous la limite de fraîcheur de
+    config/options.yaml)
+  - Correspondance SPX vers ES acceptée par le moteur inter-marchés (config/cross_market.yaml)
+  - >-
+    Table de fusion du rejeu commun (fluxes orderflow rejouer --resultats) écrite à l'empreinte de la
+    fiche
+signal: ES
+instrument: MES
+barre_secondes: 60
+empreinte_moteurs: a5ac2a3f0e0be6e8
+horizons_juges: ["15 min", "1 h"]
+controle: B
+jours_evaluation: 30
+
+achat:
+  contexte:
+    - {dimension: options_spot_zero_gamma, valeur: AU_DESSOUS}
+    - {dimension: directionnalite, valeur: DIRECTIONNEL}
+  contexte_recent: []
+  declencheurs:
+    - structure/CASSURE_TENUE/HAUSSE
+  confirmations:
+    requises: 1
+    evenements:
+      - orderflow/DESEQUILIBRES_EMPILES/ACHAT
+      - orderflow/ACCELERATION_AGRESSIVE/ACHAT
+      - orderflow/TRAVERSEE_AGRESSIVE/ACHAT
+  fenetre_barres: 5
+  invalidations:
+    - orderflow/CASSURE_REJETEE/HAUSSE
+    - orderflow/ABSORPTION_POTENTIELLE/ASK
+    - orderflow/DIVERGENCE_DELTA_PRIX/HAUSSE
+    - {dimension: intermarche_es_majeur_positif, valeur: DANS_LA_ZONE}
+
+vente:
+  contexte:
+    - {dimension: options_spot_zero_gamma, valeur: AU_DESSOUS}
+    - {dimension: directionnalite, valeur: DIRECTIONNEL}
+  contexte_recent: []
+  declencheurs:
+    - structure/CASSURE_TENUE/BAISSE
+  confirmations:
+    requises: 1
+    evenements:
+      - orderflow/DESEQUILIBRES_EMPILES/VENTE
+      - orderflow/ACCELERATION_AGRESSIVE/VENTE
+      - orderflow/TRAVERSEE_AGRESSIVE/VENTE
+  fenetre_barres: 5
+  invalidations:
+    - orderflow/CASSURE_REJETEE/BAISSE
+    - orderflow/ABSORPTION_POTENTIELLE/BID
+    - orderflow/DIVERGENCE_DELTA_PRIX/BAISSE
+    - {dimension: intermarche_es_majeur_positif, valeur: DANS_LA_ZONE}
+
+sortie:
+  entree: >-
+    Au marché, à la première transaction au moins le délai de réaction (config/horizons.yaml) après la
+    clôture de la barre du déclencheur ; 1 contrat MES ; une seule position à la fois par fiche.
+  stop: >-
+    Méthode : de l'autre côté du niveau cassé (non simulé en v1). Simulé : stop de risque de la
+    politique de risque (risque maximal par position, coûts compris), à la distance en ticks qu'il
+    permet.
+  objectif: >-
+    Sortie au temps à chaque horizon (horizons jugés : 15 min, 1 h ; tous les horizons décrits). En
+    exécution manuelle, l'objectif visé est celui de la politique de risque (rapport gain/risque) : non
+    simulé en v1, le mode shadow le mesurera.
+qualite:
+  - >-
+    Barres de qualité OK seulement (config/configurations.yaml, ok_bars_only), séance régulière de New
+    York.
+  - >-
+    Lecture point-in-time : contexte, confirmations et invalidations lus à la clôture des barres de la
+    fenêtre (celle du déclencheur et les précédentes), jamais après.
+  - >-
+    Toute lecture inconnue (options périmées, correspondance SPX vers ES refusée, données incomplètes,
+    événement sur données dégradées, barre absente) donne un stade INCONNU : jamais une position, jamais
+    lue comme une absence.
+  - "Déclencheurs des deux sens sur la même barre : aucun n'est suivi."
+  - >-
+    Minimums d'échantillon de config/configurations.yaml (positions, séances, groupes de comparaison) ; en
+    dessous, aucun verdict.
+  - >-
+    Le moteur de contradictions contrôle chaque occurrence ; ses blocages sont montrés et mesurés à part,
+    sans changer la configuration.
+jeu_de_test: >-
+  Échantillon de développement : les séances enregistrées jusqu'au 2026-12-09 inclus, décrites, jamais
+  jugées ; la fiche a été écrite sans avoir vu de résultat de configuration sur elles.
+jeu_de_validation: >-
+  Les 30 premières séances enregistrées après le 2026-12-09 (date de New York) avec des barres à
+  l'empreinte de la fiche ; les suivantes sont comptées, jamais utilisées pour ce verdict.
+resultats: >-
+  Aucun à l'écriture. Calculés par « fluxes configurations evaluer » dans reports/configurations, sur
+  votre PC (exclu de Git : données FederGEX et Rithmic).
+limites:
+  - >-
+    Sans correspondance SPX vers ES acceptée, l'invalidation par la zone du niveau positif est inconnue :
+    aucune position.
+  - "Une cassure tenue est annoncée 3 clôtures après la cassure : l'entrée vient après ce délai."
+  - >-
+    Contexte options : lecture habituelle de la couverture des options, jamais une preuve de la position
+    des teneurs de marché ; aucune direction tirée du signe du GEX (le contexte vaut pour les deux sens).
+  - >-
+    Sortie au temps ; stop de la méthode et objectif non simulés en v1 (la table de fusion n'a pas le
+    chemin des prix) ; le stop de risque simulé est supposé touché en premier quand l'excursion
+    défavorable l'atteint (lecture pessimiste).
+  - >-
+    Résultat MES calculé sur le mouvement ES en ticks (même indice, même pas de cotation), avec les coûts
+    MES.

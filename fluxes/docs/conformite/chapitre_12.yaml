@@ -12,103 +12,74 @@ sections:
   structure:
   - 'Chaque configuration doit posséder :'
   defaut:
-    statut: A_FAIRE
+    statut: FAIT
     phase: 5
-    note: Registre des configurations à créer ; le scénario référence déjà sa configuration (configuration_id).
+    preuves:
+    - src/fluxes/configurations/spec.py
+    - docs/formulas/configurations_v1.md
+    - research/specs/A/v1.yaml
+    - tests/unit/test_configurations.py::test_the_shipped_specs_are_accepted_sealed_and_written_for_the_current_engines
+    - tests/unit/test_configurations.py::test_a_spec_says_what_is_wrong_with_it
+    note: Champ obligatoire de chaque fiche de configuration (research/specs/<ID>/v<N>.yaml), vérifié au chargement
+      et scellé avec elle ; une fiche incomplète est refusée avec sa raison.
   exigences:
-  - texte: Identifiant unique.
-    statut: PARTIEL
-    phase: 5
-    preuves:
-    - src/fluxes/validation/confluences.py
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
-    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
-    note: Une confluence gelée garde son identifiant ; un identifiant ne se gèle qu'une fois.
-  - texte: Version.
-    statut: PARTIEL
-    phase: 5
-    preuves:
-    - src/fluxes/validation/confluences.py
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
-    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
-    note: Une nouvelle version est une nouvelle confluence (C001-v2), gelée à son tour.
-  - texte: Hypothèse.
-    statut: PARTIEL
-    phase: 5
-    preuves:
-    - src/fluxes/validation/confluences.py
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
-    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
-    note: Hypothèse obligatoire, écrite avant le gel et scellée avec la confluence.
-  - texte: Entrées.
-    statut: PARTIEL
-    phase: 5
-    preuves:
-    - src/fluxes/validation/confluences.py
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
-    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
-    note: Conditions (états et événements de la table de fusion) de chaque confluence.
-  - texte: Paramètres.
-    statut: PARTIEL
-    phase: 5
-    preuves:
-    - src/fluxes/validation/confluences.py
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
-    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
-    note: Empreinte des paramètres de tous les moteurs, scellée au gel.
+  - Identifiant unique.
+  - Version.
+  - Hypothèse.
+  - Entrées.
+  - Paramètres.
   - Données requises.
-  - texte: Horizon.
-    statut: PARTIEL
-    phase: 5
-    preuves:
-    - src/fluxes/validation/confluences.py
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
-    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
-    note: Horizon fixé au gel.
+  - Horizon.
   - Règles d'entrée.
   - Règles d'invalidation.
-  - Règles de sortie.
-  - texte: Jeu de données de test.
+  - texte: Règles de sortie.
     statut: PARTIEL
-    phase: 5
+    phase: 6
     preuves:
-    - src/fluxes/validation/confluences.py
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
-    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
-    note: Les séances après le gel, au nombre fixé au gel.
+    - src/fluxes/configurations/evaluation.py
+    - tests/unit/test_configurations.py::test_the_risk_stop_and_the_result_of_a_position
+    reste: simuler le stop de la méthode et l'objectif sur le chemin des prix (mode shadow)
+    note: Écrites dans chaque fiche ; simulées en v1 par la sortie au temps à chaque horizon et le stop de risque
+      de la politique, supposé touché en premier.
+  - Jeu de données de test.
   - Jeu de validation.
   - texte: Résultats.
     statut: PARTIEL
-    phase: 5
+    phase: 6
     preuves:
-    - src/fluxes/validation/confluences.py
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_a_frozen_confluence_cannot_be_changed_unnoticed
-    reste: registre des configurations complètes du chapitre 7 (règles d'entrée, d'invalidation et de sortie)
-    note: Rapport et tableur de « fluxes confluences evaluer », dans reports/confluences.
+    - src/fluxes/configurations/render.py
+    - tests/unit/test_configurations.py::test_the_report_and_the_spreadsheets
+    - tests/unit/test_configurations.py::test_the_command_lists_and_evaluates_the_specs
+    reste: résultats sur vos séances après le 2026-12-09 (fluxes configurations evaluer)
+    note: Rapport, positions et journal des occurrences de « fluxes configurations evaluer », dans
+      reports/configurations (exclu de Git).
   - Limites connues.
   - texte: Ne jamais écraser les résultats historiques lors d'une modification du modèle.
     statut: PARTIEL
     preuves:
     - src/fluxes/storage/audit_log.py
     - tests/unit/test_storage.py::test_any_retroactive_change_is_detected
+    - tests/unit/test_configurations.py::test_the_seal_follows_the_content_and_a_control_is_the_version_written_before
     reste: registre des résultats de recherche en ajout seul (phase 6)
+    note: Une nouvelle version de fiche est un nouveau fichier ; toutes les versions restent évaluées à chaque
+      rapport, et le contrôle d'une fiche reste la version écrite avant elle.
   - texte: Chaque nouvelle version doit être identifiable et reproductible.
-    statut: PARTIEL
+    statut: FAIT
     preuves:
     - uv.lock
     - tests/unit/test_config.py::test_config_hash_is_stable
     - tests/unit/test_core_metrics_canonical_ids.py::test_canonical_hash_is_deterministic
     - tests/unit/test_confluences.py::test_the_draws_are_reproducible
-    reste: versionner les configurations complètes (chapitre 7) et leurs résultats (phases 5 et 6)
+    - tests/unit/test_configurations.py::test_the_shipped_specs_are_accepted_sealed_and_written_for_the_current_engines
+    - tests/unit/test_configurations.py::test_a_planted_effect_is_found_out_of_sample_never_on_the_development_days
+    note: Chaque fiche porte son sceau (empreinte de son contenu, figée par les tests) et l'empreinte des
+      paramètres des moteurs ; les tirages du test sont fixés par la graine et le sceau.
   - texte: Aucune adaptation automatique des règles en mode réel.
-    statut: A_FAIRE
-    phase: 5
-    note: Aucune adaptation automatique n'existe ; garde-fou à tester avec le registre des configurations.
+    statut: PARTIEL
+    phase: 6
+    preuves:
+    - src/fluxes/configurations/spec.py
+    - tests/unit/test_configurations.py::test_the_shipped_specs_are_accepted_sealed_and_written_for_the_current_engines
+    reste: le mode réel (shadow) n'existe pas encore ; le garde-fou y sera testé
+    note: FLUXES lit les fiches sans jamais les écrire ; leurs sceaux sont figés par les tests ; une autre
+      empreinte des moteurs n'est pas adaptée, une nouvelle version est exigée.

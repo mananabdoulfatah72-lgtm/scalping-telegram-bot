@@ -124,15 +124,19 @@ sections:
     statut: PARTIEL
     phase: 6
     preuves:
-    - research/confluences_exemple.yaml
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it
-    reste: écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel
+    - research/specs/A/v1.yaml
+    - src/fluxes/configurations/evaluation.py
+    - docs/formulas/configurations_v1.md
+    - tests/unit/test_configurations.py::test_the_shipped_specs_are_accepted_sealed_and_written_for_the_current_engines
+    - tests/unit/test_configurations.py::test_a_planted_effect_is_found_out_of_sample_never_on_the_development_days
+    reste: jugée sur les 30 séances qui suivent le 2026-12-09 (EN ATTENTE jusque-là), sur vos tables de
+      fusion rejouées avec les paramètres actuels ; aucune n'est validée
     depend_de: &id002
     - rithmic
     - historique
-    note: L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la
-      famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée.
+    note: Fiche A v1 écrite le 2026-12-09, retournement après une tentative de cassure qui échoue, dans une zone
+      gamma de SPX projetée sur ES, confirmé par l'order flow ; doit battre le reste de la séance, son
+      contexte retiré et D1 (le même retournement, order flow seul).
   exigences:
   - Étudier si les réactions du prix autour des niveaux options présentent statistiquement des caractéristiques
     de retournement.
@@ -144,13 +148,17 @@ sections:
     statut: PARTIEL
     phase: 6
     preuves:
-    - research/confluences_exemple.yaml
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it
-    reste: écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel
+    - research/specs/B/v1.yaml
+    - src/fluxes/configurations/evaluation.py
+    - docs/formulas/configurations_v1.md
+    - tests/unit/test_configurations.py::test_the_shipped_specs_are_accepted_sealed_and_written_for_the_current_engines
+    - tests/unit/test_configurations.py::test_a_planted_effect_is_found_out_of_sample_never_on_the_development_days
+    reste: jugée sur les 30 séances qui suivent le 2026-12-09 (EN ATTENTE jusque-là), sur vos tables de
+      fusion rejouées avec les paramètres actuels ; aucune n'est validée
     depend_de: *id002
-    note: L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la
-      famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée.
+    note: Fiche B v1 écrite le 2026-12-09, cassure tenue confirmée par l'initiative agressive, spot SPX sous son
+      zéro gamma (contexte identique pour les deux sens) ; doit battre E (sans options) et son contexte
+      retiré.
   exigences:
   - Étudier si le contexte options, combiné au flux futures et à l'acceptation du prix, améliore la détection des
     breakouts.
@@ -161,13 +169,16 @@ sections:
     statut: PARTIEL
     phase: 6
     preuves:
-    - research/confluences_exemple.yaml
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it
-    reste: écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel
+    - research/specs/C/v1.yaml
+    - src/fluxes/configurations/evaluation.py
+    - docs/formulas/configurations_v1.md
+    - tests/unit/test_configurations.py::test_the_shipped_specs_are_accepted_sealed_and_written_for_the_current_engines
+    - tests/unit/test_configurations.py::test_a_planted_effect_is_found_out_of_sample_never_on_the_development_days
+    reste: jugée sur les 60 séances qui suivent le 2026-12-09 (EN ATTENTE jusque-là), sur vos tables de
+      fusion rejouées avec les paramètres actuels ; aucune n'est validée
     depend_de: *id002
-    note: L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la
-      famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée.
+    note: Fiche C v1 écrite le 2026-12-09, expansion directionnelle de la volatilité confirmée par la structure
+      ou l'initiative agressive, GEX (intérêt ouvert) négatif ; jugée à 2 h et en fin de séance.
   exigences:
   - Étudier si les expositions options et la volatilité aident à identifier les périodes d'expansion directionnelle.
 - id: 6-D
@@ -177,13 +188,17 @@ sections:
     statut: PARTIEL
     phase: 6
     preuves:
-    - research/confluences_exemple.yaml
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it
-    reste: écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel
+    - research/specs/D1/v1.yaml
+    - research/specs/D2/v1.yaml
+    - src/fluxes/configurations/evaluation.py
+    - docs/formulas/configurations_v1.md
+    - tests/unit/test_configurations.py::test_the_shipped_specs_are_accepted_sealed_and_written_for_the_current_engines
+    - tests/unit/test_configurations.py::test_a_planted_effect_is_found_out_of_sample_never_on_the_development_days
+    reste: jugée sur les 20 séances qui suivent le 2026-12-09 (EN ATTENTE jusque-là), sur vos tables de
+      fusion rejouées avec les paramètres actuels ; aucune n'est validée
     depend_de: *id002
-    note: L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la
-      famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée.
+    note: Fiches D1 (retournement) et D2 (initiative agressive) v1 écrites le 2026-12-09, sans donnée FederGEX ;
+      D1 est le contrôle de A, D2 celui de E (lui-même contrôle de B, contrôle de F).
   exigences:
   - Construire un modèle indépendant sans FederGEX.
   - Il constitue le groupe de contrôle.
@@ -194,13 +209,16 @@ sections:
     statut: PARTIEL
     phase: 6
     preuves:
-    - research/confluences_exemple.yaml
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it
-    reste: écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel
+    - research/specs/E/v1.yaml
+    - src/fluxes/configurations/evaluation.py
+    - docs/formulas/configurations_v1.md
+    - tests/unit/test_configurations.py::test_the_shipped_specs_are_accepted_sealed_and_written_for_the_current_engines
+    - tests/unit/test_configurations.py::test_a_planted_effect_is_found_out_of_sample_never_on_the_development_days
+    reste: jugée sur les 30 séances qui suivent le 2026-12-09 (EN ATTENTE jusque-là), sur vos tables de
+      fusion rejouées avec les paramètres actuels ; aucune n'est validée
     depend_de: *id002
-    note: L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la
-      famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée.
+    note: Fiche E v1 écrite le 2026-12-09, cassure tenue de la structure confirmée par l'initiative agressive,
+      sans options ; doit battre D2 (l'initiative agressive seule).
   exigences:
   - Mesurer l'apport de la structure et de l'Order Flow sans données options.
 - id: 6-F
@@ -210,13 +228,16 @@ sections:
     statut: PARTIEL
     phase: 6
     preuves:
-    - research/confluences_exemple.yaml
-    - docs/formulas/confluences_v1.md
-    - tests/unit/test_confluences.py::test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it
-    reste: écrire et geler vos hypothèses de la famille, puis les juger sur les séances qui suivent leur gel
+    - research/specs/F/v1.yaml
+    - src/fluxes/configurations/evaluation.py
+    - docs/formulas/configurations_v1.md
+    - tests/unit/test_configurations.py::test_the_shipped_specs_are_accepted_sealed_and_written_for_the_current_engines
+    - tests/unit/test_configurations.py::test_a_planted_effect_is_found_out_of_sample_never_on_the_development_days
+    reste: jugée sur les 30 séances qui suivent le 2026-12-09 (EN ATTENTE jusque-là), sur vos tables de
+      fusion rejouées avec les paramètres actuels ; aucune n'est validée
     depend_de: *id002
-    note: L'outil de l'étude existe (table de fusion, confluences gelées) et la forme d'une hypothèse de la
-      famille est donnée en exemple ; aucune hypothèse de la famille n'est encore gelée ni jugée.
+    note: Fiche F v1 écrite le 2026-12-09, B dans un marché directionnel, hors de la zone ES du plus grand niveau
+      gamma positif projeté ; doit battre B (le modèle complet n'est pas supposé supérieur).
   exigences:
   - Combiner les options validées, l'Order Flow, la structure et la volatilité.
   - Chaque famille doit être évaluée sur les différents horizons lorsque les données et la fréquence des observations
@@ -228,8 +249,12 @@ sections:
     - src/fluxes/validation/confluences.py
     - docs/formulas/confluences_v1.md
     - tests/unit/test_confluences.py::test_a_condition_that_adds_nothing_fails_its_ablation
+    - src/fluxes/configurations/evaluation.py
+    - docs/formulas/configurations_v1.md
+    - tests/unit/test_configurations.py::test_no_superiority_without_a_real_difference
     note: Toute confluence de plusieurs conditions est comparée à son absence et à chacune de ses conditions retirée
-      ; une seule comparaison non concluante suffit à la déclarer NON SUPÉRIEURE.
+      ; une configuration à son contexte retiré et à son contrôle (F à B, B à E, E à D2, A à D1) ; une seule
+      comparaison non concluante suffit à la déclarer NON SUPÉRIEURE.
 - id: 6-contradictions
   titre: Détection des contradictions
   debut: Détection des contradictions

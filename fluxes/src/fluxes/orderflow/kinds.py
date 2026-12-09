@@ -7,6 +7,8 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Final
 
+from fluxes.contracts.events import Sens
+
 
 class EventKind(StrEnum):
     DESEQUILIBRES_EMPILES = "DESEQUILIBRES_EMPILES"
@@ -78,3 +80,36 @@ PRICE_KINDS: Final = frozenset(
     }
 )
 """Events read from the traded prices only (no aggressor side needed)."""
+
+_AGGRESSOR: Final = frozenset({Sens.ACHAT, Sens.VENTE})
+_MOVE: Final = frozenset({Sens.HAUSSE, Sens.BAISSE})
+_BOOK_SIDE: Final = frozenset({Sens.BID, Sens.ASK})
+EVENT_SENS: Final[Mapping[EventKind, frozenset[Sens]]] = MappingProxyType(
+    {
+        # the aggressors' side
+        EventKind.DESEQUILIBRES_EMPILES: _AGGRESSOR,
+        EventKind.TRAVERSEE_AGRESSIVE: _AGGRESSOR,
+        EventKind.SWEEP_POTENTIEL: _AGGRESSOR,
+        EventKind.ACCELERATION_AGRESSIVE: _AGGRESSOR,
+        EventKind.DELTA_SANS_PROGRESSION: _AGGRESSOR,
+        # the way of the price: the breakout attempted, the price move the delta diverges from
+        EventKind.CASSURE_REJETEE: _MOVE,
+        EventKind.DIVERGENCE_DELTA_PRIX: _MOVE,
+        # the side of the book; a follow-up, the side of the absorption it follows
+        EventKind.ABSORPTION_POTENTIELLE: _BOOK_SIDE,
+        EventKind.CONTINUATION: _BOOK_SIDE,
+        EventKind.ECHEC_CONTINUATION: _BOOK_SIDE,
+        EventKind.SUIVI_INDETERMINE: _BOOK_SIDE,
+        EventKind.RETRAIT_LIQUIDITE: _BOOK_SIDE,
+        EventKind.RECONSTITUTION_LIQUIDITE: _BOOK_SIDE,
+        EventKind.CONCENTRATION_LIQUIDITE: _BOOK_SIDE,
+        EventKind.PRESSION_CARNET: _BOOK_SIDE,
+        EventKind.PRESSION_SANS_REACTION: _BOOK_SIDE,
+        EventKind.INSTABILITE_LIQUIDITE: _BOOK_SIDE,
+        EventKind.CHANGEMENT_RAPIDE_CARNET: _BOOK_SIDE,
+        EventKind.CHANGEMENT_DESEQUILIBRE: _BOOK_SIDE,
+        EventKind.EPUISEMENT_LIQUIDITE: _BOOK_SIDE,
+    }
+)
+"""The sides each kind of event can carry (detectors.py, analysis.py). CHANGEMENT_RAPIDE_CARNET has none when
+both sides of the book changed as much."""

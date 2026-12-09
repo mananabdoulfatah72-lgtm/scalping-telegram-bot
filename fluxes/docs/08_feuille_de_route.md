@@ -25,8 +25,8 @@ L'exécution reste entièrement manuelle : FLUXES ne contient aucune commande d'
 | 1 - Architecture et contrats | modules, schémas, temps, unités, provenance, erreurs, stockage brut, configuration | **terminée** |
 | 2 - FederGEX | SPX et SPY réels, champs, fraîcheur, limites de requêtes, archive brute | **opérationnelle en direct** ; sens des champs et règle des unités confirmés par le support (2026-12-04) ; restent l'unité et l'échéance des IV et quelques champs annexes |
 | 3 - Futures via Quantower (Rithmic) | MBP-10 réel, Time & Sales avec côté agresseur fourni, rejeu | **opérationnelle en direct** ; restent une coupure de la connexion Rithmic et le roulement vers H7 |
-| 4 - Moteurs analytiques | un moteur indépendant et testé par dimension | **en cours** : order flow v0 opérationnel en direct, v1 écrit et testé ; les autres moteurs sont à faire (tableau suivant) |
-| 5 - Multi-couches et multi-horizons | configurations A à F du cahier, contradictions, horizons scalping, intraday et day trading | à faire |
+| 4 - Moteurs analytiques | un moteur indépendant et testé par dimension | **en cours** : order flow v0 opérationnel en direct ; order flow v1 (4.4 complet), options, structure, volatilité et inter-marchés v1 écrits et testés sur données synthétiques, non validés (tableau suivant) |
+| 5 - Multi-couches et multi-horizons | configurations A à F du cahier, contradictions, horizons scalping, intraday et day trading | **en cours** : contradictions v1 et sept fiches de configurations A à F v1 écrites et testées sur données synthétiques (2026-12-09), non validées ; leurs verdicts attendent les séances qui suivent |
 | 6 - Validation quantitative | replay, in-sample, hors échantillon, walk-forward, ablation, robustesse, coûts | à faire : l'outillage peut se construire sur données synthétiques ; son verdict exige plusieurs semaines de données réelles |
 | 7 - Interface | terminal en lecture seule | à faire, après des calculs validés |
 | 8 - Mode ombre en direct | scénarios horodatés sans ordre, mesurés après coup | à faire |
@@ -199,18 +199,23 @@ Le 2026-12-08, vous avez ajouté deux règles :
        `fluxes confluences geler` puis `evaluer`.
      * Restent vos premières hypothèses à geler, puis leur jugement sur les séances qui suivent le
        gel.
-   * Order flow : éléments de 4.4 non encore faits (accélérations, divergences delta/prix,
-     changements de déséquilibre du carnet…).
-   * **Chapitres 5 et 6** : multi-horizons, configurations A à F, contradictions.
+   * Order flow 4.4 : les 14 éléments qui restaient (accélérations, divergences delta/prix,
+     changements de déséquilibre du carnet…) sont écrits et testés, non validés.
+   * **Chapitres 5 et 6** : le moteur de contradictions et les configurations A à F v1 sont écrits
+     et testés sur données synthétiques (2026-12-09), non validés. Leurs sept fiches
+     (`research/specs/`) sont jugées sur les séances qui suivent leur écriture
+     (`fluxes configurations evaluer`). Reste la sélection des horizons.
 3. Registre des configurations et moteur de validation. Le gel des confluences et leur jugement
    hors échantillon, avec ablation et correction des tests multiples, existent depuis le
-   2026-12-08. Restent :
+   2026-12-08 ; le registre des configurations complètes (entrée, invalidation, sortie) depuis le
+   2026-12-09 (`research/specs/`, `docs/formulas/configurations_v1.md`). Restent :
    * le walk-forward ;
-   * la robustesse et la sensibilité des paramètres ;
-   * le registre des configurations complètes (entrée, invalidation, sortie).
+   * la robustesse et la sensibilité des paramètres.
 
    Ils sont testés sur données synthétiques, puis appliqués quand l'historique suffit.
-4. Contrôleur de risque Apex, déterministe et sans aucune action sur le compte.
+4. Contrôleur de risque Apex, déterministe et sans aucune action sur le compte : le contrôle d'un
+   plan avant l'entrée est écrit et testé (`fluxes risque evaluer`) ; le suivi en séance attend le
+   lecteur de compte.
    * **Contrôle d'un plan avant l'entrée.** La perte au stop vaut distance × taille × valeur du
      tick, plus commissions et glissement supposé ; elle doit rester au plus à 250 $. Sont aussi
      contrôlés :

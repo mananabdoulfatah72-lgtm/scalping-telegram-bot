@@ -20,15 +20,52 @@ sections:
     - tests/unit/test_contracts.py::test_valid_candidate
     - tests/unit/test_contracts.py::test_contradictory_and_insufficient
     - tests/unit/test_contracts.py::test_risk_rejection_overrides_candidates
-    reste: moteur directionnel qui produit ces sorties (phase 5)
+    reste: candidats LONG et SHORT dès qu'une configuration sera VALIDATED (hors échantillon puis shadow) ; WATCH
+      n'est produite par aucune règle v1
   exigences:
   - LONG CANDIDATE
   - SHORT CANDIDATE
   - WATCH
-  - WAIT
-  - CONTRADICTORY
-  - INSUFFICIENT DATA
-  - NO TRADE
+  - texte: WAIT
+    statut: FAIT
+    phase: 5
+    preuves:
+    - src/fluxes/configurations/engine.py
+    - docs/formulas/configurations_v1.md
+    - tests/unit/test_configurations.py::test_context_invalidations_and_both_directions
+    - tests/unit/test_configurations.py::test_an_unknown_is_never_read_as_an_absence
+    - tests/unit/test_configurations.py::test_a_configuration_is_read_point_in_time_on_its_window
+    note: Sortie de chaque occurrence d'une fiche de configuration, selon son stade (docs/formulas/configurations_v1.md §4).
+  - texte: CONTRADICTORY
+    statut: FAIT
+    phase: 5
+    preuves:
+    - src/fluxes/configurations/engine.py
+    - docs/formulas/configurations_v1.md
+    - tests/unit/test_configurations.py::test_context_invalidations_and_both_directions
+    - tests/unit/test_configurations.py::test_an_unknown_is_never_read_as_an_absence
+    - tests/unit/test_configurations.py::test_a_configuration_is_read_point_in_time_on_its_window
+    note: Sortie de chaque occurrence d'une fiche de configuration, selon son stade (docs/formulas/configurations_v1.md §4).
+  - texte: INSUFFICIENT DATA
+    statut: FAIT
+    phase: 5
+    preuves:
+    - src/fluxes/configurations/engine.py
+    - docs/formulas/configurations_v1.md
+    - tests/unit/test_configurations.py::test_context_invalidations_and_both_directions
+    - tests/unit/test_configurations.py::test_an_unknown_is_never_read_as_an_absence
+    - tests/unit/test_configurations.py::test_a_configuration_is_read_point_in_time_on_its_window
+    note: Sortie de chaque occurrence d'une fiche de configuration, selon son stade (docs/formulas/configurations_v1.md §4).
+  - texte: NO TRADE
+    statut: FAIT
+    phase: 5
+    preuves:
+    - src/fluxes/configurations/engine.py
+    - docs/formulas/configurations_v1.md
+    - tests/unit/test_configurations.py::test_context_invalidations_and_both_directions
+    - tests/unit/test_configurations.py::test_an_unknown_is_never_read_as_an_absence
+    - tests/unit/test_configurations.py::test_a_configuration_is_read_point_in_time_on_its_window
+    note: Sortie de chaque occurrence d'une fiche de configuration, selon son stade (docs/formulas/configurations_v1.md §4).
 - id: 7-contenu
   titre: Contenu obligatoire d'un scénario
   debut: 'Chaque scénario doit comporter :'

@@ -719,6 +719,43 @@ class ContradictionSettings(Strict):
         return self
 
 
+# ========================================================================== configurations.yaml
+class ConfigurationSettings(Strict):
+    """Evaluation of the configurations A to F (docs/formulas/configurations_v1.md): statistical conventions
+    fixed before any evaluation, never adjusted on results; only PROVISIONAL is accepted."""
+
+    schema_version: Literal[1]
+    status: Literal["PROVISIONAL"]
+    specs_dir: str = Field(min_length=1)
+    """Folder of the research specs, ``<ID>/v<N>.yaml`` (versioned in Git: they hold rules, no data)."""
+    alpha: float = Field(gt=0.0, le=0.1)
+    """Level of the one-sided test, after Holm's correction over every judged horizon of every spec."""
+    replicates: int = Field(ge=999, le=100_000)
+    seed: int = Field(ge=0)
+    confidence: float = Field(ge=0.8, lt=1.0)
+    min_evaluation_days: int = Field(ge=5)
+    max_evaluation_days: int = Field(le=250)
+    min_trades: int = Field(ge=10)
+    """Positions taken in the judged sessions, at least."""
+    min_trade_days: int = Field(ge=3)
+    """Distinct sessions with a position, at least: the bootstrap resamples days."""
+    min_compared: int = Field(ge=10)
+    """Positions of each comparison group (without context, control), at least."""
+    max_judged_horizons: int = Field(ge=1, le=4)
+    """Horizons judged per spec: each one is a test, all of them corrected together."""
+    max_window_bars: int = Field(ge=1, le=30)
+    ok_bars_only: bool
+    """Only bars of quality OK give a position (their data on time and complete)."""
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.min_evaluation_days > self.max_evaluation_days:
+            raise ValueError("min_evaluation_days ne peut dépasser max_evaluation_days")
+        if self.min_trade_days > self.min_evaluation_days:
+            raise ValueError("min_trade_days ne peut dépasser min_evaluation_days")
+        return self
+
+
 # ============================================================================ confluences.yaml
 class ConfluenceSettings(Strict):
     """Protocol of comparison of the frozen confluences (docs/formulas/confluences_v1.md). Statistical
