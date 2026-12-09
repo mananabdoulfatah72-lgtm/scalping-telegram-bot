@@ -238,3 +238,198 @@ ce tableau et cite la formule `orderflow_v1`.
 - combiner des indices en un score de confiance à pondérations arbitraires ;
 - analyser une barre au contenu incomplet, ou compléter une donnée manquante ;
 - déclencher un ordre.
+
+---
+
+# Éléments 4.4 B, D, E, F (ajoutés le 2026-12-09)
+
+Même statut : **NON VALIDÉ STATISTIQUEMENT**, paramètres de départ dans `config/orderflow.yaml`
+(sections `dom`, `moves`, `acceleration`, `divergence`, `profile`). Code : mesures pures
+`src/fluxes/orderflow/measures.py`, détecteurs `src/fluxes/orderflow/detectors.py` (appelés par
+`analysis.py`, même identifiant de formule `orderflow_v1`). Tests :
+`tests/unit/test_orderflow_detectors.py`.
+
+## 15. Données brutes gardées par chaque barre
+
+Le moteur (`engine.py`, `bars.py`) garde désormais, sans rien estimer :
+
+| Donnée | Définition | Provenance |
+|---|---|---|
+| bande des transactions (`tape`) | chaque transaction de la barre qui a une heure source utilisable, dans l'ordre de réception : heure source, prix, taille, côté agresseur (1 acheteur, -1 vendeur, 0 non fourni) | Quantower (`AggressorFlag` pour le côté) |
+| instantanés (`book_samples`) | chaque instantané du carnet agrégé de Quantower (`mbp`, au plus un toutes les 250 ms) reçu pendant la barre, avec l'heure de la passerelle | Quantower |
+| incréments par seconde (`book_updates`) | nombre d'incréments du carnet reçus par seconde source et par côté, carnet synchronisé ou non | Quantower |
+| OFI de la barre (`ofi`) | somme des termes OFI des mises à jour des meilleurs prix de la barre (formule ci-dessous) ; le premier terme se calcule contre la cotation précédente, même d'une barre antérieure | calcul FLUXES sur les cotations |
+
+**OFI** (Cont, Kukanov et Stoikov, 2014, « The Price Impact of Order Book Events », éq. 2), pour une
+cotation `(Pb, qb, Pa, qa)` et la précédente `(Pb', qb', Pa', qa')` :
+`e = 1{Pb >= Pb'} qb - 1{Pb <= Pb'} qb' - 1{Pa <= Pa'} qa + 1{Pa >= Pa'} qa'`, en contrats.
+Positif : le bid s'est renforcé ou l'ask s'est affaibli, exécutions comprises. Après une perte de
+message, une interruption ou une cotation incomplète, la cotation suivante n'a pas de terme : elle
+devient la nouvelle référence.
+
+## 16. Données requises et références
+
+- **Tous les messages reçus** (aucun message perdu, aucune interruption, aucune transaction
+  écartée) : instantanés, cotations, incréments, cassures, profil.
+- **Côté agresseur de chaque transaction** en plus : traversées, sweeps potentiels, accélérations,
+  divergences, épuisement.
+- **Référence** : médiane de la même mesure sur les `baseline_bars` barres précédentes dont ces
+  données étaient complètes. Aucun événement tant qu'elle n'est pas pleine, ni quand elle vaut 0.
+- **Plage** : plus haut et plus bas des `moves.range_bars` barres précédentes de la journée CME,
+  toutes de prix connus ; effacée au changement de journée.
+
+## 17. Concentration par niveau de prix (4.4 B)
+
+Sur le dernier instantané de Quantower de la barre, pour chaque côté (`levels` niveaux) : total
+affiché `T`, plus gros niveau `s*` (le plus proche du meilleur prix en cas d'égalité), part `s*/T`,
+indice de Herfindahl `H = somme (s_i / T)^2` (1/`levels` si tout est égal, 1 si tout est à un
+niveau), distance au meilleur prix. Événement `CONCENTRATION_LIQUIDITE` (fait observé, sens `BID`
+ou `ASK`) quand `s* >= concentration_min` et `s* >= concentration_multiple` x la médiane des plus
+gros niveaux de référence. La liquidité affichée n'est jamais garantie.
+
+## 18. Pression du carnet (4.4 B)
+
+OFI de la barre (section 15) et OFI / taille moyenne aux meilleurs prix. Événement
+`PRESSION_CARNET` (fait observé, sens `BID` si OFI > 0, `ASK` sinon) quand
+`|OFI| >= pressure_multiple` x la médiane des `|OFI|` de référence.
+
+## 19. Instabilité de liquidité (4.4 B)
+
+Profondeur près du meilleur prix `d` de chaque instantané (taille affichée à moins de
+`book_flow.near_best_ticks` ticks du meilleur prix du côté ; un côté vide compte 0). Barre évaluée
+avec au moins `dom.min_snapshots` instantanés. Coefficient de variation `CV = écart-type (population)
+/ moyenne`. Événement `INSTABILITE_LIQUIDITE` (fait observé) quand `CV >= instability_multiple` x la
+médiane des CV de référence. Avec un flux du carnet complet, le renouvellement `(ajouté + retiré près
+du meilleur) / profondeur moyenne` l'accompagne.
+
+## 20. Épuisement de liquidité affichée (4.4 D)
+
+Côté frappé : bid quand les ventes agressives de la barre dépassent les achats, ask dans le cas
+inverse. Événement `EPUISEMENT_LIQUIDITE` (fait observé) quand la profondeur minimale de ce côté
+pendant la barre `<= exhaustion_fraction` x la médiane des profondeurs moyennes de référence. Les
+exécutions et les retraits ne sont pas séparés ici (section 6 pour l'estimation des retraits).
+
+## 21. Changements rapides du carnet (4.4 D) et changements de déséquilibre (4.4 F)
+
+- Seconde la plus active : la seconde source de la barre qui compte le plus d'incréments (bid +
+  ask ; la plus tôt en cas d'égalité). Événement `CHANGEMENT_RAPIDE_CARNET` (fait observé, sens du
+  côté qui en compte le plus, aucun si égalité) quand ce nombre `>= rapid_multiple` x la médiane de
+  référence.
+- Variation du déséquilibre : déséquilibre de profondeur moyen de la barre (instantanés,
+  `book_levels` niveaux, section existante de `bars.py`) moins celui de la barre qui la précède
+  immédiatement, les deux avec assez d'instantanés. Événement `CHANGEMENT_DESEQUILIBRE` (fait
+  observé, sens `BID` si la variation est positive) quand `|variation| >= imbalance_change_multiple` x
+  la médiane des variations absolues de référence ; le texte signale un basculement du côté le plus
+  chargé.
+
+## 22. Traversées agressives (4.4 D)
+
+Séquence agressive : transactions consécutives d'un même côté agresseur, chacune au plus
+`run_gap_ms` (heure source) après la précédente, dont le prix ne recule jamais (une transaction sans
+côté, d'un autre côté, plus ancienne que la précédente ou à un prix en recul met fin à la séquence).
+Traversée : dans chaque séquence, le segment d'au plus `crossing_max_ms` qui traverse le plus de
+ticks (le plus tôt en cas d'égalité). Événement `TRAVERSEE_AGRESSIVE` (fait observé, sens `ACHAT` ou
+`VENTE`) pour la plus grande traversée d'au moins `crossing_min_ticks` ticks de chaque côté dans la
+barre. Les instants distincts disent combien d'heures source différentes elle compte.
+
+## 23. Cassures suivies d'un rejet et sweeps potentiels (4.4 D)
+
+- Cassure : le haut de la barre dépasse le haut de la plage (ou le bas passe sous le bas). Rejet :
+  une clôture revenue dans la plage (au plus au niveau), dans la barre de cassure ou au plus
+  `rejection_bars` barres après. Événement `CASSURE_REJETEE` (fait observé, sens `HAUSSE` ou `BAISSE`
+  selon la cassure) avec les achats et ventes agressifs exécutés au-delà du niveau. Une cassure
+  dont la clôture reste au-delà pendant `rejection_bars` barres est comptée comme tenue, sans
+  événement ; une seule cassure suivie à la fois par sens.
+- Sweep potentiel : une traversée (section 22) qui part de la plage et finit au-delà de son
+  extrême, puis une clôture revenue dans la plage dans la même barre ou au plus
+  `sweep_return_bars` barres après. Événement `SWEEP_POTENTIEL` : **indice**. Les ordres déclenchés
+  ou retirés au-delà du niveau ne sont pas visibles dans les données ; FLUXES n'en suppose aucun.
+- Un suivi qui rencontre une barre aux messages incomplets est abandonné (compté dans le bilan).
+
+## 24. Accélérations d'achats et de ventes agressifs (4.4 F)
+
+Volume agressif de chaque côté par seconde source ; fenêtres de `window_seconds` secondes
+consécutives entièrement dans la barre ; fenêtre la plus forte de chaque côté (la plus tôt en cas
+d'égalité). Événement `ACCELERATION_AGRESSIVE` (fait observé, sens `ACHAT` ou `VENTE`) quand son
+volume `>= multiple` x la médiane des fenêtres les plus fortes de référence et `>= dominance_ratio`
+x le volume agressif de l'autre côté dans la même fenêtre.
+
+## 25. Divergences delta / prix significatives (4.4 F)
+
+Nouveau plus haut : haut de la barre au-dessus du haut de la plage. Divergence quand le delta
+cumulé à la clôture est inférieur à celui de la clôture de la barre qui avait fait ce haut (la plus
+récente en cas d'égalité) d'au moins `marge = delta_multiple` x la médiane des `|delta|` par barre
+de référence ; symétrique pour un nouveau plus bas. Exige que toutes les barres de la plage aient
+un côté agresseur complet et le même départ de delta cumulé. Événement `DIVERGENCE_DELTA_PRIX` (fait
+observé, sens `HAUSSE` pour un plus haut, `BAISSE` pour un plus bas). Le delta cumulé est comparé aux
+clôtures, pas à l'instant exact des extrêmes.
+
+## 26. Zones de volume élevé et de faible volume (4.4 E)
+
+Profil de séance : volume par prix de toutes les barres depuis le début de la séance (journée CME
+et séance américaine ou hors séance, d'après le calendrier), point par point (rien d'une barre
+future). Une barre aux messages incomplets y entre avec ses transactions connues et est comptée
+comme incomplète. Après `profile.min_bars` barres, sur les prix du plus bas au plus haut (un prix non
+échangé compte 0) et la médiane `M` des volumes des prix échangés :
+
+- zone de volume élevé : au moins `min_width_ticks` prix consécutifs de volume `>= high_multiple` x
+  `M` ;
+- zone de faible volume : au moins `min_width_ticks` prix consécutifs de volume `<= low_fraction` x
+  `M`, avec, de chaque côté, un prix échangé au moins `M` fois : un creux entre deux zones plus
+  échangées, jamais une queue du profil.
+
+Ce sont des zones (mesures de chaque barre et état courant), pas des événements.
+
+## 27. Faits des éléments 4.4 B, D, E, F
+
+| Événement | Fait | Unité |
+|---|---|---|
+| concentration | `prix_niveau_le_plus_charge` | points |
+| | `quantite_niveau_le_plus_charge`, `liquidite_affichee_totale`, `reference_mediane_plus_gros_niveau` | contrats |
+| | `part_du_niveau_le_plus_charge`, `indice_concentration_herfindahl`, `rapport_a_la_reference` | rapport |
+| | `distance_au_meilleur_prix_ticks` | ticks |
+| | `niveaux_lus` | nombre |
+| pression | `desequilibre_flux_meilleurs_prix`, `reference_mediane_ofi_absolu`, `taille_moyenne_aux_meilleurs_prix` | contrats |
+| | `mises_a_jour_des_meilleurs_prix` | nombre |
+| | `ofi_par_taille_moyenne`, `rapport_a_la_reference` | rapport |
+| instabilité | `coefficient_variation_profondeur`, `reference_mediane_coefficient_variation`, `rapport_a_la_reference` | rapport |
+| | `profondeur_moyenne_pres_du_meilleur`, `profondeur_minimale_pres_du_meilleur`, `profondeur_maximale_pres_du_meilleur` | contrats |
+| | `instantanes_lus` | nombre |
+| | `renouvellement_pres_du_meilleur` | rapport, ou indisponible (flux du carnet incomplet) |
+| épuisement | `profondeur_minimale_pres_du_meilleur`, `profondeur_moyenne_pres_du_meilleur`, `reference_mediane_profondeur_moyenne` | contrats |
+| | `part_de_la_reference` | rapport |
+| | `volume_agressif_contre_ce_cote`, `volume_agressif_oppose` | contrats |
+| changements rapides | `increments_seconde_la_plus_active`, `increments_bid_seconde_la_plus_active`, `increments_ask_seconde_la_plus_active`, `increments_de_la_barre`, `reference_mediane_seconde_la_plus_active` | nombre |
+| changement de déséquilibre | `desequilibre_moyen_barre_precedente`, `desequilibre_moyen_barre`, `variation_du_desequilibre`, `reference_mediane_variation_absolue` | rapport |
+| | `basculement_du_cote_le_plus_charge` | nombre (0 ou 1) |
+| traversée et sweep | `prix_de_depart`, `prix_d_arrivee` | points |
+| | `ticks_traverses` | ticks |
+| | `duree_traversee_ms` | millisecondes |
+| | `transactions_traversee`, `instants_distincts_traversee`, `transactions_sequence`, `traversees_de_la_barre` | nombre |
+| | `volume_traversee`, `volume_sequence` | contrats |
+| sweep et cassure | `niveau_de_la_plage`, `cloture`, `extreme_atteint` | points |
+| | `depassement_ticks`, `retour_ticks` | ticks |
+| | `barres_avant_le_retour`, `barres_entre_cassure_et_rejet` | nombre |
+| | `achats_agressifs_au_dela`, `ventes_agressives_au_dela` | contrats |
+| accélération | `volume_agressif_fenetre`, `volume_agressif_oppose_fenetre`, `reference_mediane_fenetre_la_plus_forte` | contrats |
+| | `transactions_fenetre` | nombre |
+| | `duree_fenetre_s` | secondes |
+| | `variation_prix_fenetre_ticks` | ticks |
+| divergence | `nouvel_extreme`, `extreme_precedent` | points |
+| | `delta_cumule_cloture`, `delta_cumule_extreme_precedent`, `ecart_delta_cumule`, `marge_delta` | contrats |
+
+Tous sont `INTERNALLY_CALCULATED` (formule `orderflow_v1`) ; le test
+`tests/unit/test_orderflow_detectors.py` vérifie que chaque fait produit figure dans ce tableau.
+
+## 28. Limites propres à ces éléments
+
+- Les fenêtres et les séquences ne franchissent pas la limite d'une barre : une traversée ou une
+  accélération à cheval sur deux minutes peut être coupée en deux.
+- Les instantanés sont datés par la passerelle (l'heure du PC), les transactions par la source :
+  les deux horloges ne sont pas mêlées dans une même mesure.
+- La profondeur près du meilleur prix se lit sur les instantanés de Quantower, pas sur le carnet
+  reconstruit : un instantané manquant (passerelle) réduit le nombre d'instantanés lus, jamais leur
+  contenu.
+- Le profil commence avec la séance suivie : une séance prise en cours n'a qu'un profil partiel.
+- Aucun de ces seuils n'est calibré : le rejeu de vos enregistrements dira combien d'événements
+  chacun produit ; la validation statistique dira s'ils servent à quelque chose.

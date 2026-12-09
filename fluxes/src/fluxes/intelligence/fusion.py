@@ -30,6 +30,7 @@ from fluxes.core.canonical import canonical_hash
 from fluxes.core.errors import ContractViolationError
 from fluxes.core.time import format_ns_iso, parse_iso8601_to_ns
 from fluxes.multi_horizon.outcomes import CostAssumption, Outcome, OutcomeStatus
+from fluxes.orderflow.kinds import BOOK_KINDS, PRICE_KINDS
 
 FORMULA_ID: Final = "fusion_v1"
 UNKNOWN_VALUES: Final = frozenset({"INDETERMINE", "INDISPONIBLE"})
@@ -42,8 +43,8 @@ PRICES: Final = "prix"
 SIDES: Final = "agresseur"
 BOOK: Final = "carnet"
 DATA_NEEDS: Final = (PRICES, SIDES, BOOK)
-_BOOK_KINDS: Final = frozenset({"RETRAIT_LIQUIDITE", "RECONSTITUTION_LIQUIDITE"})
-_FOLLOW_UPS: Final = frozenset({"CONTINUATION", "ECHEC_CONTINUATION", "SUIVI_INDETERMINE"})
+_BOOK_KINDS: Final = frozenset(kind.value for kind in BOOK_KINDS)
+_FOLLOW_UPS: Final = frozenset(kind.value for kind in PRICE_KINDS)
 NO_SENS: Final = "-"
 SEPARATOR: Final = " | "
 YES: Final = "OUI"
@@ -80,8 +81,9 @@ VENTE: Final = "VENTE"
 
 def data_need(source: str, kind: str) -> str | None:
     """What a kind of event of the ES stream needs complete on its bar to be seen, None for another source:
-    liquidity withdrawals and rebuilds the book flow, follow-ups and the structure and volatility engines the
-    traded prices, the other order-flow events the aggressor side of every trade."""
+    the order-flow events read from the displayed book (``kinds.BOOK_KINDS``) the book flow, follow-ups,
+    rejected breakouts and the structure and volatility engines the traded prices, the other order-flow
+    events the aggressor side of every trade."""
     if source == "orderflow":
         if kind in _BOOK_KINDS:
             return BOOK

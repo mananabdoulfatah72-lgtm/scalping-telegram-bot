@@ -61,6 +61,27 @@ PARAMS = OrderFlowAnalysisSettings.model_validate(
             "reconstitution_min": {"ES": 10, "MES": 10},
             "reconstitution_reference_multiple": 3.0,
         },
+        "dom": {
+            "min_snapshots": 2,
+            "concentration_multiple": 3.0,
+            "concentration_min": {"ES": 50, "MES": 50},
+            "pressure_multiple": 3.0,
+            "instability_multiple": 3.0,
+            "exhaustion_fraction": 0.25,
+            "rapid_multiple": 3.0,
+            "imbalance_change_multiple": 3.0,
+        },
+        "moves": {
+            "run_gap_ms": 500,
+            "crossing_max_ms": 1000,
+            "crossing_min_ticks": 4,
+            "range_bars": 500,  # never full here: these tests read the v1 events only
+            "rejection_bars": 2,
+            "sweep_return_bars": 1,
+        },
+        "acceleration": {"window_seconds": 10, "multiple": 3.0, "dominance_ratio": 2.0},
+        "divergence": {"delta_multiple": 1.0},
+        "profile": {"min_bars": 5, "high_multiple": 2.0, "low_fraction": 0.5, "min_width_ticks": 2},
     }
 )
 

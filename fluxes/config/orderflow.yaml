@@ -43,3 +43,38 @@ liquidity:
   # Evenement seulement si la plus forte reconstitution du cote est >= 3 x la mediane des barres
   # precedentes : sur ES, les deux conditions ci-dessus sont remplies presque a chaque barre.
   reconstitution_reference_multiple: 3.0
+
+# --- Elements 4.4 B, D, E, F (meme regle : reference = mediane des barres precedentes completes) ---
+dom:
+  min_snapshots: 20             # instantanes du carnet de Quantower dans la barre (un toutes les 250 ms au plus)
+  concentration_multiple: 3.0   # plus gros niveau affiche >= 3 x la mediane des plus gros niveaux (fins de barre)
+  concentration_min:            # et au moins ce nombre de contrats a ce niveau
+    ES: 50
+    MES: 50
+  pressure_multiple: 3.0        # |desequilibre des flux aux meilleurs prix (OFI)| >= 3 x la mediane
+  instability_multiple: 3.0     # coefficient de variation de la profondeur affichee >= 3 x la mediane
+  exhaustion_fraction: 0.25     # profondeur minimale <= 25 % de la profondeur moyenne de reference
+  rapid_multiple: 3.0           # increments du carnet dans la seconde la plus active >= 3 x la mediane
+  imbalance_change_multiple: 3.0  # variation du desequilibre de profondeur moyen >= 3 x la mediane
+
+moves:
+  run_gap_ms: 500               # sequence agressive : au plus 500 ms entre deux transactions du meme cote
+  crossing_max_ms: 1000         # traversee : au plus 1 s entre la premiere et la derniere transaction
+  crossing_min_ticks: 4         # et au moins 4 ticks traverses (1 point sur ES et MES)
+  range_bars: 20                # plage de reference : plus haut et plus bas des 20 barres precedentes
+  rejection_bars: 3             # cassure : retour dans la plage au plus 3 barres apres la barre de cassure
+  sweep_return_bars: 1          # sweep potentiel : retour dans la plage dans la barre ou la suivante
+
+acceleration:
+  window_seconds: 10            # fenetre glissante de 10 s a l'interieur de la barre
+  multiple: 3.0                 # volume agressif du cote dans la fenetre >= 3 x la mediane de reference
+  dominance_ratio: 2.0          # et >= 2 x le volume agressif de l'autre cote dans la meme fenetre
+
+divergence:
+  delta_multiple: 1.0           # ecart de delta cumule >= 1 x la mediane de |delta| par barre
+
+profile:
+  min_bars: 30                  # zones du profil de la seance apres 30 barres
+  high_multiple: 2.0            # zone de volume eleve : volume par prix >= 2 x la mediane des prix echanges
+  low_fraction: 0.5             # zone de faible volume : volume par prix <= 0,5 x cette mediane
+  min_width_ticks: 2            # au moins 2 prix consecutifs

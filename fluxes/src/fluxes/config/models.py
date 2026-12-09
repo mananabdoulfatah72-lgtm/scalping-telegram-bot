@@ -394,6 +394,47 @@ class LiquidityAnalysis(Strict):
     previous complete book flows: in ES it is observed almost every bar."""
 
 
+class DomAnalysis(Strict):
+    """Displayed book: concentration, pressure, instability, exhaustion, fast changes, imbalance changes."""
+
+    min_snapshots: int = Field(ge=2, le=100_000)
+    concentration_multiple: float = Field(gt=1)
+    concentration_min: PerRoot
+    pressure_multiple: float = Field(gt=1)
+    instability_multiple: float = Field(gt=1)
+    exhaustion_fraction: float = Field(gt=0, lt=1)
+    rapid_multiple: float = Field(gt=1)
+    imbalance_change_multiple: float = Field(gt=1)
+
+
+class MovesAnalysis(Strict):
+    """Aggressive crossings of price levels, breakouts followed by a rejection, potential sweeps."""
+
+    run_gap_ms: int = Field(ge=1, le=60_000)
+    crossing_max_ms: int = Field(ge=1, le=60_000)
+    crossing_min_ticks: int = Field(ge=2, le=500)
+    range_bars: int = Field(ge=2, le=500)
+    rejection_bars: int = Field(ge=1, le=60)
+    sweep_return_bars: int = Field(ge=0, le=10)
+
+
+class AccelerationAnalysis(Strict):
+    window_seconds: int = Field(ge=1, le=59)
+    multiple: float = Field(gt=1)
+    dominance_ratio: float = Field(ge=1)
+
+
+class DivergenceAnalysis(Strict):
+    delta_multiple: float = Field(gt=0)
+
+
+class ProfileAnalysis(Strict):
+    min_bars: int = Field(ge=1, le=5_000)
+    high_multiple: float = Field(gt=1)
+    low_fraction: float = Field(gt=0, lt=1)
+    min_width_ticks: int = Field(ge=1, le=200)
+
+
 class OrderFlowAnalysisSettings(Strict):
     """Parameters of the order-flow analysis v1 (docs/formulas/orderflow_v1.md). Starting values,
     never statistically validated: only PROVISIONAL is accepted until a documented calibration."""
@@ -406,6 +447,11 @@ class OrderFlowAnalysisSettings(Strict):
     unfinished_auction: UnfinishedAuctionAnalysis
     absorption: AbsorptionAnalysis
     liquidity: LiquidityAnalysis
+    dom: DomAnalysis
+    moves: MovesAnalysis
+    acceleration: AccelerationAnalysis
+    divergence: DivergenceAnalysis
+    profile: ProfileAnalysis
 
 
 # ======================================================================== market_structure.yaml

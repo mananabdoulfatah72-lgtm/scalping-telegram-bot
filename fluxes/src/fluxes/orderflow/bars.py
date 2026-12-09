@@ -21,6 +21,17 @@ Formulas (contracts; prices in ticks of the instrument):
   the largest displayed size seen at that price during the bar (before and after each change, and
   when a trade was received there), whatever its distance.
 
+Kept as received, for the analysis (never estimated):
+
+* ``tape``: every trade of the bar that has a usable source time, in the order received (source time,
+  price, size, aggressor provided by the platform);
+* ``book_samples``: every snapshot of the platform's aggregated book (``mbp``) received during the bar,
+  with the bridge time of its message;
+* ``book_updates``: book increments received per source second and side (synchronised book or not);
+* ``ofi``: order-flow imbalance at the best prices (Cont, Kukanov & Stoikov, 2014) summed over the quote
+  updates of the bar, each against the quote received just before it (None when no quote update had a
+  known previous quote).
+
 A bar's CONTENT is complete when every trade of its period is in it, with its aggressor side
 (``content_gaps``); its book flow is complete when, besides, every book increment of the bar was
 applied to a synchronised book that agreed with every platform snapshot compared (``book_gaps``).
@@ -28,6 +39,7 @@ applied to a synchronised book that agreed with every platform snapshot compared
 
 from __future__ import annotations
 
+from array import array
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -88,6 +100,62 @@ class LevelFlow:
     """Negative changes (absolute value) while the price was near the best of its side."""
     max_displayed: int
     """Largest displayed size seen at this price during the bar, whatever its distance."""
+
+
+SIDE_CODES: Final[Mapping[AggressorSide, int]] = MappingProxyType(
+    {AggressorSide.BUY: 1, AggressorSide.SELL: -1, AggressorSide.UNKNOWN: 0}
+)
+"""Aggressor of a trade in a ``TradeTape``: 1 buyer, -1 seller, 0 not provided by the platform."""
+
+
+@dataclass(frozen=True, slots=True)
+class TradeTape:
+    """The trades of a bar that carry a usable source time, in the order received. Read-only arrays:
+    source time (ns), price (ticks), size (contracts), aggressor (``SIDE_CODES``)."""
+
+    ns: array[int]
+    price: array[int]
+    size: array[int]
+    side: array[int]
+
+    def __len__(self) -> int:
+        return len(self.ns)
+
+
+def empty_tape() -> TradeTape:
+    return TradeTape(array("q"), array("q"), array("q"), array("b"))
+
+
+@dataclass(frozen=True, slots=True)
+class BookSample:
+    """One snapshot of the platform's aggregated book (``mbp``), best levels first."""
+
+    t_bridge_ns: int
+    """Bridge clock of the snapshot message (the platform does not date the snapshot itself)."""
+    bids: tuple[Level, ...]
+    asks: tuple[Level, ...]
+
+
+Quote = tuple[int, int, int, int]
+"""(best bid, bid size, best ask, ask size): prices in ticks, sizes in contracts."""
+
+
+def ofi_term(previous: Quote, current: Quote) -> int:
+    """Order-flow imbalance of one quote update (Cont, Kukanov & Stoikov, 2014, eq. 2), in contracts:
+    e = 1{Pb >= Pb'} qb - 1{Pb <= Pb'} qb' - 1{Pa <= Pa'} qa + 1{Pa >= Pa'} qa' (' : previous quote).
+    Positive: the bid strengthened or the ask weakened."""
+    pb0, qb0, pa0, qa0 = previous
+    pb, qb, pa, qa = current
+    term = 0
+    if pb >= pb0:
+        term += qb
+    if pb <= pb0:
+        term -= qb0
+    if pa <= pa0:
+        term -= qa
+    if pa >= pa0:
+        term += qa0
+    return term
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,6 +245,18 @@ class FlowBar:
     late_trades_by_bar: Mapping[int, int] = field(default_factory=lambda: MappingProxyType({}))
     """Trades received during this bar that belonged to an earlier, already closed bar (its start ->
     count): that earlier bar was published without them."""
+    tape: TradeTape = field(default_factory=empty_tape)
+    book_samples: tuple[BookSample, ...] = ()
+    book_updates: Mapping[tuple[int, BookSide], int] = field(default_factory=lambda: MappingProxyType({}))
+    """(source second, side) -> book increments received (synchronised book or not)."""
+    book_updates_untimed: int = 0
+    """Book increments received during the bar without a usable source time."""
+    quote_updates: int = 0
+    ofi: int | None = None
+    """Sum of ``ofi_term`` over the quote updates of the bar whose previous quote was known."""
+    ofi_terms: int = 0
+    mean_best_depth: float | None = None
+    """Mean of (bid size + ask size) / 2 at the best prices over the complete quote updates of the bar."""
 
     @property
     def delta(self) -> int:
@@ -274,11 +354,30 @@ class BarBuilder:
     min_clock_gap_ns: int | None = None
     notes: dict[str, QualityStatus] = field(default_factory=dict)
     """Quality problems seen during the bar (text -> status), in the order they appeared."""
+    tape_ns: array[int] = field(default_factory=lambda: array("q"))
+    tape_price: array[int] = field(default_factory=lambda: array("q"))
+    tape_size: array[int] = field(default_factory=lambda: array("q"))
+    tape_side: array[int] = field(default_factory=lambda: array("b"))
+    samples: list[BookSample] = field(default_factory=list)
+    updates: Counter[tuple[int, BookSide]] = field(default_factory=Counter)
+    updates_untimed: int = 0
+    quotes: int = 0
+    ofi: int = 0
+    ofi_terms: int = 0
+    depth_sum: int = 0
+    depth_n: int = 0
 
     def note(self, text: str, status: QualityStatus = QualityStatus.DEGRADED) -> None:
         self.notes[text] = worse(self.notes.get(text, status), status)
 
-    def add_trade(self, price: int, size: int, side: AggressorSide, second: int | None) -> None:
+    def add_trade(
+        self, price: int, size: int, side: AggressorSide, second: int | None, source_ns: int | None = None
+    ) -> None:
+        if source_ns is not None:
+            self.tape_ns.append(source_ns)
+            self.tape_price.append(price)
+            self.tape_size.append(size)
+            self.tape_side.append(SIDE_CODES[side])
         if self.open_ticks is None:
             self.open_ticks = price
         if self.high_ticks is None or price > self.high_ticks:
@@ -329,7 +428,27 @@ class BarBuilder:
         elif displayed > flow[2]:
             flow[2] = displayed
 
-    def sample_snapshot(self, bids: tuple[Level, ...], asks: tuple[Level, ...], levels: int) -> None:
+    def book_update(self, side: BookSide, source_ns: int | None) -> None:
+        """One book increment received during the bar (counted whatever the state of the book)."""
+        if source_ns is None:
+            self.updates_untimed += 1
+        else:
+            self.updates[(source_ns // 1_000_000_000, side)] += 1
+
+    def quote(self, previous: Quote | None, current: Quote) -> None:
+        """One quote update with all four values; ``previous``: the quote just before it, when known."""
+        self.quotes += 1
+        self.depth_sum += current[1] + current[3]
+        self.depth_n += 1
+        if previous is not None:
+            self.ofi += ofi_term(previous, current)
+            self.ofi_terms += 1
+
+    def sample_snapshot(
+        self, bids: tuple[Level, ...], asks: tuple[Level, ...], levels: int, t_bridge_ns: int | None = None
+    ) -> None:
+        if t_bridge_ns is not None:
+            self.samples.append(BookSample(t_bridge_ns, bids, asks))
         self.snapshots += 1
         value = imbalance(bids, asks, levels)
         if value is not None:
@@ -424,4 +543,12 @@ class BarBuilder:
             near_unknown=self.near_unknown,
             interruptions=self.interruptions,
             late_trades_by_bar=MappingProxyType(dict(sorted(self.late_for.items()))),
+            tape=TradeTape(self.tape_ns, self.tape_price, self.tape_size, self.tape_side),
+            book_samples=tuple(self.samples),
+            book_updates=MappingProxyType(dict(sorted(self.updates.items()))),
+            book_updates_untimed=self.updates_untimed,
+            quote_updates=self.quotes,
+            ofi=self.ofi if self.ofi_terms else None,
+            ofi_terms=self.ofi_terms,
+            mean_best_depth=self.depth_sum / (2 * self.depth_n) if self.depth_n else None,
         )

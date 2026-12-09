@@ -32,6 +32,7 @@ from fluxes.orderflow.analysis import (
 )
 from fluxes.orderflow.bars import FlowBar
 from fluxes.orderflow.book import Level, LevelDifference
+from fluxes.orderflow.detectors import BarMeasures
 from fluxes.orderflow.engine import (
     AGGRESSOR_PROVENANCE,
     EPISODE_JOIN_NS,
@@ -44,6 +45,7 @@ from fluxes.orderflow.engine import (
     OrderFlowSettings,
     SymbolFlow,
 )
+from fluxes.orderflow.measures import VolumeZone
 
 STATUS_FR: Final = QUALITY_FR
 _SIDE_FR: Final[Mapping[BookSide, str]] = {BookSide.BID: "bid", BookSide.ASK: "ask"}
@@ -453,6 +455,17 @@ KIND_FR: Final[Mapping[EventKind, str]] = {
     EventKind.SUIVI_INDETERMINE: "SUIVI INDÉTERMINÉ",
     EventKind.RETRAIT_LIQUIDITE: "RETRAIT DE LIQUIDITÉ",
     EventKind.RECONSTITUTION_LIQUIDITE: "RECONSTITUTION DE LIQUIDITÉ",
+    EventKind.CONCENTRATION_LIQUIDITE: "CONCENTRATION DE LIQUIDITÉ",
+    EventKind.PRESSION_CARNET: "PRESSION DU CARNET",
+    EventKind.INSTABILITE_LIQUIDITE: "INSTABILITÉ DE LIQUIDITÉ",
+    EventKind.TRAVERSEE_AGRESSIVE: "TRAVERSÉE AGRESSIVE",
+    EventKind.EPUISEMENT_LIQUIDITE: "ÉPUISEMENT DE LIQUIDITÉ",
+    EventKind.CHANGEMENT_RAPIDE_CARNET: "CHANGEMENTS RAPIDES DU CARNET",
+    EventKind.CASSURE_REJETEE: "CASSURE REJETÉE",
+    EventKind.SWEEP_POTENTIEL: "SWEEP POTENTIEL",
+    EventKind.ACCELERATION_AGRESSIVE: "ACCÉLÉRATION AGRESSIVE",
+    EventKind.CHANGEMENT_DESEQUILIBRE: "CHANGEMENT DE DÉSÉQUILIBRE",
+    EventKind.DIVERGENCE_DELTA_PRIX: "DIVERGENCE DELTA / PRIX",
 }
 _AGGRESSORS_FR: Final[Mapping[AggressorSide, str]] = {
     AggressorSide.BUY: "acheteurs",
@@ -510,6 +523,38 @@ def analysis_summary_lines(analyzer: SymbolAnalyzer) -> list[str]:
         f"{p.liquidity.reconstitution_reference_multiple:g} x la médiane des {p.baseline_bars} barres "
         "précédentes)",
         f"Révisions (transactions arrivées après la clôture d'une barre déjà analysée) : {t.revisions}",
+        *_detector_lines(analyzer),
+    ]
+
+
+def _detector_lines(analyzer: SymbolAnalyzer) -> list[str]:
+    d = analyzer.detectors
+    t, e, p = d.totals, analyzer.totals.events, analyzer.params
+    zones = d.zones
+    profile = (
+        f"profil de la séance en cours : moins de {p.profile.min_bars} barres, zones non calculées"
+        if zones is None
+        else f"profil de la séance en cours ({zones.bars} barres, POC "
+        f"{price(analyzer.spec, zones.poc_ticks)}) : {len(zones.high)} zone(s) de volume élevé, "
+        f"{len(zones.low)} zone(s) de faible volume"
+    )
+    return [
+        f"Carnet (instantanés de Quantower, {t.snapshot_bars} barre(s) avec au moins {p.dom.min_snapshots} "
+        f"instantanés) : {e[EventKind.CONCENTRATION_LIQUIDITE]} concentration(s), "
+        f"{e[EventKind.INSTABILITE_LIQUIDITE]} instabilité(s), {e[EventKind.EPUISEMENT_LIQUIDITE]} "
+        f"épuisement(s), {e[EventKind.CHANGEMENT_DESEQUILIBRE]} changement(s) de déséquilibre ; "
+        f"{e[EventKind.CHANGEMENT_RAPIDE_CARNET]} seconde(s) de changements rapides ; pression aux meilleurs "
+        f"prix (OFI, {t.ofi_bars} barre(s) mesurée(s)) : {e[EventKind.PRESSION_CARNET]} inhabituelle(s)",
+        f"Mouvements : {t.crossings} traversée(s) d'au moins {p.moves.crossing_min_ticks} ticks en "
+        f"{p.moves.crossing_max_ms} ms ({e[EventKind.TRAVERSEE_AGRESSIVE]} événement(s), un par côté et par "
+        f"barre au plus) ; {t.breakouts} cassure(s) de la plage des {p.moves.range_bars} barres, "
+        f"{e[EventKind.CASSURE_REJETEE]} rejetée(s), {t.breakouts_held} tenue(s) ; "
+        f"{e[EventKind.SWEEP_POTENTIEL]} sweep(s) potentiel(s) (indice) ; {t.follow_ups_dropped} suivi(s) "
+        "abandonné(s) faute de données",
+        f"Accélérations agressives (fenêtre de {p.acceleration.window_seconds} s) : "
+        f"{e[EventKind.ACCELERATION_AGRESSIVE]} ; divergences delta / prix : "
+        f"{e[EventKind.DIVERGENCE_DELTA_PRIX]}",
+        profile[0].upper() + profile[1:],
     ]
 
 
@@ -554,6 +599,79 @@ def _absorption_json(spec: InstrumentSpec, check: AbsorptionCheck) -> dict[str, 
         "rapport_a_la_reference": None if check.ratio is None else round(check.ratio, 3),
         "indice": check.clue,
         "non_evaluee": check.missing,
+    }
+
+
+def _zone_json(spec: InstrumentSpec, zone: VolumeZone) -> dict[str, Any]:
+    return {"bas": price(spec, zone.low_ticks), "haut": price(spec, zone.high_ticks), "volume": zone.volume}
+
+
+def _measures_json(spec: InstrumentSpec, ms: BarMeasures, settings: OrderFlowSettings) -> dict[str, Any]:
+    profile = ms.profile
+    busiest = ms.busiest_second
+    return {
+        "concentration": {
+            _SIDE_FR[side]: {
+                "prix": price(spec, c.price_ticks),
+                "quantite": c.size,
+                "part": round(c.share, 4),
+                "indice_herfindahl": round(c.hhi, 4),
+                "distance_ticks": c.distance_ticks,
+                "niveaux": c.levels,
+                "total": c.total,
+            }
+            for side, c in ms.concentration.items()
+        },
+        "ofi": ms.ofi,
+        "ofi_par_taille_moyenne": ms.ofi_per_depth,
+        "profondeur_pres_du_meilleur": {
+            _SIDE_FR[side]: {
+                "instantanes": d.samples,
+                "moyenne": round(d.mean, 3),
+                "minimum": d.minimum,
+                "maximum": d.maximum,
+                "coefficient_variation": None if d.cv is None else round(d.cv, 4),
+            }
+            for side, d in ms.depth.items()
+        },
+        "increments_carnet": ms.book_updates,
+        "seconde_la_plus_active": None
+        if busiest is None
+        else {"heure": settings.label(busiest[0] * NS_PER_S), "bid": busiest[1], "ask": busiest[2]},
+        "variation_desequilibre": ms.imbalance_change,
+        "fenetres_agressives": {
+            ("achats" if side is AggressorSide.BUY else "ventes"): {
+                "debut": settings.label(w.start_s * NS_PER_S),
+                "secondes": w.seconds,
+                "volume": w.volume,
+                "volume_oppose": w.opposite,
+                "transactions": w.trades,
+            }
+            for side, w in ms.windows.items()
+        },
+        "traversees": [
+            {
+                "agresseurs": "acheteurs" if c.side > 0 else "vendeurs",
+                "de": price(spec, c.from_ticks),
+                "a": price(spec, c.to_ticks),
+                "ticks": c.ticks,
+                "duree_ms": round(c.duration_ns / NS_PER_MS, 3),
+                "transactions": c.trades,
+                "volume": c.volume,
+            }
+            for c in ms.crossings
+        ],
+        "plage_reference": None if ms.range is None else [price(spec, ms.range[0]), price(spec, ms.range[1])],
+        "profil_seance": None
+        if profile is None
+        else {
+            "barres": profile.bars,
+            "barres_incompletes": profile.incomplete_bars,
+            "poc": price(spec, profile.poc_ticks),
+            "mediane_par_prix": profile.median,
+            "zones_volume_eleve": [_zone_json(spec, z) for z in profile.high],
+            "zones_faible_volume": [_zone_json(spec, z) for z in profile.low],
+        },
     }
 
 
@@ -634,6 +752,7 @@ def analysis_to_records(
         "enchere_bas": _edge_json(spec, a.low),
         "flux_carnet": {_SIDE_FR[side]: value for side, value in flows.items()} if flows else None,
         "absorption": [_absorption_json(spec, check) for check in a.absorption],
+        "mesures": None if a.measures is None else _measures_json(spec, a.measures, settings),
         "validation": "NON VALIDÉ STATISTIQUEMENT",
     }
     out = [record]

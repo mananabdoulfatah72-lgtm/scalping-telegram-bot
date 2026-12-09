@@ -27,7 +27,6 @@ import statistics
 from collections import Counter, deque
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from enum import StrEnum
 from types import MappingProxyType
 from typing import Final
 
@@ -39,32 +38,15 @@ from fluxes.core.metrics import MetricValue
 from fluxes.core.time import format_ns_iso, ns_to_zone
 from fluxes.core.units import Unit
 from fluxes.orderflow.bars import FlowBar, FootprintLevel, worse
+from fluxes.orderflow.detectors import BarMeasures, OrderFlowDetectors
 from fluxes.orderflow.engine import OrderFlowSettings
+from fluxes.orderflow.kinds import EVENT_CODES as _CODES
+from fluxes.orderflow.kinds import EventKind as EventKind
 
 FORMULA_ID: Final = "orderflow_v1"
 """Every computed fact references docs/formulas/orderflow_v1.md."""
 _EVENTS_REMEMBERED: Final = 240
 """Bars whose event ids are kept, to say which events a late trade made incomplete."""
-
-
-class EventKind(StrEnum):
-    DESEQUILIBRES_EMPILES = "DESEQUILIBRES_EMPILES"
-    ABSORPTION_POTENTIELLE = "ABSORPTION_POTENTIELLE"
-    CONTINUATION = "CONTINUATION"
-    ECHEC_CONTINUATION = "ECHEC_CONTINUATION"
-    SUIVI_INDETERMINE = "SUIVI_INDETERMINE"
-    RETRAIT_LIQUIDITE = "RETRAIT_LIQUIDITE"
-    RECONSTITUTION_LIQUIDITE = "RECONSTITUTION_LIQUIDITE"
-
-
-_CODES: Final[Mapping[EventKind, str]] = MappingProxyType(  # events of one bar (follow-ups: origin id)
-    {
-        EventKind.DESEQUILIBRES_EMPILES: "DES",
-        EventKind.ABSORPTION_POTENTIELLE: "ABS",
-        EventKind.RETRAIT_LIQUIDITE: "RET",
-        EventKind.RECONSTITUTION_LIQUIDITE: "REC",
-    }
-)
 
 
 # ---------------------------------------------------------------------------------- results
@@ -191,6 +173,8 @@ class BarAnalysis:
     low: AuctionEdge | None
     flows: tuple[SideFlow, ...]
     absorption: tuple[AbsorptionCheck, ...]
+    measures: BarMeasures | None = None
+    """Measures of the elements 4.4 B, D, E, F (``detectors.py``)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -340,6 +324,7 @@ class SymbolAnalyzer:
         self._events_by_bar: dict[int, tuple[str, ...]] = {}
         self._rank = 0
         self.totals = AnalysisTotals()
+        self.detectors = OrderFlowDetectors(self)
 
     # ------------------------------------------------------------------ entry points
     def on_bar(self, bar: FlowBar) -> AnalysisStep:
@@ -384,6 +369,8 @@ class SymbolAnalyzer:
             t.book_complete += 1
             flows = side_flows(bar)
             mine.extend(self._liquidity_events(bar, flows))
+        measures, detected = self.detectors.on_bar(bar, content)
+        mine.extend(detected)
         self._remember(bar, flows, content, traded)
         for event in mine:
             t.events[event.kind] += 1
@@ -402,6 +389,7 @@ class SymbolAnalyzer:
             low,
             flows,
             checks,
+            measures,
         )
         return AnalysisStep(analysis, tuple(events + mine), revisions)
 
@@ -476,7 +464,7 @@ class SymbolAnalyzer:
         per_price: Sequence[tuple[int, Mapping[str, int]]],
         parameters: Mapping[str, float | int],
         zone: tuple[int, int] | None,
-        sens: Sens,
+        sens: Sens | None,
     ) -> FlowEvent:
         """An event of the bar being analysed; its id: symbol, bar start (UTC), kind, rank in the bar."""
         self._rank += 1

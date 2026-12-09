@@ -519,32 +519,54 @@ sections:
     preuves:
     - src/fluxes/orderflow/bars.py
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
-    essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
-      h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
-      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04,
-      votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
-      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
-      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
-    reste: accélérations (événements horodatés, section F)
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_seconds_and_the_strongest_window_of_one_side
+    - tests/unit/test_orderflow_detectors.py::test_accelerations_of_aggressive_buys_and_sells
+    essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6
+      (9 h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100
+      % du volume ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne
+      rejetée ; 2026-12-04, votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à
+      12 h 15 New York, séance américaine) : 16 barres d''une minute, les 14 complètes toutes de qualité OK
+      ; côté agresseur fourni sur 100 % du volume ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
-    note: 'Mesure actuelle : nombre de transactions par barre et maximum par seconde (heure source).'
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Mesures : nombre de transactions par barre, maximum par seconde (heure source) et fenêtre la plus forte
+      de chaque côté ; accélérations horodatées (section F, §24).'
   - texte: Concentration des volumes.
     statut: PARTIEL
     phase: 4
     preuves:
     - src/fluxes/orderflow/bars.py
     - tests/unit/test_orderflow.py::test_bars_delta_cvd_footprint_and_poc
-    essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6 (9
-      h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100 % du volume
-      ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne rejetée ; 2026-12-04,
-      votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à 12 h 15 New York, séance américaine)
-      : 16 barres d''une minute, les 14 complètes toutes de qualité OK ; côté agresseur fourni sur 100 % du volume
-      ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
-    reste: zones de concentration sur plusieurs barres
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_profile_zones_of_high_and_low_volume
+    - tests/unit/test_orderflow_detectors.py::test_session_profile_zones_are_point_in_time_and_reset_by_session
+    essai_reel: '2026-12-04, votre PC : rejeu par « fluxes orderflow rejouer » de l''enregistrement réel ESZ6
+      (9 h 57 à 10 h 07 New York, séance américaine, 1,48 million de lignes) : côté agresseur fourni sur 100
+      % du volume ; aucune transaction écartée ni tardive ; aucun message perdu ni hors séquence ; aucune ligne
+      rejetée ; 2026-12-04, votre PC : essai en direct par « fluxes orderflow suivre » sur ESZ6 (12 h 00 à
+      12 h 15 New York, séance américaine) : 16 barres d''une minute, les 14 complètes toutes de qualité OK
+      ; côté agresseur fourni sur 100 % du volume ; aucun message perdu ni hors séquence ; aucune ligne rejetée'
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
-    note: 'Mesure actuelle : volume par prix dans chaque barre et prix du volume maximal (POC).'
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Mesures : volume par prix de chaque barre, POC, et zones de volume élevé et faible du profil de la séance
+      (§26).'
 - id: 4.4B
   titre: Analyse DOM
   debut: B. Analyse DOM
@@ -640,7 +662,28 @@ sections:
       instantané'
     note: 'Liquidité ajoutée et retirée par côté et par barre, d''après les incréments, tant que le carnet est synchronisé.
       Un retrait mêle annulations et exécutions : les incréments ne permettent pas de les distinguer.'
-  - Concentration par niveau de prix.
+  - texte: Concentration par niveau de prix.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_depth_concentration_and_imbalance_of_snapshots
+    - tests/unit/test_orderflow_detectors.py::test_concentration_of_the_displayed_book
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Événement CONCENTRATION_LIQUIDITE (fait observé) sur le dernier instantané de Quantower : plus gros niveau,
+      part du total, indice de Herfindahl, distance au meilleur prix, comparés à la médiane des barres précédentes.
+      La liquidité affichée n''est jamais garantie. §17.'
   - texte: Pulling et Stacking.
     statut: PARTIEL
     phase: 4
@@ -699,8 +742,53 @@ sections:
       de la fenêtre de 10 niveaux : un prix affiché par Quantower absent du carnet reconstruit), réaligné par cet
       instantané'
     note: Écart moyen des instantanés de la barre et écart en fin de barre, en ticks.
-  - Pression du carnet.
-  - Instabilité de liquidité.
+  - texte: Pression du carnet.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - src/fluxes/orderflow/bars.py
+    - src/fluxes/orderflow/engine.py
+    - tests/unit/test_orderflow_detectors.py::test_ofi_term_follows_cont_kukanov_stoikov
+    - tests/unit/test_orderflow_detectors.py::test_engine_keeps_the_tape_snapshots_increments_and_quote_imbalance
+    - tests/unit/test_orderflow_detectors.py::test_a_lost_message_restarts_the_quote_reference
+    - tests/unit/test_orderflow_detectors.py::test_pressure_at_the_best_prices
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Événement PRESSION_CARNET (fait observé) : déséquilibre du flux aux meilleurs prix (OFI, Cont, Kukanov
+      et Stoikov 2014) sur les cotations de la barre, inhabituel par rapport à la médiane des barres précédentes.
+      §15 et §18.'
+  - texte: Instabilité de liquidité.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_depth_concentration_and_imbalance_of_snapshots
+    - tests/unit/test_orderflow_detectors.py::test_instability_of_the_displayed_liquidity
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Événement INSTABILITE_LIQUIDITE (fait observé) : coefficient de variation de la profondeur près du meilleur
+      prix sur les instantanés de la barre, inhabituel par rapport à la médiane des barres précédentes. §19.'
 - id: 4.4C
   titre: Détection d'absorption
   debut: C. Détection d'absorption
@@ -837,10 +925,90 @@ sections:
     phase: 4
     depend_de: *id002
   exigences:
-  - Mouvements agressifs à travers des niveaux.
-  - Épuisement de liquidité affichée.
-  - Changements rapides du carnet.
-  - Breakouts suivis d'un rejet.
+  - texte: Mouvements agressifs à travers des niveaux.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_crossings_follow_one_aggressor_side_whose_price_never_moves_back
+    - tests/unit/test_orderflow_detectors.py::test_aggressive_crossing_of_price_levels
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Événement TRAVERSEE_AGRESSIVE (fait observé) : séquence de transactions d''un même côté agresseur (fourni
+      par Quantower, jamais estimé) dont le prix ne recule pas, traversant au moins crossing_min_ticks ticks
+      en au plus crossing_max_ms. §22.'
+  - texte: Épuisement de liquidité affichée.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_exhaustion_of_the_displayed_liquidity
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Événement EPUISEMENT_LIQUIDITE (fait observé) : profondeur minimale du côté frappé pendant la barre tombée
+      sous une fraction de sa médiane de référence. Exécutions et retraits non séparés ici. §20.'
+  - texte: Changements rapides du carnet.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_rapid_changes_of_the_book
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Événement CHANGEMENT_RAPIDE_CARNET (fait observé) : nombre d''incréments du carnet dans la seconde source
+      la plus active de la barre, inhabituel par rapport à la médiane des barres précédentes. §21.'
+  - texte: Breakouts suivis d'un rejet.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_breakout_followed_by_a_rejection_in_the_same_bar
+    - tests/unit/test_orderflow_detectors.py::test_breakout_rejected_later_or_held
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Événement CASSURE_REJETEE (fait observé) : dépassement du plus haut ou du plus bas des barres précédentes
+      de la journée, puis clôture revenue dans la plage dans la même barre ou peu après ; volume agressif exécuté
+      au-delà du niveau. Une cassure tenue est comptée sans événement. §23.'
   - texte: Échecs de continuation.
     statut: PARTIEL
     phase: 4
@@ -852,16 +1020,41 @@ sections:
     - tests/unit/test_orderflow_analysis.py::test_absorption_then_continuation
     - tests/unit/test_orderflow_analysis.py::test_absorption_follow_up_undetermined
     - tests/unit/test_orderflow_analysis.py::test_open_follow_ups_end_undetermined_with_the_stream
-    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
-      du direct. Aucun indice d''absorption sur cette heure : le suivi n''a pas encore tourné sur données réelles.'
+    - src/fluxes/orderflow/detectors.py
+    - tests/unit/test_orderflow_detectors.py::test_breakout_rejected_later_or_held
+    essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à
+      celles du direct. Aucun indice d''absorption sur cette heure : le suivi n''a pas encore tourné sur données
+      réelles.'
     reste: un suivi en direct complet ; validation statistique indépendante des paramètres de départ (config/orderflow.yaml,
       statut PROVISIONAL) sur plusieurs semaines d'historique, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
-    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Seulement
-      après une absorption potentielle ; les échecs après cassure (breakouts) restent à faire. §10.'
-  - Configurations potentielles de sweep.
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Après une absorption potentielle (§10) ; après une cassure, voir « Breakouts suivis d''un rejet » (CASSURE_REJETEE,
+      §23).'
+  - texte: Configurations potentielles de sweep.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_potential_sweep_is_a_clue
+    - tests/unit/test_orderflow_detectors.py::test_potential_sweep_back_inside_the_next_bar_only
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Événement SWEEP_POTENTIEL, de nature INDICE : traversée agressive qui part de la plage et finit au-delà
+      de son extrême, puis retour dans la plage. Les ordres déclenchés ou retirés au-delà du niveau ne sont
+      pas visibles dans les données ; FLUXES n''en suppose aucun. §23.'
   - texte: Ne jamais prétendre connaître les ordres stop cachés.
     statut: FAIT
     phase: 4
@@ -963,8 +1156,48 @@ sections:
     - historique
     note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Au
       moins N prix consécutifs (configurable). §4.'
-  - Zones de volume élevé.
-  - Zones de faible volume.
+  - texte: Zones de volume élevé.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_profile_zones_of_high_and_low_volume
+    - tests/unit/test_orderflow_detectors.py::test_session_profile_zones_are_point_in_time_and_reset_by_session
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Zones du profil de la séance en cours (point par point) : prix consécutifs dont le volume atteint un
+      multiple de la médiane des prix échangés. Mesure, pas un événement. §26.'
+  - texte: Zones de faible volume.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_profile_zones_of_high_and_low_volume
+    - tests/unit/test_orderflow_detectors.py::test_session_profile_zones_are_point_in_time_and_reset_by_session
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Zones du profil de la séance en cours (point par point) : creux entre deux zones plus échangées, jamais
+      une queue du profil. Mesure, pas un événement. §26.'
   - texte: Configurations potentielles d'enchères inachevées, avec méthodologie documentée.
     statut: PARTIEL
     phase: 4
@@ -993,8 +1226,50 @@ sections:
     phase: 4
     depend_de: *id002
   exigences:
-  - Accélérations d'achats agressifs.
-  - Accélérations de ventes agressives.
+  - texte: Accélérations d'achats agressifs.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_seconds_and_the_strongest_window_of_one_side
+    - tests/unit/test_orderflow_detectors.py::test_accelerations_of_aggressive_buys_and_sells
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Événement ACCELERATION_AGRESSIVE (fait observé, sens ACHAT ou VENTE) : fenêtre de quelques secondes source
+      dont le volume agressif du côté dépasse un multiple de la médiane de référence et domine l''autre côté.
+      §24.'
+  - texte: Accélérations de ventes agressives.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_seconds_and_the_strongest_window_of_one_side
+    - tests/unit/test_orderflow_detectors.py::test_accelerations_of_aggressive_buys_and_sells
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Événement ACCELERATION_AGRESSIVE (fait observé, sens ACHAT ou VENTE) : fenêtre de quelques secondes source
+      dont le volume agressif du côté dépasse un multiple de la médiane de référence et domine l''autre côté.
+      §24.'
   - texte: Absorption potentielle.
     statut: PARTIEL
     phase: 4
@@ -1057,7 +1332,26 @@ sections:
       et minimum configurables) ; événement seulement si ce dépassement est inhabituel par rapport à la médiane
       des barres précédentes. Les données ne disent pas s''il s''agit d''ordres renouvelés ou d''ordres cachés.
       §8.'
-  - Changements de déséquilibre du carnet.
+  - texte: Changements de déséquilibre du carnet.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_changes_of_the_depth_imbalance
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Événement CHANGEMENT_DESEQUILIBRE (fait observé) : variation du déséquilibre de profondeur moyen d''une
+      barre à la suivante, inhabituelle par rapport à la médiane des variations précédentes. §21.'
   - texte: Échec de continuation du prix.
     statut: PARTIEL
     phase: 4
@@ -1078,7 +1372,27 @@ sections:
     - historique
     note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Verdict
       du suivi d''une absorption potentielle. §10.'
-  - Divergences Delta/prix significatives.
+  - texte: Divergences Delta/prix significatives.
+    statut: PARTIEL
+    phase: 4
+    preuves:
+    - src/fluxes/orderflow/detectors.py
+    - src/fluxes/orderflow/measures.py
+    - docs/formulas/orderflow_v1.md
+    - config/orderflow.yaml
+    - tests/unit/test_orderflow_detectors.py::test_significant_delta_price_divergence
+    - tests/unit/test_orderflow_detectors.py::test_missing_messages_stop_the_detectors_and_their_follow_ups
+    - tests/unit/test_orderflow_detectors.py::test_outputs_name_every_kind_and_write_the_measures
+    reste: rejeu de vos enregistrements réels (fluxes orderflow rejouer --resultats) puis suivi en direct ;
+      validation statistique indépendante des paramètres de départ (config/orderflow.yaml, statut PROVISIONAL)
+      sur plusieurs semaines d'historique, hors échantillon (phase 6)
+    depend_de:
+    - rithmic
+    - historique
+    note: 'Analyse order flow 4.4, NON VALIDÉE STATISTIQUEMENT : paramètres de départ dans config/orderflow.yaml.
+      Événement DIVERGENCE_DELTA_PRIX (fait observé) : nouvel extrême de prix sans nouvel extrême du delta
+      cumulé, avec une marge proportionnelle à la médiane des |delta| par barre. Delta comparé aux clôtures.
+      §25.'
   - texte: Chaque événement doit conserver ses données brutes justificatives.
     statut: PARTIEL
     preuves:

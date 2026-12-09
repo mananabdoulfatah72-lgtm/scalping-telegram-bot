@@ -231,6 +231,22 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
 
   Le compte virtuel du futur mode shadow suit les mêmes règles. FLUXES ne passe aucun ordre : le
   verdict aide votre décision, il ne la remplace pas.
+* Order flow 4.4 : les 14 éléments qui restaient sont écrits et testés (24 tests,
+  `tests/unit/test_orderflow_detectors.py`). Ils sont **non validés statistiquement**, avec des
+  paramètres de départ (`config/orderflow.yaml`, sections `dom`, `moves`, `acceleration`,
+  `divergence`, `profile`). Chaque barre garde désormais ses données brutes : bande des
+  transactions, instantanés MBP-10, incréments du carnet par seconde et déséquilibre du flux aux
+  meilleurs prix (OFI, Cont, Kukanov et Stoikov 2014). Événements nouveaux, chacun comparé à la
+  médiane des barres précédentes aux données complètes :
+  - carnet (B, D, F) : concentration par niveau, pression du carnet, instabilité de liquidité,
+    épuisement de liquidité affichée, changements rapides du carnet, changements de déséquilibre ;
+  - mouvements (D) : traversées agressives de niveaux, cassures suivies d'un rejet, sweeps
+    potentiels. Le sweep est un indice : les ordres au-delà du niveau ne sont pas visibles ;
+  - accélérations d'achats et de ventes agressifs, divergences delta / prix (F) ;
+  - zones de volume élevé et de faible volume du profil de la séance, point par point (E).
+
+  Données manquantes ou incomplètes : aucun événement. Méthode : `docs/formulas/orderflow_v1.md`,
+  §15 à §28. Reste : le rejeu de vos enregistrements réels, puis la validation statistique.
 
 ## Phase 2 (2026-12-03)
 

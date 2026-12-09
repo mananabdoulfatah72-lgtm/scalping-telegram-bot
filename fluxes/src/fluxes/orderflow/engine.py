@@ -52,7 +52,7 @@ from fluxes.ingestion.quantower.protocol import (
     MessageType,
     TimeKind,
 )
-from fluxes.orderflow.bars import BarBuilder, BookView, FlowBar
+from fluxes.orderflow.bars import BarBuilder, BookView, FlowBar, Quote
 from fluxes.orderflow.book import Level, LevelDifference, PriceBook
 
 _DAY_NS: Final = 86_400 * NS_PER_S
@@ -328,6 +328,9 @@ class SymbolFlow:
         self._delay_floor = RollingMinimum(settings.delay_window_ns)
         self._bid: int | None = None
         self._ask: int | None = None
+        self._last_quote: Quote | None = None
+        """Last complete quote (best bid, size, best ask, size) since the last loss: the reference of the
+        next order-flow imbalance term."""
         self._near = settings.book_near_ticks
         self._live_ids: dict[tuple[BookSide, int], set[str]] = {}
 
@@ -422,6 +425,7 @@ class SymbolFlow:
         self._invalidate(f"{count} message(s) perdu(s) {where}")
 
     def _invalidate(self, reason: str) -> None:
+        self._last_quote = None  # a quote may have been missed: the next one starts a new reference
         if not self.mbo_observed:
             self.book.invalidate(reason)
 
@@ -475,7 +479,7 @@ class SymbolFlow:
         if kind is MessageType.TRADE:
             self._trade(message, source_ns)
         elif kind is MessageType.LEVEL2:
-            self._level2(message.fields)
+            self._level2(message.fields, source_ns)
         elif kind is MessageType.QUOTE:
             self._quote(message.fields)
         elif kind is MessageType.MBP:
@@ -618,7 +622,7 @@ class SymbolFlow:
         else:
             self._exclude("sans heure source, avant la première barre")
             return
-        bar.add_trade(price, size, side, second)
+        bar.add_trade(price, size, side, second, source_ns)
         if self._on_trade is not None and source_ns is not None:
             self._on_trade(self.symbol, source_ns, price)
         if not self.book.synced:
@@ -700,13 +704,24 @@ class SymbolFlow:
                 self.totals.anomalies[f"meilleur {key} hors grille"] += 1
             prices.append(ticks)
         self._bid, self._ask = prices
+        bid_size, ask_size = _contracts(f.get("bsz")), _contracts(f.get("asz"))
+        bid, ask = prices
+        if bid is None or ask is None or bid_size is None or ask_size is None:
+            self._last_quote = None  # incomplete quote: no imbalance term against it
+            return
+        current: Quote = (bid, bid_size, ask, ask_size)
+        if self._current is not None:
+            self._current.quote(self._last_quote, current)
+        self._last_quote = current
 
     # ------------------------------------------------------------------ book
-    def _level2(self, f: Mapping[str, Any]) -> None:
+    def _level2(self, f: Mapping[str, Any], source_ns: int | None) -> None:
         side = _SIDES.get(str(f["side"]))
         if side is None:
             self.totals.anomalies[f"côté Level2 inconnu {f['side']!r}"] += 1
             return
+        if self._current is not None:
+            self._current.book_update(side, source_ns)
         price = self._ticks(f["px"])
         size = 0 if f["closed"] else _contracts(f["sz"])
         if price is None or size is None:
@@ -762,7 +777,7 @@ class SymbolFlow:
         self.totals.snapshots += 1
         bar = self._current
         if bar is not None:
-            bar.sample_snapshot(bids, asks, self.settings.book_levels)
+            bar.sample_snapshot(bids, asks, self.settings.book_levels, message.t_bridge_ns)
         if self.mbo_observed:
             return
         if self.book.synced:
