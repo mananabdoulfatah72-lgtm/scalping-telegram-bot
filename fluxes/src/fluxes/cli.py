@@ -37,6 +37,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from datetime import time as clock_time
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Final, TextIO
 
@@ -45,11 +46,11 @@ from fluxes.config.loader import FluxesConfig, find_project_root, load_config, l
 from fluxes.config.yaml_strict import load_yaml_file
 from fluxes.contracts.events import Sens
 from fluxes.core.canonical import to_jsonable
-from fluxes.core.enums import DataMode, InstrumentKind, QualityStatus, Source
+from fluxes.core.enums import DataMode, Direction, InstrumentKind, QualityStatus, RiskVerdict, Source
 from fluxes.core.errors import ConfigurationError, FluxesError
 from fluxes.core.ids import IdSequence, deterministic_run_id, new_run_id
 from fluxes.core.instruments import InstrumentSpec
-from fluxes.core.time import NS_PER_MS, NS_PER_S, datetime_to_ns, ns_to_zone
+from fluxes.core.time import NS_PER_MS, NS_PER_S, datetime_to_ns, format_ns_iso, ns_to_zone
 from fluxes.cross_market.engine import FORMULA_ID as CROSS_FORMULA
 from fluxes.cross_market.engine import CrossDay, CrossMarketEngine, CrossStep, SpySpxDay
 from fluxes.cross_market.engine import absent_context as cross_absent_context
@@ -160,6 +161,9 @@ from fluxes.orderflow.render import (
     revision_line,
     summary_lines,
 )
+from fluxes.risk.account import AccountSnapshot
+from fluxes.risk.controller import RiskController, TradePlan
+from fluxes.risk.render import assessment_lines
 from fluxes.runtime import clock_check, preflight
 from fluxes.runtime.inventory import (
     DayInventory,
@@ -2885,6 +2889,111 @@ def cmd_conformite(args: argparse.Namespace) -> int:
 
 
 # ----------------------------------------------------------------------------------- parser
+# ----------------------------------------------------------------------------------- risque
+_RISK_HORIZONS: Final = {"scalping": "A", "intraday": "B", "journee": "C"}
+_RISK_JOURNAL: Final = Path("research") / "private" / "journal_risque.jsonl"
+_RISK_CODES: Final = {
+    RiskVerdict.RISK_ACCEPTABLE: 0,
+    RiskVerdict.RISK_WARNING: 1,
+    RiskVerdict.RISK_REJECTED: 2,
+}
+
+
+def _price_ticks(text: str, spec: InstrumentSpec, name: str) -> int:
+    """A price typed in points (6850.25 or 6850,25), on the instrument's grid, as ticks."""
+    if spec.tick_size is None:
+        raise ValueError(f"{spec.root} : pas de grille de cotation")
+    try:
+        value = Decimal(text.replace(",", "."))
+    except InvalidOperation as exc:
+        raise ValueError(f"{name} : prix illisible {text!r}") from exc
+    ticks = value / spec.tick_size
+    if ticks != ticks.to_integral_value():
+        raise ValueError(
+            f"{name} : {text} n'est pas sur la grille de {spec.tick_size} point(s) de {spec.root}"
+        )
+    return int(ticks)
+
+
+def _money_arg(text: str | None, name: str) -> Decimal | None:
+    if text is None:
+        return None
+    try:
+        return Decimal(text.replace(",", ".").replace(" ", ""))
+    except InvalidOperation as exc:
+        raise ValueError(f"{name} : montant illisible {text!r}") from exc
+
+
+def _held(items: Sequence[str] | None) -> dict[str, int]:
+    held: dict[str, int] = {}
+    for item in items or ():
+        root, _, count = item.partition("=")
+        if not root or not count.isdigit():
+            raise ValueError(f"--detenus : RACINE=NOMBRE attendu (ex. MES=2), reçu {item!r}")
+        held[root.upper()] = held.get(root.upper(), 0) + int(count)
+    return held
+
+
+def cmd_risque_evaluer(args: argparse.Namespace) -> int:
+    """Checks one trade plan you typed against your risk policy (spec 11). Nothing is sent anywhere."""
+    cfg = _setup(args)
+    spec = cfg.instruments.get(args.instrument.upper())
+    if spec is None or spec.tick_size is None:
+        print(f"Instrument inconnu ou sans grille de cotation : {args.instrument} (ES ou MES).")
+        return 2
+    cash = cfg.sessions.us_cash_equities
+    tz = cash.timezone
+    now = time.time_ns()
+    planned = preflight.end_of_day_ns(now, args.heure, tz) if args.heure else now
+    family_id = _RISK_HORIZONS[args.horizon]
+    family = cfg.horizons.families.get(family_id)  # type: ignore[call-overload]
+    exit_by: int | None = None
+    if family is not None:
+        if family.seconds:
+            reaction = round(cfg.horizons.reaction_seconds * NS_PER_S)
+            exit_by = planned + reaction + max(family.seconds) * NS_PER_S
+        else:
+            exit_by = preflight.end_of_day_ns(planned, cash.regular_session.end, tz)
+    try:
+        entry = _price_ticks(args.entree, spec, "--entree")
+        stop = _price_ticks(args.stop, spec, "--stop")
+        target = None if args.objectif is None else _price_ticks(args.objectif, spec, "--objectif")
+        account = AccountSnapshot(
+            balance_usd=_money_arg(args.solde, "--solde"),
+            peak_balance_usd=_money_arg(args.plus_haut, "--plus-haut"),
+            day_pnl_usd=_money_arg(args.resultat_jour, "--resultat-jour"),
+            consecutive_losses=args.pertes_consecutives,
+            open_contracts=_held(args.detenus),
+            source="saisie",
+        )
+    except (ValueError, FluxesError) as exc:
+        print(f"Plan illisible : {exc}")
+        return 2
+    plan = TradePlan(
+        instrument=spec.root,
+        direction=Direction.LONG if args.sens == "achat" else Direction.SHORT,
+        contracts=args.contrats,
+        entry_ticks=entry,
+        stop_ticks=stop,
+        target_ticks=target,
+        planned_ns=planned,
+        exit_by_ns=exit_by,
+        horizon=f"{args.horizon} ({family_id})",
+        stop_method="prix saisi par vous",
+        target_method="prix saisi par vous" if target is not None else "aucun objectif",
+    )
+    assessment = RiskController(cfg.risk_policy, cfg.costs, cfg.instruments).assess(plan, account)
+    print("\n".join(assessment_lines(assessment, spec)))
+    if not args.sans_journal:
+        path = cfg.paths.project_root / _RISK_JOURNAL
+        path.parent.mkdir(parents=True, exist_ok=True)
+        record = {"ecrit_utc": format_ns_iso(time.time_ns()), "fluxes": __version__, **assessment.to_dict()}
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        print(f"Décision journalisée sur votre PC (hors Git) : {path}")
+    return _RISK_CODES[assessment.verdict]
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="fluxes", description="FLUXES - aide à la décision (aucun ordre).")
     parser.add_argument("--version", action="version", version=f"FLUXES {__version__}")
@@ -3120,6 +3229,40 @@ def build_parser() -> argparse.ArgumentParser:
         "--sans-fichier", action="store_true", help="ne rien écrire dans reports/confluences"
     )
     evaluer.set_defaults(func=cmd_confluences_evaluer)
+
+    risque = sub.add_parser(
+        "risque",
+        help="contrôleur de risque (cahier 11) : vérifier un plan contre votre politique, aucun ordre",
+    ).add_subparsers(dest="risque_command", required=True)
+    evaluer_risque = risque.add_parser(
+        "evaluer", help="RISK ACCEPTABLE / WARNING / REJECTED pour un plan saisi (prix en points)"
+    )
+    evaluer_risque.add_argument("--instrument", required=True, help="ES ou MES")
+    evaluer_risque.add_argument("--sens", required=True, choices=["achat", "vente"])
+    evaluer_risque.add_argument("--entree", required=True, help="prix d'entrée en points (ex. 6850,25)")
+    evaluer_risque.add_argument("--stop", required=True, help="prix d'invalidation en points")
+    evaluer_risque.add_argument("--objectif", help="prix objectif en points (facultatif)")
+    evaluer_risque.add_argument("--contrats", type=int, default=1, help="nombre de contrats (défaut 1)")
+    evaluer_risque.add_argument(
+        "--horizon",
+        choices=list(_RISK_HORIZONS),
+        default="intraday",
+        help="durée de détention envisagée : scalping, intraday (défaut) ou journee (jusqu'à 16:00 New York)",
+    )
+    evaluer_risque.add_argument(
+        "--heure", metavar="HH:MM", help="heure New York du plan (défaut : maintenant)"
+    )
+    evaluer_risque.add_argument("--solde", help="solde actuel du compte, en dollars")
+    evaluer_risque.add_argument("--plus-haut", help="plus haut solde atteint, gains latents compris")
+    evaluer_risque.add_argument("--resultat-jour", help="résultat net des positions closes aujourd'hui")
+    evaluer_risque.add_argument("--pertes-consecutives", type=int, help="pertes consécutives aujourd'hui")
+    evaluer_risque.add_argument(
+        "--detenus", nargs="+", metavar="RACINE=N", help="contrats déjà détenus (ex. MES=1)"
+    )
+    evaluer_risque.add_argument(
+        "--sans-journal", action="store_true", help="ne pas journaliser la décision (research/private)"
+    )
+    evaluer_risque.set_defaults(func=cmd_risque_evaluer)
 
     conformite = sub.add_parser("conformite", help="état de chaque exigence du cahier des charges")
     conformite.add_argument("--details", action="store_true", help="lister chaque exigence")

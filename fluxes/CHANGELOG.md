@@ -216,6 +216,21 @@ Les sources sont opérationnelles en direct ; les moteurs analytiques sont en co
   puis `fluxes valider intermarche` si ES a été collecté. Ils sont en lecture seule. Un contrôle qui
   échoue est signalé, avec la commande pour le relancer ; le bilan déjà écrit n'est jamais touché.
   Premiers contrôles sur une séance réelle complète (2026-12-08) : moteurs options et inter-marchés.
+* Contrôleur de risque Apex 50K (chapitre 11), écrit et testé. **Il ne lit pas encore votre compte** :
+  vous saisissez ses valeurs, et une valeur non saisie donne `INCONNU`, jamais une supposition.
+  `fluxes risque evaluer` juge un plan saisi (instrument, sens, entrée, stop, objectif, contrats,
+  horizon) d'après `config/risk/apex_50k.yaml` et `config/costs.yaml` :
+  - risque en dollars, commissions et glissement compris, comparé au maximum par position ;
+  - limite journalière, pertes consécutives, taille cumulée ES et MES, heure de fermeture, sortie
+    prévue avant la fermeture selon l'horizon ;
+  - seuil de liquidation suiveur (plus haut du compte, plafond) et pire cas : l'objectif presque
+    atteint relève le seuil, puis le stop est touché. Alerte sous la marge déclarée ;
+  - verdict RISK ACCEPTABLE, RISK WARNING ou RISK REJECTED : un seul refus suffit. Le rapport
+    gain/risque est affiché, jamais un filtre ;
+  - chaque évaluation est ajoutée à `research/private/journal_risque.jsonl`, hors Git.
+
+  Le compte virtuel du futur mode shadow suit les mêmes règles. FLUXES ne passe aucun ordre : le
+  verdict aide votre décision, il ne la remplace pas.
 
 ## Phase 2 (2026-12-03)
 

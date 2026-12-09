@@ -16,7 +16,7 @@ sections:
   defaut:
     statut: PARTIEL
     phase: 5
-    preuves: &id001
+    preuves:
     - src/fluxes/contracts/risk.py
     - src/fluxes/config/risk_policy.py
     - tests/unit/test_contracts.py::test_assessment_requires_all_mandatory_checks
@@ -24,97 +24,115 @@ sections:
     reste: calcul en direct par le contrôleur de risque (phase 5)
   exigences:
   - texte: Trailing drawdown tracker
-    statut: PARTIEL
-    phase: 5
-    preuves: *id001
-    reste: 'calcul en direct par le contrôleur de risque (phase 5), à partir d''une lecture seule de votre compte
-      dans Quantower (décidée le 2026-12-04) : composant séparé de la passerelle de marché, sans aucune action possible,
-      à construire puis à essayer sur votre compte (docs/01)'
-    note: 'Règles Apex : seuil à 2 500 $ sous le plus haut solde atteint en cours de position (gains latents compris),
-      qui cesse de monter à 53 000 $ (config/risk/apex_50k.yaml).'
+    statut: FAIT
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - tests/unit/test_risk_controller.py::test_the_threshold_follows_the_highest_balance_then_stops_at_its_cap
+    - tests/unit/test_risk_controller.py::test_a_virtual_account_follows_the_peak_reached_in_position
+    - tests/unit/test_risk_controller.py::test_the_worst_case_raises_the_threshold_before_the_stop
+    note: 'Contrôleur v1 (cahier 11), NON relié à votre compte : vous tapez le solde, le plus haut, le résultat du jour et
+      les pertes consécutives (« fluxes risque evaluer »), ou le mode shadow suit un compte VIRTUEL. Une valeur non donnée
+      n''est jamais devinée : le contrôle passe en INCONNU (RISK WARNING).'
     lignes_associees:
     - Suit le plus haut PnL latent et le seuil de liquidation
   - texte: Daily risk controller
-    statut: PARTIEL
-    phase: 5
-    preuves: *id001
-    reste: 'calcul en direct par le contrôleur de risque (phase 5), à partir d''une lecture seule de votre compte
-      dans Quantower (décidée le 2026-12-04) : composant séparé de la passerelle de marché, sans aucune action possible,
-      à construire puis à essayer sur votre compte (docs/01)'
-    note: '500 $ par jour, commissions et glissement compris (confirmé par vous le 2026-12-04) : vos limites (config/risk/apex_50k.yaml).'
+    statut: FAIT
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - tests/unit/test_risk_controller.py::test_the_daily_limit_counts_the_stop_of_the_plan
+    note: 'Contrôleur v1 (cahier 11), NON relié à votre compte : vous tapez le solde, le plus haut, le résultat du jour et
+      les pertes consécutives (« fluxes risque evaluer »), ou le mode shadow suit un compte VIRTUEL. Une valeur non donnée
+      n''est jamais devinée : le contrôle passe en INCONNU (RISK WARNING).'
     lignes_associees:
     - Définit une limite de perte quotidienne interne
   - texte: Max risk per trade
-    statut: PARTIEL
-    phase: 5
-    preuves: *id001
-    reste: calcul en direct par le contrôleur de risque (phase 5)
-    note: '250 $ par position, commissions et glissement compris (confirmé par vous le 2026-12-04) : vos limites
-      (config/risk/apex_50k.yaml).'
+    statut: FAIT
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - tests/unit/test_risk_controller.py::test_one_es_with_a_twenty_tick_stop_is_rejected_with_its_costs
+    note: 'Contrôleur v1 (cahier 11), NON relié à votre compte : vous tapez le solde, le plus haut, le résultat du jour et
+      les pertes consécutives (« fluxes risque evaluer »), ou le mode shadow suit un compte VIRTUEL. Une valeur non donnée
+      n''est jamais devinée : le contrôle passe en INCONNU (RISK WARNING).'
     lignes_associees:
     - Limite le risque de chaque position
   - texte: Contract size controller
-    statut: PARTIEL
-    phase: 5
-    preuves: *id001
-    reste: calcul en direct par le contrôleur de risque (phase 5)
+    statut: FAIT
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - tests/unit/test_risk_controller.py::test_the_size_counts_every_instrument_against_its_own_maximum
+    note: 'Contrôleur v1 (cahier 11), NON relié à votre compte : vous tapez le solde, le plus haut, le résultat du jour et
+      les pertes consécutives (« fluxes risque evaluer »), ou le mode shadow suit un compte VIRTUEL. Une valeur non donnée
+      n''est jamais devinée : le contrôle passe en INCONNU (RISK WARNING).'
     lignes_associees:
     - Empêche de dépasser la taille autorisée
   - texte: Session controller
-    statut: PARTIEL
-    phase: 5
+    statut: FAIT
     preuves:
-    - src/fluxes/contracts/risk.py
-    - src/fluxes/config/risk_policy.py
-    - config/sessions.yaml
-    - tests/unit/test_contracts.py::test_assessment_requires_all_mandatory_checks
-    - tests/unit/test_config.py::test_no_cutoff_is_a_decision_and_null_is_not
-    reste: calcul en direct par le contrôleur de risque (phase 5)
-    note: 'Aucune heure limite interne (no_new_trades_after: NONE, votre choix du 2026-12-04) : seule s''applique
-      la règle Apex, tout fermé avant 16:59 (New York).'
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - tests/unit/test_risk_controller.py::test_no_new_position_at_the_flat_time_nor_held_beyond_it
+    note: 'Contrôleur v1 (cahier 11), NON relié à votre compte : vous tapez le solde, le plus haut, le résultat du jour et
+      les pertes consécutives (« fluxes risque evaluer »), ou le mode shadow suit un compte VIRTUEL. Une valeur non donnée
+      n''est jamais devinée : le contrôle passe en INCONNU (RISK WARNING). Aucune heure limite interne (votre choix) ; tout
+      fermé avant 16:59 New York (politique) : un plan dont l''horizon dépasse 16:59 est refusé.'
     lignes_associees:
     - Bloque les nouvelles opérations après l'heure limite
   - texte: Data integrity monitor
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - tests/unit/test_risk_controller.py::test_a_rejection_prevails_over_everything_else
+    reste: les scénarios (étape 5) transmettront au contrôleur l'état de qualité réel de chaque donnée utilisée
+    note: Un plan dont les données sont invalides ou périmées est refusé (RISK REJECTED), quoi que dise le scénario.
     lignes_associees:
     - Rejette les données périmées ou incohérentes
-    statut: PARTIEL
-    phase: 5
-    preuves:
-    - src/fluxes/data_quality/gate.py
-    - tests/unit/test_data_quality.py::test_gate_fails_closed_on_missing_feed
-    - tests/unit/test_contracts.py::test_assessment_requires_all_mandatory_checks
-    reste: branchement au contrôleur de risque (phase 5)
   - texte: Trade audit
+    statut: PARTIEL
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/cli.py
+    - tests/unit/test_risk_controller.py::test_cli_evaluates_a_typed_plan_and_journals_it_on_the_pc
+    reste: journal des scénarios du mode shadow (étape 6), chaque décision avec sa justification
+    note: Chaque évaluation de « fluxes risque evaluer » est journalisée sur votre PC, hors Git (research/private/journal_risque.jsonl).
     lignes_associees:
     - Enregistre chaque décision et sa justification
-    statut: PARTIEL
-    phase: 5
-    preuves:
-    - src/fluxes/storage/audit_log.py
-    - tests/unit/test_storage.py::test_chain_append_verify_and_reopen
-    - tests/unit/test_storage.py::test_tampering_is_detected
-    reste: journaliser chaque décision et sa justification (phase 5)
   - texte: Emergency warning
-    statut: PARTIEL
-    phase: 5
-    preuves: *id001
-    reste: 'calcul en direct par le contrôleur de risque (phase 5), à partir d''une lecture seule de votre compte
-      dans Quantower (décidée le 2026-12-04) : composant séparé de la passerelle de marché, sans aucune action possible,
-      à construire puis à essayer sur votre compte (docs/01)'
-    note: 'Alerte quand la distance au seuil de liquidation passe sous 750 $ : vos limites, déclarées le 2026-12-04
-      (config/risk/apex_50k.yaml) ; c''est le pire cas d''une seule position à vos limites (+500 $ puis stop à −250
-      $).'
+    statut: FAIT
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - tests/unit/test_risk_controller.py::test_the_worst_case_raises_the_threshold_before_the_stop
+    note: 'Contrôleur v1 (cahier 11), NON relié à votre compte : vous tapez le solde, le plus haut, le résultat du jour et
+      les pertes consécutives (« fluxes risque evaluer »), ou le mode shadow suit un compte VIRTUEL. Une valeur non donnée
+      n''est jamais devinée : le contrôle passe en INCONNU (RISK WARNING).'
     lignes_associees:
     - Alerte lorsque la marge de sécurité devient faible
-  - texte: 'Le contrôleur de risque doit être indépendant du moteur de détection : même si une configuration produit
-      un signal excellent, elle ne doit jamais pouvoir contourner les limites de risque. FLUXES ne passe aucun ordre.'
-    statut: PARTIEL
-    phase: 5
+  - texte: 'Le contrôleur de risque doit être indépendant du moteur de détection : même si une configuration produit un signal
+      excellent, elle ne doit jamais pouvoir contourner les limites de risque. FLUXES ne passe aucun ordre.'
+    statut: FAIT
     preuves:
-    - tests/unit/test_contracts.py::test_risk_rejection_overrides_candidates
-    - tests/unit/test_contracts.py::test_verdict_precedence
-    - tests/safety/test_no_order_capability.py::test_no_order_function_defined_or_called
-    reste: contrôleur de risque indépendant (phase 5)
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/contracts/risk.py
+    - tests/unit/test_risk_controller.py::test_a_rejection_prevails_over_everything_else
+    - tests/unit/test_risk_controller.py::test_a_plan_within_every_limit_is_acceptable
+    note: Le contrôleur ne reçoit qu'un plan et l'état du compte, jamais les mérites d'un signal ; un REFUS donne RISK REJECTED
+      quoi qu'il arrive. FLUXES ne passe aucun ordre.
 - id: 11-calculs
   titre: Calculs et sorties du contrôleur de risque
   debut: 'Il doit néanmoins calculer et afficher :'
@@ -129,74 +147,102 @@ sections:
     - tests/unit/test_contracts.py::test_valid_candidate
     reste: calcul par le contrôleur de risque (phase 5) et affichage (phase 7)
   exigences:
-  - Invalidation suggérée.
-  - Méthode de stop.
-  - Méthode d'objectif.
-  - Risque en ticks.
+  - texte: Invalidation suggérée.
+    statut: FAIT
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_a_plan_within_every_limit_is_acceptable
+  - texte: Méthode de stop.
+    statut: FAIT
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_a_plan_within_every_limit_is_acceptable
+  - texte: Méthode d'objectif.
+    statut: FAIT
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_a_plan_within_every_limit_is_acceptable
+  - texte: Risque en ticks.
+    statut: FAIT
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_one_es_with_a_twenty_tick_stop_is_rejected_with_its_costs
   - texte: Risque en dollars.
-    statut: PARTIEL
-    phase: 5
+    statut: FAIT
     preuves:
-    - src/fluxes/core/instruments.py
-    - tests/unit/test_core_instruments.py::test_dollar_value
-    reste: calcul par le contrôleur de risque (phase 5) et affichage (phase 7)
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_one_es_with_a_twenty_tick_stop_is_rejected_with_its_costs
   - texte: Rapport rendement/risque.
-    statut: PARTIEL
-    phase: 5
+    statut: FAIT
     preuves:
-    - src/fluxes/contracts/scenario.py
-    - src/fluxes/contracts/risk.py
-    - tests/unit/test_contracts.py::test_valid_candidate
-    reste: calcul par le contrôleur de risque (phase 5) et affichage (phase 7)
-    note: Objectif gain/risque 1:2 (un idéal, pas un filtre), déclarés par vous le 2026-12-04 (config/risk/apex_50k.yaml).
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_the_reward_risk_ideal_never_changes_the_verdict
   - texte: Commissions estimées.
-    statut: PARTIEL
-    phase: 5
+    statut: FAIT
     preuves:
-    - config/costs.yaml
-    - tests/unit/test_contracts.py::test_costs_are_non_negative
-    reste: calcul par le contrôleur de risque (phase 5) et affichage (phase 7)
-    depend_de:
-    - commissions
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_one_es_with_a_twenty_tick_stop_is_rejected_with_its_costs
   - texte: Slippage estimé.
-    statut: PARTIEL
-    phase: 5
+    statut: FAIT
     preuves:
-    - config/costs.yaml
-    - tests/unit/test_contracts.py::test_costs_are_non_negative
-    reste: calcul par le contrôleur de risque (phase 5) et affichage (phase 7)
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_one_es_with_a_twenty_tick_stop_is_rejected_with_its_costs
   - texte: Risque maximal configuré.
-    statut: PARTIEL
-    phase: 5
+    statut: FAIT
     preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
     - config/risk/apex_50k.yaml
-    - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_and_your_limits
-    reste: affiché avec chaque plan par le contrôleur de risque (phase 5)
-    note: '250 $ par position, commissions et glissement compris (confirmé par vous le 2026-12-04) : déclarés par
-      vous le 2026-12-04 (config/risk/apex_50k.yaml).'
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_one_es_with_a_twenty_tick_stop_is_rejected_with_its_costs
   - texte: Limite de perte journalière configurée.
-    statut: PARTIEL
-    phase: 5
+    statut: FAIT
     preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
     - config/risk/apex_50k.yaml
-    - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_and_your_limits
-    reste: suivie en direct par le contrôleur de risque (phase 5)
-    note: '500 $ par jour, commissions et glissement compris (confirmé par vous le 2026-12-04) : déclarés par vous
-      le 2026-12-04 (config/risk/apex_50k.yaml).'
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_the_daily_limit_counts_the_stop_of_the_plan
   - texte: Nombre de pertes consécutives.
-    statut: PARTIEL
-    phase: 5
+    statut: FAIT
     preuves:
-    - src/fluxes/contracts/risk.py
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
     - config/risk/apex_50k.yaml
-    - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_and_your_limits
-    reste: 'calcul par le contrôleur de risque (phase 5), à partir du résultat de vos positions lu par une lecture
-      seule de votre compte dans Quantower (décidée le 2026-12-04) : composant séparé de la passerelle de marché,
-      sans aucune action possible, à construire puis à essayer sur votre compte (docs/01) ; affichage (phase 7)'
-    note: 'Au plus 2 pertes consécutives par journée de trading : vos limites, déclarées le 2026-12-04 (config/risk/apex_50k.yaml).'
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_two_losses_in_a_row_stop_new_positions
   - texte: Alertes d'exposition.
-    statut: A_FAIRE
-    phase: 5
+    statut: FAIT
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_the_worst_case_raises_the_threshold_before_the_stop
   - texte: Créer une politique de risque configurable pour une évaluation Apex 50K.
     statut: FAIT
     phase: 5
@@ -206,19 +252,18 @@ sections:
     - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_and_your_limits
     - tests/unit/test_config.py::test_complete_verified_policy
     - tests/unit/test_config.py::test_no_cutoff_is_a_decision_and_null_is_not
-    essai_reel: Règles Apex confirmées le 2026-12-04 par le texte officiel « Règles d'évaluation héritées » et la
-      fiche du plan 50K FULL, fournis par vous
-    note: 'Politique complète et vérifiée le 2026-12-04 : règles Apex du texte officiel et vos limites internes
-      (250 $ par position, 500 $ par jour, 2 pertes consécutives par jour, alerte à 750 $ du seuil, aucune heure
-      limite interne, objectif gain/risque 1:2 et repère de 500 $ par jour).'
+    essai_reel: Règles Apex confirmées le 2026-12-04 par le texte officiel « Règles d'évaluation héritées » et la fiche du
+      plan 50K FULL, fournis par vous
+    note: 'Politique complète et vérifiée le 2026-12-04 : règles Apex du texte officiel et vos limites internes (250 $ par
+      position, 500 $ par jour, 2 pertes consécutives par jour, alerte à 750 $ du seuil, aucune heure limite interne, objectif
+      gain/risque 1:2 et repère de 500 $ par jour).'
   - texte: Ne jamais coder définitivement les règles Apex dans le programme.
     statut: FAIT
     phase: 5
     preuves:
     - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_and_your_limits
     - tests/unit/test_config.py::test_complete_verified_policy
-    note: Les règles vivent uniquement dans config/risk/apex_50k.yaml ; elles restent vides tant qu'elles ne sont
-      pas vérifiées.
+    note: Les règles vivent uniquement dans config/risk/apex_50k.yaml ; elles restent vides tant qu'elles ne sont pas vérifiées.
   - texte: Les règles du compte sélectionné doivent être configurables et vérifiées par rapport au produit exact.
     statut: FAIT
     phase: 5
@@ -227,37 +272,49 @@ sections:
     - config/risk/apex_50k.yaml
     - src/fluxes/config/risk_policy.py
     - tests/unit/test_config.py::test_apex_policy_holds_the_legacy_50k_rules_and_your_limits
-    essai_reel: 'Règles confirmées le 2026-12-04 par le texte officiel « Règles d''évaluation héritées » et la fiche
-      du plan 50K FULL, fournis par vous ; politique déclarée vérifiée (verified: true) une fois complète'
-    note: Configurables dans config/risk/*.yaml ; une politique n'est déclarée vérifiée que complète, avec sa source
-      et sa date (contrôlé au chargement).
+    essai_reel: 'Règles confirmées le 2026-12-04 par le texte officiel « Règles d''évaluation héritées » et la fiche du plan
+      50K FULL, fournis par vous ; politique déclarée vérifiée (verified: true) une fois complète'
+    note: Configurables dans config/risk/*.yaml ; une politique n'est déclarée vérifiée que complète, avec sa source et sa
+      date (contrôlé au chargement).
   - texte: RISK ACCEPTABLE
-    statut: PARTIEL
-    phase: 5
+    statut: FAIT
     preuves:
-    - src/fluxes/core/enums.py
-    - tests/unit/test_contracts.py::test_verdict_precedence
-    reste: contrôleur de risque (phase 5)
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_a_plan_within_every_limit_is_acceptable
   - texte: RISK WARNING
-    statut: PARTIEL
-    phase: 5
+    statut: FAIT
     preuves:
-    - src/fluxes/core/enums.py
-    - tests/unit/test_contracts.py::test_verdict_precedence
-    reste: contrôleur de risque (phase 5)
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_unknown_account_values_give_a_warning_never_a_guess
   - texte: RISK REJECTED
-    statut: PARTIEL
-    phase: 5
+    statut: FAIT
     preuves:
-    - src/fluxes/core/enums.py
-    - tests/unit/test_contracts.py::test_verdict_precedence
-    reste: contrôleur de risque (phase 5)
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_one_es_with_a_twenty_tick_stop_is_rejected_with_its_costs
   - texte: Un rejet de risque doit toujours primer sur un scénario haussier ou baissier.
-    statut: PARTIEL
-    phase: 5
+    statut: FAIT
     preuves:
-    - tests/unit/test_contracts.py::test_risk_rejection_overrides_candidates
-    reste: appliqué par le contrôleur de risque (phase 5)
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - src/fluxes/risk/render.py
+    - tests/unit/test_risk_controller.py::test_a_rejection_prevails_over_everything_else
   - texte: Le risque doit être évalué en fonction de l'horizon et du temps de détention envisagés.
-    statut: A_FAIRE
-    phase: 5
+    statut: FAIT
+    preuves:
+    - src/fluxes/risk/controller.py
+    - src/fluxes/risk/account.py
+    - config/risk/apex_50k.yaml
+    - tests/unit/test_risk_controller.py::test_no_new_position_at_the_flat_time_nor_held_beyond_it
+    - config/horizons.yaml
+    note: La sortie au plus tard de l'horizon (scalping, intraday, journée) est vérifiée contre l'heure où tout doit être
+      fermé ; le pire cas du seuil suiveur dépend de l'objectif.
