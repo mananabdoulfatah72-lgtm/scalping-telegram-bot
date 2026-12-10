@@ -32,7 +32,8 @@ absorption:
   continuation_bars: 3          # suivi : nombre de barres suivantes examinees
 
 liquidity:
-  withdrawal_multiple: 3.0      # retrait net estime >= 3 x la mediane de reference (en valeur absolue)
+  withdrawal_multiple: 3.0      # annulations estimees >= 3 x leur mediane de reference, et la liquidite
+                                # affichee pres du meilleur prix a diminue (retiree > ajoutee)
   withdrawal_min:               # et au moins ce nombre de contrats
     ES: 100
     MES: 100
@@ -75,6 +76,7 @@ divergence:
 
 reaction:                       # faits lus par le moteur de contradictions (methode, par. 29 et 30)
   delta_multiple: 2.0           # delta sans progression : |delta| de la barre >= 2 x la mediane des |delta|
+  # par. 30 (sans reaction du prix) : |desequilibre de profondeur moyen| >= dom.pressure_multiple x sa mediane
 
 profile:
   min_bars: 30                  # zones du profil de la seance apres 30 barres

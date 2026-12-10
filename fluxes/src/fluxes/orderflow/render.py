@@ -21,6 +21,7 @@ from fluxes.core.metrics import MetricValue
 from fluxes.core.text import percent
 from fluxes.core.time import NS_PER_MS, NS_PER_S, format_ns_iso, ns_to_zone
 from fluxes.orderflow.analysis import (
+    RULES_CORRECTED,
     AbsorptionCheck,
     AnalysisStep,
     AuctionEdge,
@@ -517,8 +518,9 @@ def analysis_summary_lines(analyzer: SymbolAnalyzer) -> list[str]:
         f"extrême(s) examiné(s) avec une référence complète ({p.baseline_bars} barres) ; suivis : "
         f"{e[EventKind.CONTINUATION]} continuation(s), {e[EventKind.ECHEC_CONTINUATION]} échec(s) de "
         f"continuation, {e[EventKind.SUIVI_INDETERMINE]} indéterminé(s)",
-        f"Liquidité : {e[EventKind.RETRAIT_LIQUIDITE]} retrait(s) net(s) inhabituel(s) à moins de "
-        f"{analyzer.settings.book_near_ticks} ticks du meilleur prix (estimation) ; reconstitution observée "
+        f"Liquidité : {e[EventKind.RETRAIT_LIQUIDITE]} retrait(s) inhabituel(s) (règle corrigée le "
+        f"{RULES_CORRECTED}) à moins de {analyzer.settings.book_near_ticks} ticks du meilleur prix "
+        "(estimation) ; reconstitution observée "
         f"à un prix (exécuté >= {p.liquidity.reconstitution_multiple:g} x l'affiché, au moins "
         f"{analyzer.reconstitution_min} au-delà) sur {t.reconstitutions_observed} côté(s) de barre sur "
         f"{2 * t.book_complete}, dont {e[EventKind.RECONSTITUTION_LIQUIDITE]} inhabituelle(s) (>= "
@@ -556,8 +558,8 @@ def _detector_lines(analyzer: SymbolAnalyzer) -> list[str]:
         f"Accélérations agressives (fenêtre de {p.acceleration.window_seconds} s) : "
         f"{e[EventKind.ACCELERATION_AGRESSIVE]} ; divergences delta / prix : "
         f"{e[EventKind.DIVERGENCE_DELTA_PRIX]} ; delta sans progression du prix : "
-        f"{e[EventKind.DELTA_SANS_PROGRESSION]} ; pression du carnet sans réaction du prix : "
-        f"{e[EventKind.PRESSION_SANS_REACTION]}",
+        f"{e[EventKind.DELTA_SANS_PROGRESSION]} ; déséquilibre du carnet sans réaction du prix (règle "
+        f"corrigée le {RULES_CORRECTED}) : {e[EventKind.PRESSION_SANS_REACTION]}",
         profile[0].upper() + profile[1:],
     ]
 

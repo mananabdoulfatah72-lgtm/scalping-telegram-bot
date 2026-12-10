@@ -698,29 +698,62 @@ def test_delta_without_price_progress(analyzer: SymbolAnalyzer) -> None:
     assert of_kind(analyzer.on_bar(small).events, EventKind.DELTA_SANS_PROGRESSION) == []
 
 
-def test_book_pressure_without_price_reaction(analyzer: SymbolAnalyzer) -> None:
-    feed(analyzer, [make_bar(i, QUIET, ofi=10 if i % 2 else -10, ofi_terms=40) for i in range(5)])
-    step = analyzer.on_bar(make_bar(5, QUIET, ofi=40, ofi_terms=40, mid_change=0))
-    assert len(of_kind(step.events, EventKind.PRESSION_CARNET)) == 1  # the pressure itself is reported too
-    (event,) = of_kind(step.events, EventKind.PRESSION_SANS_REACTION)
+def test_depth_imbalance_without_price_reaction(analyzer: SymbolAnalyzer) -> None:
+    """Section 30, rule corrected on 2026-12-10: an unusual depth imbalance of the displayed book (mean
+    of the bar's snapshots) while the mid-price did not move towards the heavier side. The OFI is no
+    longer read here: its mid-price change is measured on the same quote updates, so an unusual OFI
+    almost always came with a move in its direction and the first rule could not fire."""
+    two = [sample(0, [10], [10]), sample(500, [10], [10])]
+    feed(
+        analyzer,
+        [
+            make_bar(
+                i,
+                QUIET,
+                samples=two,
+                imbalance=0.04 if i % 2 else -0.04,
+                ofi=10 if i % 2 else -10,
+                ofi_terms=40,
+                mid_change=2,
+            )
+            for i in range(5)
+        ],
+    )
+    # unusual OFI and no move, ordinary imbalance: the pressure is reported, not a missing reaction
+    step = analyzer.on_bar(
+        make_bar(5, QUIET, samples=two, imbalance=0.05, ofi=40, ofi_terms=40, mid_change=0)
+    )
+    assert len(of_kind(step.events, EventKind.PRESSION_CARNET)) == 1
+    assert of_kind(step.events, EventKind.PRESSION_SANS_REACTION) == []
+    # unusual imbalance towards the bid (0.15 >= 3 x the median 0.04) and the mid-price did not rise
+    (event,) = of_kind(
+        analyzer.on_bar(make_bar(6, QUIET, samples=two, imbalance=0.15, mid_change=0)).events,
+        EventKind.PRESSION_SANS_REACTION,
+    )
     check_contract(event)
     assert (event.nature, event.sens) == (Nature.FAIT_OBSERVE, Sens.BID)
-    assert (facts(event)["desequilibre_flux_meilleurs_prix"], facts(event)["variation_prix_moyen_ticks"]) == (
-        40,
+    f = facts(event)
+    assert (f["desequilibre_moyen_barre"], f["variation_prix_moyen_ticks"], f["instantanes_lus"]) == (
+        0.15,
         0.0,
+        2,
     )
-    assert "aucune hausse" in event.text
-    moved = analyzer.on_bar(make_bar(6, QUIET, ofi=40, ofi_terms=40, mid_change=4))
-    assert of_kind(moved.events, EventKind.PRESSION_CARNET) and not of_kind(
-        moved.events, EventKind.PRESSION_SANS_REACTION
+    assert (f["reference_mediane_desequilibre_absolu"], f["rapport_a_la_reference"]) == (0.04, 3.75)
+    assert (
+        "déséquilibre du carnet côté bid sans réaction du prix" in event.text
+        and "aucune hausse" in event.text
     )
+    moved = analyzer.on_bar(make_bar(7, QUIET, samples=two, imbalance=0.15, mid_change=4))  # it rose
+    assert of_kind(moved.events, EventKind.PRESSION_SANS_REACTION) == []
     (ask,) = of_kind(
-        analyzer.on_bar(make_bar(7, QUIET, ofi=-45, ofi_terms=40, mid_change=1)).events,
+        analyzer.on_bar(make_bar(8, QUIET, samples=two, imbalance=-0.16, mid_change=1)).events,
         EventKind.PRESSION_SANS_REACTION,
     )
     assert ask.sens is Sens.ASK and facts(ask)["variation_prix_moyen_ticks"] == 0.5
-    quiet = analyzer.on_bar(make_bar(8, QUIET, ofi=12, ofi_terms=40, mid_change=-3))  # not unusual
-    assert of_kind(quiet.events, EventKind.PRESSION_SANS_REACTION) == []
+    usual = analyzer.on_bar(make_bar(9, QUIET, samples=two, imbalance=0.05, mid_change=-3))  # median 0.15
+    assert of_kind(usual.events, EventKind.PRESSION_SANS_REACTION) == []
+    few = analyzer.on_bar(make_bar(10, QUIET, samples=two[:1], imbalance=0.9, mid_change=0))  # 1 snapshot
+    assert of_kind(few.events, EventKind.PRESSION_SANS_REACTION) == []
 
 
 # ================================================================== 4.4 E: volume profile

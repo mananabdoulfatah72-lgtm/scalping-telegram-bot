@@ -2,6 +2,14 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-10 - Order flow v1 : retrait de liquidité et déséquilibre sans réaction corrigés
+
+* Les deux règles d'origine ne pouvaient pas se déclencher sur ES (fiche `orderflow_v1.md` §31) :
+  retrait de liquidité = annulations estimées inhabituelles et liquidité affichée en baisse (§7) ; sans
+  réaction du prix = déséquilibre de profondeur moyen inhabituel du carnet sans variation du prix moyen
+  vers le côté le plus chargé (§30). Mêmes paramètres, même identifiant de formule : l'empreinte des
+  tables ne change pas ; aucune fiche de configuration ne se déclenche sur ces événements.
+
 ## En cours - Phases 2 à 4 (2026-12-04)
 
 Les sources sont opérationnelles en direct ; les moteurs analytiques sont en cours (`docs/08`).

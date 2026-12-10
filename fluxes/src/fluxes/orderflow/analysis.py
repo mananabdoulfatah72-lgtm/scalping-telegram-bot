@@ -44,7 +44,10 @@ from fluxes.orderflow.kinds import EVENT_CODES as _CODES
 from fluxes.orderflow.kinds import EventKind as EventKind
 
 FORMULA_ID: Final = "orderflow_v1"
-"""Every computed fact references docs/formulas/orderflow_v1.md."""
+"""Every computed fact references docs/formulas/orderflow_v1.md (rules of its sections 7 and 30
+corrected on 2026-12-10: section 31)."""
+RULES_CORRECTED: Final = "2026-12-10"
+"""Date of the correction of the withdrawal and no-reaction rules, shown in the summary of an analysis."""
 _EVENTS_REMEMBERED: Final = 240
 """Bars whose event ids are kept, to say which events a late trade made incomplete."""
 
@@ -312,8 +315,11 @@ class SymbolAnalyzer:
             BookSide.ASK: deque(maxlen=n),
         }
         """Aggressive volumes per price (> 0) against each side, in the previous complete bars."""
-        self._net: dict[BookSide, deque[int]] = {BookSide.BID: deque(maxlen=n), BookSide.ASK: deque(maxlen=n)}
-        """Absolute net withdrawal estimate of each side, in the previous complete book flows."""
+        self._cancelled: dict[BookSide, deque[int]] = {
+            BookSide.BID: deque(maxlen=n),
+            BookSide.ASK: deque(maxlen=n),
+        }
+        """Estimated cancellations of each side near the best price, in the previous complete book flows."""
         self._refills: dict[BookSide, deque[int]] = {
             BookSide.BID: deque(maxlen=n),
             BookSide.ASK: deque(maxlen=n),
@@ -788,32 +794,37 @@ class SymbolAnalyzer:
         q = self.params.liquidity
         for flow in flows:
             side_fr = "bid" if flow.side is BookSide.BID else "ask"
-            history = self._net[flow.side]
-            net = flow.net_withdrawal
-            if len(history) >= self.params.baseline_bars and net >= self.withdrawal_min:
+            history = self._cancelled[flow.side]
+            cancelled = flow.cancelled_estimate
+            change = flow.added - flow.removed  # < 0: the displayed liquidity near the best decreased
+            if len(history) >= self.params.baseline_bars and cancelled >= self.withdrawal_min and change < 0:
                 median = _median(history)
-                if net >= q.withdrawal_multiple * median:
-                    ratio_text = f"{net / median:.1f} x" if median else "au-dessus de"
+                if median > 0 and cancelled >= q.withdrawal_multiple * median:
+                    ratio = round(cancelled / median, 3)
                     text = (
-                        f"retrait net de liquidité côté {side_fr} près du meilleur prix (estimation) : "
-                        f"{flow.cancelled_estimate} contrats retirés hors exécutions, {flow.added} ajoutés, "
-                        f"soit {net} de plus retirés qu'ajoutés ({ratio_text} la médiane {median:g} des "
-                        f"{len(history)} barres "
-                        "précédentes, en valeur absolue) ; liquidité affichée, jamais garantie"
+                        f"retrait de liquidité inhabituel côté {side_fr} près du meilleur prix "
+                        f"(estimation) : {cancelled} contrats retirés hors exécutions ({ratio:.1f} x la "
+                        f"médiane {median:g} des {len(history)} barres précédentes), et plus de liquidité "
+                        f"retirée ({flow.removed}, exécutions comprises) qu'ajoutée ({flow.added}) ; "
+                        "liquidité affichée, jamais garantie"
                     )
                     facts: tuple[MetricValue, ...] = (
                         self._fact(bar, "liquidite_ajoutee_pres_du_meilleur", flow.added, Unit.CONTRACTS),
                         self._fact(bar, "liquidite_retiree_pres_du_meilleur", flow.removed, Unit.CONTRACTS),
+                        self._fact(bar, "variation_liquidite_pres_du_meilleur", change, Unit.CONTRACTS),
                         self._fact(bar, "volume_execute_contre_ce_cote", flow.executed, Unit.CONTRACTS),
+                        self._fact(bar, "annulations_estimees", cancelled, Unit.CONTRACTS, estimated=True),
+                        self._fact(
+                            bar, "retrait_net_estime", flow.net_withdrawal, Unit.CONTRACTS, estimated=True
+                        ),
                         self._fact(
                             bar,
-                            "annulations_estimees",
-                            flow.cancelled_estimate,
+                            "reference_mediane_annulations_estimees",
+                            median,
                             Unit.CONTRACTS,
                             estimated=True,
                         ),
-                        self._fact(bar, "retrait_net_estime", net, Unit.CONTRACTS, estimated=True),
-                        self._fact(bar, "reference_mediane_retrait_net_absolu", median, Unit.CONTRACTS),
+                        self._fact(bar, "rapport_a_la_reference", ratio, Unit.RATIO, estimated=True),
                     )
                     params = {
                         "multiple_retrait": q.withdrawal_multiple,
@@ -908,7 +919,7 @@ class SymbolAnalyzer:
             ):
                 self._levels[side].append(values)
         for flow in flows:
-            self._net[flow.side].append(abs(flow.net_withdrawal))
+            self._cancelled[flow.side].append(flow.cancelled_estimate)
             best = self._refill(flow)
             self._refills[flow.side].append(best[0] if best is not None else 0)
 

@@ -429,8 +429,8 @@ class DivergenceAnalysis(Strict):
 
 
 class ReactionAnalysis(Strict):
-    """Delta without price progress (section 29 of the method); the book pressure without price reaction
-    (section 30) reuses the threshold of the pressure."""
+    """Delta without price progress (section 29 of the method); the depth imbalance of the displayed book
+    without price reaction (section 30) reuses the threshold of the book pressure (dom.pressure_multiple)."""
 
     delta_multiple: float = Field(gt=0)
 

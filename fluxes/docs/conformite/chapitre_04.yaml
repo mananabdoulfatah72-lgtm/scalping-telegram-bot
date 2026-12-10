@@ -1303,6 +1303,7 @@ sections:
     - docs/formulas/orderflow_v1.md
     - config/orderflow.yaml
     - tests/unit/test_orderflow_analysis.py::test_withdrawal_is_an_estimate_and_reconstitution_an_observation
+    - tests/unit/test_orderflow_analysis.py::test_withdrawal_when_more_is_added_than_cancelled_in_every_bar
     - tests/unit/test_orderflow_analysis.py::test_no_withdrawal_event_before_a_full_reference
     essai_reel: 'Rejeu de l''heure ES enregistrée (2026-12-04) : analyse v1 sans arrêt, barres identiques à celles
       du direct.'
@@ -1311,8 +1312,10 @@ sections:
     depend_de:
     - rithmic
     - historique
-    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Retrait
-      net estimé inhabituel par rapport à la médiane des barres complètes précédentes. §7.'
+    note: 'Analyse order flow v1, NON VALIDÉE STATISTIQUEMENT : seuils de départ dans config/orderflow.yaml. Annulations
+      estimées inhabituelles par rapport à la médiane des barres complètes précédentes, et liquidité affichée en baisse
+      près du meilleur prix (règle corrigée le 2026-12-10 : la règle d''origine ne pouvait pas se déclencher sur ES).
+      §7 et §31.'
   - texte: Reconstitution de liquidité.
     statut: PARTIEL
     phase: 4

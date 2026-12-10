@@ -144,6 +144,8 @@ class OrderFlowDetectors:
         self._depth: dict[BookSide, deque[float]] = {BID: deque(maxlen=n), ASK: deque(maxlen=n)}
         self._rapid: deque[int] = deque(maxlen=n)
         self._imbalance_moves: deque[float] = deque(maxlen=n)
+        self._imbalance_levels: deque[float] = deque(maxlen=n)
+        """|Mean depth imbalance| of the previous bars read with enough snapshots (no-reaction reference)."""
         self._last_imbalance: tuple[int, float] | None = None
         self._windows: dict[AggressorSide, deque[int]] = {BUY: deque(maxlen=n), SELL: deque(maxlen=n)}
         self._deltas: deque[int] = deque(maxlen=n)
@@ -184,6 +186,7 @@ class OrderFlowDetectors:
             self._depth[side].append(stats.mean)
         busiest, updates = self._rapid_changes(bar, prices_ok, events)
         imbalance_change = self._imbalance_change(bar, snapshots_ok, events)
+        self._no_reaction(bar, snapshots_ok, events)
 
         crossings: tuple[m.Crossing, ...] = ()
         windows: dict[AggressorSide, m.WindowPeak] = {}
@@ -322,9 +325,6 @@ class OrderFlowDetectors:
             median = _median(ref)
             if median > 0 and abs(ofi) >= q.pressure_multiple * median:
                 events.append(self._pressure_event(bar, ofi, per_depth, median))
-                move = bar.mid_change_half_ticks
-                if move is not None and move * ofi <= 0:  # the mid-price did not move with the pressure
-                    events.append(self._no_reaction_event(bar, ofi, move, median))
         ref.append(abs(ofi))
         return ofi, per_depth
 
@@ -365,23 +365,44 @@ class OrderFlowDetectors:
             Sens.BID if ofi > 0 else Sens.ASK,
         )
 
-    def _no_reaction_event(self, bar: FlowBar, ofi: int, move: int, median: float) -> FlowEvent:
-        side, way = ("bid", "aucune hausse") if ofi > 0 else ("ask", "aucune baisse")
+    def _no_reaction(self, bar: FlowBar, snapshots_ok: bool, events: list[FlowEvent]) -> None:
+        """Unusual depth imbalance of the displayed book (mean of the bar's snapshots) while the mid-price
+        did not move towards the heavier side (section 30 of the method)."""
+        current = bar.mean_imbalance
+        if not snapshots_ok or current is None:
+            return
+        ref = self._imbalance_levels
+        move = bar.mid_change_half_ticks
+        if len(ref) == self.n and move is not None:
+            median = _median(ref)
+            multiple = self.host.params.dom.pressure_multiple  # the threshold of the book pressure
+            if median > 0 and abs(current) >= multiple * median and move * current <= 0:
+                events.append(self._no_reaction_event(bar, current, move, median))
+        ref.append(abs(current))
+
+    def _no_reaction_event(self, bar: FlowBar, imbalance: float, move: int, median: float) -> FlowEvent:
+        side, way = ("bid", "aucune hausse") if imbalance > 0 else ("ask", "aucune baisse")
+        levels = self.host.settings.book_levels
         text = (
-            f"pression du carnet côté {side} sans réaction du prix : OFI de {ofi:+d} contrats "
-            f"({abs(ofi) / median:.1f} x la médiane {median:g} des |OFI| de référence), mais le prix moyen "
-            f"(milieu du meilleur bid et du meilleur ask) a varié de {move / 2:+g} tick(s) sur les mêmes "
-            f"{bar.ofi_terms} mises à jour des meilleurs prix : {way}. Fait observé : la relation entre OFI "
-            "et variation du prix (Cont, Kukanov et Stoikov 2014) ne s'est pas vérifiée sur cette barre"
+            f"déséquilibre du carnet côté {side} sans réaction du prix : déséquilibre de profondeur moyen "
+            f"de {imbalance:+.3f} ({levels} meilleurs niveaux, moyenne de {len(bar.book_samples)} "
+            f"instantanés de Quantower), {abs(imbalance) / median:.1f} x la médiane {median:.3f} des barres "
+            "de référence, mais le prix moyen (milieu du meilleur bid et du meilleur ask) a varié de "
+            f"{move / 2:+g} tick(s) sur la barre : {way}. Liquidité affichée, jamais garantie"
         )
         facts = (
-            self._fact(bar, "desequilibre_flux_meilleurs_prix", ofi, Unit.CONTRACTS),
+            self._fact(bar, "desequilibre_moyen_barre", round(imbalance, 6), Unit.RATIO),
             self._fact(bar, "variation_prix_moyen_ticks", move / 2, Unit.TICKS),
-            self._fact(bar, "mises_a_jour_des_meilleurs_prix", bar.ofi_terms, Unit.COUNT),
-            self._fact(bar, "reference_mediane_ofi_absolu", median, Unit.CONTRACTS),
-            self._fact(bar, "rapport_a_la_reference", self._ratio(abs(ofi), median), Unit.RATIO),
+            self._fact(bar, "instantanes_lus", len(bar.book_samples), Unit.COUNT),
+            self._fact(bar, "reference_mediane_desequilibre_absolu", round(median, 6), Unit.RATIO),
+            self._fact(bar, "rapport_a_la_reference", self._ratio(abs(imbalance), median), Unit.RATIO),
         )
-        params = {"multiple": self.host.params.dom.pressure_multiple, "barres_reference": self.n}
+        params = {
+            "multiple": self.host.params.dom.pressure_multiple,
+            "barres_reference": self.n,
+            "niveaux": levels,
+            "instantanes_min": self.host.params.dom.min_snapshots,
+        }
         return self._event(
             bar,
             EventKind.PRESSION_SANS_REACTION,
@@ -391,7 +412,7 @@ class OrderFlowDetectors:
             (),
             params,
             None,
-            Sens.BID if ofi > 0 else Sens.ASK,
+            Sens.BID if imbalance > 0 else Sens.ASK,
         )
 
     def _depth_stats(self, bar: FlowBar) -> dict[BookSide, m.DepthStats]:

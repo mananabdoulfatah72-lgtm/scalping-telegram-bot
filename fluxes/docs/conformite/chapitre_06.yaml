@@ -362,16 +362,15 @@ sections:
     - docs/formulas/orderflow_v1.md
     - docs/formulas/contradictions_v1.md
     - tests/unit/test_contradictions.py::test_examples_2_3_and_5_read_the_order_flow_facts
-    - tests/unit/test_orderflow_detectors.py::test_book_pressure_without_price_reaction
-    - tests/unit/test_orderflow_detectors.py::test_the_mid_price_change_follows_the_ofi_terms
+    - tests/unit/test_orderflow_detectors.py::test_depth_imbalance_without_price_reaction
     reste: analyse de vos tables de fusion réelles (fluxes orderflow rejouer --resultats, puis fluxes contradictions analyser)
       ; comparaison avec et sans blocage en mode shadow, hors échantillon (phase 6)
     depend_de:
     - rithmic
     - historique
-    note: 'Règle PRESSION_SANS_REACTION, sur l''événement order flow du même nom (orderflow_v1 §30) : pression du carnet aux
-      meilleurs prix inhabituelle (OFI) sans variation du prix moyen dans son sens, mesurée sur les mêmes mises à jour des
-      meilleurs prix.'
+    note: 'Règle PRESSION_SANS_REACTION, sur l''événement order flow du même nom (orderflow_v1 §30, règle corrigée le
+      2026-12-10) : déséquilibre de profondeur moyen du carnet inhabituel (instantanés de la barre) sans variation du prix
+      moyen vers le côté le plus chargé. La règle d''origine (OFI) ne pouvait pas se déclencher sur ES (§31).'
   - texte: Snapshot options périmé alors que le futures est en direct.
     statut: PARTIEL
     phase: 5

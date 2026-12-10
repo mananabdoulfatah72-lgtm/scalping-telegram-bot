@@ -1,5 +1,8 @@
 # Order flow v1 : méthode, formules, unités, limites
 
+Règles du retrait de liquidité (§7) et du déséquilibre du carnet sans réaction du prix (§30)
+corrigées le 2026-12-10 : §31.
+
 **Statut : NON VALIDÉ STATISTIQUEMENT.** Les paramètres de `config/orderflow.yaml` sont des valeurs
 de départ ; ils se calibrent sur des rejeux réels, jamais sur un réglage visuel de plateforme.
 Chaque événement porte la mention « NON VALIDÉ STATISTIQUEMENT ».
@@ -101,12 +104,15 @@ chaque barre (`flux_carnet`). La liquidité affichée n'est jamais une liquidit�
 
 ## 7. Retrait de liquidité (événement)
 
-`RETRAIT_LIQUIDITE`, nature **estimation**, quand, pour un côté :
-`retrait_net_estime >= withdrawal_min` (contrats, par racine) **et**
-`retrait_net_estime >= withdrawal_multiple x reference_mediane_retrait_net_absolu`, où la référence
-est la médiane des valeurs absolues de `retrait_net_estime` de ce côté sur les `baseline_bars`
-barres précédentes au flux du carnet complet. Pas d'événement tant que la référence n'a pas ses
-`baseline_bars` barres.
+`RETRAIT_LIQUIDITE`, nature **estimation**, quand, pour un côté (règle corrigée le 2026-12-10) :
+`annulations_estimees >= withdrawal_min` (contrats, par racine) **et**
+`annulations_estimees >= withdrawal_multiple x reference_mediane_annulations_estimees`, où la
+référence est la médiane de `annulations_estimees` de ce côté sur les `baseline_bars` barres
+précédentes au flux du carnet complet (référence nulle : pas d'événement) **et**
+`variation_liquidite_pres_du_meilleur = ajoutée - retirée < 0` : la liquidité affichée près du
+meilleur prix a diminué pendant la barre (fait observé). Pas d'événement tant que la référence n'a
+pas ses `baseline_bars` barres. `rapport_a_la_reference` = annulations estimées / référence.
+`retrait_net_estime` reste un fait de l'événement et de chaque barre.
 
 ## 8. Reconstitution de liquidité (événement)
 
@@ -208,7 +214,9 @@ Provenance : `INTERNALLY_CALCULATED` (calcul fixe sur des données observées) s
 | retrait de liquidité | `liquidite_ajoutee_pres_du_meilleur`, `liquidite_retiree_pres_du_meilleur` | contrats | calculé |
 | | `volume_execute_contre_ce_cote` | contrats | calculé |
 | | `annulations_estimees`, `retrait_net_estime` | contrats | `MODEL_ESTIMATED` |
-| | `reference_mediane_retrait_net_absolu` | contrats | calculé |
+| | `variation_liquidite_pres_du_meilleur` | contrats | calculé |
+| | `reference_mediane_annulations_estimees` | contrats | `MODEL_ESTIMATED` |
+| | `rapport_a_la_reference` | rapport | `MODEL_ESTIMATED` |
 | reconstitution | `prix` | points | calculé |
 | | `volume_execute_au_prix`, `quantite_affichee_maximale_au_prix` | contrats | calculé |
 | | `execute_au_dela_de_l_affiche`, `ajoute_au_prix_pres_du_meilleur` | contrats | calculé |
@@ -459,18 +467,44 @@ positif, `VENTE` sinon) quand :
 Exige le côté agresseur de chaque transaction (comme le delta). Le moteur de contradictions le lit
 comme une contradiction entre le flux agressif et le prix (`docs/formulas/contradictions_v1.md`).
 
-## 30. Pression du carnet sans réaction du prix (ajouté le 2026-12-09)
+## 30. Déséquilibre du carnet sans réaction du prix (ajouté le 2026-12-09, règle corrigée le 2026-12-10)
 
-Exemple du cahier : « Déséquilibre DOM important sans réaction du prix ». Quand la pression du
-carnet de la barre est inhabituelle (événement `PRESSION_CARNET`, §18), FLUXES compare son OFI à la
-variation du prix moyen (milieu du meilleur bid et du meilleur ask) sur exactement les mêmes mises à
-jour des meilleurs prix : la somme, sur chaque terme de l'OFI, de la variation de (meilleur bid +
-meilleur ask), en demi-ticks (`mid_change_half_ticks` de la barre). Cont, Kukanov et Stoikov (2014)
-décrivent une relation positive entre l'OFI et la variation du prix moyen sur le même intervalle.
+Exemple du cahier : « Déséquilibre DOM important sans réaction du prix ». Mesure : le déséquilibre
+de profondeur moyen de la barre, `desequilibre_moyen_barre` = moyenne, sur les instantanés du carnet
+de Quantower reçus dans la barre, de (bid - ask) / (bid + ask) sur les `book_levels` meilleurs
+niveaux (le même que §21), comparé à la variation du prix moyen (milieu du meilleur bid et du
+meilleur ask) sur la barre, `variation_prix_moyen_ticks` (`mid_change_half_ticks` / 2).
 
-Événement `PRESSION_SANS_REACTION` (fait observé, sens `BID` pour un OFI positif, `ASK` sinon) quand
-le prix moyen n'a pas varié dans le sens de l'OFI : variation `<= 0` pour un OFI positif, `>= 0` pour
-un OFI négatif. Mêmes données requises que la pression (§16), même référence. Une cotation
-incomplète ou une perte de message interrompt la chaîne des cotations : la transition manquante
-n'entre ni dans l'OFI ni dans la variation du prix moyen.
+Événement `PRESSION_SANS_REACTION` (fait observé, sens `BID` si le déséquilibre est positif, `ASK`
+sinon) quand : la barre a au moins `dom.min_snapshots` instantanés et aucun écart de prix (§16) ;
+la référence, médiane de |`desequilibre_moyen_barre`| sur les `baseline_bars` barres précédentes
+lues de la même façon, est complète et non nulle (`reference_mediane_desequilibre_absolu`) ;
+|déséquilibre| `>= dom.pressure_multiple x` référence (le seuil de la pression du carnet, §18, comme
+la règle d'origine) ; et le prix moyen n'a pas varié vers le
+côté le plus chargé : variation `<= 0` pour un déséquilibre positif, `>= 0` pour un déséquilibre
+négatif. Faits : `desequilibre_moyen_barre`, `variation_prix_moyen_ticks`, `instantanes_lus`,
+`reference_mediane_desequilibre_absolu`, `rapport_a_la_reference`. Liquidité affichée, jamais
+garantie : un déséquilibre affiché peut être retiré avant d'être exécuté.
 
+## 31. Correction du 2026-12-10 : ce qui a changé et pourquoi
+
+Les deux règles d'origine ne pouvaient pas produire d'événement sur ES ; elles ont été corrigées le
+2026-12-10, avant tout résultat de configuration jugé, sans lien avec un résultat de trading.
+
+* Retrait de liquidité (§7). Règle d'origine : `retrait_net_estime >= withdrawal_multiple x` la
+  médiane de |`retrait_net_estime`|. Sur ES, presque chaque barre ajoute plus de liquidité près du
+  meilleur prix qu'elle n'en annule (ce qui est exécuté est remplacé) : le retrait net estimé est
+  négatif, de l'ordre du volume exécuté, et la condition n'était pratiquement jamais remplie. Règle
+  corrigée : annulations estimées inhabituelles **et** liquidité affichée en baisse.
+* Sans réaction du prix (§30). Règle d'origine : OFI inhabituel sans variation du prix moyen dans son
+  sens. L'OFI et la variation du prix moyen sont mesurés sur les mêmes mises à jour des meilleurs
+  prix ; un changement de meilleur prix entre dans l'OFI avec toute la quantité affichée : un OFI
+  inhabituel va presque toujours avec une variation dans son sens. Règle corrigée : déséquilibre de
+  profondeur moyen inhabituel (DOM), comme l'exemple du cahier. La pression du carnet (§18,
+  `PRESSION_CARNET`) ne change pas.
+
+Mêmes paramètres et même identifiant de formule : l'empreinte des tables de fusion ne change pas.
+Aucune fiche de configuration ne se déclenche sur ces deux événements : leurs positions et leurs
+résultats ne changent pas. Une table refaite après la correction diffère d'une table plus ancienne
+sur ces deux événements et sur les blocages du moteur de contradictions qui lisent
+`PRESSION_SANS_REACTION` (mesurés à part) ; l'état du code d'un rejeu se lit dans l'historique Git.

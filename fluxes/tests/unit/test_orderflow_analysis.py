@@ -390,6 +390,7 @@ def test_withdrawal_is_an_estimate_and_reconstitution_an_observation(
     analyzer: SymbolAnalyzer, settings: OrderFlowSettings, cfg: FluxesConfig
 ) -> None:
     # reference: 5 complete book flows; bid: 25 removed with 5 executed = 20 cancelled, 10 added -> net 10
+    # (median of the estimated cancellations of the bid: 20)
     quiet = {P + 1: (0, 2, 0, 1), P: (5, 0, 1, 0)}
     reference = [
         bar(i, quiet, level_flow=_flow(LevelFlow(10, 25, 30), LevelFlow(10, 12, 8))) for i in range(5)
@@ -406,9 +407,13 @@ def test_withdrawal_is_an_estimate_and_reconstitution_an_observation(
     assert withdrawal.nature is Nature.ESTIMATION
     facts = {f.name: f for f in withdrawal.facts}
     assert (
-        facts["retrait_net_estime"].value == 100 and facts["reference_mediane_retrait_net_absolu"].value == 10
+        facts["retrait_net_estime"].value == 100
+        and facts["reference_mediane_annulations_estimees"].value == 20
     )
+    assert facts["variation_liquidite_pres_du_meilleur"].value == -105
+    assert facts["rapport_a_la_reference"].value == 5.0
     assert facts["annulations_estimees"].provenance is Provenance.MODEL_ESTIMATED
+    assert facts["reference_mediane_annulations_estimees"].provenance is Provenance.MODEL_ESTIMATED
     assert facts["liquidite_retiree_pres_du_meilleur"].provenance is Provenance.INTERNALLY_CALCULATED
     assert "liquidité affichée, jamais garantie" in withdrawal.text
     refill = kinds[EventKind.RECONSTITUTION_LIQUIDITE]
@@ -438,7 +443,8 @@ def test_withdrawal_is_an_estimate_and_reconstitution_an_observation(
     lines = analysis_summary_lines(analyzer)
     assert lines[0].startswith("--- Analyse order flow v1 ESZ6 : NON VALIDÉE STATISTIQUEMENT")
     assert lines[5] == (
-        "Liquidité : 1 retrait(s) net(s) inhabituel(s) à moins de 10 ticks du meilleur prix (estimation) ; "
+        "Liquidité : 1 retrait(s) inhabituel(s) (règle corrigée le 2026-12-10) à moins de 10 ticks du "
+        "meilleur prix (estimation) ; "
         "reconstitution observée à un prix (exécuté >= 2 x l'affiché, au moins 10 au-delà) sur 1 côté(s) "
         "de barre sur 12, dont 1 inhabituelle(s) (>= 3 x la médiane des 5 barres précédentes)"
     )
@@ -467,6 +473,32 @@ def test_a_reconstitution_seen_in_every_bar_is_not_an_event(analyzer: SymbolAnal
     check_event_contract(event)
     assert analyzer.totals.reconstitutions_observed == 7
     assert analyzer.totals.events[EventKind.RECONSTITUTION_LIQUIDITE] == 1
+
+
+def test_withdrawal_when_more_is_added_than_cancelled_in_every_bar(analyzer: SymbolAnalyzer) -> None:
+    """In ES, more is added near the best price than cancelled in almost every bar (what is executed is
+    refilled): the estimated net withdrawal is negative, so the first rule (net withdrawal >= 3 x the
+    median of its absolute value) could not fire. Rule corrected on 2026-12-10: unusual estimated
+    cancellations while the displayed liquidity near the best price decreased (more removed than added)."""
+    quiet = {P + 1: (0, 2, 0, 1), P: (600, 0, 1, 0)}  # 600 sold against the bid
+    usual = _flow(LevelFlow(1000, 1100, 30), LevelFlow(10, 12, 8))  # bid: 500 cancelled, net -500
+    steps = [analyzer.on_bar(bar(i, quiet, level_flow=usual)) for i in range(5)]
+    assert all(step.bar.flows[0].net_withdrawal == -500 for step in steps)
+    assert not [e for step in steps for e in step.events if e.kind is EventKind.RETRAIT_LIQUIDITE]
+    # pulled: 1800 cancelled (3.6 x the median 500) and 2400 removed for 2000 added; the net is still < 0
+    pulled = analyzer.on_bar(bar(5, quiet, level_flow=_flow(LevelFlow(2000, 2400, 30), LevelFlow(10, 12, 8))))
+    assert pulled.bar.flows[0].net_withdrawal == -200
+    (event,) = [e for e in pulled.events if e.kind is EventKind.RETRAIT_LIQUIDITE]
+    assert (event.nature, event.sens) == (Nature.ESTIMATION, Sens.BID)
+    facts = {f.name: f.value for f in event.facts}
+    assert (facts["annulations_estimees"], facts["reference_mediane_annulations_estimees"]) == (1800, 500)
+    assert (facts["variation_liquidite_pres_du_meilleur"], facts["rapport_a_la_reference"]) == (-400, 3.6)
+    assert "retrait de liquidité inhabituel côté bid" in event.text
+    check_event_contract(event)
+    # as many cancellations, but more added than removed (the orders were replaced): not a withdrawal
+    churn = analyzer.on_bar(bar(6, quiet, level_flow=_flow(LevelFlow(3000, 2400, 30), LevelFlow(10, 12, 8))))
+    assert churn.bar.flows[0].cancelled_estimate == 1800
+    assert not [e for e in churn.events if e.kind is EventKind.RETRAIT_LIQUIDITE]
 
 
 def test_no_withdrawal_event_before_a_full_reference(analyzer: SymbolAnalyzer) -> None:
