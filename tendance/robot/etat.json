@@ -2,8 +2,8 @@
   "comptes": {
     "melange": {
       "debut": "2026-09-25",
-      "derniere_date": "2026-12-09",
-      "solde": 47689.398953236,
+      "derniere_date": "2026-12-10",
+      "solde": 48066.717040940996,
       "plus_haut": 50276.00947498293,
       "positions": {
         "Dollar australien": -1.0,
@@ -20,9 +20,9 @@
     },
     "tendance": {
       "debut": "2026-09-25",
-      "derniere_date": "2026-12-09",
-      "solde": 49672.98655335817,
-      "plus_haut": 50701.26961529191,
+      "derniere_date": "2026-12-10",
+      "solde": 50905.16176303612,
+      "plus_haut": 50905.16176303612,
       "positions": {
         "Taux 2 ans": -1.0,
         "Euro": -1.0,
