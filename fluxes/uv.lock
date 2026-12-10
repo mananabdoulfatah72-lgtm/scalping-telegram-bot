@@ -131,6 +131,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
+    { name = "numpy" },
     { name = "pydantic" },
     { name = "python-dotenv" },
     { name = "pyyaml" },
@@ -140,7 +141,6 @@ dependencies = [
 [package.optional-dependencies]
 analytics = [
     { name = "duckdb" },
-    { name = "numpy" },
     { name = "polars" },
     { name = "pyarrow" },
     { name = "scipy" },
@@ -163,7 +163,7 @@ dev = [
 requires-dist = [
     { name = "duckdb", marker = "extra == 'analytics'", specifier = ">=1.4" },
     { name = "httpx", specifier = ">=0.28,<1" },
-    { name = "numpy", marker = "extra == 'analytics'", specifier = ">=2.3" },
+    { name = "numpy", specifier = ">=2.3" },
     { name = "polars", marker = "extra == 'analytics'", specifier = ">=1.34" },
     { name = "protobuf", marker = "extra == 'rithmic'", specifier = ">=6.31" },
     { name = "pyarrow", marker = "extra == 'analytics'", specifier = ">=21" },

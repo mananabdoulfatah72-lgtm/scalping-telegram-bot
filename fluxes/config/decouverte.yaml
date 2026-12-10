@@ -1,0 +1,38 @@
+# FLUXES - moteur de decouverte v1 (recherche de nouvelles confluences). Methode : docs/formulas/decouverte_v1.md
+#
+# Le moteur cherche, dans les tables de fusion de vos rejeux, des regles d'une ou deux conditions connues a la
+# cloture d'une barre (etats des moteurs, evenements du flux ES), pour chaque sens et chaque horizon, avec les
+# resultats nets de commissions et de glissement. Trois temps, jamais melanges :
+#   1. exploration : les seances les plus anciennes (exploration_share) ; tout y est cherche ;
+#   2. validation : les seances les plus recentes, apres un embargo, jamais vues par l'exploration ; seules les
+#      max_candidates meilleures regles y sont jugees (bootstrap par journees, correction de Holm) ;
+#   3. test : les seances APRES le gel d'une candidate validee (fluxes confluences geler), comme toute confluence.
+# Aucun verdict ne dit « rentable ». Rien n'est un signal. FLUXES ne passe aucun ordre.
+# Conventions fixees AVANT toute execution, jamais ajustees sur les resultats.
+schema_version: 1
+status: PROVISIONAL             # seule valeur acceptee
+
+instrument: ES                  # racine etudiee (le contrat le plus present chaque jour)
+max_conditions: 2               # regles de 1 ou 2 conditions (au-dela, le nombre d'hypotheses explose)
+exploration_share: 0.6          # part des seances, les plus anciennes, reservee a l'exploration
+embargo_days: 1                 # seances ecartees entre l'exploration et la validation
+min_exploration_days: 10        # en dessous, aucune recherche (sauf --diagnostic, qui n'ecrit rien)
+min_validation_days: 10         # en dessous, aucune validation : les regles restent EXPLORATOIRES
+
+min_present: 30                 # barres ou la regle est reunie, au moins, dans chaque bloc
+min_present_days: 5             # seances distinctes ou elle est reunie, au moins
+min_compared: 30                # barres de chaque groupe de comparaison (absente, chaque condition retiree)
+
+max_candidates: 20              # regles envoyees de l'exploration a la validation (Holm sur ce nombre)
+max_overlap: 0.8                # deux regles gardees (meme sens, meme horizon) partagent au plus 80 % de barres
+
+alpha: 0.05                     # validation : test unilateral, apres correction de Holm
+replicates: 4999                # tirages du bootstrap par journees
+seed: 20261210                  # graine : la meme validation donne toujours le meme resultat
+confidence: 0.95                # intervalle du resultat net moyen d'une candidate
+
+prospective_days: 20            # seances apres son gel sur lesquelles une candidate validee est jugee a nouveau
+ok_bars_only: true              # seules les barres de qualite OK
+
+# Sur VOTRE PC, exclu de Git (research/private) : bibliotheque des candidates, fichiers a geler.
+library_dir: research/private/decouverte

@@ -21,6 +21,7 @@ from fluxes.config.models import (
     ContradictionSettings,
     CostSettings,
     CrossMarketSettings,
+    DiscoverySettings,
     FederGexSettings,
     GeneralSettings,
     HorizonSettings,
@@ -56,6 +57,7 @@ CONFIG_FILES: Final = {
     "options": "options.yaml",
     "cross_market": "cross_market.yaml",
     "confluences": "confluences.yaml",
+    "discovery": "decouverte.yaml",
     "contradictions": "contradictions.yaml",
     "configurations": "configurations.yaml",
     "costs": "costs.yaml",
@@ -89,6 +91,7 @@ class FluxesConfig:
     options: OptionsSettings
     cross_market: CrossMarketSettings
     confluences: ConfluenceSettings
+    discovery: DiscoverySettings
     contradictions: ContradictionSettings
     configurations: ConfigurationSettings
     costs: CostSettings
@@ -158,6 +161,7 @@ def load_config(project_root: Path | None = None, environ: Mapping[str, str] | N
         options=_validate(OptionsSettings, raw["options"], CONFIG_FILES["options"]),
         cross_market=_validate(CrossMarketSettings, raw["cross_market"], CONFIG_FILES["cross_market"]),
         confluences=_validate(ConfluenceSettings, raw["confluences"], CONFIG_FILES["confluences"]),
+        discovery=_validate(DiscoverySettings, raw["discovery"], CONFIG_FILES["discovery"]),
         contradictions=_validate(
             ContradictionSettings, raw["contradictions"], CONFIG_FILES["contradictions"]
         ),

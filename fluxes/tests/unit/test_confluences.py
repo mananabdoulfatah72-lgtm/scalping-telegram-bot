@@ -306,7 +306,7 @@ def test_an_event_is_present_absent_or_unknown() -> None:
     held = EventCondition("structure", "CASSURE_TENUE", None)
 
     def test(condition: EventCondition, item: FusionRow) -> bool | None:
-        return condition.test(cf._View(item, dict(item.facts.conditions)))
+        return condition.test(cf.row_view(item))
 
     seen = row(TEN[0], 0, events=("orderflow/ABSORPTION_POTENTIELLE/BID", "structure/CASSURE_TENUE/HAUSSE"))
     assert test(absorbed, seen) is True and test(held, seen) is True  # no sens: either way

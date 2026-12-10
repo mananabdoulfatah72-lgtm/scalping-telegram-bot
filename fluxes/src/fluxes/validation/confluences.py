@@ -75,8 +75,8 @@ class Verdict(StrEnum):
 
 # ------------------------------------------------------------------------------------------- conditions
 @dataclass(frozen=True, slots=True)
-class _View:
-    """A row with its conditions as a mapping (read once)."""
+class RowView:
+    """A row with its conditions as a mapping (read once): what every condition is tested on."""
 
     row: FusionRow
     conditions: Mapping[str, str]
@@ -98,7 +98,7 @@ class StateCondition:
     def to_dict(self) -> dict[str, str]:
         return {"dimension": self.dimension, "valeur": self.value}
 
-    def test(self, view: _View) -> bool | None:
+    def test(self, view: RowView) -> bool | None:
         """True or False when the row's value is known, None when it is not."""
         value = view.conditions.get(self.dimension)
         if value is None or value in UNKNOWN_VALUES:
@@ -133,7 +133,7 @@ class EventCondition:
         kind, _, sens = rest.partition("/")
         return source == self.source and kind == self.kind and (self.sens is None or sens == self.sens)
 
-    def test(self, view: _View) -> bool | None:
+    def test(self, view: RowView) -> bool | None:
         """Present when an event of quality OK matches; absent only when it could have been seen: engine
         running, the data its kind needs complete on the bar, no matching event on degraded data."""
         facts = view.row.facts
@@ -148,6 +148,11 @@ class EventCondition:
 
 
 Condition = StateCondition | EventCondition
+
+
+def row_view(row: FusionRow) -> RowView:
+    """The view the conditions are tested on (also read by the discovery engine: the same semantics)."""
+    return RowView(row, dict(row.facts.conditions))
 
 
 def parse_condition(raw: Any) -> Condition:
@@ -445,7 +450,7 @@ def one_contract(rows: Iterable[FusionRow]) -> dict[tuple[str, date], str]:
 def evaluate(
     register: Sequence[Frozen], rows: Sequence[FusionRow], settings: ConfluenceSettings
 ) -> list[Evaluation]:
-    views = [_View(r, dict(r.facts.conditions)) for r in rows]
+    views = [RowView(r, dict(r.facts.conditions)) for r in rows]
     chosen = one_contract(v.row for v in views)
     partial = [_evaluate(f, views, chosen, settings) for f in register]
     tested = [e.p_value for e in partial]
@@ -510,7 +515,7 @@ def _membership(tests: Sequence[bool | None]) -> tuple[bool, list[bool]] | None:
 
 def _evaluate(
     frozen: Frozen,
-    views: Sequence[_View],
+    views: Sequence[RowView],
     chosen: Mapping[tuple[str, date], str],
     settings: ConfluenceSettings,
 ) -> Evaluation:

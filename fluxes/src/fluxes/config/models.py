@@ -794,6 +794,48 @@ class ConfluenceSettings(Strict):
         return self
 
 
+# ============================================================================== decouverte.yaml
+class DiscoverySettings(Strict):
+    """Discovery engine v1 (docs/formulas/decouverte_v1.md): search of new confluences on the fusion tables,
+    the sessions of exploration and of validation kept apart, the test on the sessions after a freeze.
+    Conventions fixed before any run, never adjusted on results: only PROVISIONAL is accepted."""
+
+    schema_version: Literal[1]
+    status: Literal["PROVISIONAL"]
+    instrument: str = Field(min_length=1)
+    max_conditions: int = Field(ge=1, le=2)
+    """Literals of a rule, at most (v1: 1 or 2; the number of hypotheses explodes beyond)."""
+    exploration_share: float = Field(gt=0.2, lt=0.9)
+    """Share of the sessions, the oldest, searched; the most recent ones validate."""
+    embargo_days: int = Field(ge=0, le=10)
+    """Sessions left out between exploration and validation."""
+    min_exploration_days: int = Field(ge=3)
+    min_validation_days: int = Field(ge=5)
+    min_present: int = Field(ge=10)
+    """Bars where a rule holds, at least, in a block (exploration or validation)."""
+    min_present_days: int = Field(ge=3)
+    min_compared: int = Field(ge=10)
+    """Bars of each comparison group (absent, each literal left out), at least."""
+    max_candidates: int = Field(ge=1, le=100)
+    """Rules sent from the exploration to the validation (Holm's correction over this number)."""
+    max_overlap: float = Field(gt=0.0, le=1.0)
+    """Two rules kept for one side and horizon share at most this part of their bars (Jaccard)."""
+    alpha: float = Field(gt=0.0, le=0.1)
+    replicates: int = Field(ge=999, le=100_000)
+    seed: int = Field(ge=0)
+    confidence: float = Field(ge=0.8, lt=1.0)
+    prospective_days: int = Field(ge=5, le=250)
+    """Sessions after its freeze on which a validated candidate is judged again (fluxes confluences)."""
+    ok_bars_only: bool
+    library_dir: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if self.min_present_days > min(self.min_exploration_days, self.min_validation_days):
+            raise ValueError("min_present_days ne peut dépasser min_exploration_days ni min_validation_days")
+        return self
+
+
 # =============================================================================== horizons.yaml
 class HorizonFamily(Strict):
     """One family of holding horizons (spec 5.1 to 5.3)."""

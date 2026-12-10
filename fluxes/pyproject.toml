@@ -23,12 +23,12 @@ dependencies = [
     "httpx>=0.28,<1",
     "python-dotenv>=1.1",
     "tzdata>=2025.2",   # IANA time zones: mandatory on Windows (zoneinfo has no system database there)
+    "numpy>=2.3",       # discovery engine (fluxes.discovery): vectorised search over the fusion tables
 ]
 
 [project.optional-dependencies]
 # Analytical stack (Phases 4-6). Declared now so that Windows/cp314 compatibility is verified up front.
 analytics = [
-    "numpy>=2.3",
     "pyarrow>=21",
     "duckdb>=1.4",
     "polars>=1.34",

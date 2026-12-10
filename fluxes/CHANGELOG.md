@@ -2,6 +2,17 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-10 - Moteur de découverte v1 (étape 1) : nouvelles confluences cherchées, jugées hors échantillon
+
+* `fluxes decouverte explorer` : recherche exhaustive des règles d'une ou deux conditions (états des moteurs,
+  événements du flux ES) pour chaque sens et chaque horizon, nets après coûts, sur les séances les plus
+  anciennes ; validation sur les plus récentes, jamais vues (protocole des confluences, Holm) ; bibliothèque
+  chaînée des candidates sur votre PC ; fichier à geler pour le test sur les séances APRÈS le gel. Les
+  configurations A à F sont inchangées. Méthode, audit et feuille de route : `docs/formulas/decouverte_v1.md`.
+* Testé sur données synthétiques seulement (effet planté retrouvé et validé, bruit jamais validé, aucune
+  fuite) ; il faut au moins 26 séances enregistrées pour une validation (`--diagnostic` avant, sans rien
+  écrire). `numpy` devient une dépendance principale.
+
 ## 2026-12-10 - Order flow v1 : retrait de liquidité et déséquilibre sans réaction corrigés
 
 * Les deux règles d'origine ne pouvaient pas se déclencher sur ES (fiche `orderflow_v1.md` §31) :

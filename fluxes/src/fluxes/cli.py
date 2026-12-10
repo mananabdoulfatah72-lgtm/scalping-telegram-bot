@@ -77,6 +77,10 @@ from fluxes.cross_market.render import day_to_dict as cross_day_to_dict
 from fluxes.cross_market.render import minute_to_dict as cross_minute_to_dict
 from fluxes.cross_market.render import skipped_lines as cross_skipped_lines
 from fluxes.cross_market.render import spy_spx_lines, spy_spx_to_dict
+from fluxes.discovery import dataset as discovery_dataset
+from fluxes.discovery import library as discovery_library
+from fluxes.discovery import search as discovery_search
+from fluxes.discovery.render import report_lines as discovery_report_lines
 from fluxes.ingestion.federgex.capture import Classification, SnapshotCapture
 from fluxes.ingestion.federgex.client import FederGexClient, key_injection_from_env, limiter_windows
 from fluxes.ingestion.federgex.discovery import discover, render_markdown
@@ -2793,6 +2797,121 @@ def cmd_contradictions_analyser(args: argparse.Namespace) -> int:
     return 0
 
 
+# -------------------------------------------------------------------------------- découverte
+def cmd_decouverte_explorer(args: argparse.Namespace) -> int:
+    """Search new confluences in the fusion tables (docs/formulas/decouverte_v1.md): the oldest sessions
+    explored, the most recent ones judged, the candidates kept in the library with their provenance."""
+    cfg = _setup(args)
+    settings = cfg.discovery
+    root = cfg.paths.project_root
+    folder = root / settings.library_dir
+    library = folder / discovery_library.LIBRARY_FILE
+    existing, broken = discovery_library.read_library(library)
+    if broken and not args.diagnostic:
+        print(f"Bibliothèque de la découverte refusée ({library}) : rien n'est écrit.")
+        for problem in broken:
+            print(f"  - {problem}")
+        return 1
+    read = _read_fusion_rows(cfg, args.tables, "aucune découverte")
+    if read is None:
+        return 1
+    rows, tables = read
+    try:
+        obs = discovery_dataset.build(rows, settings.instrument, args.empreinte, settings.ok_bars_only)
+    except discovery_dataset.DatasetRefusedError as exc:
+        print(f"Découverte refusée : {exc}")
+        return 1
+    split = discovery_dataset.split_days(
+        obs.days,
+        settings.exploration_share,
+        settings.embargo_days,
+        settings.min_exploration_days,
+        settings.min_validation_days,
+    )
+    if not split.exploration_ready and not args.diagnostic:
+        print(
+            f"Découverte impossible pour l'instant : {len(obs.days)} séance(s) {obs.instrument} "
+            "enregistrée(s)."
+        )
+        for reason in split.reasons:
+            print(f"  - {reason}")
+        print(
+            "Rien n'est écrit. « fluxes decouverte explorer --diagnostic » montre ce que le moteur voit "
+            "déjà, sans rien écrire ni valider."
+        )
+        return 1
+    result = discovery_search.search(obs, split.exploration, settings)
+    run = discovery_library.run_id(obs, settings)
+    if args.diagnostic:
+        candidates = [
+            discovery_library.Candidate(
+                number,
+                stats,
+                discovery_library.confluence_of(obs, stats, run, number, 1),
+                None,
+                discovery_library.EXPLORATORY,
+                "diagnostic : aucune validation",
+            )
+            for number, stats in enumerate(result.retained, start=1)
+        ]
+        lines = discovery_report_lines(obs, split, result, candidates, settings, tables, run, diagnostic=True)
+        print("\n".join(lines))
+        return 0
+    candidates = discovery_library.validate(obs, split, result, rows, settings, run)
+    lines = discovery_report_lines(obs, split, result, candidates, settings, tables, run, diagnostic=False)
+    for line in lines:
+        print(line)
+    if any(r.get("type") == "execution" and r.get("execution") == run for r in existing):
+        print(
+            f"Exécution {run} déjà dans la bibliothèque (mêmes données, mêmes conventions) : rien n'est "
+            "ajouté."
+        )
+    else:
+        records = [
+            discovery_library.run_record(run, time.time_ns(), obs, split, result, settings, tables),
+            *(discovery_library.candidate_record(run, obs, c) for c in candidates),
+        ]
+        discovery_library.append_records(library, records)
+        existing += records
+    runs = sum(1 for r in existing if r.get("type") == "execution")
+    judged = [r for r in existing if r.get("type") == "candidate"]
+    ever = sum(1 for r in judged if r.get("statut") == discovery_library.VALIDATED)
+    print(
+        f"Bibliothèque : {library} (sur votre PC, exclue de Git) : {runs} exécution(s), {len(judged)} "
+        f"candidate(s) depuis le début, dont {ever} validée(s). Chaque exécution ajoute des hypothèses : une "
+        "validée passe encore par le test après son gel."
+    )
+    freeze = discovery_library.freeze_file(candidates, settings)
+    if freeze is not None:
+        bounds = cfg.confluences
+        if not bounds.min_evaluation_days <= settings.prospective_days <= bounds.max_evaluation_days:
+            print(
+                f"prospective_days {settings.prospective_days} hors des bornes de config/confluences.yaml "
+                f"({bounds.min_evaluation_days} à {bounds.max_evaluation_days}) : fichier à geler non écrit."
+            )
+        else:
+            current = _engine_fingerprint(cfg, 60)
+            if current != obs.fingerprint:
+                print(
+                    f"Attention : les tables étudiées ont l'empreinte des moteurs {obs.fingerprint} ; la "
+                    f"configuration actuelle (barres de 60 s) donne {current}. Gelées maintenant, les "
+                    "candidates seraient jugées avec les moteurs actuels, pas ceux de leur découverte."
+                )
+            freeze_path = folder / f"a_geler_{run}.yaml"
+            freeze_path.write_text(freeze, encoding="utf-8")
+            relative = freeze_path.relative_to(root) if freeze_path.is_relative_to(root) else freeze_path
+            print(
+                "Pour juger les candidates validées sur les séances APRÈS leur gel (jamais avant) : "
+                f"uv run fluxes confluences geler --fichier {relative}"
+            )
+    out = cfg.paths.report_dir / "decouverte"
+    out.mkdir(parents=True, exist_ok=True)
+    report = out / f"decouverte_{run}.md"
+    report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"Rapport : {report}")
+    return 0
+
+
 _SPEC_FILE: Final = re.compile(r"^v([1-9][0-9]*)\.yaml$")
 
 
@@ -3411,6 +3530,27 @@ def build_parser() -> argparse.ArgumentParser:
         "--sans-fichier", action="store_true", help="ne rien écrire dans reports/confluences"
     )
     evaluer.set_defaults(func=cmd_confluences_evaluer)
+
+    decouverte = sub.add_parser(
+        "decouverte",
+        help="moteur de découverte : nouvelles confluences cherchées dans vos tables de fusion (recherche)",
+    ).add_subparsers(dest="decouverte_command", required=True)
+    explorer = decouverte.add_parser(
+        "explorer",
+        help="explorer les séances anciennes, valider sur les récentes, garder les candidates",
+    )
+    explorer.add_argument(
+        "--tables", nargs="+", metavar="FICHIER", help="tables de fusion (défaut : toutes, reports/resultats)"
+    )
+    explorer.add_argument(
+        "--empreinte", help="empreinte des moteurs étudiée, quand les tables en mêlent plusieurs"
+    )
+    explorer.add_argument(
+        "--diagnostic",
+        action="store_true",
+        help="ce que le moteur voit déjà : rien n'est écrit, rien n'est validé",
+    )
+    explorer.set_defaults(func=cmd_decouverte_explorer)
 
     contradictions = sub.add_parser(
         "contradictions",
