@@ -1,6 +1,6 @@
 # Robot version 7 : tableau de bord (argent virtuel)
 
-Mis a jour le **2026-12-08**. Compte virtuel de 50 000 $ demarre le 2026-09-28. Aucun argent reel n'est engage.
+Mis a jour le **2026-12-09**. Compte virtuel de 50 000 $ demarre le 2026-09-28. Aucun argent reel n'est engage.
 
 Regle : chaque fin de mois, les 5 actions technologie au meilleur rendement de 6 mois a 1 mois, 10 % du compte chacune, 50 % non investis.
 
@@ -8,9 +8,9 @@ Historique : backtest sans interets sur les liquidites (comme ce compte) : 2021-
 
 | Mesure | Valeur |
 |---|---|
-| Solde virtuel | **41,734 $** |
-| Gain depuis le depart | -8,266 $ (-16.5%) |
-| Baisse depuis le plus haut | -18.2% |
+| Solde virtuel | **41,403 $** |
+| Gain depuis le depart | -8,597 $ (-17.2%) |
+| Baisse depuis le plus haut | -18.8% |
 | Dernier reequilibrage | 2026-11-30 |
 | Challenge virtuel (CFD actions, phase 1 : +10 % / -10 %, sans frais de financement) | PERDU le 2026-11-02 |
 
@@ -18,12 +18,12 @@ Historique : backtest sans interets sur les liquidites (comme ce compte) : 2021-
 
 | Action | Montant | Part du compte |
 |---|---|---|
-| ACN | 4,428 $ | 10.6% |
-| AAPL | 4,190 $ | 10.0% |
-| AMD | 4,103 $ | 9.8% |
-| MSFT | 4,100 $ | 9.8% |
-| CRM | 3,969 $ | 9.5% |
-| Non investi | 20,945 $ | 50.2% |
+| AMD | 4,288 $ | 10.4% |
+| ACN | 4,283 $ | 10.3% |
+| AAPL | 4,169 $ | 10.1% |
+| MSFT | 3,937 $ | 9.5% |
+| CRM | 3,782 $ | 9.1% |
+| Non investi | 20,945 $ | 50.6% |
 
 ## Derniers ordres (2026-11-30, a la cloture, avant 16 $ de frais)
 
@@ -41,6 +41,7 @@ Historique : backtest sans interets sur les liquidites (comme ce compte) : 2021-
 
 | Date | Resultat du jour | Solde |
 |---|---|---|
+| 2026-12-09 | -331 $ | 41,403 $ |
 | 2026-12-08 | +255 $ | 41,734 $ |
 | 2026-12-07 | -257 $ | 41,479 $ |
 | 2026-12-04 | -479 $ | 41,735 $ |
@@ -50,6 +51,5 @@ Historique : backtest sans interets sur les liquidites (comme ce compte) : 2021-
 | 2026-11-30 | +361 $ | 41,890 $ |
 | 2026-11-27 | +706 $ | 41,529 $ |
 | 2026-11-25 | -555 $ | 40,823 $ |
-| 2026-11-24 | -1,296 $ | 41,378 $ |
 
 </details>
