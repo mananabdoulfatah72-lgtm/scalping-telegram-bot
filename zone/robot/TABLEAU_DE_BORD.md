@@ -18,24 +18,24 @@ Voyant VERT (fourchette normale) : +2,544 $ pour 1 MNQ apres 53 seance(s) ; le b
 
 ## Trades du 2026-12-10
 
-- vente 11h00 a 26,366.00 -> sortie 11h30 a 26,390.00
-- vente 12h00 a 26,359.00 -> sortie 16h00 a 26,003.00
+- vente 11h00 a 26,366.75 -> sortie 11h30 a 26,389.75
+- vente 12h00 a 26,358.25 -> sortie 16h00 a 26,003.50
 
 ## Pour la seance du 2026-12-11 (a utiliser en direct)
 
-Cloture de la veille (16 h New York) : **26,003.00**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
+Cloture de la veille (16 h New York) : **26,003.50**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
 
 | Controle (New York) | Heure de Paris | Mouvement moyen | Haut = x | Bas = x |
 |---|---|---|---|---|
-| 10h00 | 16h00 | 0.420% | 1.00420 | 0.99580 |
+| 10h00 | 16h00 | 0.421% | 1.00421 | 0.99579 |
 | 10h30 | 16h30 | 0.621% | 1.00621 | 0.99379 |
-| 11h00 | 17h00 | 0.770% | 1.00770 | 0.99230 |
+| 11h00 | 17h00 | 0.769% | 1.00769 | 0.99231 |
 | 11h30 | 17h30 | 0.793% | 1.00793 | 0.99207 |
 | 12h00 | 18h00 | 0.817% | 1.00817 | 0.99183 |
 | 12h30 | 18h30 | 0.828% | 1.00828 | 0.99172 |
-| 13h00 | 19h00 | 1.064% | 1.01064 | 0.98936 |
+| 13h00 | 19h00 | 1.065% | 1.01065 | 0.98935 |
 | 13h30 | 19h30 | 1.079% | 1.01079 | 0.98921 |
-| 14h00 | 20h00 | 1.152% | 1.01152 | 0.98848 |
+| 14h00 | 20h00 | 1.151% | 1.01151 | 0.98849 |
 | 14h30 | 20h30 | 1.186% | 1.01186 | 0.98814 |
 | 15h00 | 21h00 | 1.318% | 1.01318 | 0.98682 |
 | 15h30 | 21h30 | 1.355% | 1.01355 | 0.98645 |
@@ -46,7 +46,7 @@ Le VWAP est celui de la seance americaine, calcule depuis 9 h 30 (pas depuis la 
 
 ## Second moteur dans le compte : RSI(2) sur le NQ (depuis le 1er octobre 2026)
 
-RSI(2) : pas de position. Pas d'achat possible le 2026-12-11 (il faudrait un prix au-dessus de 28,345.19, moyenne des 200, et un RSI(2) sous 10, soit un prix sous 26,107.73).
+RSI(2) : pas de position. Pas d'achat possible le 2026-12-11 (il faudrait un prix au-dessus de 28,345.18, moyenne des 200, et un RSI(2) sous 10, soit un prix sous 26,107.02).
 
 Regle (tournoi8/ sur la branche de recherche) : achat a 15 h 50 si la cloture de 15 h 49 est au-dessus de la moyenne des 200 clotures et si le RSI de Wilder sur 2 clotures est sous 10 ; vente a 15 h 50 quand la cloture depasse la moyenne des 5. Position gardee la nuit et le week-end. Taille : comme la zone, f x coussin / racine(2), au moins 1 MNQ. Seul survivant du tournoi des strategies de plusieurs jours ; independant de la zone.
 
