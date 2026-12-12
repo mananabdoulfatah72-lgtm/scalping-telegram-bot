@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Final
 
+import numpy as np
+
 from fluxes.config.models import DiscoverySettings
 from fluxes.discovery.dataset import SIDES, Observations, split_days
 from fluxes.discovery.descriptive import (
@@ -27,18 +29,25 @@ from fluxes.discovery.descriptive import (
     OUTSIDE_V1,
 )
 from fluxes.discovery.laboratory import (
+    ANY,
+    CONFIGURATIONS,
+    FREE,
     IMPOSSIBLE,
+    MET,
     MODELS,
     NEGATIVE,
     NEUTRAL,
     OPTIONS_FRESH,
     PROMISING,
+    TRIGGER,
     EventStudy,
     Fold,
     Forward,
+    Hypothesis,
     Laboratory,
     RegimeCell,
 )
+from fluxes.validation.confluences import EventCondition
 
 _NUMBER: Final = re.compile(r"[0-9]+")
 _CONSOLE_HYPOTHESES: Final = 20
@@ -55,7 +64,7 @@ _BLOCK_FR: Final = {
     MIN_PRESENT: "barres d'exploration trop peu nombreuses (min_present)",
     NEVER_TRUE: "jamais vrai (vu seulement sur des données dégradées)",
     NEVER_KNOWN: "jamais connu",
-    OUTSIDE_V1: "événement options : hors de la recherche validée v1",
+    OUTSIDE_V1: "hors de la recherche validée v1 (événement options ou configuration A à F)",
 }
 
 
@@ -70,6 +79,8 @@ class Provenance:
     rows_instrument: int
     created_utc: str
     code_version: str | None
+    configuration_notes: tuple[str, ...] = ()
+    """Why a research configuration (A to F) was not read."""
 
 
 # ------------------------------------------------------------------------------------------- formats
@@ -206,15 +217,27 @@ def coverage_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenanc
     lines += [
         "",
         (
-            f"Événements options ({len(lab.outside)} littéraux) : connus présents quand ils sont reçus "
+            f"Événements options ({len(lab.outside - lab.configurations)} littéraux) : connus présents quand "
+            "ils sont reçus "
             "pendant la "
             f"barre ; connus absents seulement si le contexte SPX est frais ({OPTIONS_FRESH[0]} = "
             f"{OPTIONS_FRESH[1]}). SPY est collecté par le même processus, aux mêmes sondages : supposé "
             "couvert "
             "dans ce cas (hypothèse écrite, à remplacer par un contexte SPY par barre). Ils sont hors de la "
             "recherche validée v1 : décrits ici seulement."
-            if lab.outside
+            if lab.outside - lab.configurations
             else "Aucun événement options dans les tables lues."
+        ),
+        "",
+        (
+            f"Configurations A à F ({len(lab.configurations)} littéraux) : lues par leur propre moteur "
+            "(mêmes "
+            "déclencheurs, contexte, confirmations et invalidations que fluxes configurations evaluer), "
+            "connues seulement sur les barres que leur fiche lit, jamais là où un déclencheur ne pouvait pas "
+            "être vu ni là où l'on ignore si elles sont déclenchées. Hors de la recherche validée v1 : "
+            "rapport 6_configurations.md."
+            if lab.configurations
+            else "Aucune configuration A à F lue (voir 6_configurations.md)."
         ),
     ]
     lines += [
@@ -1171,7 +1194,8 @@ def console_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenance
         f"retenues {len(obs.rows)} ; écartées : {excluded}",
         f"{_sessions(obs)} ; empreinte des données {obs.digest} ; code {prov.code_version or '?'}",
         f"Position : {obs.costs}",
-        f"1. Couverture : {len(d.availability)} littéraux ({len(lab.outside)} événements options) ; "
+        f"1. Couverture : {len(d.availability)} littéraux ({len(lab.outside - lab.configurations)} "
+        f"événements options, {len(lab.configurations)} de configurations A à F) ; "
         f"recherche validée : {usable} utilisable(s) ; bloqués par min_present_days "
         f"{blocked[MIN_PRESENT_DAYS]}, par min_present {blocked[MIN_PRESENT]}, jamais vrais "
         f"{blocked[NEVER_TRUE]} ; exploration validée dès {explore} séances, validation dès {validate}.",
@@ -1265,8 +1289,471 @@ def console_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenance
             f"{fr(summary.correlation, 3)} (erreur {fr(summary.error, 3)}) ; {versus} ; barres prises "
             f"{summary.taken}, net moyen {usd(summary.taken_mean)}"
         )
+    lines += configuration_console(lab, settings, prov)
     lines.append("Limites : " + " ".join(LIMITS[1:]))
     return lines
+
+
+# ------------------------------------------------------------------------------------------- 6 configurations
+ALL_CONFIGURATIONS: Final = "toutes (A à F)"
+STAGE_FR: Final = {
+    MET: "déclenchée",
+    FREE: "déclenchée, non bloquée",
+    TRIGGER: "déclencheur seul",
+    ANY: "au moins une déclenchée",
+}
+_STAGES: Final = (MET, FREE, TRIGGER, ANY)
+
+
+def configuration_name(condition: EventCondition) -> str:
+    if condition.source == CONFIGURATIONS:
+        return ALL_CONFIGURATIONS
+    return condition.source.removeprefix("configuration ")
+
+
+def configuration_literals(lab: Laboratory) -> dict[tuple[str, str], dict[str, int]]:
+    """Per configuration (A-v1, B-v1, ..., then all of them) and side: its literals by stage."""
+    out: dict[tuple[str, str], dict[str, int]] = {}
+    for j in sorted(lab.configurations):
+        condition = lab.studied.literals[j].condition
+        if isinstance(condition, EventCondition):
+            out.setdefault((configuration_name(condition), condition.sens or ""), {})[condition.kind] = j
+    return dict(sorted(out.items(), key=lambda kv: (kv[0][0] == ALL_CONFIGURATIONS, kv[0])))
+
+
+@dataclass(frozen=True, slots=True)
+class ConfigurationCount:
+    name: str
+    side: str
+    known: int
+    """Bars where whether its trigger is seen is known."""
+    triggered: int
+    met: int
+    met_days: int
+    undetermined: int
+    """A trigger seen, whether it is met unknown."""
+    blocked: int
+    """Met, and blocked by the contradictions engine."""
+
+
+def configuration_counts(lab: Laboratory) -> list[ConfigurationCount]:
+    obs = lab.studied
+    out: list[ConfigurationCount] = []
+    for (name, side), stages in configuration_literals(lab).items():
+        met = stages.get(MET, stages.get(ANY))
+        if met is None:
+            continue
+        trigger = stages.get(TRIGGER)
+        true_met = obs.true[:, met]
+        triggered = obs.true[:, trigger] if trigger is not None else true_met
+        free = stages.get(FREE)
+        out.append(
+            ConfigurationCount(
+                name,
+                side,
+                int(obs.known[:, trigger if trigger is not None else met].sum()),
+                int(triggered.sum()),
+                int(true_met.sum()),
+                int(np.unique(obs.day_of_row[true_met]).size),
+                int((triggered & ~obs.known[:, met]).sum()),
+                0 if free is None else int((true_met & ~obs.true[:, free]).sum()),
+            )
+        )
+    return out
+
+
+def _side_index(side: str) -> int | None:
+    return SIDES.index(side) if side in SIDES else None
+
+
+NET_SEULE: Final = (
+    "- Unité : dollars US par contrat de la position jugée (ci-dessus), après les coûts de cette position "
+    "(commission et glissement, aller-retour).",
+    "- Entrée : la première transaction au moins 5 s après que la barre du déclencheur est connue (2 s après "
+    "sa clôture), au marché.",
+    "- Sortie : à l'horizon ; ou au stop de risque de la position jugée (ci-dessus) si l'excursion "
+    "défavorable de l'horizon l'atteint : supposé touché en premier (l'ordre des extrêmes n'est pas "
+    "enregistré), la perte est alors plafonnée.",
+    "- « net_seule_<horizon> » du journal des occurrences (fluxes configurations evaluer) compte chaque "
+    "occurrence seule : deux occurrences proches comptent deux fois le même mouvement. L'évaluation des "
+    "positions de cette commande n'en prend qu'une à la fois. Ici : « Barres » compte chaque occurrence, "
+    "« Sans chevauchement » une position à la fois par séance et par horizon (la première de la séance pour "
+    "la fin de séance).",
+    "- Témoin : les barres lues par la configuration où elle est connue non déclenchée (toutes, puis la même "
+    "période de la journée). Étapes : « déclencheur seul » = un déclencheur vu, quel que soit le reste ; "
+    "« déclenchée » = contexte, confirmations et absence d'invalidation connus et satisfaits ; « déclenchée, "
+    "non bloquée » = sans blocage du moteur de contradictions ; « au moins une déclenchée » = chaque barre "
+    "une seule fois, quel que soit le nombre de configurations du même sens déclenchées.",
+)
+
+_CONF_HEAD: Final = (
+    "| Étape | Sens | Horizon | Barres (sans chevauchement ; séances) | Net moyen [IC 95 %] | Sans "
+    "chevauchement (gagnants) | Médiane [q25 ; q75] | Gagnants | Stops atteints | Brut (ticks) | MFE / MAE "
+    "(ticks) | Sans elle | Écart | Écart même période | Score | Séances meilleures |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+)
+
+
+def _conf_line(lab: Laboratory, kind: str, s: EventStudy) -> str:
+    e = s.effect
+    stopped = "-" if s.stopped is None else str(s.stopped)
+    return (
+        f"| {STAGE_FR.get(kind, kind)} | {SIDES[s.side]} | {lab.studied.horizons[s.horizon]} | {s.n} "
+        f"({s.independent} ; {s.days} s.) | {usd(s.mean)} [{usd(s.low)} ; {usd(s.high)}] | "
+        f"{usd(s.spaced_mean)} ({pct(s.spaced_win_rate)}) | {usd(s.median)} [{usd(s.q25)} ; {usd(s.q75)}] | "
+        f"{pct(s.win_rate)} | {stopped} | {fr(s.gross_ticks, 1)} | {fr(s.favourable, 0)} / "
+        f"{fr(s.adverse, 0)} | {usd(e.absent_mean)} | {usd(e.difference)} | {usd(s.same_period)} | "
+        f"{fr(e.score)} | {e.better_days}/{e.compared_days} |"
+    )
+
+
+def _studies_by_key(lab: Laboratory) -> dict[tuple[int, int, str], EventStudy]:
+    return {(s.literal, s.side, lab.studied.horizons[s.horizon]): s for s in lab.studies}
+
+
+def _hypotheses_by_key(lab: Laboratory) -> dict[tuple[int, int, str], Hypothesis]:
+    horizons = lab.description.described.horizons
+    return {(h.literal, h.side, horizons[h.horizon]): h for h in lab.hypotheses}
+
+
+def _met_sides(lab: Laboratory) -> dict[int, tuple[str, int]]:
+    """The literals « déclenchée » (and « au moins une déclenchée ») of each configuration: its name and its
+    own side."""
+    out: dict[int, tuple[str, int]] = {}
+    for (name, side), stages in configuration_literals(lab).items():
+        j, s = stages.get(MET, stages.get(ANY)), _side_index(side)
+        if j is not None and s is not None:
+            out[j] = (name, s)
+    return out
+
+
+def _described_cells(lab: Laboratory, settings: DiscoverySettings) -> list[RegimeCell]:
+    """The regime cells of each configuration met, in its own side, large enough to be described."""
+    d = settings.descriptive
+    met = _met_sides(lab)
+    return [
+        c
+        for c in lab.regimes
+        if c.literal in met
+        and c.side == met[c.literal][1]
+        and c.n >= d.min_present
+        and c.days >= d.min_present_days
+        and c.control_n >= d.min_compared
+        and c.control_mean is not None
+        and c.mean is not None
+    ]
+
+
+@dataclass(frozen=True, slots=True)
+class Reading:
+    """What the numbers say of one configuration, one side, one horizon of the search: facts only (signs and
+    the descriptive thresholds of config/decouverte.yaml), never a verdict of profit."""
+
+    name: str
+    side: str
+    horizon: str
+    status: str
+    met: EventStudy | None
+    trigger: EventStudy | None
+    opposite: EventStudy | None
+    better_regimes: int
+    worse_regimes: int
+    facts: tuple[str, ...]
+
+
+def readings(lab: Laboratory, settings: DiscoverySettings) -> list[Reading]:
+    studies = _studies_by_key(lab)
+    hypotheses = _hypotheses_by_key(lab)
+    cells = _described_cells(lab, settings)
+    described = lab.description.described.horizons
+    out: list[Reading] = []
+    for (name, side), stages in configuration_literals(lab).items():
+        s = _side_index(side)
+        met = stages.get(MET, stages.get(ANY))
+        if s is None or met is None:
+            continue
+        trigger = stages.get(TRIGGER)
+        for horizon in described:
+            study = studies.get((met, s, horizon))
+            alone = None if trigger is None else studies.get((trigger, s, horizon))
+            opposite = studies.get((met, 1 - s, horizon))
+            hyp = hypotheses.get((met, s, horizon))
+            mine = [c for c in cells if c.literal == met and c.side == s and described[c.horizon] == horizon]
+            better = sum(1 for c in mine if _gap(c) > 0)
+            worse = sum(1 for c in mine if _gap(c) < 0)
+            facts: list[str] = []
+            if hyp is None or hyp.status == IMPOSSIBLE:
+                facts.append(
+                    "trop rare pour juger"
+                    + (f" ({' ; '.join(hyp.reasons)})" if hyp is not None and hyp.reasons else "")
+                )
+            elif study is not None and study.mean is not None:
+                gross = study.gross_ticks
+                if gross is not None and gross <= 0:
+                    facts.append("le marché va contre elle en moyenne, avant coûts")
+                elif study.mean < 0:
+                    facts.append("dans son sens avant coûts, pas assez pour payer les coûts")
+                else:
+                    facts.append("positive après coûts (exploratoire)")
+                if (
+                    opposite is not None
+                    and opposite.mean is not None
+                    and opposite.mean > max(0.0, study.mean)
+                ):
+                    facts.append("l'autre sens fait mieux sur les mêmes barres")
+                if alone is not None and alone.mean is not None and trigger != met:
+                    if alone.n == study.n:
+                        facts.append("le filtre ne retire aucune occurrence du déclencheur seul")
+                    elif study.mean != alone.mean:
+                        facts.append(
+                            "le filtre (contexte, confirmations, invalidations) "
+                            + ("améliore" if study.mean > alone.mean else "dégrade")
+                            + " le déclencheur seul"
+                        )
+                spaced = study.spaced_mean
+                if spaced is not None and (spaced > 0) != (study.mean > 0):
+                    facts.append("le signe change sans chevauchement : le compte par occurrence trompe")
+                if study.stopped:
+                    facts.append(f"{study.stopped} résultat(s) plafonné(s) au stop de risque")
+                if better:
+                    facts.append(f"{better} régime(s) décrit(s) où elle fait mieux que sans elle")
+            out.append(
+                Reading(
+                    name,
+                    side,
+                    horizon,
+                    hyp.status if hyp is not None else IMPOSSIBLE,
+                    study,
+                    alone,
+                    opposite,
+                    better,
+                    worse,
+                    tuple(facts),
+                )
+            )
+    return out
+
+
+def configuration_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenance) -> list[str]:
+    """Report 6: the research configurations A to F read like events, with the same checks."""
+    lines = _header("configurations A à F (lues comme des événements)", lab, prov)
+    lines += [
+        "## Ce que mesurent « net_seule » et ce rapport",
+        "",
+        *NET_SEULE,
+        "",
+        "## Configurations lues",
+        "",
+    ]
+    for note in prov.configuration_notes:
+        lines.append(f"- Non lue : {note}")
+    counts = configuration_counts(lab)
+    if not counts:
+        return [*lines, "", "Aucune configuration lue : rien à décrire."]
+    lines += [
+        "",
+        "| Configuration | Sens | Barres où le déclencheur est connu | Déclencheur vu | Déclenchée "
+        "(séances) | "
+        "Indéterminée | Déclenchée et bloquée |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    lines += [
+        f"| {c.name} | {c.side} | {c.known} | {c.triggered} | {c.met} ({c.met_days}) | {c.undetermined} | "
+        f"{c.blocked} |"
+        for c in counts
+    ]
+    lines += [
+        "",
+        "Indéterminée : un déclencheur vu, mais un contexte, une confirmation ou une invalidation inconnu ; "
+        "jamais comptée comme déclenchée ni comme témoin.",
+        "",
+        "## Signaux donnés ensemble (doublons)",
+        "",
+    ]
+    if lab.together:
+        lines += [
+            "| Sens | Barres avec au moins une configuration déclenchée | Dont deux ou plus à la fois | Dont "
+            "aussi une configuration de l'autre sens |",
+            "|---|---|---|---|",
+        ]
+        lines += [f"| {t.side} | {t.bars} | {t.shared} | {t.opposite} |" for t in lab.together]
+        pairs = [f"{t.side} {a} et {b} : {n}" for t in lab.together for a, b, n in t.pairs]
+        lines += [
+            "",
+            "Paires déclenchées sur la même barre : " + (" ; ".join(pairs) if pairs else "aucune") + ".",
+            "Une position par barre : « au moins une déclenchée » compte chaque barre une fois (aucun "
+            "doublon). Deux configurations déclenchées ensemble ne sont pas deux preuves indépendantes.",
+        ]
+    else:
+        lines.append("Aucune configuration déclenchée.")
+    studies = _studies_by_key(lab)
+    seen = {(c.name, c.side) for c in counts if c.triggered}
+    lines += ["", "## Résultats à chaque horizon (sens de la configuration)", ""]
+    for (name, side), stages in configuration_literals(lab).items():
+        s = _side_index(side)
+        if s is None or (name, side) not in seen:
+            continue
+        rows: list[str] = []
+        free, met = stages.get(FREE), stages.get(MET)
+        same_as_met = (
+            free is not None
+            and met is not None
+            and bool(lab.studied.true[:, met].any())
+            and bool((lab.studied.true[:, free] == lab.studied.true[:, met]).all())
+        )
+        for kind in _STAGES:
+            j = stages.get(kind)
+            if j is None or (kind == FREE and same_as_met):
+                continue
+            for horizon in lab.studied.horizons:
+                study = studies.get((j, s, horizon))
+                if study is not None and study.n:
+                    rows.append(_conf_line(lab, kind, study))
+        lines += ["", f"### {name} {side}", ""]
+        if same_as_met:
+            lines.append("Aucune occurrence bloquée : « déclenchée, non bloquée » = « déclenchée ».")
+            lines.append("")
+        lines += [*_CONF_HEAD, *rows] if rows else ["Aucun résultat complet sur les barres retenues."]
+    unseen = [f"{c.name} {c.side}" for c in counts if not c.triggered]
+    if unseen:
+        lines += ["", f"Déclencheur jamais vu sur les barres retenues : {', '.join(unseen)}."]
+    lines += [
+        "",
+        "## Par régime : où une configuration aide, où elle nuit",
+        "",
+        "Chaque configuration déclenchée, dans son sens, dans chaque valeur de régime, contre les barres du "
+        "même régime où elle est connue non déclenchée (seuils de description de config/decouverte.yaml ; "
+        "horizons de la recherche ; toutes les étapes et les deux sens : regimes.csv).",
+        "",
+    ]
+    cells = _described_cells(lab, settings)
+    names = _met_sides(lab)
+    obs = lab.description.described
+    if cells:
+        lines += [
+            "| Configuration | Régime | Sens | Horizon | Barres (séances) | Net moyen | Même régime sans | "
+            "Écart |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        lines += [
+            f"| {names[c.literal][0]} | {_label(obs, c.regime)} | {SIDES[c.side]} | "
+            f"{obs.horizons[c.horizon]} | {c.n} ({c.days}) | {usd(c.mean)} | {usd(c.control_mean)} | "
+            f"{usd(_gap(c))} |"
+            for c in sorted(cells, key=_gap, reverse=True)
+        ]
+    else:
+        lines.append("Aucune cellule assez grande pour être décrite.")
+    lines += [
+        "",
+        "## Lecture : mauvaise en général, dans certains contextes, ou mal évaluée ?",
+        "",
+        "Faits seulement (signes et seuils de description), sur l'étape « déclenchée », dans son sens, aux "
+        "horizons de la recherche. Statut : celui du rapport 4 (mêmes règles pour toute hypothèse).",
+        "",
+        "| Configuration | Sens | Horizon | Statut | Net moyen | Sans chevauchement | Brut (ticks) | "
+        "Déclencheur seul | Autre sens | Régimes décrits meilleurs / pires | Ce que disent les chiffres |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    met_any = {(c.name, c.side) for c in counts if c.met}
+    for r in readings(lab, settings):
+        if (r.name, r.side) not in met_any:
+            continue
+        m, alone, other = r.met, r.trigger, r.opposite
+        lines.append(
+            f"| {r.name} | {r.side} | {r.horizon} | {r.status} | {usd(m.mean if m else None)} | "
+            f"{usd(m.spaced_mean if m else None)} | {fr(m.gross_ticks if m else None, 1)} | "
+            f"{usd(alone.mean if alone else None)} | {usd(other.mean if other else None)} | "
+            f"{r.better_regimes} / {r.worse_regimes} | {' ; '.join(r.facts) or '-'} |"
+        )
+    never = [
+        f"{c.name} {c.side} ({c.triggered} déclencheur(s) vu(s), dont {c.undetermined} indéterminé(s))"
+        for c in counts
+        if c.triggered and not c.met
+    ]
+    if never:
+        lines += [
+            "",
+            "Jamais déclenchées malgré un déclencheur vu (rien à juger ; si elles sont toutes indéterminées, "
+            "c'est la donnée qui manque, pas la configuration qui échoue) : " + " ; ".join(never) + ".",
+        ]
+    lines += [
+        "",
+        "Comment lire :",
+        "",
+        "- Mauvaise en général : le marché va contre elle avant coûts (brut négatif) à la plupart des "
+        "horizons, "
+        "sans chevauchement aussi, et aucun régime décrit ne la rend meilleure que sans elle.",
+        "- Mauvaise sauf dans certains contextes : négative en général, mais des régimes décrits où elle "
+        "fait "
+        "mieux que sans elle. Plus on découpe, plus on trouve par hasard : un contexte n'est une piste que "
+        "s'il est écrit avant de nouvelles séances, puis confirmé sur elles (gel, puis mode ombre).",
+        "- Mal évaluée : trop rare pour juger ; ou le compte par occurrence et le compte sans chevauchement "
+        "diffèrent de signe ; ou le mouvement va dans son sens mais ne paie pas les coûts (horizon trop "
+        "court "
+        "pour MES) ; ou l'autre sens fait mieux (sens de la fiche à revoir) ; ou le stop de risque plafonne "
+        "beaucoup de résultats.",
+        "- Rien ici ne change une fiche : une nouvelle version (v2) s'écrit avant de nouvelles séances, "
+        "jamais "
+        "après avoir vu leur résultat.",
+    ]
+    return lines
+
+
+def configuration_console(lab: Laboratory, settings: DiscoverySettings, prov: Provenance) -> list[str]:
+    """Section 6 of the summary: each configuration and side, its counts and its results once met."""
+    lines = [
+        "6. Configurations A à F (lues comme des événements ; net MES dans leur sens ; 6_configurations.md) :"
+    ]
+    lines += [f"   Non lue : {note}" for note in prov.configuration_notes]
+    counts = configuration_counts(lab)
+    if not counts:
+        return [*lines, "   Aucune configuration lue."]
+    by_key = {(r.name, r.side, r.horizon): r for r in readings(lab, settings)}
+    for c in counts:
+        if not c.triggered:
+            continue
+        parts: list[str] = []
+        for horizon in lab.description.described.horizons:
+            r = by_key.get((c.name, c.side, horizon))
+            if r is None or r.met is None or not r.met.n:
+                continue
+            m = r.met
+            parts.append(
+                f"{horizon} {usd(m.mean)} (sans chev. {usd(m.spaced_mean)}, brut {fr(m.gross_ticks, 1)} t, "
+                f"score {fr(m.effect.score)}, {r.status})"
+            )
+        lines.append(
+            f"   {c.name} {c.side} : vu {c.triggered}, déclenchée {c.met} ({c.met_days} s.), indéterminée "
+            f"{c.undetermined}, bloquée {c.blocked}" + (" ; " + " ; ".join(parts) if parts else "")
+        )
+    unseen = [f"{c.name} {c.side}" for c in counts if not c.triggered]
+    if unseen:
+        lines.append(f"   Déclencheur jamais vu : {', '.join(unseen)}")
+    for t in lab.together:
+        pairs = ", ".join(f"{a} + {b} {n}" for a, b, n in t.pairs[:5])
+        lines.append(
+            f"   Ensemble {t.side} : {t.bars} barre(s) avec au moins une, {t.shared} avec deux ou plus, "
+            f"{t.opposite} avec l'autre sens aussi" + (f" ; paires : {pairs}" if pairs else "")
+        )
+    return lines
+
+
+def configurations_csv(lab: Laboratory) -> str:
+    """Every study of the configurations' literals, both sides (configurations.csv)."""
+    names = {
+        j: (name, side, kind)
+        for (name, side), stages in configuration_literals(lab).items()
+        for kind, j in stages.items()
+    }
+    header = ("configuration", "sens_configuration", "etape", *STUDY_COLUMNS[2:], "stops_atteints")
+    return _csv(
+        header,
+        (
+            [*names[s.literal], *_study_row(lab.studied, s)[2:], s.stopped]
+            for s in lab.studies
+            if s.literal in names
+        ),
+    )
 
 
 LIMITS: Final = (
@@ -1310,7 +1797,9 @@ def provenance_record(
             "raisons": list(split.reasons),
         },
         "litteraux": len(obs.literals),
-        "evenements_options": len(lab.outside),
+        "evenements_options": len(lab.outside - lab.configurations),
+        "litteraux_configurations": len(lab.configurations),
+        "configurations_non_lues": list(prov.configuration_notes),
         "horizons_decrits": list(lab.description.described.horizons),
         "horizons_event_studies": list(lab.studied.horizons),
         "horizons_absents": sorted({*lab.description.missing_horizons, *lab.missing_event_horizons}),
@@ -1326,6 +1815,7 @@ REPORTS: Final[tuple[tuple[str, Callable[[Laboratory, DiscoverySettings, Provena
     ("3_confluences.md", confluence_lines),
     ("4_validation.md", validation_lines),
     ("5_modeles.md", model_lines),
+    ("6_configurations.md", configuration_lines),
 )
 TABLES: Final[tuple[tuple[str, Callable[[Laboratory], str]], ...]] = (
     ("couverture_litteraux.csv", literals_csv),
@@ -1339,4 +1829,5 @@ TABLES: Final[tuple[tuple[str, Callable[[Laboratory], str]], ...]] = (
     ("hypotheses.csv", hypotheses_csv),
     ("modeles.csv", folds_csv),
     ("modeles_poids.csv", weights_csv),
+    ("configurations.csv", configurations_csv),
 )

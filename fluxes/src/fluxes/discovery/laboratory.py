@@ -22,12 +22,16 @@ and even then nothing is validated before the protocol of the confluences (freez
   the ES variables alone, then with SPX, then with SPX and SPY: do the options data predict better out of
   sample? The horizons never pass the end of a session: leaving a whole session out leaves no overlap.
 * Hypotheses: PROMETTEUSE (exploratoire), NEGATIVE, INDISTINCTE or INEVALUABLE, each with its reasons.
+* Research configurations A to F, as the configurations engine reads them (given by the command): their
+  trigger alone, the configuration met, met and not blocked by the contradictions, and at least one met per
+  side, described like events (results, stops reached, regimes, signals given together).
 
 Pure: no clock, no file.
 """
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -61,6 +65,12 @@ MODELS: Final = (
     ("ES + SPX", ES_FAMILIES | SPX_FAMILIES),
     ("ES + SPX + SPY", ES_FAMILIES | SPX_FAMILIES | {SPY_EVENTS}),
 )
+CONFIGURATIONS: Final = "configurations"
+"""Family (and source of the union) of the literals of the research configurations A to F."""
+TRIGGER: Final = "DECLENCHEUR"
+MET: Final = "DECLENCHEE"
+FREE: Final = "DECLENCHEE_NON_BLOQUEE"
+ANY: Final = "AU_MOINS_UNE_DECLENCHEE"
 PROMISING: Final = "PROMETTEUSE (exploratoire)"
 NEGATIVE: Final = "NEGATIVE"
 NEUTRAL: Final = "INDISTINCTE"
@@ -155,6 +165,138 @@ def with_options_events(obs: Observations) -> tuple[Observations, frozenset[int]
     return extended, frozenset(range(first, first + len(keys)))
 
 
+# ------------------------------------------------------------------------------------------- configurations
+BarKey = tuple[str, int]
+"""(symbol, start of the bar in ns): one bar of the fusion table."""
+
+
+@dataclass(frozen=True, slots=True)
+class ConfigurationMarks:
+    """What one research configuration (A to F) did for one side on the bars it reads, as the configurations
+    engine reads it (``fluxes configurations evaluer``: same triggers, context, confirmations and
+    invalidations)."""
+
+    name: str
+    side: str
+    """ACHAT or VENTE."""
+    rows: frozenset[BarKey]
+    """The bars it reads (its signal, its fingerprint, one contract a day): elsewhere it is unknown."""
+    triggered: frozenset[BarKey]
+    """A trigger of the side seen, whatever the stage."""
+    unseen: frozenset[BarKey]
+    """No trigger of the side seen, but one could not have been: a matching event on degraded data, its
+    engine stopped or the data its kind needs incomplete (as an event literal: unknown, never absent)."""
+    met: frozenset[BarKey]
+    """Stage DECLENCHEE: context, confirmations and absence of invalidation known and met."""
+    unknown: frozenset[BarKey]
+    """A trigger seen, but whether the configuration is met is unknown (a state or an absence unknown)."""
+    blocked: frozenset[BarKey]
+    """Met, and blocked by the contradictions engine (measured apart by the configurations)."""
+
+
+def with_configurations(
+    obs: Observations, marks: Sequence[ConfigurationMarks]
+) -> tuple[Observations, frozenset[int]]:
+    """``obs`` with, per configuration and side, its trigger alone, the configuration met, met and not
+    blocked; per side, at least one configuration met (each bar once: the union, without double counting).
+    Known only on the bars the configuration reads, and never where whether it is met is unknown."""
+    if not marks:
+        return obs, frozenset()
+    keys = [(r.facts.symbol, r.facts.bar_start_ns) for r in obs.rows]
+    n = len(keys)
+
+    def column(where: frozenset[BarKey]) -> NDArray[np.bool_]:
+        return np.fromiter((k in where for k in keys), dtype=bool, count=n)
+
+    added: list[Literal] = []
+    trues: list[NDArray[np.bool_]] = []
+    knowns: list[NDArray[np.bool_]] = []
+    union: dict[str, tuple[NDArray[np.bool_], NDArray[np.bool_]]] = {}
+    for m in marks:
+        read = column(m.rows)
+        seen = read & ~column(m.unseen)
+        met, unknown = column(m.met) & read, column(m.unknown) & read
+        decided = seen & ~unknown
+        for kind, true, known in (
+            (TRIGGER, column(m.triggered) & read, seen),
+            (MET, met, decided),
+            (FREE, met & ~column(m.blocked), decided),
+        ):
+            source = f"configuration {m.name}"
+            added.append(
+                Literal(EventCondition(source, kind, m.side), CONFIGURATIONS, f"configuration:{m.name}")
+            )
+            trues.append(true)
+            knowns.append(known)
+        if read.any():
+            seen, everywhere = union.get(m.side, (np.zeros(n, dtype=bool), np.ones(n, dtype=bool)))
+            union[m.side] = (seen | met, everywhere & decided)
+    for side, (true, known) in sorted(union.items()):
+        added.append(Literal(EventCondition(CONFIGURATIONS, ANY, side), CONFIGURATIONS, "configuration:*"))
+        trues.append(true)
+        knowns.append(known | true)
+    first = len(obs.literals)
+    extended = replace(
+        obs,
+        literals=obs.literals + tuple(added),
+        true=np.hstack([obs.true, np.column_stack(trues)]),
+        known=np.hstack([obs.known, np.column_stack(knowns)]),
+    )
+    return extended, frozenset(range(first, first + len(added)))
+
+
+@dataclass(frozen=True, slots=True)
+class Together:
+    """Configurations met on the same bar, one side: the signals a trader would see at once."""
+
+    side: str
+    bars: int
+    """Bars where at least one configuration of the side is met."""
+    shared: int
+    """Of them, bars where two or more are met (one position, several signals)."""
+    opposite: int
+    """Of them, bars where a configuration of the other side is met too."""
+    pairs: tuple[tuple[str, str, int], ...]
+    """(configuration, configuration, bars where both are met), the largest first."""
+
+
+def together(obs: Observations) -> tuple[Together, ...]:
+    met = [
+        (j, lit.condition)
+        for j, lit in enumerate(obs.literals)
+        if lit.family == CONFIGURATIONS
+        and isinstance(lit.condition, EventCondition)
+        and lit.condition.kind == MET
+    ]
+    sides = sorted({c.sens or "" for _, c in met})
+    out: list[Together] = []
+    for side in sides:
+        mine = [(j, c.source) for j, c in met if c.sens == side]
+        others = [j for j, c in met if c.sens != side]
+        block = obs.true[:, [j for j, _ in mine]]
+        count = block.sum(axis=1)
+        any_mine = count > 0
+        other = obs.true[:, others].any(axis=1) if others else np.zeros(len(obs.rows), dtype=bool)
+        pairs = [
+            (
+                a.removeprefix("configuration "),
+                b.removeprefix("configuration "),
+                int((obs.true[:, i] & obs.true[:, k]).sum()),
+            )
+            for (i, a), (k, b) in itertools.combinations(mine, 2)
+        ]
+        out.append(
+            Together(
+                side,
+                int(any_mine.sum()),
+                int((count > 1).sum()),
+                int((any_mine & other).sum()),
+                tuple(sorted((p for p in pairs if p[2]), key=lambda p: -p[2])),
+            )
+        )
+    return tuple(out)
+
+
 def horizon_seconds(name: str) -> int | None:
     """``30 s``, ``5 min``, ``1 h``; None for the end of the session (or a name not understood)."""
     number, _, unit = name.partition(" ")
@@ -200,6 +342,8 @@ class EventStudy:
     """Median best excursion in ticks within the horizon (MFE)."""
     adverse: float | None
     """Median worst excursion in ticks within the horizon (MAE)."""
+    stopped: int | None
+    """Bars whose worst excursion reaches the risk stop: their result is the capped loss (None: no stop)."""
     effect: Effect
     """Against the bars where the event is known absent (same sums as the search)."""
     same_period: float | None
@@ -264,8 +408,11 @@ def _median(values: NDArray[np.float64]) -> float | None:
     return float(np.median(known)) if known.size else None
 
 
-def event_studies(obs: Observations, settings: DiscoverySettings) -> tuple[EventStudy, ...]:
-    """Every event literal of ``obs`` (its horizons: those of the event studies), each side and horizon."""
+def event_studies(
+    obs: Observations, settings: DiscoverySettings, stop_ticks: int | None = None
+) -> tuple[EventStudy, ...]:
+    """Every event literal of ``obs`` (its horizons: those of the event studies), each side and horizon;
+    ``stop_ticks``: the risk stop of the position, to count the results it capped."""
     rows = np.arange(len(obs.rows), dtype=np.int64)
     found = {(e.literal, e.side, e.horizon): e for e in effects(obs, rows, settings)}
     starts = np.array([r.facts.bar_start_ns for r in obs.rows], dtype=np.int64)
@@ -308,6 +455,9 @@ def event_studies(obs: Observations, settings: DiscoverySettings) -> tuple[Event
                         gross_ticks=float(moves.mean()) if moves.size else None,
                         favourable=_median(obs.favourable[mask, h, s]),
                         adverse=_median(obs.adverse[mask, h, s]),
+                        stopped=None
+                        if stop_ticks is None
+                        else int((obs.adverse[mask, h, s] >= stop_ticks).sum()),
                         effect=found[(j, s, h)],
                         same_period=None if same is None or np.isnan(same[j]) else float(same[j]),
                     )
@@ -681,10 +831,24 @@ class Laboratory:
     folds: tuple[Fold, ...]
     weights: tuple[Weight, ...]
     hypotheses: tuple[Hypothesis, ...]
+    configurations: frozenset[int] = frozenset()
+    """The literals of the research configurations A to F (part of ``outside``)."""
+    together: tuple[Together, ...] = ()
+    stop_ticks: int | None = None
 
 
-def run(base: Observations, split: Split, settings: DiscoverySettings) -> Laboratory:
-    obs, outside = with_options_events(base)
+def run(
+    base: Observations,
+    split: Split,
+    settings: DiscoverySettings,
+    marks: Sequence[ConfigurationMarks] = (),
+    stop_ticks: int | None = None,
+) -> Laboratory:
+    """Everything of the laboratory on ``base``; ``marks``: the research configurations as their engine read
+    them; ``stop_ticks``: the risk stop of the position judged."""
+    obs, options = with_options_events(base)
+    obs, configured = with_configurations(obs, marks)
+    outside = options | configured
     description = describe_sessions(obs, split, settings, outside)
     d = settings.descriptive
     present = [h for h in d.event_horizons if h in obs.horizons]
@@ -704,7 +868,7 @@ def run(base: Observations, split: Split, settings: DiscoverySettings) -> Labora
         outside=outside,
         studied=studied,
         missing_event_horizons=tuple(h for h in d.event_horizons if h not in obs.horizons),
-        studies=event_studies(studied, settings) if present else (),
+        studies=event_studies(studied, settings, stop_ticks) if present else (),
         information=information(described),
         regimes=regimes(described, d.regimes),
         forward=walk_forward(described, settings) if described.horizons else (),
@@ -717,4 +881,7 @@ def run(base: Observations, split: Split, settings: DiscoverySettings) -> Labora
             description.placebo.best_high if description.placebo is not None else None,
             frozenset(j for j, lit in enumerate(described.literals) if lit.dimension == "periode"),
         ),
+        configurations=configured,
+        together=together(obs),
+        stop_ticks=stop_ticks,
     )

@@ -4,7 +4,7 @@ Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr
 
 ## 2026-12-12 - Laboratoire v1 : ce que les séances enregistrées disent de l'ES après chaque événement
 
-* `fluxes laboratoire` (lecture seule) écrit cinq rapports, leurs tableaux et leur provenance dans
+* `fluxes laboratoire` (lecture seule) écrit six rapports, leurs tableaux et leur provenance dans
   `reports/laboratoire/<date_heure>` sur votre PC :
   * couverture, et pourquoi la recherche validée n'a encore aucun littéral utilisable (17 séances pour
     explorer, 26 pour valider) ;
@@ -15,7 +15,14 @@ Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr
     maximum ;
   * walk-forward et hypothèses PROMETTEUSE (exploratoire), NEGATIVE, INDISTINCTE ou INEVALUABLE, chacune
     avec ses raisons ;
-  * modèles ridge hors échantillon : ES seul, ES + SPX, ES + SPX + SPY.
+  * modèles ridge hors échantillon : ES seul, ES + SPX, ES + SPX + SPY ;
+  * configurations A à F lues par leur propre moteur et jugées comme des événements, avec :
+    * déclencheur seul, déclenchée, non bloquée ;
+    * doublons et signaux donnés ensemble ;
+    * stops de risque atteints, régimes ;
+    * une lecture : mauvaise en général, dans certains contextes, ou mal évaluée.
+
+    `net_seule` est défini : unité, coûts, entrée, sortie, et double compte des occurrences proches.
 
   Tout est EXPLORATOIRE - NON VALIDÉ, et les seuils validés sont inchangés. Méthode :
   `docs/formulas/laboratoire_v1.md`.

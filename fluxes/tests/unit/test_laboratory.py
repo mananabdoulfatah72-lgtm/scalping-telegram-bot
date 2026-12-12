@@ -25,6 +25,7 @@ import pytest
 from discovery_synthetic import (
     ABSORBED,
     ABSORPTION,
+    FP,
     HORIZONS,
     HOT,
     SETTINGS,
@@ -311,15 +312,135 @@ def test_promising_needs_the_same_period_except_for_the_period_itself_and_is_mar
     assert laboratory.classify([unstable], {(0, 0, 0): 2.0}, SETTINGS)[0].status == laboratory.NEUTRAL
 
 
+# ------------------------------------------------------------------------------------------- configurations
+def bar_keys(obs: Observations) -> list[tuple[str, int]]:
+    return [(r.facts.symbol, r.facts.bar_start_ns) for r in obs.rows]
+
+
+def planted(obs: Observations) -> list[laboratory.ConfigurationMarks]:
+    """H-v1, bought: triggered by the absorption at the bid, met in strong volatility (the planted effect);
+    read on every bar."""
+    keys = bar_keys(obs)
+    absorbed = obs.true[:, literal_index(obs, ABSORBED)]
+    hot = obs.true[:, literal_index(obs, HOT)]
+
+    def where(mask: np.ndarray) -> frozenset[tuple[str, int]]:
+        return frozenset(k for k, m in zip(keys, mask.tolist(), strict=True) if m)
+
+    none: frozenset[tuple[str, int]] = frozenset()
+    return [
+        laboratory.ConfigurationMarks(
+            "H-v1", "ACHAT", frozenset(keys), where(absorbed), none, where(absorbed & hot), none, none
+        )
+    ]
+
+
+def configured_lab(rows: Sequence[FusionRow], stop_ticks: int | None = 5) -> laboratory.Laboratory:
+    obs = observations(rows)
+    split = split_days(obs.days, 0.6, 1, 10, 10)
+    return laboratory.run(obs, split, SETTINGS, planted(obs), stop_ticks)
+
+
+def test_a_configuration_is_known_only_where_its_engine_could_decide_and_each_bar_counts_once() -> None:
+    obs = observations(market(sessions(3), effect=0.0, bars=20))
+    keys = bar_keys(obs)
+    read, none = frozenset(keys[:50]), frozenset[tuple[str, int]]()
+    marks = [
+        laboratory.ConfigurationMarks(
+            "X-v1",
+            "ACHAT",
+            read,
+            triggered=frozenset(keys[:10]),
+            unseen=frozenset(keys[10:12]),
+            met=frozenset(keys[:6]),
+            unknown=frozenset(keys[6:8]),
+            blocked=frozenset(keys[:2]),
+        ),
+        laboratory.ConfigurationMarks(
+            "Y-v1", "ACHAT", read, frozenset(keys[4:9:2]), none, frozenset(keys[4:9:2]), none, none
+        ),
+        laboratory.ConfigurationMarks(
+            "Y-v1", "VENTE", read, frozenset(keys[5:6]), none, frozenset(keys[5:6]), none, none
+        ),
+    ]
+    extended, added = laboratory.with_configurations(obs, marks)
+    assert len(added) == 3 * 3 + 2 and len(extended.literals) == len(obs.literals) + 11
+
+    def column(source: str, kind: str, side: str) -> tuple[np.ndarray, np.ndarray]:
+        j = literal_index(extended, EventCondition(source, kind, side))
+        assert extended.literals[j].family == laboratory.CONFIGURATIONS
+        return extended.true[:, j], extended.known[:, j]
+
+    true, known = column("configuration X-v1", laboratory.TRIGGER, "ACHAT")
+    assert true.sum() == 10 and known.sum() == 48  # a trigger that could not be seen: unknown, never absent
+    assert not known[50:].any() and not known[10:12].any()
+    true, known = column("configuration X-v1", laboratory.MET, "ACHAT")
+    assert true.sum() == 6 and known.sum() == 46 and not known[6:8].any()  # undecided: neither met nor absent
+    true, known = column("configuration X-v1", laboratory.FREE, "ACHAT")
+    assert true.sum() == 4 and known.sum() == 46  # the blocked ones taken out
+    true, known = column(laboratory.CONFIGURATIONS, laboratory.ANY, "ACHAT")
+    assert true.sum() == 8 and known.sum() == 47  # each bar once; known absent only when all are decided
+    assert true[6] and known[6] and not known[7]
+    together = {t.side: t for t in laboratory.together(extended)}
+    assert (together["ACHAT"].bars, together["ACHAT"].shared, together["ACHAT"].opposite) == (8, 1, 1)
+    assert together["ACHAT"].pairs == (("X-v1", "Y-v1", 1),)
+    assert (together["VENTE"].bars, together["VENTE"].shared, together["VENTE"].opposite) == (1, 0, 1)
+    assert laboratory.with_configurations(obs, []) == (obs, frozenset())
+
+
+def test_report_six_judges_each_configuration_with_the_checks_of_every_event() -> None:
+    lab = configured_lab(with_context(market(sessions(6), effect=30.0, bars=80), 80))
+    obs = lab.studied
+    met = literal_index(obs, EventCondition("configuration H-v1", laboratory.MET, "ACHAT"))
+    trigger = literal_index(obs, EventCondition("configuration H-v1", laboratory.TRIGGER, "ACHAT"))
+    assert met in lab.configurations and met in lab.outside and lab.stop_ticks == 5
+    studies = {(s.literal, s.side, s.horizon): s for s in lab.studies}
+    bought, sold = studies[(met, 0, 0)], studies[(met, 1, 0)]
+    assert bought.stopped == 0 and sold.stopped == sold.n > 0  # worst excursions 3 ticks bought, 6 sold
+    assert bought.mean is not None and studies[(trigger, 0, 0)].mean is not None
+    assert bought.mean > studies[(trigger, 0, 0)].mean  # the strong volatility filters the absorption
+    statuses = {(h.literal, h.side, h.horizon): h.status for h in lab.hypotheses}
+    assert statuses[(met, 0, 0)] == laboratory.PROMISING
+    readings = {(r.name, r.side, r.horizon): r for r in lab_render.readings(lab, SETTINGS)}
+    first = readings[("H-v1", "ACHAT", "5 min")]
+    assert first.status == laboratory.PROMISING and "positive après coûts (exploratoire)" in first.facts
+    assert "le filtre (contexte, confirmations, invalidations) améliore le déclencheur seul" in first.facts
+    assert readings[("toutes (A à F)", "ACHAT", "5 min")].met is not None
+    report = "\n".join(lab_render.configuration_lines(lab, SETTINGS, provenance("F-v1 : non lue")))
+    for part in (
+        "## Ce que mesurent « net_seule » et ce rapport",
+        "- Non lue : F-v1 : non lue",
+        "| H-v1 | ACHAT |",
+        "### H-v1 ACHAT",
+        "Aucune occurrence bloquée",
+        "## Signaux donnés ensemble (doublons)",
+        "## Par régime : où une configuration aide, où elle nuit",
+        "## Lecture : mauvaise en général, dans certains contextes, ou mal évaluée ?",
+        "- Mal évaluée : trop rare pour juger",
+    ):
+        assert part in report, part
+    table = list(csv.reader(io.StringIO(lab_render.configurations_csv(lab)), delimiter=";"))
+    assert {line[0] for line in table[1:]} == {"H-v1", "toutes (A à F)"}
+    assert {line[2] for line in table[1:]} == {
+        laboratory.MET,
+        laboratory.FREE,
+        laboratory.TRIGGER,
+        laboratory.ANY,
+    }
+    console = "\n".join(lab_render.console_lines(lab, SETTINGS, provenance()))
+    assert "6. Configurations A à F" in console and re.search(r"H-v1 ACHAT : vu \d+, déclenchée \d+", console)
+    assert "Ensemble ACHAT" in console
+
+
 # ------------------------------------------------------------------------------------------- reports
-def provenance() -> lab_render.Provenance:
+def provenance(*notes: str) -> lab_render.Provenance:
     return lab_render.Provenance(
-        "uv run fluxes laboratoire", "table de test", 999, 960, "2027-01-11T00:00:00Z", "t"
+        "uv run fluxes laboratoire", "table de test", 999, 960, "2027-01-11T00:00:00Z", "t", notes
     )
 
 
 def test_every_report_is_exploratory_traced_and_every_table_is_complete() -> None:
-    lab = lab_of(with_context(market(sessions(6), effect=30.0, bars=80), 80))
+    lab = configured_lab(with_context(market(sessions(6), effect=30.0, bars=80), 80))
     prov = provenance()
     for name, render in lab_render.REPORTS:
         text = "\n".join(render(lab, SETTINGS, prov))
@@ -340,8 +461,16 @@ def test_every_report_is_exploratory_traced_and_every_table_is_complete() -> Non
     assert json.loads(json.dumps(record))["lignes_retenues"] == len(lab.description.obs.rows)
     assert record["statut"] == NON_VALIDATED and len(record["seances"]) == 6  # type: ignore[arg-type]
     console = "\n".join(lab_render.console_lines(lab, SETTINGS, prov))
-    for part in ("1. Couverture", "2. Event studies", "3. Confluences", "4. Walk-forward", "5. Modèles"):
+    for part in (
+        "1. Couverture",
+        "2. Event studies",
+        "3. Confluences",
+        "4. Walk-forward",
+        "5. Modèles",
+        "6. ",
+    ):
         assert part in console
+    assert record["evenements_options"] == 2 and record["litteraux_configurations"] == 3 + 1
     assert lab_render.sessions_needed(SETTINGS) == (17, 26)
 
 
@@ -356,7 +485,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def test_cli_writes_the_five_reports_their_tables_and_the_provenance(
+def test_cli_writes_the_six_reports_their_tables_and_the_provenance(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert cli.main(["laboratoire"]) == 1
@@ -380,3 +509,46 @@ def test_cli_writes_the_five_reports_their_tables_and_the_provenance(
     assert record["lignes_retenues"] == 360 and len(record["seances"]) == 6
     assert record["horizons_absents"] and record["code"]
     assert f"Rapports (sur votre PC, exclus de Git ; usage personnel) : {folders[0]}" in out
+
+
+REVERSAL = "orderflow/CASSURE_REJETEE/BAISSE"
+
+
+def with_reversals(rows: Sequence[FusionRow]) -> list[FusionRow]:
+    """``rows`` with a rejected breakdown on one absorption at the bid in two: the trigger of A and D1 bought,
+    confirmed on its own bar."""
+    out: list[FusionRow] = []
+    seen = 0
+    for r in rows:
+        if ABSORPTION in r.facts.events:
+            seen += 1
+            if seen % 2:
+                r = FusionRow(replace(r.facts, events=r.facts.events | {REVERSAL}), r.futures)
+        out.append(r)
+    return out
+
+
+def test_cli_reads_the_research_configurations_with_their_own_engine(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    specs = project / "research" / "specs"
+    shutil.copytree(ROOT / "research" / "specs", specs)
+    for path in specs.glob("*/v1.yaml"):
+        if path.parent.name != "F":  # F keeps the fingerprint it was written for: not read
+            text = path.read_text(encoding="utf-8")
+            path.write_text(
+                re.sub(r"empreinte_moteurs: \S+", f"empreinte_moteurs: {FP}", text), encoding="utf-8"
+            )
+    table = project / "reports" / "resultats" / "fusion_rejeu_tout.csv"
+    rows = with_reversals(with_context(market(sessions(6), effect=30.0, bars=60), 60))
+    write_table(table, rows, DIMENSIONS)
+    assert cli.main(["laboratoire", "--sans-fichier"]) == 0
+    out = capsys.readouterr().out
+    assert "Non lue : F-v1 : aucune barre ES écrite avec l'empreinte des moteurs de la fiche" in out
+    counts = r" ACHAT : vu (\d+), déclenchée (\d+) \((\d+) s\.\), indéterminée (\d+), bloquée (\d+)"
+    d1, a = re.search("D1-v1" + counts, out), re.search("A-v1" + counts, out)
+    reversals = sum(1 for r in rows if REVERSAL in r.facts.events)
+    assert d1 is not None and a is not None and reversals > 0
+    assert int(d1[1]) == int(d1[2]) == reversals and int(d1[3]) == 6  # confirmed on its bar, nothing against
+    assert int(a[1]) == reversals and int(a[2]) == 0 and int(a[4]) == reversals  # its zones unknown here
+    assert re.search(r"D1-v1 ACHAT : .* ; 5 min [+-]", out)

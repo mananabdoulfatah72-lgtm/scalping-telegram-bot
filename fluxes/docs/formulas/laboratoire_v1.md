@@ -11,7 +11,7 @@ Le laboratoire répond à une question : « qu'ont fait l'ES, puis une position 
 événement, dans quels contextes, et cela tient-il sur une séance jamais vue ? ». Il ne lève pas les seuils
 de la recherche validée (`decouverte_v1.md`). Il décrit ce qui existe déjà et dit pourquoi la recherche
 validée ne peut pas encore conclure. Les configurations A à F restent les hypothèses de référence : il ne
-les modifie pas.
+les modifie pas, il les lit comme des événements, avec les mêmes contrôles (§11).
 
 ## 1. Sorties
 
@@ -25,6 +25,7 @@ dossier `reports/` est exclu de Git. Rien n'est écrasé : chaque exécution a s
 | `3_confluences.md` | Classement des littéraux par information ; recherche exhaustive des combinaisons d'une ou deux conditions, avec placebo ; dépendances (phi). |
 | `4_validation.md` | Walk-forward (trouvé sur les premières séances, mesuré sur la suivante) ; hypothèses classées, avec leurs raisons. |
 | `5_modeles.md` | Comparaison hors échantillon : ES seul, ES + SPX, ES + SPX + SPY. |
+| `6_configurations.md` | Les configurations A à F lues comme des événements (§11) : ce que mesure `net_seule`, configurations lues ou non (et pourquoi), signaux donnés ensemble, résultats à chaque horizon, régimes, lecture « mauvaise en général, dans certains contextes, ou mal évaluée ». |
 | `*.csv` | Chaque ligne de chaque tableau (séparateur `;`, décimales à virgule). |
 | `provenance.json` | Commande, version du code (commit Git), tables, lignes lues, retenues et écartées par motif, séances et barres par séance, empreintes des moteurs et des données, position jugée, découpage de la recherche validée, réglages, sorties, limites. |
 
@@ -216,7 +217,42 @@ fuite : ce n'est jamais fait.
     tôt que le direct. Le bilan de séance les liste, mais elles ne sont pas encore marquées dans les
     tables. C'est un développement justifié, qui demande un nouveau rejeu.
 
-## 11. Exigences et preuves
+## 11. Configurations A à F lues comme des événements
+
+* **Lecture.** Chaque fiche acceptée (`research/specs`, mêmes contrôles que `fluxes configurations
+  evaluer`) est lue par son propre moteur sur les barres ES écrites à son empreinte, un contrat par jour.
+  Une fiche écrite pour une autre empreinte n'est pas lue : le rapport le dit, avec l'empreinte.
+* **Littéraux.** Par fiche et par sens : `DECLENCHEUR` (un déclencheur vu, quel que soit le reste),
+  `DECLENCHEE` (contexte, confirmations et absence d'invalidation connus et satisfaits) et
+  `DECLENCHEE_NON_BLOQUEE` (sans blocage du moteur de contradictions). Par sens : `AU_MOINS_UNE_DECLENCHEE`,
+  chaque barre une seule fois.
+* **Connaissance.** Un littéral de configuration n'est connu que sur les barres que sa fiche lit. Il est
+  inconnu, jamais absent, là où un déclencheur ne pouvait pas être vu (événement semblable sur données
+  dégradées, moteur arrêté, données incomplètes : règle des événements) et là où l'étape est indéterminée
+  (contexte, confirmation ou invalidation inconnu). « Au moins une » n'est connue absente que si toutes les
+  fiches du sens sont décidées.
+* **Mêmes contrôles que tout événement.** Signaux sans chevauchement, IC groupé par séance, témoin sans
+  elle et dans la même période, régimes, statut du rapport 4, placebo. S'y ajoutent les stops de risque
+  atteints, le déclencheur seul (ce qu'apportent le contexte et les confirmations) et l'autre sens sur les
+  mêmes barres.
+* **`net_seule`.** C'est la colonne `net_seule_<horizon>` du journal des occurrences : dollars US par
+  contrat MES, coûts MES déduits. L'entrée se fait à la première transaction au moins 5 s après que la
+  barre est connue ; la sortie se fait à l'horizon, ou au stop de risque, supposé touché en premier. Elle
+  compte chaque occurrence seule : deux occurrences proches comptent deux fois le même mouvement. Le
+  laboratoire donne les deux comptes, par occurrence et sans chevauchement.
+* **Doublons.** Les barres où plusieurs fiches du même sens sont déclenchées, et celles où l'autre sens
+  l'est aussi, sont comptées : deux fiches déclenchées ensemble ne sont pas deux preuves indépendantes.
+* **Lecture.** Les faits sont tirés des signes et des seuils de description, jamais d'un seuil nouveau :
+  * brut contre elle, ou dans son sens mais sans payer les coûts ;
+  * l'autre sens meilleur ;
+  * filtre qui améliore ou dégrade le déclencheur seul ;
+  * signe qui change sans chevauchement ;
+  * stops atteints ;
+  * régimes décrits meilleurs ou pires que sans elle.
+
+  Le rapport ne change aucune fiche : une v2 s'écrit avant les séances qui la jugent.
+
+## 12. Exigences et preuves
 
 | Exigence | Preuve |
 |---|---|
@@ -229,10 +265,13 @@ fuite : ce n'est jamais fait.
 | Le walk-forward ne lit jamais la séance mesurée | `test_the_walk_forward_never_reads_the_session_it_measures` |
 | Un modèle n'apprend jamais la séance qu'il prévoit | `test_each_model_is_judged_on_a_session_it_never_learned_from` |
 | Statuts et raisons, effets plantés retrouvés, bruit indistinct | `test_promising_negative_indistinct_and_impossible_each_with_their_reasons`, `test_promising_needs_the_same_period_except_for_the_period_itself_and_is_marked_against_chance` |
-| Rapports marqués NON VALIDÉ, tableaux complets, provenance | `test_every_report_is_exploratory_traced_and_every_table_is_complete`, `test_cli_writes_the_five_reports_their_tables_and_the_provenance` |
+| Rapports marqués NON VALIDÉ, tableaux complets, provenance | `test_every_report_is_exploratory_traced_and_every_table_is_complete`, `test_cli_writes_the_six_reports_their_tables_and_the_provenance` |
+| Une configuration n'est connue que là où son moteur pouvait décider ; chaque barre une seule fois ; doublons comptés | `test_a_configuration_is_known_only_where_its_engine_could_decide_and_each_bar_counts_once` |
+| A à F jugées avec les contrôles de tout événement (stops atteints, déclencheur seul, régimes, lecture) | `test_report_six_judges_each_configuration_with_the_checks_of_every_event` |
+| Les vraies fiches lues par leur propre moteur ; une fiche d'une autre empreinte signalée non lue | `test_cli_reads_the_research_configurations_with_their_own_engine` |
 | Aucune exécution d'ordres | Le module lit des tables et écrit des fichiers sur votre PC ; aucun appel réseau ni courtier dans `fluxes/discovery` |
 
-## 12. Limites
+## 13. Limites
 
 * Exploratoire : toutes les séances sont décrites ensemble, et des centaines d'hypothèses sont regardées
   sur les mêmes séances. Le placebo et le walk-forward en mesurent l'effet sans l'annuler.

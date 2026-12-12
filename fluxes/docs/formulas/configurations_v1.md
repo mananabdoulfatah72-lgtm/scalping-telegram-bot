@@ -215,7 +215,11 @@ séance », une seule position par séance.
   stade, statut, blocage par les contradictions, déclencheurs, lectures du contexte, des
   confirmations et des invalidations, raisons, valeur de chaque dimension de la table à la barre, et
   par horizon le résultat d'une position prise là seule (description de l'occurrence : l'évaluation,
-  elle, prend une position à la fois).
+  elle, prend une position à la fois). Ce résultat est la colonne `net_seule_<horizon>`, en dollars US
+  par contrat MES, coûts MES déduits. L'entrée se fait à la première transaction au moins le délai de
+  réaction après que la barre est connue ; la sortie à l'horizon, ou au stop de risque, supposé touché
+  en premier. Deux occurrences proches y comptent deux fois le même mouvement : le laboratoire
+  (`laboratoire_v1.md` §11) donne aussi le compte sans chevauchement.
 
 ## 10. Limites de la v1
 

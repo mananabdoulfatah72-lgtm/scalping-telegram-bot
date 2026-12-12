@@ -45,7 +45,7 @@ from typing import Final, TextIO
 from fluxes import __version__
 from fluxes.config.loader import FluxesConfig, find_project_root, load_config, load_secrets
 from fluxes.config.yaml_strict import load_yaml_file
-from fluxes.configurations.engine import HOLDING_FAMILIES
+from fluxes.configurations.engine import HOLDING_FAMILIES, Stage
 from fluxes.configurations.engine import occurrences as configuration_occurrences
 from fluxes.configurations.evaluation import Market, risk_stop_ticks
 from fluxes.configurations.evaluation import evaluate as evaluate_configurations
@@ -210,6 +210,7 @@ from fluxes.validation.confluences import (
     frozen_to_dict,
     one_contract,
     parse_confluence,
+    row_view,
 )
 from fluxes.validation.confluences import problems as confluence_problems
 from fluxes.validation.confluences_render import evaluation_csv, frozen_line, report_lines
@@ -2978,9 +2979,64 @@ def _code_version(root: Path) -> str:
     return f"{__version__}, hors d'un dépôt Git"
 
 
+_LAB_SIDE: Final = {Direction.LONG: "ACHAT", Direction.SHORT: "VENTE"}
+_UNDECIDED: Final = frozenset(
+    {Stage.CONTEXTE_INCONNU, Stage.CONFIRMATION_INCONNUE, Stage.INVALIDATION_INCONNUE}
+)
+
+
+def _configuration_marks(
+    cfg: FluxesConfig, rows: Sequence[fusion_table.FusionRow], pricing: discovery_dataset.Pricing
+) -> tuple[list[laboratory.ConfigurationMarks], list[str]]:
+    """The research configurations A to F as their own engine reads them on ``rows`` (the laboratory describes
+    them like events), and why a spec is not read."""
+    specs, refused = _read_specs(cfg)
+    notes = [f"fiche refusée : {why}" for why in refused]
+    horizons = horizons_from(cfg.horizons)
+    families = {h.name: HOLDING_FAMILIES[h.family] for h in horizons if h.family in HOLDING_FAMILIES}
+    rules = ContradictionRules(cfg.contradictions)
+    market = Market(rows, one_contract(rows), pricing.costs, pricing.stop_ticks, cfg.configurations)
+    marks: list[laboratory.ConfigurationMarks] = []
+
+    def key(row: fusion_table.FusionRow) -> tuple[str, int]:
+        return (row.facts.symbol, row.facts.bar_start_ns)
+
+    for spec in specs:
+        read = market.spec_rows(spec)
+        if not read:
+            notes.append(
+                f"{spec.name} : aucune barre {spec.signal} écrite avec l'empreinte des moteurs de la fiche "
+                f"({spec.fingerprint}) : non lue"
+            )
+            continue
+        bars = frozenset(key(r) for r in read)
+        views = [row_view(r) for r in read]
+        found = configuration_occurrences(spec, read, rules, families)
+        for block in spec.blocks:
+            mine = [o for o in found if o.direction is block.direction]
+            seen = [[t.test(v) for t in block.triggers] for v in views]
+            marks.append(
+                laboratory.ConfigurationMarks(
+                    spec.name,
+                    _LAB_SIDE[block.direction],
+                    bars,
+                    frozenset(key(o.row) for o in mine),
+                    frozenset(
+                        key(v.row)
+                        for v, tests in zip(views, seen, strict=True)
+                        if True not in tests and None in tests
+                    ),
+                    frozenset(key(o.row) for o in mine if o.stage is Stage.DECLENCHEE),
+                    frozenset(key(o.row) for o in mine if o.stage in _UNDECIDED),
+                    frozenset(key(o.row) for o in mine if o.stage is Stage.DECLENCHEE and o.blocked),
+                )
+            )
+    return marks, notes
+
+
 def cmd_laboratoire(args: argparse.Namespace) -> int:
     """The quantitative laboratory (docs/formulas/laboratoire_v1.md): what the recorded sessions say of ES
-    after each event, read only, every figure EXPLORATOIRE - NON VALIDÉ; five reports, their tables and the
+    after each event, read only, every figure EXPLORATOIRE - NON VALIDÉ; six reports, their tables and the
     provenance in reports/laboratoire/<date_heure>. Nothing is validated, frozen or written to the library."""
     cfg = _setup(args)
     settings = cfg.discovery
@@ -3000,7 +3056,9 @@ def cmd_laboratoire(args: argparse.Namespace) -> int:
         settings.min_exploration_days,
         settings.min_validation_days,
     )
-    lab = laboratory.run(obs, split, settings)
+    pricing = _discovery_pricing(cfg)  # read above: the configuration is valid
+    marks, notes = _configuration_marks(cfg, rows, pricing)
+    lab = laboratory.run(obs, split, settings, marks, pricing.stop_ticks)
     command = "uv run fluxes laboratoire"
     if args.tables:
         command += " --tables " + " ".join(args.tables)
@@ -3014,6 +3072,7 @@ def cmd_laboratoire(args: argparse.Namespace) -> int:
         rows_instrument=len(rows),
         created_utc=format_ns_iso(now),
         code_version=_code_version(cfg.paths.project_root),
+        configuration_notes=tuple(notes),
     )
     for line in lab_render.console_lines(lab, settings, prov):
         print(line)
@@ -3680,8 +3739,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     labo = sub.add_parser(
         "laboratoire",
-        help="laboratoire de recherche : couverture, event studies, confluences, validation, modèles "
-        "(lecture seule, exploratoire)",
+        help="laboratoire de recherche : couverture, event studies, confluences, validation, modèles, "
+        "configurations A à F (lecture seule, exploratoire)",
     )
     labo.add_argument(
         "--tables", nargs="+", metavar="FICHIER", help="tables de fusion (défaut : toutes, reports/resultats)"
