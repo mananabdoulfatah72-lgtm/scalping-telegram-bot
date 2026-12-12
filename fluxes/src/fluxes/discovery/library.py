@@ -26,7 +26,7 @@ from fluxes.config.models import ConfluenceSettings, DiscoverySettings
 from fluxes.core.canonical import canonical_hash
 from fluxes.core.time import NS_PER_S
 from fluxes.discovery.dataset import SIDES, Observations, Split
-from fluxes.discovery.search import Cell, RuleStats, SearchResult
+from fluxes.discovery.search import SCORE_METHOD, Cell, RuleStats, SearchResult
 from fluxes.intelligence.fusion import FusionRow
 from fluxes.validation.confluences import Confluence, Evaluation, Frozen, Verdict, evaluate
 
@@ -70,7 +70,12 @@ def run_id(obs: Observations, settings: DiscoverySettings) -> str:
     """The same data with the same conventions give the same run (its validation draws included): running
     it again changes nothing, and a verdict cannot be drawn again until it pleases."""
     return canonical_hash(
-        {"formule": FORMULA_ID, "donnees": obs.digest, "parametres": settings.search_conventions()}
+        {
+            "formule": FORMULA_ID,
+            "score": SCORE_METHOD,
+            "donnees": obs.digest,
+            "parametres": settings.search_conventions(),
+        }
     )[:12]
 
 
@@ -219,6 +224,7 @@ def run_record(
         "type": "execution",
         "execution": run,
         "formule": FORMULA_ID,
+        "score": SCORE_METHOD,
         "le_utc": datetime.fromtimestamp(created_ns / NS_PER_S, UTC).isoformat(timespec="seconds"),
         "instrument": obs.instrument,
         "empreinte_moteurs": obs.fingerprint,

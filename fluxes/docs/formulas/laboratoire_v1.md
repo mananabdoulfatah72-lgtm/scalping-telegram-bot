@@ -30,7 +30,17 @@ dossier `reports/` est exclu de Git. Rien n'est écrasé : chaque exécution a s
 | `provenance.json` | Commande, version du code (commit Git), tables, lignes lues, retenues et écartées par motif, séances et barres par séance, empreintes des moteurs et des données, position jugée, découpage de la recherche validée, réglages, sorties, limites. |
 
 La console affiche un résumé de chaque rapport (« ce qu'il faut coller »). Mêmes tables et mêmes réglages
-donnent les mêmes résultats : les tirages du placebo ont une graine fixe.
+donnent les mêmes résultats : les tirages du placebo ont une graine fixe. Pour rester lisible, le résumé :
+
+* donne, par horizon, les 6 meilleurs événements, chacun dans son meilleur sens seulement. Les coûts font
+  des deux sens des miroirs : l'achat gagne à peu près ce que la vente perd, moins deux fois les coûts ;
+* fusionne les doublons exacts, c'est-à-dire deux littéraux vrais et connus sur exactement les mêmes barres.
+  C'est le cas d'une configuration déclenchée par un seul événement : « A (= B) » ;
+* liste les hypothèses PROMETTEUSE du score le plus haut au plus bas, puis les NEGATIVE du plus bas au plus
+  haut. Une NEGATIVE qui n'est que l'autre sens d'une PROMETTEUSE au même horizon n'est pas répétée, mais
+  elle est comptée.
+
+Rien n'est retiré des rapports : tous les sens, les plus défavorables et chaque hypothèse y sont.
 
 ## 2. Données lues
 
@@ -83,12 +93,12 @@ tables (de 30 s à la fin de séance) :
 | Issue | Position de 1 contrat de la position jugée, entrée à la première transaction au moins 5 s après la connaissance de la barre, tenue jusqu'à l'horizon (ou au stop de risque). |
 | Barres | Barres avec l'événement et un résultat complet. |
 | Sans chevauchement | Un signal à la fois par séance : le premier, puis le premier qui commence après la fin de l'horizon du précédent. Pour la fin de séance, le premier de la séance. Leur net moyen et leur part de gagnants sont donnés aussi : aucune position n'y est comptée deux fois. |
-| Net moyen, IC 95 % | Moyenne en dollars par contrat, après coûts. L'erreur est groupée par séance (CR1 : les barres d'une séance ne sont pas indépendantes). L'intervalle utilise la loi de Student à G - 1 degrés de liberté, G = nombre de séances (12,706 pour G = 2, 2,776 pour G = 5). Avec peu de séances il est large, comme il doit l'être. |
+| Net moyen, IC 95 % | Moyenne en dollars par contrat, après coûts. L'erreur est groupée par séance (CR1 : les barres d'une séance ne sont pas indépendantes), jamais plus petite que l'erreur classique s / √n : avec peu de séances, une erreur groupée peut tomber près de zéro par hasard. L'intervalle utilise la loi de Student à G - 1 degrés de liberté, G = nombre de séances (12,706 pour G = 2, 2,776 pour G = 5). Avec peu de séances il est large, comme il doit l'être. |
 | Médiane, quartiles, gagnants | Distribution du net. |
 | Brut | Mouvement moyen en ticks dans le sens, avant coûts. |
 | MFE / MAE | Excursions favorable et défavorable médianes dans l'horizon, en ticks. |
 | Sans l'événement | Barres où l'événement est connu absent (le témoin). |
-| Écart, score | Net avec moins net sans. Score = écart / erreur groupée par séance : il classe, il ne prouve rien. |
+| Écart, score | Net avec moins net sans. Score = écart / erreur, l'erreur groupée par séance avec le plancher classique, × 1,96 / t975(C - 1), C = séances comparées (avec et sans l'événement). Un score de 2 dit donc la même chose avec 2 ou 30 séances (`decouverte_v1.md` §5). Il classe, il ne prouve rien. |
 | Écart même période | L'écart calculé à l'intérieur de chaque période de la journée, pondéré par les barres de l'événement. L'heure est ainsi retirée : un événement qui ne survient que le matin, quand tout gagne, n'y garde pas d'écart. |
 | Séances meilleures | Séances où le net avec l'événement dépasse le net sans lui. |
 
@@ -143,7 +153,7 @@ fuite : ce n'est jamais fait.
 
   | Statut | Règle |
   |---|---|
-  | PROMETTEUSE (exploratoire) | Toutes les conditions suivantes : net moyen > 0 après coûts ; meilleure que sans elle ; score >= `promising_score` ; meilleure aussi dans la même période de la journée (sans objet pour une période elle-même) ; meilleure sur au moins `stable_share` des séances comparées, et au moins deux séances comparées. Marquée en plus au-dessus du hasard, ou non (§6). |
+  | PROMETTEUSE (exploratoire) | Toutes les conditions suivantes : net moyen > 0 après coûts ; meilleure que sans elle ; score >= `promising_score` (score ramené à l'échelle normale par Student, §4) ; meilleure aussi dans la même période de la journée (sans objet pour une période elle-même) ; meilleure sur au moins `stable_share` des séances comparées, et au moins deux séances comparées. Marquée en plus au-dessus du hasard, ou non (§6). |
   | NEGATIVE | Le miroir : net < 0, pire que sans elle, score <= -`promising_score`, rarement meilleure. Gardée et affichée : une hypothèse négative est un résultat. |
   | INDISTINCTE | Ni l'une ni l'autre. Les conditions manquées sont données. |
   | INEVALUABLE | Échantillon trop petit (barres avec ou sans, séances), ou erreur non estimable. Le motif est donné. |
@@ -258,6 +268,9 @@ fuite : ce n'est jamais fait.
 |---|---|
 | Un événement options n'est connu que s'il pouvait être vu | `test_an_options_event_is_known_only_when_it_could_have_been_seen` |
 | Incertitude groupée par séance, Student | `test_the_mean_error_is_clustered_by_session_and_the_interval_follows_student` |
+| Avec deux séances, une erreur groupée proche de zéro ne fait jamais une hypothèse prometteuse (plancher classique, échelle de Student) | `test_with_two_sessions_a_clustered_error_near_zero_never_makes_a_promising_literal`, `test_the_error_is_never_below_the_conventional_one_and_the_score_has_one_scale_by_student` |
+| La recherche et le laboratoire donnent le même score à un même littéral | `test_the_search_and_the_laboratory_give_one_literal_the_same_score` |
+| Le résumé : un sens par événement, doublons exacts fusionnés, hypothèses classées par score, miroirs comptés | `test_the_summary_shows_each_event_once_by_its_best_side_and_ranks_the_hypotheses` |
 | Aucune position comptée deux fois | `test_an_event_study_counts_each_held_position_once` |
 | L'heure de la journée retirée | `test_the_same_period_takes_the_hour_of_the_day_out` |
 | Information mutuelle | `test_the_information_ranks_a_predictive_literal_above_noise` |
@@ -277,6 +290,9 @@ fuite : ce n'est jamais fait.
   sur les mêmes séances. Le placebo et le walk-forward en mesurent l'effet sans l'annuler.
 * Quelques séances, c'est quelques observations vraiment indépendantes : une hypothèse « prometteuse » sur
   5 séances peut disparaître à la sixième.
+* Les régimes (volatilité, directionnalité, volume) ne sont connus que sur les séances qui ont assez de
+  séances antérieures de référence : sur les premières séances, leurs littéraux ne comparent que 2 ou 3
+  séances, et leur score est fortement réduit par Student. C'est voulu.
 * Le glissement est une hypothèse fixe (`config/costs.yaml`) : vos exécutions manuelles peuvent coûter
   plus.
 * Le laboratoire ne voit que ce que les moteurs mettent dans la table de fusion.

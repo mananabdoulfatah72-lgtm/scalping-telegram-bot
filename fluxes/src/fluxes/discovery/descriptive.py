@@ -37,7 +37,15 @@ from numpy.typing import NDArray
 
 from fluxes.config.models import DiscoverySettings
 from fluxes.discovery.dataset import SIDES, Observations, Split, state_family
-from fluxes.discovery.search import RuleStats, SearchResult, holds, rows_of, search
+from fluxes.discovery.search import (
+    RuleStats,
+    SearchResult,
+    floored_variance,
+    holds,
+    rows_of,
+    search,
+    student_scale,
+)
 from fluxes.intelligence.fusion import UNKNOWN_VALUES
 
 NON_VALIDATED: Final = "EXPLORATOIRE - NON VALIDÉ"
@@ -327,20 +335,24 @@ def effects(obs: Observations, rows: NDArray[np.int64], settings: DiscoverySetti
         clusters = (n_known_d > 0.5).sum(axis=0)
         present_days = (n_present_d > 0.5).sum(axis=0)
         n_p, n_a = n_present_d.sum(axis=0), n_absent_d.sum(axis=0)
+        both = (n_present_d > 0.5) & (n_absent_d > 0.5)
+        scale = student_scale(both.sum(axis=0).astype(np.float64))
         for s in range(len(SIDES)):
             y = obs.net[rows, h, s] * e
             s_present_d = onehot.T @ (t * y[:, None])
             s_absent_d = onehot.T @ (k * y[:, None]) - s_present_d
+            q_present = (t * (y * y)[:, None]).sum(axis=0)
+            q_absent = (k * (y * y)[:, None]).sum(axis=0) - q_present
             with np.errstate(divide="ignore", invalid="ignore"):
                 mp = s_present_d.sum(axis=0) / n_p
                 ma = s_absent_d.sum(axis=0) / n_a
                 residual = (s_present_d - mp * n_present_d) / n_p - (s_absent_d - ma * n_absent_d) / n_a
-                variance = (residual * residual).sum(axis=0) * clusters / (clusters - 1)
+                clustered = (residual * residual).sum(axis=0) * clusters / (clusters - 1)
+                variance = floored_variance(clustered, n_p, mp, q_present, n_a, ma, q_absent)
                 difference = mp - ma
-                score = difference / np.sqrt(variance)
+                score = difference / np.sqrt(variance) * scale
                 day_p = s_present_d / n_present_d
                 day_a = s_absent_d / n_absent_d
-            both = (n_present_d > 0.5) & (n_absent_d > 0.5)
             better = (both & (day_p > day_a)).sum(axis=0)
             for j in range(m):
                 has_p, has_a = n_p[j] > 0.5, n_a[j] > 0.5

@@ -51,6 +51,8 @@ from fluxes.validation.confluences import EventCondition
 
 _NUMBER: Final = re.compile(r"[0-9]+")
 _CONSOLE_HYPOTHESES: Final = 20
+_CONSOLE_STUDIES: Final = 6
+"""Event studies printed per horizon (the best side of each event): every one is in 2_event_studies.md."""
 PRIVATE: Final = "Ces résultats décrivent vos données de marché : usage personnel, ne pas les publier."
 NOT_PROOF: Final = (
     "Rien ici n'est un signal ni une preuve de rentabilité : des centaines d'hypothèses sont décrites sur "
@@ -1178,6 +1180,41 @@ def dimensions_csv(lab: Laboratory) -> str:
 
 
 # ------------------------------------------------------------------------------------------- console
+def twin_literals(obs: Observations) -> dict[int, int]:
+    """Each literal whose TRUE and known columns repeat those of an earlier literal, to that literal: the
+    same bars, the same unknowns, so the same numbers (a configuration triggered by one event alone, say)."""
+    first: dict[bytes, int] = {}
+    out: dict[int, int] = {}
+    for j in range(len(obs.literals)):
+        key = np.packbits(obs.true[:, j]).tobytes() + b"|" + np.packbits(obs.known[:, j]).tobytes()
+        if key in first:
+            out[j] = first[key]
+        else:
+            first[key] = j
+    return out
+
+
+def _copies(twins: dict[int, int]) -> dict[int, tuple[int, ...]]:
+    grouped: dict[int, list[int]] = {}
+    for j, k in sorted(twins.items()):
+        grouped.setdefault(k, []).append(j)
+    return {k: tuple(v) for k, v in grouped.items()}
+
+
+def console_hypotheses(lab: Laboratory) -> tuple[list[Hypothesis], int, int]:
+    """The PROMETTEUSE from the highest score down, then the NEGATIVE from the lowest up; left out (and
+    counted): a NEGATIVE that is the other side of a PROMETTEUSE at the same horizon (the costs make the
+    two sides mirrors), and the exact duplicates of a literal shown."""
+    twins = twin_literals(lab.description.described)
+    kept = [hyp for hyp in lab.hypotheses if hyp.literal not in twins]
+    doubles = sum(1 for hyp in lab.hypotheses if hyp.literal in twins and hyp.status in (PROMISING, NEGATIVE))
+    promising = sorted((h for h in kept if h.status == PROMISING), key=lambda h: -(h.score or 0.0))
+    other_side = {(h.literal, 1 - h.side, h.horizon) for h in promising}
+    negative = sorted((h for h in kept if h.status == NEGATIVE), key=lambda h: h.score or 0.0)
+    alone = [h for h in negative if (h.literal, h.side, h.horizon) not in other_side]
+    return [*promising, *alone], len(negative) - len(alone), doubles
+
+
 def console_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenance) -> list[str]:
     """The summary printed by the command (what to paste): every number of it is in the reports."""
     d = lab.description
@@ -1220,18 +1257,32 @@ def console_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenance
     )
     lines.append(f"   Inconnues (part des barres) : {shares or 'aucune'}")
     studied = lab.studied
-    lines.append("2. Event studies (net MES, témoin = barres sans l'événement ; score groupé par séance) :")
+    twins = twin_literals(studied)
+    copies = _copies(twins)
+    lines.append(
+        "2. Event studies (net MES, témoin = barres sans l'événement ; score groupé par séance, échelle "
+        f"de Student) : par horizon, les {_CONSOLE_STUDIES} meilleurs, un seul sens par événement (le "
+        "meilleur), doublons exacts fusionnés ; tous les sens et les plus défavorables : 2_event_studies.md"
+    )
     for h, name in enumerate(studied.horizons):
         if name not in settings.descriptive.horizons:
             continue
-        ranked = [s for s in lab.studies if s.horizon == h and s.effect.described]
-        ranked = sorted(
-            (s for s in ranked if s.effect.score is not None), key=lambda s: -(s.effect.score or 0.0)
-        )
-        for s in [*ranked[:3], *ranked[-3:]] if len(ranked) > 6 else ranked:
+        best: dict[int, EventStudy] = {}
+        for s in lab.studies:
+            if s.horizon != h or not s.effect.described or s.effect.score is None or s.literal in twins:
+                continue
+            kept = best.get(s.literal)
+            if kept is None or s.effect.score > (kept.effect.score or 0.0):
+                best[s.literal] = s
+        ranked = sorted(best.values(), key=lambda s: -(s.effect.score or 0.0))
+        for s in ranked[:_CONSOLE_STUDIES]:
             e = s.effect
+            same = copies.get(s.literal, ())
+            label = _label(studied, s.literal) + (
+                f" (= {', '.join(_label(studied, k) for k in same)})" if same else ""
+            )
             lines.append(
-                f"   {name} {SIDES[s.side]} {_label(studied, s.literal)} : {s.n} b. ({s.independent} sans "
+                f"   {name} {SIDES[s.side]} {label} : {s.n} b. ({s.independent} sans "
                 f"chevauchement, {s.days} s.) net {usd(s.mean)} [IC95 {usd(s.low)} ; {usd(s.high)}] ; "
                 f"sans chevauchement {usd(s.spaced_mean)} ; gagn. {pct(s.win_rate)} ; MFE/MAE "
                 f"{fr(s.favourable, 0)}/{fr(s.adverse, 0)} t. ; sans l'événement {usd(e.absent_mean)} ; "
@@ -1262,10 +1313,22 @@ def console_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenance
         f"   Hypothèses : {PROMISING} {counts[PROMISING]} ; {NEGATIVE} {counts[NEGATIVE]} ; {NEUTRAL} "
         f"{counts[NEUTRAL]} ; {IMPOSSIBLE} {counts[IMPOSSIBLE]}"
     )
-    shown = [hyp for hyp in lab.hypotheses if hyp.status in (PROMISING, NEGATIVE)]
+    shown, mirrors, doubles = console_hypotheses(lab)
+    beyond_n = sum(1 for hyp in lab.hypotheses if hyp.status == PROMISING and hyp.beyond_chance)
+    lines.append(
+        f"   Dont {PROMISING} au-dessus du meilleur score du hasard : {beyond_n}. Ci-dessous : les "
+        f"prometteuses du score le plus haut au plus bas, puis les négatives du plus bas au plus haut ; non "
+        f"répétées : {mirrors} négative(s) miroir(s) d'une prometteuse (l'autre sens, même horizon), "
+        f"{doubles} doublon(s) exact(s)."
+    )
+    copies_d = _copies(twin_literals(described))
     for hyp in shown[:_CONSOLE_HYPOTHESES]:
+        same = copies_d.get(hyp.literal, ())
+        label = _label(described, hyp.literal) + (
+            f" (= {', '.join(_label(described, k) for k in same)})" if same else ""
+        )
         lines.append(
-            f"   [{hyp.status}] {_label(described, hyp.literal)} ; {SIDES[hyp.side]} "
+            f"   [{hyp.status}] {label} ; {SIDES[hyp.side]} "
             f"{described.horizons[hyp.horizon]} : {' ; '.join(hyp.reasons)}"
         )
     if len(shown) > _CONSOLE_HYPOTHESES:
@@ -1709,22 +1772,29 @@ def configuration_console(lab: Laboratory, settings: DiscoverySettings, prov: Pr
     if not counts:
         return [*lines, "   Aucune configuration lue."]
     by_key = {(r.name, r.side, r.horizon): r for r in readings(lab, settings)}
+    stages = configuration_literals(lab)
+    studies = _studies_by_key(lab)
     for c in counts:
         if not c.triggered:
             continue
+        free = stages.get((c.name, c.side), {}).get(FREE)
+        side = _side_index(c.side)
         parts: list[str] = []
         for horizon in lab.description.described.horizons:
             r = by_key.get((c.name, c.side, horizon))
             if r is None or r.met is None or not r.met.n:
                 continue
             m = r.met
+            f = None if free is None or side is None or not c.blocked else studies.get((free, side, horizon))
+            unblocked = f", non bloquée {usd(f.mean)} sur {f.n} b." if f is not None and f.n else ""
             parts.append(
                 f"{horizon} {usd(m.mean)} (sans chev. {usd(m.spaced_mean)}, brut {fr(m.gross_ticks, 1)} t, "
-                f"score {fr(m.effect.score)}, {r.status})"
+                f"score {fr(m.effect.score)}, {r.status}{unblocked})"
             )
+        blocked = c.blocked if FREE in stages.get((c.name, c.side), {}) else "-"
         lines.append(
             f"   {c.name} {c.side} : vu {c.triggered}, déclenchée {c.met} ({c.met_days} s.), indéterminée "
-            f"{c.undetermined}, bloquée {c.blocked}" + (" ; " + " ; ".join(parts) if parts else "")
+            f"{c.undetermined}, bloquée {blocked}" + (" ; " + " ; ".join(parts) if parts else "")
         )
     unseen = [f"{c.name} {c.side}" for c in counts if not c.triggered]
     if unseen:

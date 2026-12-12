@@ -8,7 +8,11 @@ Every rule of one or two literals of different groups, for both sides and every 
   other?);
 * difference = mean of PRESENTE - mean of ABSENTE, in dollars per bar and contract, after costs;
 * score = the difference divided by its standard error clustered by session (the bars of one session are not
-  independent: overlapping results, shared conditions);
+  independent: overlapping results, shared conditions), never below the conventional error of two means
+  (with few sessions a clustered error can fall near zero by chance: the larger of the two, as advised by
+  Angrist and Pischke), then brought to the scale of a normal law at the 95 % point: times 1.96 / t975(the
+  sessions compared - 1), Student's, so that a score of 2 says the same whatever the number of sessions (a
+  session is compared when it has bars PRESENTE and bars ABSENTE; under two, no score);
 * only a rule whose mean is positive after costs, and above ABSENTE and each SANS group, may be kept: better
   than its absence while still losing money is no trading hypothesis.
 
@@ -35,14 +39,70 @@ _POOL_FACTOR: Final = 4
 """Rules kept per side and horizon before the redundancy check: this many times ``max_candidates``."""
 _MIN_VARIANCE: Final = 1e-9
 """Below (dollars squared), the standard error is taken as unknown: a rule never ranks first by a zero."""
+SCORE_METHOD: Final = "groupee_plancher_classique_student"
+"""How the score is computed (module description): part of a run's identity, so that a run of an earlier
+method (the clustered error alone) is never taken for one of this method."""
 REGIME_DIMENSIONS: Final = ("periode", "volatilite", "directionnalite", "regime_structure", "options_gex_vol")
 """Contexts in which a kept rule is described (descriptive only: a context that matters is a rule of two
 literals, judged like any other)."""
 _SUMS: Final = (
     *("sp", "np", "sa", "na", "sc", "nc"),
     *("sp2", "spnp", "np2", "sa2", "sana", "na2", "spsa", "spna", "npsa", "npna"),
-    *("present_days", "clusters"),
+    *("qp", "qa", "present_days", "clusters", "compared"),
 )
+_T975: Final = (
+    12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,
+    2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086,
+    2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042,
+)  # fmt: skip
+"""Student's t, 97.5 % quantile, 1 to 30 degrees of freedom (the value of 30 beyond: conservative)."""
+Z975: Final = 1.959964
+"""The normal law's 97.5 % quantile."""
+
+
+def t975(freedom: int) -> float | None:
+    """The factor of a 95 % interval with ``freedom`` degrees of freedom (sessions - 1 for an error clustered
+    by session: with few sessions the interval is wide, as it must be)."""
+    if freedom < 1:
+        return None
+    return _T975[min(freedom, len(_T975)) - 1]
+
+
+def student_scale(sessions: NDArray[np.float64]) -> NDArray[np.float64]:
+    """1.96 / t975(sessions - 1) for each count of sessions compared: what brings a score to the scale of a
+    normal law at the 95 % point (2 sessions: 0.15; 6: 0.76; 30: 0.96); NaN under two sessions."""
+    table = np.array(_T975)
+    freedom = np.clip(np.asarray(sessions, dtype=np.float64) - 1, 1, len(_T975)).astype(np.int64)
+    out: NDArray[np.float64] = np.where(np.asarray(sessions) >= 2, Z975 / table[freedom - 1], np.nan)
+    return out
+
+
+def floored_variance(
+    clustered: NDArray[np.float64],
+    n_p: NDArray[np.float64],
+    mean_p: NDArray[np.float64],
+    squares_p: NDArray[np.float64],
+    n_a: NDArray[np.float64],
+    mean_a: NDArray[np.float64],
+    squares_a: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """The variance of a difference of two means: the clustered one, never below the conventional one (each
+    group's variance over its bars, the groups independent): with few sessions a clustered variance can fall
+    near zero by chance."""
+    conventional = _mean_variance(n_p, mean_p, squares_p) + _mean_variance(n_a, mean_a, squares_a)
+    out: NDArray[np.float64] = np.fmax(clustered, conventional)
+    return out
+
+
+def _mean_variance(
+    n: NDArray[np.float64], mean: NDArray[np.float64], squares: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """The conventional variance of a mean, s^2 / n, from the count, the mean and the sum of squares (NaN
+    under two values)."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        spread = np.maximum(squares - n * mean * mean, 0.0) / (n - 1)
+        out: NDArray[np.float64] = np.where(n > 1.5, spread / n, np.nan)
+    return out
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +171,19 @@ class _Sums:
     def __init__(self, m: int) -> None:
         self.values: dict[str, Matrix] = {name: np.zeros((m, m)) for name in _SUMS}
 
-    def add(self, n_p: Matrix, n_k: Matrix, n_c: Matrix, s_p: Matrix, s_k: Matrix, s_c: Matrix) -> None:
+    def add(
+        self,
+        n_p: Matrix,
+        n_k: Matrix,
+        n_c: Matrix,
+        s_p: Matrix,
+        s_k: Matrix,
+        s_c: Matrix,
+        q_p: Matrix,
+        q_k: Matrix,
+    ) -> None:
+        """One session: counts (n), sums (s) and sums of squares (q) of PRESENTE (p), known (k) and the
+        literal of the column TRUE with the row's known (c)."""
         s_a, n_a = s_k - s_p, n_k - n_p
         terms = {
             "sp": s_p,
@@ -130,8 +202,11 @@ class _Sums:
             "spna": s_p * n_a,
             "npsa": n_p * s_a,
             "npna": n_p * n_a,
+            "qp": q_p,
+            "qa": q_k - q_p,
             "present_days": (n_p > 0.5).astype(np.float64),
             "clusters": (n_k > 0.5).astype(np.float64),
+            "compared": ((n_p > 0.5) & (n_a > 0.5)).astype(np.float64),
         }
         for name, value in terms.items():
             self.values[name] += value
@@ -164,9 +239,10 @@ def _table(sums: _Sums, settings: DiscoverySettings, allowed: NDArray[np.bool_])
         var_p = (sums["sp2"] - 2 * mp * sums["spnp"] + mp * mp * sums["np2"]) / (n_p * n_p)
         var_a = (sums["sa2"] - 2 * ma * sums["sana"] + ma * ma * sums["na2"]) / (n_a * n_a)
         cov = (sums["spsa"] - ma * sums["spna"] - mp * sums["npsa"] + mp * ma * sums["npna"]) / (n_p * n_a)
-        variance = (var_p + var_a - 2 * cov) * clusters / (clusters - 1)
+        clustered = (var_p + var_a - 2 * cov) * clusters / (clusters - 1)
+        variance = floored_variance(clustered, n_p, mp, sums["qp"], n_a, ma, sums["qa"])
         difference = mp - ma
-        score = difference / np.sqrt(variance)
+        score = difference / np.sqrt(variance) * student_scale(sums["compared"])
         n_first = nc.T - n_p  # first literal FALSE, second TRUE
         m_first = (sc.T - sp) / n_first
         n_second = nc - n_p  # first literal TRUE, second FALSE
@@ -233,8 +309,10 @@ def search(obs: Observations, days: Sequence[date], settings: DiscoverySettings)
             n_p, n_k, n_c = td.T @ te, kd.T @ ke, td.T @ ke
             for s in range(len(SIDES)):
                 yd = y[a:b, s][:, None]
-                ty = td * yd
-                sums[s].add(n_p, n_k, n_c, ty.T @ td, (kd * yd).T @ kd, ty.T @ kd)
+                ty, y2 = td * yd, yd * yd
+                sums[s].add(
+                    n_p, n_k, n_c, ty.T @ td, (kd * yd).T @ kd, ty.T @ kd, (td * y2).T @ td, (kd * y2).T @ kd
+                )
         eligible_n = float(e.sum())
         for s in range(len(SIDES)):
             table = _table(sums[s], settings, allowed)

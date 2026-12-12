@@ -48,6 +48,7 @@ from fluxes.discovery.dataset import (
     split_days,
     vocabulary,
 )
+from fluxes.discovery.descriptive import effects
 from fluxes.discovery.library import (
     EXPLORATORY,
     VALIDATED,
@@ -61,7 +62,17 @@ from fluxes.discovery.library import (
     validate,
 )
 from fluxes.discovery.render import WARNING, report_lines
-from fluxes.discovery.search import Rule, RuleStats, SearchResult, describe, rows_of, search
+from fluxes.discovery.search import (
+    SCORE_METHOD,
+    Rule,
+    RuleStats,
+    SearchResult,
+    describe,
+    floored_variance,
+    rows_of,
+    search,
+    student_scale,
+)
 from fluxes.intelligence.fusion import FusionRow, FutureCell
 from fluxes.multi_horizon.outcomes import cost_assumption
 from fluxes.validation.confluences import parse_confluence
@@ -263,6 +274,39 @@ def test_the_search_pools_exactly_the_bars_it_names_after_costs() -> None:
     assert len({(s.rule.literals, s.rule.side) for s in retained}) == len(retained)  # one horizon per finding
 
 
+def test_the_error_is_never_below_the_conventional_one_and_the_score_has_one_scale_by_student() -> None:
+    one = np.array([1.0])
+
+    def floor(clustered: float, n_p: float, squares_p: float) -> float:
+        # present: n_p values of mean 5; absent: 4 and 6 (mean 5, conventional variance of the mean 1)
+        got = floored_variance(
+            np.array([clustered]), n_p * one, 5 * one, squares_p * one, 2 * one, 5 * one, 52 * one
+        )
+        return float(got[0])
+
+    # present 0 and 10: conventional variance of the mean 25, plus 1 for the absent
+    assert floor(0.0, 2, 100) == pytest.approx(26.0)  # a clustered error of zero by chance
+    assert floor(1e-6, 2, 100) == pytest.approx(26.0)
+    assert floor(40.0, 2, 100) == pytest.approx(40.0)  # the clustered one, larger, stays
+    assert floor(float("nan"), 2, 100) == pytest.approx(26.0)
+    assert floor(3.0, 1, 25) == pytest.approx(3.0)  # one value: no conventional error, the clustered stays
+    scale = student_scale(np.array([0.0, 1.0, 2.0, 6.0, 31.0, 500.0]))
+    assert np.isnan(scale[:2]).all()  # under two sessions compared: no score
+    z = 1.959964
+    assert scale[2:] == pytest.approx([z / 12.706, z / 2.571, z / 2.042, z / 2.042])
+
+
+def test_the_search_and_the_laboratory_give_one_literal_the_same_score() -> None:
+    obs = build(market(sessions(12), effect=30.0), "ES", None, True)
+    settings = DiscoverySettings.model_validate({**SETTINGS.model_dump(), "max_conditions": 1})
+    result = search(obs, obs.days, settings)
+    found = {(e.literal, e.side, e.horizon): e for e in effects(obs, rows_of(obs, obs.days), settings)}
+    assert result.retained
+    for stats in result.retained:
+        effect = found[(stats.rule.literals[0], stats.rule.side, stats.rule.horizon)]
+        assert effect.score is not None and stats.score == pytest.approx(effect.score)
+
+
 def test_the_contexts_say_where_a_rule_gave_what_without_testing() -> None:
     obs, _, result = run(market(sessions(30), effect=30.0))
     rows = rows_of(obs, result.days)
@@ -381,6 +425,7 @@ def test_the_library_is_append_only_and_chained(tmp_path: Path) -> None:
     assert read[0]["precedent"] == ""
     assert all(b["precedent"] == a["sceau"] for a, b in itertools.pairwise(read))
     assert read[0]["parametres"]["seed"] == 7 and read[0]["exploration"]["seances"] == 18
+    assert read[0]["score"] == SCORE_METHOD  # a run of another way of scoring is another run
     validated = next(r for r in read if r.get("statut") == VALIDATED)
     assert validated["validation"]["famille_holm"] == len(candidates)
     lines = path.read_text(encoding="utf-8").splitlines()

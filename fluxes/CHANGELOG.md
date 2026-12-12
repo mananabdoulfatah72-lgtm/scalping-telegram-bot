@@ -2,6 +2,29 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-12 - Laboratoire et découverte : score corrigé quand peu de séances sont comparées
+
+* Défaut vu sur une exécution réelle à 6 séances. L'erreur groupée par séance peut tomber près de zéro par
+  hasard quand une hypothèse n'est comparée que sur 2 séances. Cela donnait des scores de plusieurs
+  centaines, un placebo sans signification et de faux statuts PROMETTEUSE sur des régimes connus sur
+  2 séances seulement.
+* Correction, dans la recherche (`search`), les effets du laboratoire et les event studies :
+  * l'erreur n'est jamais plus petite que l'erreur classique (la plus grande des deux) ;
+  * le score est multiplié par 1,96 / t975(séances comparées − 1), la loi de Student. Un score de 2 dit
+    ainsi la même chose avec 2 ou 30 séances ;
+  * sous deux séances comparées, il n'y a pas de score.
+* Les seuils (`promising_score`, placebo) sont inchangés : ils s'appliquent au score corrigé. La méthode du
+  score fait partie de l'identité d'une exécution de la découverte (`SCORE_METHOD`).
+* Les résultats d'une exécution antérieure du laboratoire restent ceux de leur version de code (indiquée
+  dans leur provenance). Relancez `fluxes laboratoire` pour obtenir les scores corrigés.
+* Résumé de la console plus lisible (les rapports restent complets) :
+  * un seul sens par événement, le meilleur ;
+  * doublons exacts fusionnés, par exemple « A (= B) » ;
+  * hypothèses classées par score ;
+  * négatives qui ne sont que le miroir d'une prometteuse comptées et non répétées ;
+  * décimales à virgule dans les raisons ;
+  * résultat sans les occurrences bloquées pour les configurations.
+
 ## 2026-12-12 - Laboratoire v1 : ce que les séances enregistrées disent de l'ES après chaque événement
 
 * `fluxes laboratoire` (lecture seule) écrit six rapports, leurs tableaux et leur provenance dans

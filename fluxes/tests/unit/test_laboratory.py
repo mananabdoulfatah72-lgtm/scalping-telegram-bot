@@ -38,7 +38,7 @@ from discovery_synthetic import (
 from fluxes import cli
 from fluxes.discovery import lab_render, laboratory
 from fluxes.discovery.dataset import Observations, build, split_days
-from fluxes.discovery.descriptive import NON_VALIDATED, Effect
+from fluxes.discovery.descriptive import NON_VALIDATED, Effect, effects
 from fluxes.intelligence.fusion import FusionRow
 from fluxes.validation.confluences import EventCondition, StateCondition
 
@@ -130,6 +130,32 @@ def test_the_mean_error_is_clustered_by_session_and_the_interval_follows_student
     assert laboratory.clustered_mean(values, np.zeros(4, dtype=np.int64))[1:] == (None, 1)
     assert laboratory.clustered_mean(np.array([]), np.array([], dtype=np.int64)) == (None, None, 0)
     assert laboratory.t975(0) is None and laboratory.t975(4) == 2.776 and laboratory.t975(500) == 2.042
+
+
+def test_with_two_sessions_a_clustered_error_near_zero_never_makes_a_promising_literal() -> None:
+    # the same session means: the error clustered by session is zero, the conventional one is not
+    values = np.array([0.0, 10.0, 4.0, 6.0])
+    mean, error, days = laboratory.clustered_mean(values, np.array([0, 0, 1, 1]))
+    assert (mean, days) == (5.0, 2) and error == pytest.approx(math.sqrt(52 / 3 / 4))
+    # FORTE earns 20 dollars more than NORMALE in each of two sessions, to the cent, spread 15 within: the
+    # clustered error is 0.01 dollar (a score of 2000 before the floor), the conventional one about 3.4
+    rows = []
+    for d, day in enumerate(sessions(2)):
+        for i in range(40):
+            hot = i % 2 == 0
+            value = (20.0 + (0.01 if d == 0 else -0.01) if hot else 0.0) + (15.0 if (i // 2) % 2 else -15.0)
+            conditions = (("volatilite", "FORTE" if hot else "NORMALE"),)
+            rows.append(row(day, i, conditions=conditions, buy=value, sell=-value))
+    obs = observations(rows)
+    found = {(e.literal, e.side, e.horizon): e for e in effects(obs, np.arange(len(rows)), SETTINGS)}
+    hot = found[(literal_index(obs, HOT), 0, 0)]
+    present = np.array([float(r.futures[HORIZONS[0]].net_buy_usd or 0) for r in rows[0::2]])
+    absent = np.array([float(r.futures[HORIZONS[0]].net_buy_usd or 0) for r in rows[1::2]])
+    conventional = present.var(ddof=1) / present.size + absent.var(ddof=1) / absent.size
+    expected = (present.mean() - absent.mean()) / math.sqrt(conventional) * 1.959964 / 12.706
+    assert hot.compared_days == 2 and hot.score == pytest.approx(expected)
+    assert hot.score is not None and hot.score < SETTINGS.descriptive.promising_score
+    assert laboratory.classify([hot], {}, SETTINGS)[0].status != laboratory.PROMISING
 
 
 def test_an_event_study_counts_each_held_position_once() -> None:
@@ -306,7 +332,7 @@ def test_promising_needs_the_same_period_except_for_the_period_itself_and_is_mar
     marked = laboratory.classify([effect], {(0, 0, 0): 2.0}, SETTINGS, 3.5)[0]
     assert marked.status == laboratory.PROMISING and marked.beyond_chance is False
     assert (
-        marked.reasons[-1] == "score pas au-dessus du meilleur score du hasard (3.50, 95e centile du placebo)"
+        marked.reasons[-1] == "score pas au-dessus du meilleur score du hasard (3,50, 95e centile du placebo)"
     )
     unstable = replace(effect, better_days=2)
     assert laboratory.classify([unstable], {(0, 0, 0): 2.0}, SETTINGS)[0].status == laboratory.NEUTRAL
@@ -437,6 +463,36 @@ def provenance(*notes: str) -> lab_render.Provenance:
     return lab_render.Provenance(
         "uv run fluxes laboratoire", "table de test", 999, 960, "2027-01-11T00:00:00Z", "t", notes
     )
+
+
+def test_the_summary_shows_each_event_once_by_its_best_side_and_ranks_the_hypotheses() -> None:
+    lab = configured_lab(with_context(market(sessions(6), effect=30.0, bars=80), 80))
+    obs = lab.studied
+    absorbed = literal_index(obs, ABSORBED)
+    trigger = literal_index(obs, EventCondition("configuration H-v1", laboratory.TRIGGER, "ACHAT"))
+    assert lab_render.twin_literals(obs)[trigger] == absorbed  # triggered by the absorption alone
+    lines = lab_render.console_lines(lab, SETTINGS, provenance())
+    start = next(i for i, line in enumerate(lines) if line.startswith("2. "))
+    end = next(i for i, line in enumerate(lines) if line.startswith("3. "))
+    for name in HORIZONS:
+        mine = [
+            line[len(f"   {name} ") :] for line in lines[start + 1 : end] if line.startswith(f"   {name} ")
+        ]
+        events = [line.split(" : ")[0].split(" ", 1)[1] for line in mine]
+        assert len(events) == len(set(events)) <= 6  # one side per event
+        twin = [e for e in events if obs.literals[absorbed].label in e]
+        assert twin == [f"{obs.literals[absorbed].label} (= {obs.literals[trigger].label})"]
+    shown, mirrors, doubles = lab_render.console_hypotheses(lab)
+    statuses = [h.status for h in shown]
+    cut = statuses.index(laboratory.NEGATIVE) if laboratory.NEGATIVE in statuses else len(statuses)
+    assert set(statuses[:cut]) == {laboratory.PROMISING} and set(statuses[cut:]) <= {laboratory.NEGATIVE}
+    scores = [h.score or 0.0 for h in shown]
+    assert scores[:cut] == sorted(scores[:cut], reverse=True) and scores[cut:] == sorted(scores[cut:])
+    promising = {(h.literal, h.side, h.horizon) for h in shown[:cut]}
+    assert not any((h.literal, 1 - h.side, h.horizon) in promising for h in shown[cut:])
+    assert mirrors > 0 and doubles > 0  # counted in the summary, every one in 4_validation.md
+    assert not set(lab_render.twin_literals(lab.description.described)) & {h.literal for h in shown}
+    assert any(f"{mirrors} négative(s) miroir(s)" in line for line in lines)
 
 
 def test_every_report_is_exploratory_traced_and_every_table_is_complete() -> None:

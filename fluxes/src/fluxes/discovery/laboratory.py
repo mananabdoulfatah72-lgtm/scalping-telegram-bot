@@ -51,7 +51,7 @@ from fluxes.discovery.descriptive import (
     effects,
     restricted,
 )
-from fluxes.discovery.search import RuleStats, holds, search
+from fluxes.discovery.search import RuleStats, holds, search, t975
 from fluxes.validation.confluences import EventCondition
 
 OPTIONS_FRESH: Final = ("options_fraicheur", "OK")
@@ -76,27 +76,14 @@ NEGATIVE: Final = "NEGATIVE"
 NEUTRAL: Final = "INDISTINCTE"
 IMPOSSIBLE: Final = "INEVALUABLE"
 _LN2: Final = math.log(2.0)
-_T975: Final = (
-    12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,
-    2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086,
-    2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042,
-)  # fmt: skip
-"""Student's t, 97.5 % quantile, 1 to 30 degrees of freedom (the value of 30 beyond: conservative)."""
-
-
-def t975(freedom: int) -> float | None:
-    """The factor of a 95 % interval with ``freedom`` degrees of freedom (sessions - 1 for an error clustered
-    by session: with few sessions the interval is wide, as it must be)."""
-    if freedom < 1:
-        return None
-    return _T975[min(freedom, len(_T975)) - 1]
 
 
 def clustered_mean(
     values: NDArray[np.float64], day_of: NDArray[np.int64]
 ) -> tuple[float | None, float | None, int]:
-    """Mean, its standard error clustered by session (the bars of one session are not independent: CR1), and
-    the sessions; no error with fewer than two sessions."""
+    """Mean, its standard error clustered by session (the bars of one session are not independent: CR1),
+    never below the conventional error s / sqrt(n) (with few sessions a clustered error can fall near zero by
+    chance: the larger of the two), and the sessions; no error with fewer than two sessions."""
     if not values.size:
         return None, None, 0
     mean = float(values.mean())
@@ -104,9 +91,11 @@ def clustered_mean(
     g = int(days.size)
     if g < 2:
         return mean, None, g
+    n = float(values.size)
     sums = np.bincount(inverse, weights=values - mean, minlength=g)
-    variance = float((sums * sums).sum()) * g / (g - 1) / float(values.size) ** 2
-    return mean, math.sqrt(variance), g
+    clustered = float((sums * sums).sum()) * g / (g - 1) / n**2
+    conventional = float(((values - mean) ** 2).sum()) / (n - 1) / n
+    return mean, math.sqrt(max(clustered, conventional)), g
 
 
 def interval(mean: float | None, error: float | None, sessions: int) -> tuple[float | None, float | None]:
@@ -730,10 +719,16 @@ class Hypothesis:
     beyond_chance: bool | None = None
     """PROMETTEUSE only: its score above the best score of chance (95th percentile of the placebo draws, every
     rule of one or two literals): the correction for the many hypotheses tried; None when not measured."""
+    score: float | None = None
+    """The score of its effect (None for an INEVALUABLE): to rank the hypotheses."""
 
 
 def _money(value: float | None) -> str:
     return "-" if value is None else f"{value:+.2f} $".replace(".", ",")
+
+
+def _number(value: float) -> str:
+    return f"{value:.2f}".replace(".", ",")
 
 
 def classify(
@@ -771,7 +766,10 @@ def classify(
         checks = [
             (e.present_mean > 0, f"net moyen {_money(e.present_mean)} après coûts"),
             (e.difference > 0, f"écart avec les barres sans {_money(e.difference)}"),
-            (e.score >= d.promising_score, f"score {e.score:.2f} (seuil {d.promising_score:g})"),
+            (
+                e.score >= d.promising_score,
+                f"score {_number(e.score)} (seuil {d.promising_score:g})".replace(".", ","),
+            ),
             (
                 e.literal in periods or (same is not None and same > 0),
                 "même période : sans objet (la période elle-même)"
@@ -796,20 +794,20 @@ def classify(
             if chance_best is not None:
                 reasons += (
                     f"score {'au-dessus' if beyond else 'pas au-dessus'} du meilleur score du hasard "
-                    f"({chance_best:.2f}, 95e centile du placebo)",
+                    f"({_number(chance_best)}, 95e centile du placebo)",
                 )
-            out.append(Hypothesis(e.literal, e.side, e.horizon, PROMISING, reasons, beyond))
+            out.append(Hypothesis(e.literal, e.side, e.horizon, PROMISING, reasons, beyond, e.score))
         elif mirror:
             reasons = (
                 f"net moyen {_money(e.present_mean)} après coûts",
                 f"écart avec les barres sans {_money(e.difference)}",
-                f"score {e.score:.2f}",
+                f"score {_number(e.score)}",
                 f"meilleure sur {e.better_days} séance(s) sur {e.compared_days} seulement",
             )
-            out.append(Hypothesis(e.literal, e.side, e.horizon, NEGATIVE, reasons))
+            out.append(Hypothesis(e.literal, e.side, e.horizon, NEGATIVE, reasons, score=e.score))
         else:
             missed = tuple(t for ok, t in checks if not ok)
-            out.append(Hypothesis(e.literal, e.side, e.horizon, NEUTRAL, missed))
+            out.append(Hypothesis(e.literal, e.side, e.horizon, NEUTRAL, missed, score=e.score))
     return tuple(out)
 
 

@@ -134,9 +134,21 @@ Pour une règle, avec Y le net après coûts de son sens à son horizon :
   littéraux) : x FAUX et l'autre VRAI. Ce dernier groupe dit si x apporte quelque chose.
 * différence = moyenne(Y | PRESENTE) − moyenne(Y | ABSENTE), en dollars par barre et par contrat ;
 * l'erreur type est groupée par séance (méthode delta sur des rapports de sommes, facteur G/(G−1)) : les
-  barres d'une même séance ne sont pas indépendantes ;
-* score = différence / erreur type. **Le score ne fait que classer.** Ce n'est jamais une valeur p : on a
-  comparé autant d'hypothèses qu'en compte le rapport (« hypothèses comparées »).
+  barres d'une même séance ne sont pas indépendantes. Elle n'est jamais plus petite que l'erreur classique
+  de deux moyennes, √(s²_PRESENTE / n_PRESENTE + s²_ABSENTE / n_ABSENTE). Avec peu de séances, l'erreur
+  groupée peut tomber près de zéro par hasard : quand les moyennes de deux séances se ressemblent, elle
+  ne voit plus la dispersion des barres. On garde la plus grande des deux (conseil d'Angrist et Pischke).
+  Ce plancher a été ajouté après une exécution réelle à 6 séances : des littéraux connus sur 2 séances
+  seulement y recevaient des scores de plusieurs centaines ;
+* score = différence / erreur type × 1,96 / t975(C − 1), où C est le nombre de **séances comparées**
+  (séances qui ont des barres PRESENTE et des barres ABSENTE) et t975 le quantile à 97,5 % de la loi de
+  Student. Le facteur ramène le score à l'échelle d'une loi normale au point 95 % : un score de 2 dit la
+  même chose quel que soit le nombre de séances. Le facteur vaut 0,15 pour C = 2, 0,71 pour 5, 0,76 pour
+  6 et 0,96 au-delà de 30. Sous deux séances comparées, il n'y a pas de score : la différence se confond
+  alors avec l'écart entre séances ;
+* **Le score ne fait que classer.** Ce n'est jamais une valeur p : on a comparé autant d'hypothèses qu'en
+  compte le rapport (« hypothèses comparées »). La méthode du score (`SCORE_METHOD`) fait partie de
+  l'identité d'une exécution : une exécution calculée autrement est une autre exécution.
 
 Une règle n'est retenue que si :
 
