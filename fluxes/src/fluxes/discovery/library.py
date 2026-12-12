@@ -70,7 +70,7 @@ def run_id(obs: Observations, settings: DiscoverySettings) -> str:
     """The same data with the same conventions give the same run (its validation draws included): running
     it again changes nothing, and a verdict cannot be drawn again until it pleases."""
     return canonical_hash(
-        {"formule": FORMULA_ID, "donnees": obs.digest, "parametres": settings.model_dump(mode="json")}
+        {"formule": FORMULA_ID, "donnees": obs.digest, "parametres": settings.search_conventions()}
     )[:12]
 
 
@@ -235,7 +235,7 @@ def run_record(
         "hypotheses_jugeables": result.judgeable,
         "hypotheses_meilleures_en_exploration": result.beating,
         "candidates_envoyees_en_validation": len(result.retained),
-        "parametres": settings.model_dump(mode="json"),
+        "parametres": settings.search_conventions(),
     }
 
 
@@ -373,5 +373,7 @@ def freeze_file(candidates: Sequence[Candidate], settings: DiscoverySettings) ->
     header = (
         "# Candidates VALIDEES par la decouverte (decouverte_v1) : des hypotheses, jamais des signaux.\n"
         "# Pour les juger sur les seances APRES leur gel : fluxes confluences geler --fichier <ce fichier>\n"
+        f"# La decouverte les a jugees en position {settings.position} ; « fluxes confluences evaluer » les\n"
+        "# juge avec les couts ecrits dans les tables de fusion (position de l'instrument des tables).\n"
     )
     return header + yaml.safe_dump({"confluences": items}, allow_unicode=True, sort_keys=False, width=110)

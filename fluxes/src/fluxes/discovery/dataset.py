@@ -8,7 +8,9 @@ kept apart: the net result after costs of one contract bought and sold at each h
 
 Only what a row knew at its close becomes a literal: building the literals never reads a future column. The
 options events (the FederGEX coverage of a bar is not known) and the quality columns are not literals
-(fusion_v1, section 6). Pure: no clock, no file.
+(fusion_v1, section 6). The results are those of the contract TRADED (``reprice``: MES), not of the ES rows:
+the move in ticks of the ES row (same index, same grid), the MES commission and slippage, the risk stop of
+the risk policy, exactly as the configurations A to F count a position. Pure: no clock, no file.
 """
 
 from __future__ import annotations
@@ -16,14 +18,25 @@ from __future__ import annotations
 import hashlib
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Final
 
 import numpy as np
 from numpy.typing import NDArray
 
-from fluxes.intelligence.fusion import ACHAT, NO_SENS, STREAM_SOURCES, UNKNOWN_VALUES, VENTE, FusionRow
+from fluxes.configurations.evaluation import outcome
+from fluxes.core.enums import Direction
+from fluxes.intelligence.fusion import (
+    ACHAT,
+    NO_SENS,
+    STREAM_SOURCES,
+    UNKNOWN_VALUES,
+    VENTE,
+    FusionRow,
+    FutureCell,
+)
+from fluxes.multi_horizon.outcomes import CostAssumption
 from fluxes.validation.confluences import (
     OK_QUALITY,
     Condition,
@@ -94,6 +107,9 @@ class Observations:
     """rows x horizons: the result at that horizon is complete."""
     net: NDArray[np.float64]
     """rows x horizons x sides (ACHAT, VENTE): net result after costs, in dollars; 0 when not eligible."""
+    move: NDArray[np.float64]
+    """rows x horizons: move in ticks from the entry to the end of the horizon, before costs (bought: as is;
+    sold: its opposite); NaN when not eligible."""
     favourable: NDArray[np.float64]
     """rows x horizons x sides: best excursion in ticks within the horizon; NaN when not known."""
     adverse: NDArray[np.float64]
@@ -103,6 +119,62 @@ class Observations:
     """The cost assumption of every row kept (commission, slippage, order type: one, never mixed)."""
     digest: str
     """Hash of every row kept (identifiers, conditions, events, results): the data of a run, traced."""
+
+
+@dataclass(frozen=True, slots=True)
+class Pricing:
+    """The position whose results are judged: one contract of ``costs.instrument`` entered where the rows
+    enter (first trade at least the reaction time after the bar is known, market order), on the same grid of
+    ticks as the rows, with its own costs and the risk stop of the risk policy (None: no stop)."""
+
+    costs: CostAssumption
+    stop_ticks: int | None
+
+    def text(self, rows_costs: str) -> str:
+        """The cost assumption written in each repriced row: the position's, then the rows' own (entry and
+        move): tables computed with different conventions are still never mixed."""
+        c = self.costs
+        stop = (
+            "sans stop de risque"
+            if self.stop_ticks is None
+            else f"stop de risque {self.stop_ticks} tick(s), coûts compris"
+        )
+        return (
+            f"position {c.instrument} : commission {c.commission_usd} $ aller-retour | glissement "
+            f"{c.slippage_ticks} tick(s) par côté | tick {c.tick_value_usd} $ | ordre {c.order_type} | "
+            f"{stop} (entrée et mouvement en ticks de la table : {rows_costs})"
+        )
+
+
+def reprice(rows: Sequence[FusionRow], pricing: Pricing) -> list[FusionRow]:
+    """``rows`` with the results of the position of ``pricing`` in place of their own: for each cell, the
+    move and the excursions in ticks of the row (unchanged), the net result of one contract bought and sold
+    with the position's costs, out at the risk stop when the adverse excursion of the window reaches it (the
+    order of the extremes is not known: the stop is assumed first). A cell without its ticks has no result.
+    The conditions, events and every other fact are left as they are."""
+    texts: dict[str, str] = {}
+    out: list[FusionRow] = []
+    for row in rows:
+        original = row.facts.costs
+        text = texts.get(original)
+        if text is None:
+            text = texts[original] = pricing.text(original)
+        futures = {name: _priced(cell, pricing) for name, cell in row.futures.items()}
+        out.append(FusionRow(replace(row.facts, costs=text), futures))
+    return out
+
+
+def _priced(cell: FutureCell, pricing: Pricing) -> FutureCell:
+    bought = outcome(cell, Direction.LONG, pricing.costs, pricing.stop_ticks)
+    sold = outcome(cell, Direction.SHORT, pricing.costs, pricing.stop_ticks)
+    return FutureCell(
+        cell.status,
+        cell.move_ticks,
+        cell.up_ticks,
+        cell.down_ticks,
+        None if bought is None else bought.net,
+        None if sold is None else sold.net,
+    )
 
 
 def vocabulary(rows: Sequence[FusionRow]) -> tuple[Literal, ...]:
@@ -177,7 +249,7 @@ def build(
     literals = vocabulary(kept)
     true, known = _literal_matrix(kept, literals)
     horizons = tuple(h for h in kept[0].futures if all(h in r.futures for r in kept))
-    eligible, net, favourable, adverse = _targets(kept, horizons)
+    eligible, net, move, favourable, adverse = _targets(kept, horizons)
     days = tuple(sorted({r.facts.day for r in kept}))
     index = {day: i for i, day in enumerate(days)}
     return Observations(
@@ -192,6 +264,7 @@ def build(
         horizons=horizons,
         eligible=eligible,
         net=net,
+        move=move,
         favourable=favourable,
         adverse=adverse,
         excluded=dict(excluded),
@@ -233,10 +306,13 @@ def _literal_matrix(
 
 def _targets(
     rows: Sequence[FusionRow], horizons: Sequence[str]
-) -> tuple[NDArray[np.bool_], NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+) -> tuple[
+    NDArray[np.bool_], NDArray[np.float64], NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]
+]:
     shape = (len(rows), len(horizons), len(SIDES))
     eligible = np.zeros(shape[:2], dtype=bool)
     net = np.zeros(shape)
+    move = np.full(shape[:2], np.nan)
     favourable = np.full(shape, np.nan)
     adverse = np.full(shape, np.nan)
     for i, row in enumerate(rows):
@@ -247,10 +323,12 @@ def _targets(
                 continue
             eligible[i, h] = True
             net[i, h] = (float(buy), float(sell))
+            if cell.move_ticks is not None:
+                move[i, h] = cell.move_ticks
             if cell.up_ticks is not None and cell.down_ticks is not None:
                 favourable[i, h] = (cell.up_ticks, cell.down_ticks)
                 adverse[i, h] = (cell.down_ticks, cell.up_ticks)
-    return eligible, net, favourable, adverse
+    return eligible, net, move, favourable, adverse
 
 
 def _digest(rows: Sequence[FusionRow], horizons: Sequence[str]) -> str:
@@ -258,7 +336,9 @@ def _digest(rows: Sequence[FusionRow], horizons: Sequence[str]) -> str:
     for row in rows:
         f = row.facts
         cells = [
-            f"{h}={c.status},{c.net_buy_usd},{c.net_sell_usd}" for h in horizons for c in (row.futures[h],)
+            f"{h}={c.status},{c.move_ticks},{c.up_ticks},{c.down_ticks},{c.net_buy_usd},{c.net_sell_usd}"
+            for h in horizons
+            for c in (row.futures[h],)
         ]
         digest.update(
             "|".join(
@@ -266,6 +346,7 @@ def _digest(rows: Sequence[FusionRow], horizons: Sequence[str]) -> str:
                     f.symbol,
                     str(f.bar_start_ns),
                     f.fingerprint,
+                    f.costs,
                     ";".join(f"{d}={v}" for d, v in sorted(f.conditions)),
                     ";".join(sorted(f.events)),
                     ";".join(sorted(f.degraded_events)),

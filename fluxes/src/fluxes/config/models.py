@@ -795,6 +795,35 @@ class ConfluenceSettings(Strict):
 
 
 # ============================================================================== decouverte.yaml
+class DescriptiveSettings(Strict):
+    """Descriptive exploration (fluxes decouverte decrire, docs/formulas/decouverte_v1.md §10): every
+    session read, NOTHING validated, nothing written to the library. Its thresholds only say what is large
+    enough to be described; they never validate anything and never replace the search's."""
+
+    horizons: tuple[str, ...] = Field(min_length=1)
+    """Horizons of the search, the regimes, the walk-forward and the models (fewer comparisons)."""
+    event_horizons: tuple[str, ...] = Field(min_length=1)
+    """Horizons of the event studies (every one the tables have, the end of the session included)."""
+    regimes: tuple[str, ...] = Field(min_length=1)
+    """Dimensions of state in which each event is described (the regimes of the laboratory)."""
+    promising_score: float = Field(ge=1.0, le=10.0)
+    """A hypothesis is called promising (exploratory) only with at least this score (difference over its
+    error clustered by session), with the other conditions of docs/formulas/laboratoire_v1.md."""
+    stable_share: float = Field(ge=0.5, le=1.0)
+    """...and better than without it on at least this share of the sessions compared."""
+    min_present: int = Field(ge=5)
+    min_present_days: int = Field(ge=1)
+    min_compared: int = Field(ge=5)
+    max_candidates: int = Field(ge=1, le=100)
+    """Combinations shown, at most (the best scores, near duplicates left out)."""
+    placebo_draws: int = Field(ge=0, le=200)
+    """Draws of the placebo: the results shifted in time within each session, the conditions kept."""
+    min_dependency_bars: int = Field(ge=10)
+    """Bars where two literals are both known, at least, to give their correlation."""
+    top: int = Field(ge=1, le=100)
+    """Lines of each ranking in the report (the CSV files hold every line)."""
+
+
 class DiscoverySettings(Strict):
     """Discovery engine v1 (docs/formulas/decouverte_v1.md): search of new confluences on the fusion tables,
     the sessions of exploration and of validation kept apart, the test on the sessions after a freeze.
@@ -803,6 +832,10 @@ class DiscoverySettings(Strict):
     schema_version: Literal[1]
     status: Literal["PROVISIONAL"]
     instrument: str = Field(min_length=1)
+    """Root whose rows give the literals and the moves (ES: its order flow is the deepest)."""
+    position: str = Field(min_length=1)
+    """Root of the position whose results are judged (MES: the contract traded), on the same grid of ticks:
+    its commission, slippage and the risk stop of the risk policy (docs/formulas/decouverte_v1.md §4)."""
     max_conditions: int = Field(ge=1, le=2)
     """Literals of a rule, at most (v1: 1 or 2; the number of hypotheses explodes beyond)."""
     exploration_share: float = Field(gt=0.2, lt=0.9)
@@ -828,6 +861,11 @@ class DiscoverySettings(Strict):
     """Sessions after its freeze on which a validated candidate is judged again (fluxes confluences)."""
     ok_bars_only: bool
     library_dir: str = Field(min_length=1)
+    descriptive: DescriptiveSettings
+
+    def search_conventions(self) -> dict[str, object]:
+        """What a run of the search depends on (the descriptive section, which never validates, left out)."""
+        return self.model_dump(mode="json", exclude={"descriptive"})
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:

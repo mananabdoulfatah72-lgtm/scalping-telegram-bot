@@ -2,6 +2,30 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-12 - Laboratoire v1 : ce que les séances enregistrées disent de l'ES après chaque événement
+
+* `fluxes laboratoire` (lecture seule) écrit cinq rapports, leurs tableaux et leur provenance dans
+  `reports/laboratoire/<date_heure>` sur votre PC :
+  * couverture, et pourquoi la recherche validée n'a encore aucun littéral utilisable (17 séances pour
+    explorer, 26 pour valider) ;
+  * event studies de 30 s à la fin de séance, contre les barres sans l'événement et dans la même période :
+    signaux sans chevauchement, IC 95 % groupé par séance, MFE et MAE ;
+  * régimes ;
+  * information mutuelle, combinaisons d'une ou deux conditions, avec placebo et correction par le
+    maximum ;
+  * walk-forward et hypothèses PROMETTEUSE (exploratoire), NEGATIVE, INDISTINCTE ou INEVALUABLE, chacune
+    avec ses raisons ;
+  * modèles ridge hors échantillon : ES seul, ES + SPX, ES + SPX + SPY.
+
+  Tout est EXPLORATOIRE - NON VALIDÉ, et les seuils validés sont inchangés. Méthode :
+  `docs/formulas/laboratoire_v1.md`.
+* La découverte juge la position traitée, MES (`position` dans `config/decouverte.yaml`), et non l'ES de
+  la table. Les coûts MES et le stop de risque de la politique sont déduits de chaque résultat.
+* Les événements options SPX et SPY deviennent des littéraux du laboratoire. Ils ne sont connus absents que
+  si le contexte SPX est frais.
+* Testé sur données synthétiques seulement : effets plantés retrouvés, bruit indistinct, aucune lecture de
+  la séance mesurée.
+
 ## 2026-12-10 - Moteur de découverte v1 (étape 1) : nouvelles confluences cherchées, jugées hors échantillon
 
 * `fluxes decouverte explorer` : recherche exhaustive des règles d'une ou deux conditions (états des moteurs,

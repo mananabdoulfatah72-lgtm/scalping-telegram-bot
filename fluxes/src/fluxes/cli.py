@@ -78,6 +78,7 @@ from fluxes.cross_market.render import minute_to_dict as cross_minute_to_dict
 from fluxes.cross_market.render import skipped_lines as cross_skipped_lines
 from fluxes.cross_market.render import spy_spx_lines, spy_spx_to_dict
 from fluxes.discovery import dataset as discovery_dataset
+from fluxes.discovery import lab_render, laboratory
 from fluxes.discovery import library as discovery_library
 from fluxes.discovery import search as discovery_search
 from fluxes.discovery.render import report_lines as discovery_report_lines
@@ -2798,6 +2799,47 @@ def cmd_contradictions_analyser(args: argparse.Namespace) -> int:
 
 
 # -------------------------------------------------------------------------------- découverte
+def _discovery_pricing(cfg: FluxesConfig) -> discovery_dataset.Pricing:
+    """The position the discovery judges (config/decouverte.yaml, « position »): its costs and the risk stop
+    of the risk policy, on the grid of ticks of the instrument whose rows are studied."""
+    settings = cfg.discovery
+    by_root = {spec.root: spec for spec in cfg.instruments.values()}
+    signal, position = by_root.get(settings.instrument), by_root.get(settings.position)
+    if signal is None or position is None:
+        raise ConfigurationError(
+            f"config/decouverte.yaml : {settings.instrument} ou {settings.position} absent de "
+            "config/instruments.yaml"
+        )
+    if signal.tick_size is None or signal.tick_size != position.tick_size:
+        raise ConfigurationError(
+            f"config/decouverte.yaml : {settings.position} n'a pas la grille de cotation de "
+            f"{settings.instrument} ({position.tick_size} contre {signal.tick_size}) : un mouvement en ticks "
+            "ne se transpose pas"
+        )
+    costs = cost_assumption(cfg.costs, cfg.horizons, position)
+    limit = cfg.risk_policy.internal_limits.max_risk_per_trade_usd
+    return discovery_dataset.Pricing(costs, None if limit is None else risk_stop_ticks(costs, limit))
+
+
+def _discovery_rows(
+    cfg: FluxesConfig, tables: Sequence[str] | None, refusal: str
+) -> tuple[list[fusion_table.FusionRow], str, int] | None:
+    """The rows of the instrument studied, with the results of the position judged (MES) in place of the
+    tables' own, what was read and its rows (every instrument); None, after saying why, when they cannot be
+    read or priced."""
+    read = _read_fusion_rows(cfg, tables, refusal)
+    if read is None:
+        return None
+    rows, text = read
+    try:
+        pricing = _discovery_pricing(cfg)
+    except ConfigurationError as exc:
+        print(f"Découverte refusée : {exc}")
+        return None
+    studied = [r for r in rows if r.facts.instrument == cfg.discovery.instrument]
+    return discovery_dataset.reprice(studied, pricing), text, len(rows)
+
+
 def cmd_decouverte_explorer(args: argparse.Namespace) -> int:
     """Search new confluences in the fusion tables (docs/formulas/decouverte_v1.md): the oldest sessions
     explored, the most recent ones judged, the candidates kept in the library with their provenance."""
@@ -2812,10 +2854,10 @@ def cmd_decouverte_explorer(args: argparse.Namespace) -> int:
         for problem in broken:
             print(f"  - {problem}")
         return 1
-    read = _read_fusion_rows(cfg, args.tables, "aucune découverte")
+    read = _discovery_rows(cfg, args.tables, "aucune découverte")
     if read is None:
         return 1
-    rows, tables = read
+    rows, tables, _ = read
     try:
         obs = discovery_dataset.build(rows, settings.instrument, args.empreinte, settings.ok_bars_only)
     except discovery_dataset.DatasetRefusedError as exc:
@@ -2909,6 +2951,90 @@ def cmd_decouverte_explorer(args: argparse.Namespace) -> int:
     report = out / f"decouverte_{run}.md"
     report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Rapport : {report}")
+    return 0
+
+
+def _code_version(root: Path) -> str:
+    """The version of FLUXES and the Git commit of the checkout (read from .git, no program run)."""
+    for folder in (root, *root.parents):
+        git = folder / ".git"
+        head = git / "HEAD"
+        if not head.is_file():
+            continue
+        text = head.read_text(encoding="utf-8").strip()
+        if not text.startswith("ref: "):
+            return f"{__version__}, commit {text[:12]}"
+        ref = text.removeprefix("ref: ")
+        loose = git / ref
+        if loose.is_file():
+            return f"{__version__}, commit {loose.read_text(encoding='utf-8').strip()[:12]}"
+        packed = git / "packed-refs"
+        if packed.is_file():
+            for line in packed.read_text(encoding="utf-8").splitlines():
+                sha, _, name = line.partition(" ")
+                if name == ref:
+                    return f"{__version__}, commit {sha[:12]}"
+        return f"{__version__}, commit inconnu ({ref})"
+    return f"{__version__}, hors d'un dépôt Git"
+
+
+def cmd_laboratoire(args: argparse.Namespace) -> int:
+    """The quantitative laboratory (docs/formulas/laboratoire_v1.md): what the recorded sessions say of ES
+    after each event, read only, every figure EXPLORATOIRE - NON VALIDÉ; five reports, their tables and the
+    provenance in reports/laboratoire/<date_heure>. Nothing is validated, frozen or written to the library."""
+    cfg = _setup(args)
+    settings = cfg.discovery
+    read = _discovery_rows(cfg, args.tables, "aucune analyse")
+    if read is None:
+        return 1
+    rows, tables, total = read
+    try:
+        obs = discovery_dataset.build(rows, settings.instrument, args.empreinte, settings.ok_bars_only)
+    except discovery_dataset.DatasetRefusedError as exc:
+        print(f"Laboratoire refusé : {exc}")
+        return 1
+    split = discovery_dataset.split_days(
+        obs.days,
+        settings.exploration_share,
+        settings.embargo_days,
+        settings.min_exploration_days,
+        settings.min_validation_days,
+    )
+    lab = laboratory.run(obs, split, settings)
+    command = "uv run fluxes laboratoire"
+    if args.tables:
+        command += " --tables " + " ".join(args.tables)
+    if args.empreinte:
+        command += f" --empreinte {args.empreinte}"
+    now = time.time_ns()
+    prov = lab_render.Provenance(
+        command=command,
+        tables=tables,
+        rows_read=total,
+        rows_instrument=len(rows),
+        created_utc=format_ns_iso(now),
+        code_version=_code_version(cfg.paths.project_root),
+    )
+    for line in lab_render.console_lines(lab, settings, prov):
+        print(line)
+    if args.sans_fichier:
+        return 0
+    local = ns_to_zone(now, cfg.sessions.us_cash_equities.timezone)
+    out = cfg.paths.report_dir / "laboratoire" / local.strftime("%Y-%m-%d_%H%M%S")
+    out.mkdir(parents=True, exist_ok=True)
+    written: list[str] = []
+    for name, render in lab_render.REPORTS:
+        (out / name).write_text("\n".join(render(lab, settings, prov)) + "\n", encoding="utf-8")
+        written.append(name)
+    for name, table in lab_render.TABLES:
+        (out / name).write_text(table(lab), encoding="utf-8-sig", newline="")
+        written.append(name)
+    provenance = lab_render.provenance_record(lab, settings, prov, written)
+    (out / "provenance.json").write_text(
+        json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"Rapports (sur votre PC, exclus de Git ; usage personnel) : {out}")
+    print("  " + " ; ".join([*written, "provenance.json"]))
     return 0
 
 
@@ -3551,6 +3677,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="ce que le moteur voit déjà : rien n'est écrit, rien n'est validé",
     )
     explorer.set_defaults(func=cmd_decouverte_explorer)
+
+    labo = sub.add_parser(
+        "laboratoire",
+        help="laboratoire de recherche : couverture, event studies, confluences, validation, modèles "
+        "(lecture seule, exploratoire)",
+    )
+    labo.add_argument(
+        "--tables", nargs="+", metavar="FICHIER", help="tables de fusion (défaut : toutes, reports/resultats)"
+    )
+    labo.add_argument(
+        "--empreinte", help="empreinte des moteurs étudiée, quand les tables en mêlent plusieurs"
+    )
+    labo.add_argument(
+        "--sans-fichier",
+        action="store_true",
+        help="afficher le résumé sans rien écrire dans reports/laboratoire",
+    )
+    labo.set_defaults(func=cmd_laboratoire)
 
     contradictions = sub.add_parser(
         "contradictions",

@@ -12,7 +12,9 @@
 schema_version: 1
 status: PROVISIONAL             # seule valeur acceptee
 
-instrument: ES                  # racine etudiee (le contrat le plus present chaque jour)
+instrument: ES                  # racine etudiee (le contrat le plus present chaque jour) : conditions et mouvements
+position: MES                   # contrat de la position jugee : ses commissions, son glissement et le stop de risque
+                                # de config/risk_policy.yaml (250 $ par trade, couts compris) ; meme grille de ticks
 max_conditions: 2               # regles de 1 ou 2 conditions (au-dela, le nombre d'hypotheses explose)
 exploration_share: 0.6          # part des seances, les plus anciennes, reservee a l'exploration
 embargo_days: 1                 # seances ecartees entre l'exploration et la validation
@@ -36,3 +38,22 @@ ok_bars_only: true              # seules les barres de qualite OK
 
 # Sur VOTRE PC, exclu de Git (research/private) : bibliotheque des candidates, fichiers a geler.
 library_dir: research/private/decouverte
+
+# Exploration DESCRIPTIVE (fluxes decouverte decrire) : toutes les seances lues, RIEN n'est valide, rien n'est
+# ecrit dans la bibliotheque. Ces seuils disent seulement ce qui est assez grand pour etre decrit ; ils ne
+# remplacent jamais ceux de la recherche ci-dessus et ne valident rien. Chaque resultat est marque
+# « EXPLORATOIRE - NON VALIDE » ; une hypothese qui en sort se juge sur les seances APRES son gel.
+descriptive:
+  horizons: ["5 min", "15 min", "1 h"]  # recherche, regimes, walk-forward, modeles (moins de comparaisons)
+  event_horizons: ["30 s", "1 min", "2 min", "5 min", "15 min", "30 min", "1 h", "fin de séance"]  # event studies
+  regimes: [periode, volatilite, tendance_volatilite, directionnalite, volume, regime_structure,
+            options_gex_vol, options_spot_zero_gamma, intermarche_es_zero_gamma]  # contextes de chaque evenement
+  promising_score: 2.0          # « prometteuse » (exploratoire) : score >= 2 (ecart / erreur groupee par seance)...
+  stable_share: 0.75            # ... et meilleure que sans elle sur au moins 75 % des seances comparees
+  min_present: 10               # barres ou la condition est reunie, au moins, pour etre decrite
+  min_present_days: 2           # seances distinctes, au moins
+  min_compared: 10              # barres de chaque groupe de comparaison, au moins
+  max_candidates: 20            # combinaisons montrees au plus (meilleurs scores, quasi-doublons ecartes)
+  placebo_draws: 20             # tirages du placebo : resultats decales dans le temps au sein de chaque seance
+  min_dependency_bars: 100      # barres ou deux conditions sont connues ensemble, au moins, pour leur correlation
+  top: 15                       # lignes de chaque classement dans le rapport (les fichiers CSV ont tout)

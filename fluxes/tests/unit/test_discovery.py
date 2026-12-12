@@ -10,9 +10,9 @@ import json
 import random
 import re
 import shutil
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from dataclasses import replace
-from datetime import UTC, date, datetime, timedelta
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -21,11 +21,33 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
+from discovery_synthetic import (
+    ABSORBED,
+    ABSORPTION,
+    FIRST,
+    FP,
+    HORIZONS,
+    HOT,
+    SETTINGS,
+    literal_index,
+    market,
+    row,
+    sessions,
+    write_table,
+)
 from fluxes import cli
 from fluxes.config.loader import load_config
 from fluxes.config.models import DiscoverySettings
-from fluxes.core.time import NS_PER_S, datetime_to_ns
-from fluxes.discovery.dataset import DatasetRefusedError, Observations, build, split_days, vocabulary
+from fluxes.configurations.evaluation import risk_stop_ticks
+from fluxes.discovery.dataset import (
+    DatasetRefusedError,
+    Observations,
+    Pricing,
+    build,
+    reprice,
+    split_days,
+    vocabulary,
+)
 from fluxes.discovery.library import (
     EXPLORATORY,
     VALIDATED,
@@ -40,117 +62,11 @@ from fluxes.discovery.library import (
 )
 from fluxes.discovery.render import WARNING, report_lines
 from fluxes.discovery.search import Rule, RuleStats, SearchResult, describe, rows_of, search
-from fluxes.intelligence import fusion
-from fluxes.intelligence.fusion import BarFacts, FusionRow, FutureCell
-from fluxes.validation.confluences import EventCondition, StateCondition, parse_confluence
+from fluxes.intelligence.fusion import FusionRow, FutureCell
+from fluxes.multi_horizon.outcomes import cost_assumption
+from fluxes.validation.confluences import parse_confluence
 
 ROOT = Path(__file__).resolve().parents[2]
-FP = "0123456789abcdef"
-HORIZONS = ("5 min", "15 min")
-ALL_DATA = {"prix": True, "agresseur": True, "carnet": True}
-ABSORPTION = "orderflow/ABSORPTION_POTENTIELLE/BID"
-HOT = StateCondition("volatilite", "FORTE")
-ABSORBED = EventCondition("orderflow", "ABSORPTION_POTENTIELLE", "BID")
-FIRST = date(2027, 1, 4)
-SETTINGS = DiscoverySettings(
-    schema_version=1,
-    status="PROVISIONAL",
-    instrument="ES",
-    max_conditions=2,
-    exploration_share=0.6,
-    embargo_days=1,
-    min_exploration_days=10,
-    min_validation_days=10,
-    min_present=30,
-    min_present_days=5,
-    min_compared=30,
-    max_candidates=5,
-    max_overlap=0.8,
-    alpha=0.05,
-    replicates=999,
-    seed=7,
-    confidence=0.9,
-    prospective_days=20,
-    ok_bars_only=True,
-    library_dir="research/private/decouverte",
-)
-
-
-# ------------------------------------------------------------------------------------------- helpers
-def sessions(n: int) -> list[date]:
-    return [FIRST + timedelta(days=k) for k in range(n)]
-
-
-def row(
-    day: date,
-    minute: int,
-    *,
-    conditions: Iterable[tuple[str, str]] = (),
-    events: Iterable[str] = (),
-    degraded: Iterable[str] = (),
-    options_events: Iterable[str] = (),
-    buy: float | None = 0.0,
-    sell: float | None = 0.0,
-    status: str = "COMPLET",
-    symbol: str = "ESZ6",
-    instrument: str = "ES",
-    fingerprint: str = FP,
-    quality: str = "OK",
-    costs: str = "test",
-) -> FusionRow:
-    start = (
-        datetime_to_ns(datetime(day.year, day.month, day.day, 14, 30, tzinfo=UTC)) + minute * 60 * NS_PER_S
-    )
-    facts = BarFacts(
-        symbol=symbol,
-        instrument=instrument,
-        day=day,
-        bar_start_ns=start,
-        known_ns=start + 62 * NS_PER_S,
-        known_label="test",
-        bar_quality=quality,
-        complete=ALL_DATA,
-        stopped=(),
-        costs=costs,
-        fingerprint=fingerprint,
-        conditions=tuple(conditions),
-        events=frozenset(events),
-        degraded_events=frozenset(degraded),
-        options_events=frozenset(options_events),
-    )
-
-    def money(value: float | None) -> Decimal | None:
-        return None if value is None else Decimal(f"{value:.2f}")
-
-    cell = FutureCell(status, 0, 6, 3, money(buy), money(sell))
-    return FusionRow(facts, dict.fromkeys(HORIZONS, cell))
-
-
-def market(days: Sequence[date], effect: float, seed: int = 5, bars: int = 60) -> list[FusionRow]:
-    """volatilite FORTE on about half the bars and an absorption at the bid on about a third, drawn apart;
-    bought, a bar with BOTH earns ``effect`` dollars more (one of them alone: nothing); the structure changes
-    nothing. A shift per day, shared by its bars."""
-    rng = random.Random(seed)
-    out: list[FusionRow] = []
-    for day in days:
-        shift = rng.gauss(0.0, 5.0)
-        for i in range(bars):
-            hot, absorbed = rng.random() < 0.5, rng.random() < 0.3
-            value = shift + (effect if hot and absorbed else 0.0) + rng.gauss(0.0, 10.0)
-            out.append(
-                row(
-                    day,
-                    i,
-                    conditions=(
-                        ("volatilite", "FORTE" if hot else "NORMALE"),
-                        ("structure", rng.choice(("HAUSSIERE", "BAISSIERE"))),
-                    ),
-                    events=(ABSORPTION,) if absorbed else (),
-                    buy=value,
-                    sell=-value - 5.0,
-                )
-            )
-    return out
 
 
 def run(rows: Sequence[FusionRow]) -> tuple[Observations, list[RuleStats], SearchResult]:
@@ -158,10 +74,6 @@ def run(rows: Sequence[FusionRow]) -> tuple[Observations, list[RuleStats], Searc
     split = split_days(obs.days, 0.6, 1, 10, 10)
     result = search(obs, split.exploration, SETTINGS)
     return obs, list(result.retained), result
-
-
-def literal_index(obs: Observations, condition: object) -> int:
-    return next(i for i, literal in enumerate(obs.literals) if literal.condition == condition)
 
 
 def find(obs: Observations, retained: Sequence[RuleStats], *conditions: object) -> RuleStats:
@@ -256,6 +168,50 @@ def test_the_dataset_refuses_mixed_parameters_or_costs_and_keeps_one_contract() 
     }
     with pytest.raises(DatasetRefusedError, match="aucune barre NQ"):
         build(roll, "NQ", None, True)
+
+
+def pricing_of(root: str) -> Pricing:
+    cfg = load_config()
+    spec = next(s for s in cfg.instruments.values() if s.root == root)
+    costs = cost_assumption(cfg.costs, cfg.horizons, spec)
+    return Pricing(costs, risk_stop_ticks(costs, Decimal(250)))
+
+
+def test_the_results_are_those_of_the_traded_position_with_its_costs_and_risk_stop() -> None:
+    """The rows give the move in ticks (ES); the result is that of one MES, with the MES commission and
+    slippage, out at the risk stop of 250 dollars when the adverse excursion reaches it."""
+    mes, es = pricing_of("MES"), pricing_of("ES")
+    stop = mes.stop_ticks
+    assert mes.costs.instrument == "MES" and stop is not None
+    assert mes.costs.net_usd(-stop) >= Decimal(-250) > mes.costs.net_usd(-stop - 1)
+    day = FIRST
+    plain = row(day, 0, move=10, buy=999.0, sell=999.0, costs="table")
+    facts = row(day, 1, costs="table").facts
+    cell = FutureCell("COMPLET", -5, 2, stop, Decimal(0), Decimal(0))
+    deep = FusionRow(facts, dict.fromkeys(HORIZONS, cell))
+    blind = row(day, 2, move=None, costs="table")
+    late = row(day, 3, move=4, status="HORS_SEANCE", costs="table")
+    priced = reprice([plain, deep, blind, late], mes)
+    first = priced[0].futures["5 min"]
+    assert (first.net_buy_usd, first.net_sell_usd) == (mes.costs.net_usd(10), mes.costs.net_usd(-10))
+    assert first.net_buy_usd != es.costs.net_usd(10)  # never the ES costs of the rows
+    assert (first.move_ticks, first.up_ticks, first.down_ticks) == (10, 6, 3)
+    bought, sold = priced[1].futures["5 min"].net("ACHAT"), priced[1].futures["5 min"].net("VENTE")
+    assert bought == mes.costs.net_usd(-stop) and sold == mes.costs.net_usd(5)  # out at the stop, bought
+    assert priced[2].futures["5 min"].net("ACHAT") is None  # no ticks: no result, never a guess
+    assert priced[3].futures["5 min"].net("ACHAT") is None
+    assert [r.facts.conditions for r in priced] == [r.facts.conditions for r in (plain, deep, blind, late)]
+    text = priced[0].facts.costs
+    assert text.startswith("position MES : commission") and f"stop de risque {stop} tick(s)" in text
+    assert text.endswith("(entrée et mouvement en ticks de la table : table)")
+    obs = build(priced, "ES", None, True)
+    assert obs.costs == text and obs.eligible[:, 0].tolist() == [True, True, False, False]
+    assert obs.net[0, 0, 0] == pytest.approx(float(mes.costs.net_usd(10)))
+    as_es = build(reprice([plain, deep], es), "ES", None, True)
+    assert as_es.digest != build(priced[:2], "ES", None, True).digest
+    mixed = reprice([row(day, 0, costs="une"), row(day, 1, costs="autre")], mes)
+    with pytest.raises(DatasetRefusedError, match="plusieurs hypothèses de coûts"):
+        build(mixed, "ES", None, True)
 
 
 def test_the_sessions_are_split_in_time_order_and_never_mixed() -> None:
@@ -469,22 +425,14 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def _write_table(path: Path, rows: Sequence[FusionRow]) -> None:
-    dimensions = ("volatilite", "structure")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8-sig", newline="") as handle:
-        handle.write(fusion.csv_line(fusion.header(dimensions, HORIZONS)))
-        for item in rows:
-            handle.write(fusion.csv_line(fusion.row_cells(item, dimensions, HORIZONS)))
-
-
 def test_cli_explores_validates_keeps_and_hands_over_to_the_freeze(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _write_table(project / "reports" / "resultats" / "fusion_rejeu_tout.csv", market(sessions(30), 30.0))
+    write_table(project / "reports" / "resultats" / "fusion_rejeu_tout.csv", market(sessions(30), 30.0))
     assert cli.main(["decouverte", "explorer"]) == 0
     out = capsys.readouterr().out
     assert WARNING in out and "Découpage chronologique : exploration 18 séance(s)" in out
+    assert "Coûts déduits de chaque résultat (hypothèse à calibrer) : position MES : commission" in out
     assert re.search(r"Candidate DEC-[0-9a-f]{8}-0\d : VALIDEE", out)
     command = re.search(r"uv run fluxes confluences geler --fichier (\S+)", out)
     assert command is not None and "Attention : les tables étudiées ont l'empreinte des moteurs" in out
@@ -509,7 +457,7 @@ def test_cli_waits_for_enough_sessions_and_the_diagnostic_writes_nothing(
 ) -> None:
     assert cli.main(["decouverte", "explorer"]) == 1
     assert "Aucune table de fusion" in capsys.readouterr().out
-    _write_table(project / "reports" / "resultats" / "fusion_rejeu_tout.csv", market(sessions(12), 30.0))
+    write_table(project / "reports" / "resultats" / "fusion_rejeu_tout.csv", market(sessions(12), 30.0))
     assert cli.main(["decouverte", "explorer"]) == 1
     out = capsys.readouterr().out
     assert "Découverte impossible pour l'instant : 12 séance(s) ES enregistrée(s)." in out

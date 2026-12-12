@@ -6,6 +6,9 @@ exécution et jamais ajustées sur les résultats.
 
 Commande : `fluxes decouverte explorer [--tables F ...] [--empreinte X] [--diagnostic]`.
 
+Tant que les séances ne suffisent pas (17 pour explorer, 26 pour valider), `fluxes laboratoire` décrit ce
+que les séances enregistrées disent déjà, sans rien valider (`laboratoire_v1.md`).
+
 Le moteur cherche dans vos tables de fusion des règles que personne ne lui a données. Il les juge sur des
 séances qu'il n'a jamais vues, puis les confie au protocole des confluences gelées, qui les juge une seconde
 fois sur les séances APRÈS leur gel. Les configurations A à F restent les hypothèses de référence :
@@ -96,7 +99,14 @@ quittent votre PC.
   excursions favorable et défavorable en ticks. Construire les littéraux ne lit jamais une colonne future.
   Le test le vérifie : mélanger les résultats entre les barres ne change pas une seule case des littéraux.
 * **Traçabilité.** Une empreinte des données (`donnees`), calculée sur chaque ligne retenue : identifiants,
-  conditions, événements et résultats.
+  conditions, événements, résultats et coûts.
+* **Position jugée (2026-12-12).** Les résultats sont ceux de la position traitée, `position: MES` dans
+  `config/decouverte.yaml`, et non ceux de l'ES de la table. Le net de chaque barre est recalculé à partir
+  de son mouvement en ticks : commission et glissement de `config/costs.yaml` pour cette racine, stop de
+  risque de la politique de risque, coûts compris, et sortie à l'horizon ou au stop. Une seule hypothèse de
+  coûts d'origine est admise dans les tables, et les grilles de cotation doivent être identiques ; sinon la
+  commande refuse. Le texte des coûts est écrit dans le rapport et dans l'empreinte. Le fichier à geler le
+  rappelle : `confluences evaluer` juge encore avec les coûts des tables.
 
 ## 4. Découpage chronologique
 
@@ -205,7 +215,8 @@ obtenir un autre tirage.
 | Comparaison avec A à F, sensibilité aux coûts | Mission 7 ; réalisme de l'exécution. | Oui. | Étape 2. |
 | Arbres de décision peu profonds | Générateur de règles sur des variables numériques. | Non : avec des variables catégorielles, ils reviennent à la recherche exhaustive, et ils sont instables sur peu de séances. | Étape 3, après l'export numérique. |
 | Regroupement en régimes | Régimes non nommés. | Non : il faut des variables numériques et beaucoup de séances. | Étape 3. |
-| Sélection de variables (lasso, information mutuelle) | Tri préalable. | Le filtre de support et le score le font déjà ; peu de gain à quelques centaines de littéraux. | Étape 3, si le nombre de littéraux explose. |
+| Sélection de variables (lasso, information mutuelle) | Tri préalable. | Le filtre de support et le score le font déjà ; peu de gain à quelques centaines de littéraux. | Étape 3, si le nombre de littéraux explose. L'information mutuelle est décrite par le laboratoire (`laboratoire_v1.md` §6). |
+| Description exploratoire (event studies, régimes, placebo, walk-forward, ridge ES / ES + SPX / ES + SPX + SPY) | Ce que les séances déjà enregistrées disent, avant la recherche validée. | Oui, marquée EXPLORATOIRE - NON VALIDÉ. | **Fait : `fluxes laboratoire`** (`laboratoire_v1.md`). |
 | Modèles non linéaires (boosting) | Détecter s'il existe une structure prévisible quelconque. | Non avant environ 60 séances, avec une validation glissante purgée. Jamais comme signal. | Étape 4. |
 
 ## 9. Exigences et mise en œuvre
