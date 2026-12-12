@@ -89,6 +89,7 @@ tables (de 30 s à la fin de séance) :
 
 | Colonne | Définition |
 |---|---|
+| Référence | Avant les événements : le net d'un achat et d'une vente sur toutes les barres, sans condition, le mouvement moyen avant coûts et les séances en baisse, à chaque horizon. C'est la tendance des séances. Pendant des séances de baisse, une vente gagne d'elle-même : un événement ne compte que s'il fait mieux que ses barres sans lui (écart), jamais parce que son net est positif. |
 | Signal | L'événement sur la barre, connu 2 s après sa clôture. |
 | Issue | Position de 1 contrat de la position jugée, entrée à la première transaction au moins 5 s après la connaissance de la barre, tenue jusqu'à l'horizon (ou au stop de risque). |
 | Barres | Barres avec l'événement et un résultat complet. |
@@ -154,7 +155,7 @@ fuite : ce n'est jamais fait.
   | Statut | Règle |
   |---|---|
   | PROMETTEUSE (exploratoire) | Toutes les conditions suivantes : net moyen > 0 après coûts ; meilleure que sans elle ; score >= `promising_score` (score ramené à l'échelle normale par Student, §4) ; meilleure aussi dans la même période de la journée (sans objet pour une période elle-même) ; meilleure sur au moins `stable_share` des séances comparées, et au moins deux séances comparées. Marquée en plus au-dessus du hasard, ou non (§6). |
-  | NEGATIVE | Le miroir : net < 0, pire que sans elle, score <= -`promising_score`, rarement meilleure. Gardée et affichée : une hypothèse négative est un résultat. |
+  | NEGATIVE | Le miroir de chaque condition : net < 0, pire que sans elle, score <= -`promising_score`, pire aussi dans la même période de la journée (sans objet pour une période elle-même), rarement meilleure. Gardée et affichée : une hypothèse négative est un résultat. Si seule la même période manque, elle reste INDISTINCTE avec ce motif : l'heure de la journée explique l'écart (un événement qui ne survient qu'à l'heure où tout achat perd n'est pas négatif en lui-même). |
   | INDISTINCTE | Ni l'une ni l'autre. Les conditions manquées sont données. |
   | INEVALUABLE | Échantillon trop petit (barres avec ou sans, séances), ou erreur non estimable. Le motif est donné. |
 
@@ -271,6 +272,8 @@ fuite : ce n'est jamais fait.
 | Avec deux séances, une erreur groupée proche de zéro ne fait jamais une hypothèse prometteuse (plancher classique, échelle de Student) | `test_with_two_sessions_a_clustered_error_near_zero_never_makes_a_promising_literal`, `test_the_error_is_never_below_the_conventional_one_and_the_score_has_one_scale_by_student` |
 | La recherche et le laboratoire donnent le même score à un même littéral | `test_the_search_and_the_laboratory_give_one_literal_the_same_score` |
 | Le résumé : un sens par événement, doublons exacts fusionnés, hypothèses classées par score, miroirs comptés | `test_the_summary_shows_each_event_once_by_its_best_side_and_ranks_the_hypotheses` |
+| NEGATIVE exige d'être pire aussi dans la même période, comme son miroir | `test_negative_needs_to_be_worse_within_the_same_period_too_like_its_mirror` |
+| La référence sans condition : ce que donnait n'importe quelle barre | `test_the_reference_says_what_any_bar_gave_without_condition` |
 | Aucune position comptée deux fois | `test_an_event_study_counts_each_held_position_once` |
 | L'heure de la journée retirée | `test_the_same_period_takes_the_hour_of_the_day_out` |
 | Information mutuelle | `test_the_information_ranks_a_predictive_literal_above_noise` |

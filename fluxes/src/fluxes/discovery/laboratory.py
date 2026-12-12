@@ -299,6 +299,50 @@ def is_event(literal: Literal) -> bool:
     return literal.dimension is None
 
 
+# ------------------------------------------------------------------------------------------- reference
+@dataclass(frozen=True, slots=True)
+class Reference:
+    """Every bar retained, with no condition, at one horizon: what buying or selling gave on these sessions
+    (their drift). An event brings something only where it does better than its own bars without it."""
+
+    horizon: int
+    n: int
+    buy: float | None
+    sell: float | None
+    move_ticks: float | None
+    """Mean move before costs, in ticks, in the buying direction."""
+    falling_days: int
+    """Sessions whose mean move at this horizon is negative."""
+    days: int
+
+
+def references(obs: Observations) -> tuple[Reference, ...]:
+    """One :class:`Reference` per horizon of ``obs`` (the bars with a complete result)."""
+    out: list[Reference] = []
+    for h in range(len(obs.horizons)):
+        eligible = obs.eligible[:, h]
+        moves = obs.move[eligible, h]
+        day_of = obs.day_of_row[eligible]
+        known = ~np.isnan(moves)
+        falling = days = 0
+        for day in np.unique(day_of[known]):
+            days += 1
+            falling += int(moves[known & (day_of == day)].mean() < 0)
+        buy, sell = obs.net[eligible, h, 0], obs.net[eligible, h, 1]
+        out.append(
+            Reference(
+                horizon=h,
+                n=int(eligible.sum()),
+                buy=float(buy.mean()) if buy.size else None,
+                sell=float(sell.mean()) if sell.size else None,
+                move_ticks=float(moves[known].mean()) if known.any() else None,
+                falling_days=falling,
+                days=days,
+            )
+        )
+    return tuple(out)
+
+
 # ------------------------------------------------------------------------------------------- event studies
 @dataclass(frozen=True, slots=True)
 class EventStudy:
@@ -738,7 +782,8 @@ def classify(
     chance_best: float | None = None,
     periods: frozenset[int] = frozenset(),
 ) -> tuple[Hypothesis, ...]:
-    """PROMETTEUSE (exploratory) only when every condition holds; NEGATIVE when its mirror holds; else
+    """PROMETTEUSE (exploratory) only when every condition holds; NEGATIVE when its mirror holds (worse
+    within the same period too: an event met only at an hour when buying loses is not negative); else
     INDISTINCTE; INEVALUABLE when the sample cannot say (never a verdict of profit). ``chance_best``: the best
     score of chance (placebo), against which a PROMETTEUSE is marked. ``periods``: the literals of the period
     of the day, for which the comparison within the same period has no object (they are the period)."""
@@ -781,13 +826,15 @@ def classify(
                 f"meilleure sur {e.better_days} séance(s) sur {e.compared_days} (au moins {stable})",
             ),
         ]
-        mirror = (
+        looks_negative = (
             e.present_mean < 0
             and e.difference < 0
             and e.score <= -d.promising_score
             and e.compared_days >= 2
             and e.better_days <= unstable
         )
+        worse_within = e.literal in periods or (same is not None and same < 0)
+        mirror = looks_negative and worse_within
         if all(ok for ok, _ in checks):
             reasons = tuple(t for _, t in checks)
             beyond = None if chance_best is None else e.score > chance_best
@@ -802,11 +849,21 @@ def classify(
                 f"net moyen {_money(e.present_mean)} après coûts",
                 f"écart avec les barres sans {_money(e.difference)}",
                 f"score {_number(e.score)}",
+                "même période : sans objet (la période elle-même)"
+                if e.literal in periods
+                else f"écart dans la même période {_money(same)}",
                 f"meilleure sur {e.better_days} séance(s) sur {e.compared_days} seulement",
             )
             out.append(Hypothesis(e.literal, e.side, e.horizon, NEGATIVE, reasons, score=e.score))
         else:
             missed = tuple(t for ok, t in checks if not ok)
+            if looks_negative:  # every check of NEGATIVE but the same period
+                missed += (
+                    "négative en apparence, mais l'écart dans la même période n'est pas mesurable"
+                    if same is None
+                    else f"négative en apparence, mais pas pire dans la même période ({_money(same)}) : "
+                    "l'heure de la journée explique l'écart",
+                )
             out.append(Hypothesis(e.literal, e.side, e.horizon, NEUTRAL, missed, score=e.score))
     return tuple(out)
 
@@ -833,6 +890,8 @@ class Laboratory:
     """The literals of the research configurations A to F (part of ``outside``)."""
     together: tuple[Together, ...] = ()
     stop_ticks: int | None = None
+    references: tuple[Reference, ...] = ()
+    """Horizons of the event studies: every bar, no condition."""
 
 
 def run(
@@ -882,4 +941,5 @@ def run(
         configurations=configured,
         together=together(obs),
         stop_ticks=stop_ticks,
+        references=references(studied) if present else (),
     )

@@ -2,6 +2,17 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-12 - Laboratoire : NEGATIVE contrôlé par l'heure, et une référence sans condition
+
+* Vu sur l'exécution réelle corrigée : NEGATIVE n'exigeait pas, contrairement à PROMETTEUSE, que l'écart
+  tienne dans la même période de la journée. Désormais NEGATIVE est le miroir de chaque condition. Sinon
+  l'hypothèse reste INDISTINCTE avec le motif « l'heure de la journée explique l'écart ».
+* Référence sans condition, dans la console et le rapport 2 : par horizon, le net d'un achat et d'une
+  vente sur toutes les barres, le mouvement moyen avant coûts et les séances en baisse. Pendant des séances
+  de baisse, toute vente gagne : seul l'écart avec les barres sans l'événement dit si un événement apporte
+  quelque chose.
+* Le texte du rapport 2 décrit le score corrigé (plancher classique, échelle de Student).
+
 ## 2026-12-12 - Laboratoire et découverte : score corrigé quand peu de séances sont comparées
 
 * Défaut vu sur une exécution réelle à 6 séances. L'erreur groupée par séance peut tomber près de zéro par

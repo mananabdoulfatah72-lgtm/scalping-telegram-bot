@@ -338,6 +338,46 @@ def test_promising_needs_the_same_period_except_for_the_period_itself_and_is_mar
     assert laboratory.classify([unstable], {(0, 0, 0): 2.0}, SETTINGS)[0].status == laboratory.NEUTRAL
 
 
+def test_negative_needs_to_be_worse_within_the_same_period_too_like_its_mirror() -> None:
+    effect = Effect(0, 0, 0, 50, 4, -5.0, 50, -1.0, -4.0, -3.0, 0, 4, True)
+    worse = laboratory.classify([effect], {(0, 0, 0): -2.0}, SETTINGS)[0]
+    assert worse.status == laboratory.NEGATIVE and "écart dans la même période -2,00 $" in worse.reasons
+    # worse overall, not within its period: the hour of the day explains it, never NEGATIVE
+    hour = laboratory.classify([effect], {(0, 0, 0): 1.0}, SETTINGS)[0]
+    assert hour.status == laboratory.NEUTRAL and hour.reasons[-1] == (
+        "négative en apparence, mais pas pire dans la même période (+1,00 $) : l'heure de la journée "
+        "explique l'écart"
+    )
+    unknown = laboratory.classify([effect], {}, SETTINGS)[0]
+    assert unknown.status == laboratory.NEUTRAL and "n'est pas mesurable" in unknown.reasons[-1]
+    period = laboratory.classify([effect], {}, SETTINGS, None, frozenset({0}))[0]
+    assert period.status == laboratory.NEGATIVE
+    assert "même période : sans objet (la période elle-même)" in period.reasons
+
+
+def test_the_reference_says_what_any_bar_gave_without_condition() -> None:
+    lab = configured_lab(with_context(market(sessions(6), effect=30.0, bars=80), 80))
+    obs = lab.studied
+    assert [r.horizon for r in lab.references] == list(range(len(obs.horizons)))
+    for r in lab.references:
+        eligible = obs.eligible[:, r.horizon]
+        assert r.n == int(eligible.sum())
+        assert r.buy == pytest.approx(float(obs.net[eligible, r.horizon, 0].mean()))
+        assert r.sell == pytest.approx(float(obs.net[eligible, r.horizon, 1].mean()))
+        assert r.move_ticks == pytest.approx(float(obs.move[eligible, r.horizon].mean()))
+        means = [obs.move[eligible & (obs.day_of_row == d), r.horizon].mean() for d in range(len(obs.days))]
+        assert (r.falling_days, r.days) == (sum(1 for m in means if m < 0), len(obs.days))
+    lines = lab_render.console_lines(lab, SETTINGS, provenance())
+    reference = next(line for line in lines if line.startswith("   Référence, toutes les barres"))
+    first = lab.references[0]
+    usd = lab_render.usd
+    assert f"{obs.horizons[0]} ACHAT {usd(first.buy)}, VENTE {usd(first.sell)}" in reference
+    report = "\n".join(lab_render.studies_lines(lab, SETTINGS, provenance()))
+    assert (
+        "## Référence : toutes les barres, sans condition" in report and lab_render.REFERENCE_NOTE in report
+    )
+
+
 # ------------------------------------------------------------------------------------------- configurations
 def bar_keys(obs: Observations) -> list[tuple[str, int]]:
     return [(r.facts.symbol, r.facts.bar_start_ns) for r in obs.rows]

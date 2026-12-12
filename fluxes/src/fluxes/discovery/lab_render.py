@@ -396,6 +396,51 @@ _STUDY_HEAD: Final = (
 )
 
 
+REFERENCE_NOTE: Final = (
+    "Ce que donnait n'importe quelle barre de ces séances : la tendance des séances. Un événement n'apporte "
+    "quelque chose que s'il fait mieux que ses propres barres sans lui (colonnes « sans l'événement » et "
+    "écart), jamais parce que son net est positif : une vente gagne d'elle-même pendant des séances de "
+    "baisse."
+)
+
+
+def reference_table(lab: Laboratory) -> list[str]:
+    """Every bar, no condition, per horizon of the event studies (report 2)."""
+    lines = [
+        "## Référence : toutes les barres, sans condition",
+        "",
+        REFERENCE_NOTE,
+        "",
+        "| Horizon | Barres | Net ACHAT | Net VENTE | Mouvement moyen avant coûts (ticks) "
+        "| Séances en baisse |",
+        "|---|---|---|---|---|---|",
+    ]
+    horizons = lab.studied.horizons
+    lines += [
+        f"| {horizons[r.horizon]} | {r.n} | {usd(r.buy)} | {usd(r.sell)} | {fr(r.move_ticks, 1)} | "
+        f"{r.falling_days}/{r.days} |"
+        for r in lab.references
+    ]
+    return lines
+
+
+def reference_console(lab: Laboratory, settings: DiscoverySettings) -> list[str]:
+    horizons = lab.studied.horizons
+    shown = [r for r in lab.references if horizons[r.horizon] in settings.descriptive.horizons]
+    if not shown:
+        return []
+    cells = " ; ".join(
+        f"{horizons[r.horizon]} ACHAT {usd(r.buy)}, VENTE {usd(r.sell)} (mouvement {fr(r.move_ticks, 1)} t, "
+        f"en baisse sur {r.falling_days}/{r.days} séances)"
+        for r in shown
+    )
+    return [
+        f"   Référence, toutes les barres sans condition : {cells}.",
+        "   Un événement n'apporte quelque chose que s'il fait mieux que ses barres sans lui (écart), jamais "
+        "parce que son net est positif.",
+    ]
+
+
 def studies_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenance) -> list[str]:
     obs = lab.studied
     top = settings.descriptive.top
@@ -406,9 +451,11 @@ def studies_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenance
         "l'horizon, "
         "sortie au stop de risque si l'excursion défavorable l'atteint. Témoin : les barres où l'événement "
         "est "
-        "connu absent (toutes, puis la même période de la journée). IC 95 % : erreur groupée par séance, loi "
-        "de Student à (séances - 1) degrés de liberté : avec peu de séances il est large, et c'est normal. "
-        "Score : écart / erreur groupée par séance (les barres d'une séance ne sont pas indépendantes). « "
+        "connu absent (toutes, puis la même période de la journée). IC 95 % : erreur groupée par séance (les "
+        "barres d'une séance ne sont pas indépendantes), jamais plus petite que l'erreur classique, loi de "
+        "Student à (séances - 1) degrés de liberté : avec peu de séances il est large, et c'est normal. "
+        "Score : écart / la même erreur, ramené à l'échelle d'une loi normale par Student (x 1,96 / t975 des "
+        "séances comparées - 1) : un score de 2 dit la même chose avec 2 ou 30 séances. « "
         "Sans "
         "chevauchement » : un signal à la fois par séance sur la durée de l'horizon, le premier de la séance "
         "pour la fin de séance (aucune position comptée deux fois). MFE / MAE : excursions médianes dans "
@@ -425,6 +472,7 @@ def studies_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenance
         families[family].add(s.literal)
         if s.effect.described:
             described[family].add(s.literal)
+    lines += [*reference_table(lab), ""]
     lines += ["## Événements par famille", "", "| Famille | Événements | Assez fréquents pour être décrits |"]
     lines += ["|---|---|---|"]
     lines += [f"| {f} | {len(families[f])} | {len(described[f])} |" for f in sorted(families)]
@@ -1264,6 +1312,7 @@ def console_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenance
         f"de Student) : par horizon, les {_CONSOLE_STUDIES} meilleurs, un seul sens par événement (le "
         "meilleur), doublons exacts fusionnés ; tous les sens et les plus défavorables : 2_event_studies.md"
     )
+    lines += reference_console(lab, settings)
     for h, name in enumerate(studied.horizons):
         if name not in settings.descriptive.horizons:
             continue
