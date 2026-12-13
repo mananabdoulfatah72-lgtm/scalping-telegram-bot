@@ -1,7 +1,7 @@
 # Les 14 dimensions order flow v1 (phase 2 de la directive de recherche)
 
-Commande : `uv run fluxes recherche orderflow [--jours AAAA-MM-JJ ...] [--symboles SYM ...] [--barre 60]
-[--tirages 5000] [--graine 20261213]`.
+Commande : `uv run fluxes recherche orderflow [--barres DOSSIER] [--jours AAAA-MM-JJ ...]
+[--symboles SYM ...] [--barre 60] [--tirages 5000] [--graine 20261213]`.
 
 Code :
 
@@ -16,6 +16,18 @@ bout en bout sur une archive SYNTHETIC_TEST.
 Lecture seule. Le moteur order flow v1 est rejoué sans aucune modification : mêmes barres, mêmes paramètres,
 même empreinte des moteurs. La commande n'ajoute aucune clé de configuration et n'écrit dans aucune table des
 moteurs. Le laboratoire et le gel des hypothèses ne changent donc pas.
+
+**Reprise sans rejeu** (`--barres reports/recherche/<dossier>`) : la commande relit le fichier par barre
+d'un rapport précédent au lieu de rejouer l'archive (quelques secondes au lieu du rejeu). Elle refuse le
+dossier si :
+
+* la formule de mesure n'est pas celle du code ;
+* le nombre de barres lues diffère de celui écrit à la mesure ;
+* l'empreinte SHA-256 du fichier diffère de celle écrite à la mesure (rapports écrits depuis ce contrôle) ;
+* la durée des barres diffère de `--barre`.
+
+Le fichier par barre ne garde que les valeurs : les motifs d'absence restent dans le rapport d'origine. Les
+écarts d'empreinte des moteurs entre la mesure et aujourd'hui sont écrits dans l'en-tête du rapport.
 
 ## 1. Principe
 
@@ -295,6 +307,32 @@ n'y a pas de seuil : une divergence minime compte autant qu'une grande.
   Le test est bilatéral. Défaut : 5 000 tirages, donc la plus petite p possible est 1/5001.
 * **Tests multiples** : correction de Benjamini-Hochberg sur **tous** les tests du rapport (liens et
   événements, tous symboles et horizons). Un lien n'est « à confirmer » que si `q <= 0,05`.
+* **Contrôles (phase 3)** : chaque lien avec le futur est testé deux fois de plus, avec la même
+  statistique, le même bootstrap et le même placebo.
+  * **Heure** : `x'(s, i) = x(s, i) - moyenne de x sur les barres i - w .. i + w des AUTRES séances`, avec
+    `w = 2` barres pour des barres d'une minute (`max(1, 120 / durée de la barre)`). Même chose pour la
+    cible. Les deux sont en rangs avant le retrait. La séance elle-même n'est jamais lue pour son propre
+    profil. Une forme commune de la journée ne peut plus faire le lien à elle seule.
+  * **Heure + barre** : `x''` et `y''` sont les résidus de la droite des moindres carrés de `x'` et `y'` sur
+    le contrôle `c'`. `c` est le mouvement de la barre (`clôture - ouverture`) pour une cible signée, et
+    son trajet en ticks (`trajet_ticks`) pour une amplitude ; il est en rangs et sans la forme de la
+    journée. La corrélation de `x''` et `y''` est une corrélation partielle sur les rangs. Pour
+    `trajet_ticks` lui-même, ce contrôle est sans objet.
+  * Chaque contrôle a son générateur, graine `(graine, numéro du test, 1)` pour l'heure et `(graine,
+    numéro du test, 2)` pour heure + barre. Les tests sans contrôle gardent leurs tirages : leurs p ne
+    changent pas.
+  * Chaque contrôle est corrigé à part (Benjamini-Hochberg sur ses propres tests) : ce sont les mêmes
+    hypothèses, testées à nouveau, pas de nouvelles hypothèses.
+  * **Lecture** d'un lien :
+
+    | Sans contrôle | Heure | Heure + barre | Lecture |
+    |---|---|---|---|
+    | q <= 0,05 | q > 0,05 | - | disparaît une fois l'heure retirée : forme commune de la journée probable |
+    | q <= 0,05 | q <= 0,05 | q <= 0,05 | tient aux deux contrôles |
+    | q <= 0,05 | q <= 0,05 | q > 0,05 | tient à l'heure ; rien de plus que l'activité de prix de sa barre |
+    | q <= 0,05 | q <= 0,05 | sans objet | tient à l'heure (la variable est le contrôle de la barre) |
+    | q > 0,05 | q <= 0,05 | - | n'apparaît qu'une fois l'heure retirée : à confirmer |
+
 * **Puissance**, pour un test bilatéral à 5 % et une puissance de 80 %, avec `Z = 1,96 + 0,84` :
 
   | Cas | Plus petit effet détectable | Séances nécessaires si l'effet observé était réel |
@@ -322,9 +360,11 @@ n'y a pas de seuil : une divergence minime compte autant qu'une grande.
 
 `reports/recherche/<AAAA-MM-JJ_HHMMSS>/` sur le PC, exclu de Git :
 
-* `2_dimensions_orderflow.md` : synthèse par dimension, puis une section par dimension avec formules,
-  sources, besoins, distributions, liens, événements et limites ; tests multiples ; limites générales ;
-* `2_dimensions_par_barre.csv` : une ligne par barre, toutes les variables (vide : non mesurée) ;
+* `2_dimensions_orderflow.md` : synthèse par dimension (avec, pour les liens retenus, combien tiennent aux
+  contrôles), puis une section par dimension avec formules, sources, besoins, distributions, liens,
+  événements et limites ; contrôle de l'heure et de la barre ; tests multiples ; limites générales ;
+* `2_dimensions_par_barre.csv` : une ligne par barre, toutes les variables (vide : non mesurée), à 12
+  chiffres significatifs ; c'est le fichier que relit `--barres` ;
 * `2_variables.csv` : registre et distribution de chaque variable ;
 * `2_liens_futurs.csv` : chaque test de lien, avec :
   * paires, séances et fenêtres indépendantes ;
@@ -332,14 +372,18 @@ n'y a pas de seuil : une divergence minime compte autant qu'une grande.
   * p et q ;
   * plus petit effet détectable ;
   * séances nécessaires ;
+  * rho, intervalle, p et q de chaque contrôle (`_heure`, `_heure_barre`), le contrôle de la barre
+    employé, et la lecture ;
 * `2_evenements.csv` : chaque étude d'événements, avec :
   * événements bruts et indépendants, séances ;
   * moyenne, médiane, part positive, écart-type ;
   * intervalle, p et q ;
   * puissance ;
 * `2_controle_mesure.csv` : corrélations avec le mouvement de la même barre ;
-* `provenance.json` : commande, formule, jours, symboles, segments, lignes, barres, tirages, graine,
-  empreinte des moteurs, paramètres, date, version du code.
+* `provenance.json` : commande, formule, jours, symboles, segments, lignes, barres, durée des barres,
+  empreinte SHA-256 du fichier par barre, tirages, graine, empreinte des moteurs, paramètres, date,
+  version du code ; avec `--barres`, le dossier repris et sa propre provenance (commande, date,
+  empreintes, version du code).
 
 ## 5. Limites
 
@@ -348,10 +392,17 @@ n'y a pas de seuil : une divergence minime compte autant qu'une grande.
 * Les horizons se recouvrent d'une barre à la suivante. Les fenêtres indépendantes, `paires / h`, mesurent
   l'information réelle.
 * Avec peu de séances, l'intervalle bootstrap est grossier et plutôt trop étroit : il ne voit que les
-  séances lues. Toutes les séances peuvent aussi appartenir au même régime. Un lien peut n'être qu'un effet de la période ; les régimes sont la phase 5.
+  séances lues. Toutes les séances peuvent aussi appartenir au même régime. Un lien peut n'être qu'un
+  effet de la période ; les régimes sont la phase 5.
 * Un lien d'amplitude prévoit la volatilité, pas la direction. Le placebo garde les valeurs mais pas leur
   heure : la saisonnalité intrajournalière commune ou le regroupement de la volatilité suffisent à le
-  produire.
+  produire. Le contrôle de l'heure retire la première ; le contrôle de la barre retire la part du
+  regroupement qui passe par l'activité de la barre elle-même.
+* Le profil de l'heure vient des autres séances, passées ET futures. C'est un contrôle descriptif, pas une
+  règle utilisable telle quelle : une règle ne pourrait lire que les séances passées. Avec peu de séances
+  il est bruité, et il peut retirer un effet réel qui serait lui-même lié à l'heure.
+* Le contrôle de la barre est une droite sur les rangs, estimée une fois sur toutes les séances : son
+  incertitude n'entre pas dans l'intervalle, et une dépendance au prix d'une autre forme peut subsister.
 * Un lien de sens d'une variable très liée au mouvement de sa propre barre peut venir de la seule
   autocorrélation du prix. L'apport du flux au-delà du prix seul se mesure en phase 4 (ES seul contre ES +
   order flow).

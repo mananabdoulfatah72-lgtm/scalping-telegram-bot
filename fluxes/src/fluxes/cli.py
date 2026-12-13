@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -40,7 +41,7 @@ from datetime import date, datetime, timedelta
 from datetime import time as clock_time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Final, TextIO
+from typing import Any, Final, TextIO
 
 from fluxes import __version__
 from fluxes.config.loader import FluxesConfig, find_project_root, load_config, load_secrets
@@ -2271,10 +2272,61 @@ def cmd_audit_donnees(args: argparse.Namespace) -> int:
     return 0
 
 
+RESEARCH_BARS_FILE: Final = "2_dimensions_par_barre.csv"
+
+
+def _research_source(
+    folder: Path, tz: str
+) -> tuple[list[flow_dimensions.DimensionRow], dict[str, Any], int] | str:
+    """The bars measured by an earlier ``fluxes recherche orderflow`` (its per-bar file), its provenance and
+    the duration of its bars in seconds; or why they cannot be used (nothing is guessed or repaired)."""
+    bars_path = folder / RESEARCH_BARS_FILE
+    provenance_path = folder / "provenance.json"
+    if not bars_path.is_file() or not provenance_path.is_file():
+        return (
+            f"Dossier sans barres mesurées : {folder} ({RESEARCH_BARS_FILE} et provenance.json attendus, "
+            "écrits par « fluxes recherche orderflow »)."
+        )
+    try:
+        source = json.loads(provenance_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return f"Provenance illisible ({provenance_path}) : {exc}"
+    if not isinstance(source, dict):
+        return f"Provenance illisible ({provenance_path}) : un objet JSON est attendu."
+    if source.get("formule") != flow_dimensions.FORMULA_ID:
+        return (
+            f"Barres mesurées avec une autre formule ({source.get('formule')} ; celle de ce code : "
+            f"{flow_dimensions.FORMULA_ID}) : relancez la mesure sans --barres."
+        )
+    raw = bars_path.read_bytes()
+    recorded = source.get("sha256_par_barre")
+    if recorded is not None and recorded != hashlib.sha256(raw).hexdigest():
+        return f"{bars_path} a changé depuis sa mesure (empreinte différente) : il n'est pas repris."
+    bar_s = source.get("barre_s")
+    if bar_s is None:  # reports written before this field: "60 s, à l'heure source (...)"
+        parameters = source.get("parametres")
+        text = str(parameters.get("barre", "")) if isinstance(parameters, dict) else ""
+        found = re.match(r"(\d+) s\b", text)
+        bar_s = int(found.group(1)) if found else None
+    if not isinstance(bar_s, int) or bar_s <= 0:
+        return f"Durée des barres introuvable dans {provenance_path}."
+    try:
+        rows = flow_render.read_rows_csv(raw.decode("utf-8-sig"), tz)
+    except (UnicodeDecodeError, ValueError) as exc:
+        return f"{bars_path} illisible : {exc}"
+    if len(rows) != source.get("barres"):
+        return (
+            f"{bars_path} : {len(rows)} barre(s) lue(s), {source.get('barres')} écrite(s) à la mesure : "
+            "fichier incomplet ou modifié, il n'est pas repris."
+        )
+    return rows, source, bar_s
+
+
 def cmd_recherche_orderflow(args: argparse.Namespace) -> int:
     """Phase 2 of the research directive (docs/formulas/dimensions_orderflow_v1.md): the 14 order-flow
     dimensions per bar of the regular session, from the bars of the order-flow engine v1 (unchanged)
-    replayed over the sealed bridge archive; statistics, report 2 and its tables in
+    replayed over the sealed bridge archive, or taken back from the per-bar file of an earlier run
+    (--barres); statistics with their controls (phase 3), report 2 and its tables in
     reports/recherche/<date_heure>. Read only: nothing is written to the engines or their tables."""
     cfg = _setup(args)
     tz = cfg.sessions.us_cash_equities.timezone
@@ -2290,56 +2342,108 @@ def cmd_recherche_orderflow(args: argparse.Namespace) -> int:
     if args.tirages < 100:
         print("--tirages : au moins 100 (défaut 5000).")
         return 1
-    test_data = bool(args.donnees_de_test)
-    archive = bridge_archive(cfg.paths.data_dir, mode=DataMode.SYNTHETIC_TEST if test_data else DataMode.LIVE)
-    manifests = archive.manifests
-    if wanted is not None:  # UTC folders: the regular session of a New York day lies in the same date
-        names = {d.isoformat() for d in wanted}
-        manifests = tuple(m for m in manifests if m.parent.name in names)
-    if not manifests:
-        print(
-            f"Aucune archive scellée de la passerelle Quantower sous {cfg.paths.data_dir} : rien à mesurer."
-        )
-        return 1
     settings = _orderflow_settings(cfg, args)
-    engine = OrderFlowEngine(
-        settings,
-        cfg.instruments,
-        data_mode=DataMode.SYNTHETIC_TEST if test_data else DataMode.REPLAY,
-        symbols=args.symboles,
-    )
     of = cfg.orderflow
-    tracker = flow_dimensions.DimensionTracker(
-        flow_dimensions.DimensionSettings(
-            bar_ns=settings.bar_ns,
-            calendar=settings.calendar,
-            book_levels=settings.book_levels,
-            run_gap_ns=of.moves.run_gap_ms * NS_PER_MS,
-            range_bars=of.moves.range_bars,
-            baseline_bars=of.baseline_bars,
-            min_snapshots=of.dom.min_snapshots,
+    fingerprint = _engine_fingerprint(cfg, bar_s)
+    source: dict[str, Any] | None = None
+    if args.barres:
+        loaded = _research_source(Path(args.barres), tz)
+        if isinstance(loaded, str):
+            print(loaded)
+            return 1
+        everything, source, source_bar_s = loaded
+        if source_bar_s != bar_s:
+            print(
+                f"--barre {bar_s} : les barres reprises durent {source_bar_s} s ; relancez avec "
+                f"--barre {source_bar_s}, ou sans --barres pour une nouvelle mesure."
+            )
+            return 1
+        rows = [
+            r
+            for r in everything
+            if (wanted is None or r.day in wanted) and (not args.symboles or r.symbol in args.symboles)
+        ]
+        segments, lines_read = source.get("segments"), source.get("lignes")
+        print(
+            f"Barres reprises de {args.barres} (mesurées le {source.get('cree_utc')} : {segments} segment(s) "
+            f"scellé(s), {lines_read} lignes) : aucun rejeu ; {len(rows)} barre(s) de la séance régulière."
         )
-    )
-    rows: list[flow_dimensions.DimensionRow] = []
+        if not rows:
+            print("Aucune barre de ces jours ou symboles dans le fichier repris : rien à mesurer.")
+            return 1
+        same = source.get("empreinte_moteurs") == fingerprint
+        data = (
+            f"Données : barres reprises de `{args.barres}`, mesurées le {source.get('cree_utc')} par "
+            f"« {source.get('commande')} » ({segments} segment(s) scellé(s), {lines_read} lignes lues) : "
+            f"aucun rejeu. {len(rows)} barres de la séance régulière. Les motifs d'absence des valeurs "
+            "sont dans le rapport d'origine (le fichier par barre ne garde que les valeurs). Empreinte des "
+            f"moteurs à la mesure : {source.get('empreinte_moteurs')} ; de votre configuration aujourd'hui : "
+            f"{fingerprint}"
+            + (" (identique)." if same else " : DIFFÉRENTE, ces barres restent celles de la mesure.")
+        )
+    else:
+        test_data = bool(args.donnees_de_test)
+        archive = bridge_archive(
+            cfg.paths.data_dir, mode=DataMode.SYNTHETIC_TEST if test_data else DataMode.LIVE
+        )
+        manifests = archive.manifests
+        if wanted is not None:  # UTC folders: the regular session of a New York day lies in the same date
+            names = {d.isoformat() for d in wanted}
+            manifests = tuple(m for m in manifests if m.parent.name in names)
+        if not manifests:
+            print(
+                f"Aucune archive scellée de la passerelle Quantower sous {cfg.paths.data_dir} : rien à "
+                "mesurer."
+            )
+            return 1
+        engine = OrderFlowEngine(
+            settings,
+            cfg.instruments,
+            data_mode=DataMode.SYNTHETIC_TEST if test_data else DataMode.REPLAY,
+            symbols=args.symboles,
+        )
+        tracker = flow_dimensions.DimensionTracker(
+            flow_dimensions.DimensionSettings(
+                bar_ns=settings.bar_ns,
+                calendar=settings.calendar,
+                book_levels=settings.book_levels,
+                run_gap_ns=of.moves.run_gap_ms * NS_PER_MS,
+                range_bars=of.moves.range_bars,
+                baseline_bars=of.baseline_bars,
+                min_snapshots=of.dom.min_snapshots,
+            )
+        )
+        rows = []
 
-    def on_bar(bar: FlowBar) -> None:
-        row = tracker.add(bar)
-        if row is not None and (wanted is None or row.day in wanted):
-            rows.append(row)
+        def on_bar(bar: FlowBar) -> None:
+            row = tracker.add(bar)
+            if row is not None and (wanted is None or row.day in wanted):
+                rows.append(row)
 
-    print(
-        f"Rejeu du moteur order flow v1 (inchangé) sur {len(manifests)} segment(s) scellé(s), chacun vérifié "
-        f"avant lecture ; barres de {bar_s} s ; mesures des 14 dimensions sur la séance régulière."
-    )
-    started = time.monotonic()
-    feed = replay_orderflow(manifests, engine, on_bar)
-    print(
-        f"  lu en {time.monotonic() - started:.0f} s : {feed.lines} lignes, {sum(feed.rejected.values())} "
-        f"rejetée(s) ; {len(rows)} barre(s) de la séance régulière."
-    )
-    if not rows:
-        print("Aucune barre de la séance régulière dans ces archives : rien à mesurer.")
-        return 1
+        print(
+            f"Rejeu du moteur order flow v1 (inchangé) sur {len(manifests)} segment(s) scellé(s), chacun "
+            f"vérifié avant lecture ; barres de {bar_s} s ; mesures des 14 dimensions sur la séance "
+            "régulière."
+        )
+        started = time.monotonic()
+        feed = replay_orderflow(manifests, engine, on_bar)
+        segments, lines_read = len(manifests), feed.lines
+        print(
+            f"  lu en {time.monotonic() - started:.0f} s : {feed.lines} lignes, "
+            f"{sum(feed.rejected.values())} rejetée(s) ; {len(rows)} barre(s) de la séance régulière."
+        )
+        if not rows:
+            print("Aucune barre de la séance régulière dans ces archives : rien à mesurer.")
+            return 1
+        data = (
+            f"Données : barres du moteur order flow v1 rejoué sur {len(manifests)} segment(s) scellé(s) de "
+            f"la passerelle ; {feed.lines} lignes lues, {sum(feed.rejected.values())} rejetée(s) par le "
+            f"contrôle strict ; {len(rows)} barres de la séance régulière ; "
+            f"{sum(tracker.skipped.values())} barre(s) hors séance régulière ignorée(s). Empreinte des "
+            "moteurs de votre configuration : "
+            f"{fingerprint} (cette commande ne la change pas : elle ne touche ni aux moteurs, ni à leurs "
+            "tables)."
+        )
     windows = [settings.calendar.rth_window(day) for day in sorted({r.day for r in rows})]
     stats_settings = flow_stats.StatsSettings(
         bar_seconds=bar_s,
@@ -2349,20 +2453,24 @@ def cmd_recherche_orderflow(args: argparse.Namespace) -> int:
         seed=args.graine,
         reaction_multiple=of.dom.pressure_multiple,
         baseline_bars=of.baseline_bars,
+        hour_window=max(1, 120 // bar_s),
     )
     started = time.monotonic()
     result = flow_stats.run_statistics(rows, stats_settings)
-    print(f"  statistiques en {time.monotonic() - started:.0f} s ({result.tests} tests).")
+    print(f"  statistiques en {time.monotonic() - started:.0f} s ({result.tests} tests, et leurs contrôles).")
     for line in flow_render.console_lines(rows, result, stats_settings):
         print(line)
-    command = "uv run fluxes recherche orderflow" + (" --jours " + " ".join(args.jours) if args.jours else "")
+    command = "uv run fluxes recherche orderflow"
+    if args.barres:
+        command += f" --barres {args.barres}"
+    if args.jours:
+        command += " --jours " + " ".join(args.jours)
     if args.symboles:
         command += " --symboles " + " ".join(args.symboles)
     if bar_s != 60:
         command += f" --barre {bar_s}"
     if args.tirages != 5000 or args.graine != 20261213:
         command += f" --tirages {args.tirages} --graine {args.graine}"
-    fingerprint = _engine_fingerprint(cfg, bar_s)
     parameters = {
         "barre": f"{bar_s} s, à l'heure source (moteur order flow v1)",
         "horizons": ", ".join(stats_settings.horizon_label(h) for h in stats_settings.horizons_bars),
@@ -2374,26 +2482,25 @@ def cmd_recherche_orderflow(args: argparse.Namespace) -> int:
         f"{of.baseline_bars} barres précédentes (moves.range_bars, baseline_bars)",
         "réactions": f"|X| >= {of.dom.pressure_multiple:g} x médiane de |X| sur les {of.baseline_bars} "
         "barres précédentes de la séance (dom.pressure_multiple, baseline_bars)",
+        "contrôle de l'heure": f"moyenne des mêmes minutes (± {stats_settings.hour_window} barre(s)) des "
+        "autres séances",
         "tirages": f"{args.tirages} (placebo et intervalles), graine {args.graine}",
     }
-    header = [
-        f"Commande : `{command}`",
-        "",
-        f"Données : barres du moteur order flow v1 rejoué sur {len(manifests)} segment(s) scellé(s) de la "
-        f"passerelle ; {feed.lines} lignes lues, {sum(feed.rejected.values())} rejetée(s) par le contrôle "
-        f"strict ; {len(rows)} barres de la séance régulière ; {sum(tracker.skipped.values())} barre(s) hors "
-        f"séance régulière ignorée(s). Empreinte des moteurs de votre configuration : {fingerprint} (cette "
-        "commande ne la change pas : elle ne touche ni aux moteurs, ni à leurs tables).",
-    ]
+    header = [f"Commande : `{command}`", "", data]
     now = time.time_ns()
-    out = cfg.paths.report_dir / "recherche" / ns_to_zone(now, tz).strftime("%Y-%m-%d_%H%M%S")
-    out.mkdir(parents=True, exist_ok=True)
+    stamp = ns_to_zone(now, tz).strftime("%Y-%m-%d_%H%M%S")
+    out = cfg.paths.report_dir / "recherche" / stamp
+    copy = 1
+    while out.exists():  # two runs in the same second: never write over an earlier report
+        copy += 1
+        out = cfg.paths.report_dir / "recherche" / f"{stamp}_{copy}"
+    out.mkdir(parents=True)
     files = {
         "2_dimensions_orderflow.md": "\n".join(
             flow_render.report_lines(rows, result, stats_settings, parameters, header)
         )
         + "\n",
-        "2_dimensions_par_barre.csv": flow_render.rows_csv(rows, tz),
+        RESEARCH_BARS_FILE: flow_render.rows_csv(rows, tz),
         "2_variables.csv": flow_render.variables_csv(result),
         "2_liens_futurs.csv": flow_render.links_csv(result, stats_settings),
         "2_evenements.csv": flow_render.events_csv(result, stats_settings),
@@ -2401,14 +2508,16 @@ def cmd_recherche_orderflow(args: argparse.Namespace) -> int:
     }
     for name, text in files.items():
         (out / name).write_text(text, encoding="utf-8-sig" if name.endswith(".csv") else "utf-8", newline="")
-    provenance = {
+    provenance: dict[str, Any] = {
         "commande": command,
         "formule": flow_dimensions.FORMULA_ID,
         "jours": sorted({r.day.isoformat() for r in rows}),
         "symboles": sorted({r.symbol for r in rows}),
-        "segments": len(manifests),
-        "lignes": feed.lines,
+        "segments": segments,
+        "lignes": lines_read,
         "barres": len(rows),
+        "barre_s": bar_s,
+        "sha256_par_barre": hashlib.sha256((out / RESEARCH_BARS_FILE).read_bytes()).hexdigest(),
         "tirages": args.tirages,
         "graine": args.graine,
         "empreinte_moteurs": fingerprint,
@@ -2418,6 +2527,14 @@ def cmd_recherche_orderflow(args: argparse.Namespace) -> int:
         "version_fluxes": __version__,
         "fichiers": [*files, "provenance.json"],
     }
+    if source is not None:
+        provenance["source_barres"] = {
+            "dossier": str(args.barres),
+            **{
+                key: source.get(key)
+                for key in ("commande", "cree_utc", "empreinte_moteurs", "version_code", "sha256_par_barre")
+            },
+        }
     (out / "provenance.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", "utf-8")
     print(f"Rapport (sur votre PC, exclu de Git ; usage personnel) : {out}")
     print("  " + " ; ".join(provenance["fichiers"]))
@@ -3985,6 +4102,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--tirages", type=int, default=5000, help="tirages du placebo et des intervalles (défaut 5000)"
     )
     rec_of.add_argument("--graine", type=int, default=20261213, help="graine des tirages (défaut 20261213)")
+    rec_of.add_argument(
+        "--barres",
+        metavar="DOSSIER",
+        help="reprendre les barres déjà mesurées d'un rapport précédent (reports/recherche/<dossier>) au "
+        "lieu de rejouer l'archive : quelques secondes au lieu du rejeu",
+    )
     rec_of.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
     rec_of.set_defaults(func=cmd_recherche_orderflow)
 

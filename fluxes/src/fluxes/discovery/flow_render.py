@@ -6,9 +6,12 @@ import csv
 import io
 import math
 from collections.abc import Iterable, Mapping, Sequence
+from datetime import date, datetime
+from datetime import time as clock
 from typing import Final
+from zoneinfo import ZoneInfo
 
-from fluxes.core.time import ns_to_zone
+from fluxes.core.time import datetime_to_ns, ns_to_zone
 from fluxes.discovery.flow_dimensions import (
     AMPLITUDE,
     DIMENSIONS,
@@ -19,8 +22,10 @@ from fluxes.discovery.flow_dimensions import (
     Variable,
 )
 from fluxes.discovery.flow_stats import (
+    CONTROL_TEXT,
     FDR_LEVEL,
     Contemporaneous,
+    Controlled,
     Distribution,
     EventTest,
     LinkTest,
@@ -120,6 +125,49 @@ def verdict(links: Sequence[LinkTest], events: Sequence[EventTest], measured: in
         "LIEN D'AMPLITUDE À CONFIRMER (q ≤ 0,05 ; taille du mouvement, pas sa direction ; exploratoire, "
         "à geler puis tester hors échantillon)"
     )
+
+
+def _kept(q: float) -> bool:
+    return math.isfinite(q) and q <= FDR_LEVEL
+
+
+def _held(control: Controlled | None) -> bool:
+    return control is not None and _kept(control.q_value)
+
+
+def control_verdict(links: Sequence[LinkTest]) -> str:
+    """How many of the links kept without control (q <= 0.05) are still kept once the time of day, then
+    also the bar's own price activity, are removed."""
+    kept = [t for t in links if _kept(t.q_value)]
+    if not kept:
+        return "-"
+    hour = [t for t in kept if t.hour is not None]
+    both = [t for t in kept if t.partial is not None]
+    text = f"heure : {sum(_held(t.hour) for t in hour)}/{len(hour)}"
+    return text + (f" ; heure + barre : {sum(_held(t.partial) for t in both)}/{len(both)}" if both else "")
+
+
+def reading(t: LinkTest) -> str:
+    """What the two controls say of one link."""
+    if _kept(t.q_value):
+        if not _held(t.hour):
+            return "disparaît une fois l'heure retirée : forme commune de la journée probable"
+        if t.partial is None:
+            return "tient à l'heure (contrôle de la barre sans objet : la variable est ce contrôle)"
+        if _held(t.partial):
+            return "tient aux deux contrôles"
+        return "tient à l'heure ; rien de plus que l'activité de prix de sa barre"
+    if _held(t.hour):
+        return "n'apparaît qu'une fois l'heure retirée : à confirmer"
+    if _held(t.partial):
+        return "n'apparaît qu'avec le contrôle de la barre : à confirmer"
+    return "non retenu"
+
+
+def _cell(control: Controlled | None) -> str:
+    if control is None:
+        return "sans objet"
+    return f"{_fr(control.rho, 3)} [{_fr(control.low, 3)} ; {_fr(control.high, 3)}], q {_p(control.q_value)}"
 
 
 def _dimension_tests(
@@ -227,8 +275,8 @@ def report_lines(
             "### Synthèse",
             "",
             "| Dimension | Variables testées | Natures | Barres mesurées (la variable la plus mesurée) | "
-            "Verdict |",
-            "|---|---|---|---|---|",
+            "Verdict | Liens retenus qui tiennent aux contrôles |",
+            "|---|---|---|---|---|---|",
         ]
         for number, title in DIMENSIONS.items():
             variables = [v for v in VARIABLES if v.dimension == number]
@@ -243,7 +291,8 @@ def report_lines(
                 bars = f"{measured} / {stats[variables[0].name].bars}" if variables else "-"
             lines.append(
                 f"| {number}. {title} | {', '.join(f'`{t}`' for t in tested) or '-'} | "
-                f"{', '.join(natures)} | {bars} | {verdict(links, events, measured)} |"
+                f"{', '.join(natures)} | {bars} | {verdict(links, events, measured)} | "
+                f"{control_verdict(links)} |"
             )
         for number, title in DIMENSIONS.items():
             variables = [v for v in VARIABLES if v.dimension == number]
@@ -280,6 +329,7 @@ def report_lines(
             if events:
                 lines += ["", *_event_table(events, settings)]
             lines += ["", f"Limites : {LIMITS[number]}"]
+    lines += _controls(result, settings)
     lines += _multiple_testing(result, settings)
     lines += [
         "",
@@ -297,10 +347,67 @@ def report_lines(
         "- Un lien d'amplitude prévoit la taille du mouvement (la volatilité), jamais sa direction. Le "
         "placebo garde les valeurs mais pas leur heure : une saisonnalité commune (activité et volatilité "
         "plus fortes à l'ouverture et à la clôture) ou le regroupement de la volatilité suffisent à le "
-        "produire. Ce n'est pas un avantage directionnel.",
+        "produire. Ce n'est pas un avantage directionnel. Le contrôle de l'heure retire la première ; celui "
+        "de la barre, la part du regroupement qui passe par l'activité de la barre elle-même.",
         "- Un lien de sens d'une variable très liée au mouvement de sa propre barre (contrôle de mesure) "
         "peut venir de la seule autocorrélation du prix. Ce que le flux apporte au-delà du prix seul est la "
         "question de la phase 4 (sources : ES seul contre ES + order flow).",
+        "- Contrôle de l'heure : le profil de chaque minute vient des autres séances, passées ET futures. "
+        "C'est un contrôle descriptif, pas une règle utilisable telle quelle (une règle ne pourrait lire que "
+        "les séances passées) ; avec peu de séances il est bruité, et il peut retirer un effet réel qui "
+        "serait lui-même lié à l'heure.",
+        "- Contrôle de la barre : une droite sur les rangs, estimée une fois sur toutes les séances (son "
+        "incertitude n'entre pas dans l'intervalle) ; une dépendance au prix d'une autre forme peut "
+        "subsister.",
+    ]
+    return lines
+
+
+def _controls(result: StatsResult, settings: StatsSettings) -> list[str]:
+    links = result.links
+    raw = [t for t in links if _kept(t.q_value)]
+    shown = [t for t in links if _kept(t.q_value) or _held(t.hour) or _held(t.partial)]
+    lines = [
+        "",
+        "## Contrôle de l'heure de la journée et de la barre (phase 3)",
+        "",
+        "Chaque lien avec le futur est testé deux fois de plus, avec la même statistique, le même "
+        "rééchantillonnage des séances et le même placebo ; chaque contrôle est corrigé à part "
+        "(Benjamini-Hochberg sur ses propres tests : les mêmes hypothèses, testées à nouveau).",
+        "",
+        f"- **Heure** : la variable et la cible, en rangs, perdent leur moyenne aux mêmes minutes "
+        f"(± {settings.hour_window} barre(s)) des AUTRES séances. Une forme commune de la journée (plus "
+        "d'activité, moins de profondeur et de plus grands mouvements à l'ouverture et à la clôture) ne "
+        "peut plus faire le lien à elle seule.",
+        "- **Heure + barre** : elles perdent en plus leur droite des moindres carrés sur l'activité de prix "
+        f"de la barre elle-même ({CONTROL_TEXT['signe']} pour une cible signée, "
+        f"{CONTROL_TEXT['amplitude']} pour une amplitude) : ce que la variable apporte au-delà du prix de "
+        "sa propre barre.",
+        "",
+        f"Liens retenus sans contrôle (q ≤ 0,05) : {len(raw)} ; tiennent au contrôle de l'heure : "
+        f"{sum(_held(t.hour) for t in raw)} ; tiennent aussi à celui de la barre : "
+        f"{sum(_held(t.partial) for t in raw)} (sur {sum(t.partial is not None for t in raw)} où il a un "
+        "sens). N'apparaissent qu'avec un contrôle : "
+        f"{sum(not _kept(t.q_value) and (_held(t.hour) or _held(t.partial)) for t in links)}.",
+        "",
+    ]
+    if not shown:
+        return [*lines, "Aucun lien n'est retenu, avec ou sans contrôle."]
+    lines += [
+        "| Variable | Cible | Horizon | Sans contrôle : rho [IC 95 %], q | Heure : rho [IC 95 %], q | "
+        "Heure + barre : rho [IC 95 %], q | Lecture |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for t in shown:
+        target = "mouvement signé" if t.target == SIGNED else "taille du mouvement"
+        lines.append(
+            f"| `{t.variable}` | {target} | {settings.horizon_label(t.horizon)} | "
+            f"{_fr(t.rho, 3)} [{_fr(t.low, 3)} ; {_fr(t.high, 3)}], q {_p(t.q_value)} | {_cell(t.hour)} | "
+            f"{_cell(t.partial)} | {reading(t)} |"
+        )
+    lines += [
+        "",
+        "Toutes les lignes, retenues ou non : `2_liens_futurs.csv` (colonnes `_heure` et `_heure_barre`).",
     ]
     return lines
 
@@ -322,6 +429,11 @@ def _multiple_testing(result: StatsResult, settings: StatsSettings) -> list[str]
         f"{below}.",
         f"- Après correction de Benjamini-Hochberg (taux de fausses découvertes 5 %) : "
         f"{sum(q <= FDR_LEVEL for q in qs)} test(s) avec q ≤ 0,05.",
+        f"- Contrôles (liens avec le futur seulement, chacun corrigé à part) : heure, "
+        f"{sum(t.hour is not None and math.isfinite(t.hour.p_value) for t in result.links)} test(s), "
+        f"{sum(_held(t.hour) for t in result.links)} avec q ≤ 0,05 ; heure + barre, "
+        f"{sum(t.partial is not None and math.isfinite(t.partial.p_value) for t in result.links)} test(s), "
+        f"{sum(_held(t.partial) for t in result.links)} avec q ≤ 0,05.",
         f"- Placebo : pour chaque test, {settings.draws} tirages qui décalent la variable circulairement à "
         "l'intérieur de chaque séance d'un nombre de barres pris au hasard entre horizon + 1 et "
         "longueur - horizon - 1 (mêmes valeurs, même regroupement, lien avec le futur rompu). p = (1 + "
@@ -330,8 +442,9 @@ def _multiple_testing(result: StatsResult, settings: StatsSettings) -> list[str]
         f"- Intervalle à 95 % : {settings.draws} rééchantillonnages des séances avec remise (bootstrap par "
         "blocs de séances) ; aucun (« - ») quand une seule séance porte le test : rééchantillonnée, elle "
         "redonne toujours la même valeur.",
-        f"- Graine : {settings.seed} ; chaque test a son générateur (graine, numéro du test) : le rapport "
-        "est reproductible.",
+        f"- Graine : {settings.seed} ; chaque test a son générateur (graine, numéro du test), et chaque "
+        "contrôle le sien (graine, numéro du test, 1 pour l'heure, 2 pour heure + barre) : le rapport est "
+        "reproductible ; les tests sans contrôle sont tirés comme avant les contrôles.",
     ]
 
 
@@ -364,7 +477,69 @@ def rows_csv(rows: Sequence[DimensionRow], timezone: str) -> str:
             ]
             for r in rows
         ),
+        digits=12,
     )
+
+
+BAR_COLUMNS: Final = (
+    "symbole",
+    "jour",
+    "barre_debut",
+    "numero",
+    "minute",
+    "prix_complets",
+    "cloture_ticks",
+    "ouverture_ticks",
+)
+
+
+def _number(cell: str) -> float:
+    return math.nan if cell == "" else float(cell.replace(",", "."))
+
+
+def _whole(cell: str) -> int | None:
+    return None if cell == "" else int(cell)
+
+
+def read_rows_csv(text: str, timezone: str) -> list[DimensionRow]:
+    """The rows of a ``2_dimensions_par_barre.csv`` written by :func:`rows_csv`. The file keeps the values
+    only: the reasons of absence are not in it. ValueError when a column is missing or a cell unreadable."""
+    reader = csv.reader(io.StringIO(text.removeprefix("\ufeff")), delimiter=";")
+    header = next(reader, None)
+    names = [v.name for v in VARIABLES]
+    if header is None:
+        raise ValueError("fichier vide")
+    absent = [c for c in (*BAR_COLUMNS, *names) if c not in header]
+    if absent:
+        raise ValueError(f"colonne(s) absente(s) : {', '.join(absent)}")
+    col = {name: header.index(name) for name in (*BAR_COLUMNS, *names)}
+    zone = ZoneInfo(timezone)
+    rows = []
+    for line, cells in enumerate(reader, start=2):
+        if not cells:
+            continue
+        try:
+            day = date.fromisoformat(cells[col["jour"]])
+            complete = cells[col["prix_complets"]]
+            if complete not in ("OUI", "NON"):
+                raise ValueError(f"prix_complets {complete!r} (OUI ou NON attendu)")
+            start = datetime.combine(day, clock.fromisoformat(cells[col["barre_debut"]]), tzinfo=zone)
+            rows.append(
+                DimensionRow(
+                    cells[col["symbole"]],
+                    day,
+                    datetime_to_ns(start),
+                    int(cells[col["numero"]]),
+                    int(cells[col["minute"]]),
+                    _whole(cells[col["cloture_ticks"]]),
+                    _whole(cells[col["ouverture_ticks"]]),
+                    complete == "OUI",
+                    {name: _number(cells[col[name]]) for name in names},
+                )
+            )
+        except (ValueError, IndexError) as exc:
+            raise ValueError(f"ligne {line} illisible : {exc}") from exc
+    return rows
 
 
 def variables_csv(result: StatsResult) -> str:
@@ -447,6 +622,18 @@ def links_csv(result: StatsResult, settings: StatsSettings) -> str:
             "q_bh",
             "rho_min_detectable",
             "seances_necessaires",
+            "rho_heure",
+            "ic_bas_heure",
+            "ic_haut_heure",
+            "p_heure",
+            "q_heure",
+            "controle_barre",
+            "rho_heure_barre",
+            "ic_bas_heure_barre",
+            "ic_haut_heure_barre",
+            "p_heure_barre",
+            "q_heure_barre",
+            "lecture",
         ],
         (
             [
@@ -466,10 +653,22 @@ def links_csv(result: StatsResult, settings: StatsSettings) -> str:
                 t.q_value,
                 t.min_detectable,
                 t.sessions_needed,
+                *_control_cells(t.hour),
+                CONTROL_TEXT[t.target]
+                if t.partial is not None
+                else "sans objet (la variable est ce contrôle)",
+                *_control_cells(t.partial),
+                reading(t),
             ]
             for t in result.links
         ),
     )
+
+
+def _control_cells(control: Controlled | None) -> list[object]:
+    if control is None:
+        return [None] * 5
+    return [control.rho, control.low, control.high, control.p_value, control.q_value]
 
 
 def events_csv(result: StatsResult, settings: StatsSettings) -> str:
@@ -527,6 +726,15 @@ def checks_csv(result: StatsResult) -> str:
     )
 
 
+def _best_control_q(t: LinkTest) -> float:
+    qs = [c.q_value for c in (t.hour, t.partial) if c is not None and math.isfinite(c.q_value)]
+    return min(qs, default=1.0)
+
+
+def _short(control: Controlled | None) -> str:
+    return "sans objet" if control is None else f"rho {_fr(control.rho, 3)}, q {_p(control.q_value)}"
+
+
 def console_lines(rows: Sequence[DimensionRow], result: StatsResult, settings: StatsSettings) -> list[str]:
     lines = []
     for grid in result.grids:
@@ -541,11 +749,21 @@ def console_lines(rows: Sequence[DimensionRow], result: StatsResult, settings: S
         f"Tests : {len(ps)} ; p < 0,05 : {sum(p < 0.05 for p in ps)} (hasard seul : environ "
         f"{_fr(0.05 * len(ps), 1)}) ; q ≤ 0,05 après Benjamini-Hochberg : {len(kept) + len(kept_events)}."
     )
-    for t in sorted(kept, key=lambda t: t.q_value)[:10]:
+    if kept:
+        held_hour = sum(_held(t.hour) for t in kept)
+        held_both = sum(_held(t.partial) for t in kept)
         lines.append(
-            f"  à confirmer : {t.symbol} `{t.variable}` -> "
-            f"{'sens' if t.target == SIGNED else 'amplitude'} à {settings.horizon_label(t.horizon)} : rho "
-            f"{_fr(t.rho, 3)} [{_fr(t.low, 3)} ; {_fr(t.high, 3)}], q {_p(t.q_value)}"
+            f"  Contrôles : {held_hour} des {len(kept)} lien(s) retenu(s) tiennent une fois l'heure retirée, "
+            f"{held_both} aussi au-delà de leur barre (sur {sum(t.partial is not None for t in kept)} où ce "
+            "contrôle a un sens)."
+        )
+    only = [t for t in result.links if not _kept(t.q_value) and (_held(t.hour) or _held(t.partial))]
+    for t in [*sorted(kept, key=lambda t: t.q_value), *sorted(only, key=_best_control_q)]:
+        rho = f"rho {_fr(t.rho, 3)} [{_fr(t.low, 3)} ; {_fr(t.high, 3)}], q {_p(t.q_value)}"
+        lines.append(
+            f"  {t.symbol} `{t.variable}` -> {'sens' if t.target == SIGNED else 'amplitude'} à "
+            f"{settings.horizon_label(t.horizon)} : {rho} | heure : {_short(t.hour)} | heure + barre : "
+            f"{_short(t.partial)} => {reading(t)}"
         )
     for e in sorted(kept_events, key=lambda e: e.q_value)[:10]:
         lines.append(

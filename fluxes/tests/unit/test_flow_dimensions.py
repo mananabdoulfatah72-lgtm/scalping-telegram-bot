@@ -490,3 +490,156 @@ def test_cli_research_writes_report_2_its_tables_and_the_provenance(
         == 0
     )
     assert "ESZ6 : 1 séance(s), 30 barres" in capsys.readouterr().out
+
+
+# ============================================================================== controls (phase 3)
+def test_the_hour_residual_removes_the_mean_of_the_other_sessions_at_the_same_minutes() -> None:
+    v = np.array([[1.0, 2.0, 3.0], [3.0, np.nan, 5.0], [5.0, 6.0, 7.0]])
+    r = fs.hour_residual(v, 0)
+    assert r[0, 0] == 1 - (3 + 5) / 2 and r[1, 0] == 3 - (1 + 5) / 2 and r[2, 2] == 7 - (3 + 5) / 2
+    assert r[0, 1] == 2 - 6 and math.isnan(r[1, 1])  # a missing bar stays missing, the others skip it
+    wide = fs.hour_residual(v, 1)  # +/- 1 bar, clipped to the session: bars 0 and 1 of the others
+    assert wide[0, 0] == pytest.approx(1 - (3 + 5 + 6) / 3)
+    shape = np.tile(np.array([5.0, 1.0, 1.0, 5.0]), (4, 1))
+    assert np.allclose(fs.hour_residual(shape, 0), 0)  # a shape common to every session is gone
+    assert np.isnan(fs.hour_residual(v[:1], 0)).all()  # one session: no other session to learn from
+
+
+def test_residualize_removes_the_least_squares_line_on_the_control() -> None:
+    c = np.array([[0.0, 1.0, 2.0, 3.0], [4.0, np.nan, 6.0, 7.0]])
+    noise = np.array([[0.5, -0.5, 0.25, -0.25], [0.1, 9.0, -0.1, 0.0]])
+    r = fs.residualize(3 * c + 2 + noise, c)
+    ok = np.isfinite(c)
+    assert math.isnan(r[1, 1]) and abs(float(np.sum(r[ok] * (c[ok] - c[ok].mean())))) < 1e-9
+    assert np.allclose(fs.residualize(3 * c + 2, c)[ok], 0)
+
+
+def _rows_from(close: np.ndarray, values: dict[str, np.ndarray]) -> list[fd.DimensionRow]:
+    """Rows of 'ESZ6' from a (sessions, bars + 1) grid of closes (column 0: the close before the open)."""
+    rows = []
+    for s in range(close.shape[0]):
+        day = date(2026, 11, 2) + timedelta(days=s)
+        for i in range(close.shape[1] - 1):
+            v = {name: 0.0 for name in (x.name for x in fd.VARIABLES)}
+            v.update({name: float(grid[s, i]) for name, grid in values.items()})
+            rows.append(
+                fd.DimensionRow("ESZ6", day, 0, i, i, int(close[s, i + 1]), int(close[s, i]), True, v)
+            )
+    return rows
+
+
+def test_a_time_of_day_shape_alone_disappears_with_the_hour_control_and_a_real_link_stays() -> None:
+    rng = np.random.default_rng(11)
+    sessions, bars = 6, 390
+    i = np.arange(bars)
+    sigma = 1 + 3 * np.exp(-i / 20) + 2 * np.exp(-(bars - 1 - i) / 20)  # larger moves at open and close
+    moves = np.round(4 * sigma * rng.normal(size=(sessions, bars)))
+    close = np.concatenate([np.full((sessions, 1), 28000.0), 28000 + np.cumsum(moves, axis=1)], axis=1)
+    nxt = np.abs(np.concatenate([moves[:, 1:], np.zeros((sessions, 1))], axis=1))
+    values = {
+        "transactions_par_s": sigma * (1 + 0.3 * rng.normal(size=(sessions, bars))),  # the shape only
+        "mises_a_jour_carnet_par_s": nxt + rng.normal(size=(sessions, bars)),  # knows the next move size
+        "trajet_ticks": np.abs(moves) + rng.random((sessions, bars)),
+    }
+    settings = fs.StatsSettings(60, bars, (1, 5), 400, 7, 3.0, 20)
+    result = fs.run_statistics(_rows_from(close, values), settings)
+    shape = next(t for t in result.links if t.variable == "transactions_par_s" and t.horizon == 1)
+    assert shape.q_value <= 0.05 and shape.rho > 0.1
+    assert shape.hour is not None and shape.hour.q_value > 0.05 and abs(shape.hour.rho) < 0.06
+    assert fr.reading(shape).startswith("disparaît une fois l'heure retirée")
+    real = next(t for t in result.links if t.variable == "mises_a_jour_carnet_par_s" and t.horizon == 1)
+    assert real.hour is not None and real.hour.q_value <= 0.05 and real.hour.rho > 0.3
+    assert real.partial is not None and real.partial.q_value <= 0.05
+    assert fr.reading(real) == "tient aux deux contrôles"
+    path = next(t for t in result.links if t.variable == "trajet_ticks" and t.horizon == 1)
+    assert path.partial is None and path.hour is not None  # the path of the bar is the control itself
+    row = next(line for line in fr.links_csv(result, settings).splitlines() if ";trajet_ticks;" in line)
+    assert ";sans objet (la variable est ce contrôle);;;;;;" in row
+    assert fr.control_verdict([shape, real]) == "heure : 1/2 ; heure + barre : 1/2"
+    assert fr.control_verdict([path]) == "heure : 0/1"  # no denominator for a control without meaning
+
+
+def test_a_signed_link_that_is_only_its_own_bar_move_disappears_with_the_bar_control() -> None:
+    rng = np.random.default_rng(5)
+    sessions, bars = 6, 390
+    x = np.zeros((sessions, bars))
+    shocks = rng.normal(size=(sessions, bars))
+    for k in range(bars):  # bar moves follow their predecessor (autocorrelation 0.4)
+        x[:, k] = (0.4 * x[:, k - 1] if k else 0) + shocks[:, k]
+    moves = np.round(8 * x)
+    close = np.concatenate([np.full((sessions, 1), 28000.0), 28000 + np.cumsum(moves, axis=1)], axis=1)
+    values = {"delta_ratio": x + 0.5 * rng.normal(size=(sessions, bars))}  # mostly the bar's own move
+    settings = fs.StatsSettings(60, bars, (1,), 400, 7, 3.0, 20)
+    result = fs.run_statistics(_rows_from(close, values), settings)
+    t = next(t for t in result.links if t.variable == "delta_ratio")
+    assert t.q_value <= 0.05 and t.rho > 0.2 and t.hour is not None and t.hour.q_value <= 0.05
+    assert t.partial is not None and t.partial.q_value > 0.05 and abs(t.partial.rho) < 0.06
+    assert fr.reading(t) == "tient à l'heure ; rien de plus que l'activité de prix de sa barre"
+    report = "\n".join(fr._controls(result, settings))
+    assert "tiennent au contrôle de l'heure : 1 ; tiennent aussi à celui de la barre : 0" in report
+
+
+def test_the_per_bar_file_reads_back_the_same_rows() -> None:
+    rows = _random_rows(2, link=False)[:50]
+    rows[3].values["ofi_norm"] = math.nan
+    rows[4] = replace(rows[4], close_ticks=None, prices_ok=False)
+    text = fr.rows_csv(rows, "America/New_York")
+    back = fr.read_rows_csv("﻿" + text, "America/New_York")
+
+    def key(r: fd.DimensionRow) -> tuple[object, ...]:
+        return (r.symbol, r.day, r.index, r.minute, r.close_ticks, r.open_ticks, r.prices_ok)
+
+    assert [key(r) for r in back] == [key(r) for r in rows]
+    for a, b in zip(rows, back, strict=True):
+        for name, value in a.values.items():
+            assert (math.isnan(value) and math.isnan(b.values[name])) or b.values[name] == pytest.approx(
+                value, rel=1e-11
+            )
+    assert fr.rows_csv(back, "America/New_York") == text
+    with pytest.raises(ValueError, match="colonne"):
+        fr.read_rows_csv("symbole;jour\n", "America/New_York")
+    with pytest.raises(ValueError, match="ligne 2"):
+        fr.read_rows_csv(text.replace(";OUI;", ";PEUT-ETRE;", 1), "America/New_York")
+
+
+def test_cli_research_takes_back_the_bars_of_an_earlier_run_without_replay(
+    project_copy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _record(project_copy / "data")
+    assert cli.main(["recherche", "orderflow", "--donnees-de-test", "--tirages", "200"]) == 0
+    capsys.readouterr()
+    reports = project_copy / "reports" / "recherche"
+    first = next(reports.iterdir())
+    shutil.rmtree(project_copy / "data")  # the archive is not read again
+    assert cli.main(["recherche", "orderflow", "--tirages", "200", "--barres", str(first)]) == 0
+    out = capsys.readouterr().out
+    assert "aucun rejeu" in out and "ESZ6 : 2 séance(s), 60 barres" in out
+    second = next(p for p in reports.iterdir() if p != first)
+
+    def raw(folder: Path) -> list[list[str]]:
+        lines = (folder / "2_liens_futurs.csv").read_text(encoding="utf-8-sig").splitlines()
+        return [line.split(";")[:16] for line in lines]
+
+    assert raw(second) == raw(first)  # same bars, same seed: the same tests to the last digit
+    assert "q_heure" in (second / "2_liens_futurs.csv").read_text(encoding="utf-8-sig")
+    provenance = json.loads((second / "provenance.json").read_text(encoding="utf-8"))
+    assert provenance["source_barres"]["dossier"] == str(first) and provenance["barres"] == 60
+    assert provenance["sha256_par_barre"] == provenance["source_barres"]["sha256_par_barre"]
+    assert provenance["barre_s"] == 60 and "--barres" in provenance["commande"]
+    report = (second / "2_dimensions_orderflow.md").read_text(encoding="utf-8")
+    assert "barres reprises de" in report and "(identique)" in report
+    assert "## Contrôle de l'heure de la journée et de la barre (phase 3)" in report
+    assert cli.main(["recherche", "orderflow", "--barres", str(second), "--barre", "30"]) == 1
+    assert "les barres reprises durent 60 s" in capsys.readouterr().out
+    assert cli.main(["recherche", "orderflow", "--barres", str(first), "--jours", "2026-11-30"]) == 1
+    assert "Aucune barre de ces jours ou symboles" in capsys.readouterr().out
+    bars = first / "2_dimensions_par_barre.csv"
+    bars.write_text(bars.read_text(encoding="utf-8-sig").replace(";OUI;", ";NON;", 1), encoding="utf-8-sig")
+    assert cli.main(["recherche", "orderflow", "--barres", str(first)]) == 1
+    assert "a changé depuis sa mesure" in capsys.readouterr().out
+    assert cli.main(["recherche", "orderflow", "--barres", str(project_copy / "nulle_part")]) == 1
+    assert "Dossier sans barres mesurées" in capsys.readouterr().out
+    data = json.loads((second / "provenance.json").read_text(encoding="utf-8"))
+    (second / "provenance.json").write_text(json.dumps({**data, "formule": "autre_v0"}), encoding="utf-8")
+    assert cli.main(["recherche", "orderflow", "--barres", str(second)]) == 1
+    assert "une autre formule" in capsys.readouterr().out

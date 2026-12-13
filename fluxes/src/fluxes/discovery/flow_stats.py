@@ -13,6 +13,15 @@ test gets
 * its power: the smallest effect it could detect, and the sessions it would need to detect the effect
   observed if that effect were real.
 
+Every link with the future is also tested twice more (phase 3, controls):
+
+* time of day removed: variable and target lose their mean at the same minutes of the OTHER sessions
+  (leave one session out), so that a common intraday shape (more activity and larger moves at the open
+  and the close) cannot make the link on its own;
+* time of day and the bar itself removed: then also their least-squares line on the bar's own price
+  activity (its move for a signed target, its path in ticks for an amplitude): what the variable adds
+  beyond the price of its own bar.
+
 Numpy only. Every test draws from its own generator seeded with (seed, test number): the report is
 reproducible to the last digit.
 """
@@ -42,6 +51,12 @@ MIN_BOOTSTRAP_SESSIONS: Final = 2
 interval (rather than a zero-width one that would look certain)."""
 REACTION_SOURCES: Final = ("delta_ratio", "ofi_norm", "desequilibre_10")
 DIVERGENCES: Final = ("divergence_delta_prix", "divergence_profondeur_prix")
+PATH_CONTROL: Final = "trajet_ticks"
+"""Control of an amplitude link: the path of the bar itself in ticks (its realised activity)."""
+CONTROL_TEXT: Final[Mapping[str, str]] = {
+    SIGNED: "mouvement de la barre (clôture - ouverture)",
+    AMPLITUDE: f"trajet de la barre (`{PATH_CONTROL}`)",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +70,8 @@ class StatsSettings:
     reaction_multiple: float
     """Event of dimension 13: |X| >= multiple x median of |X| over the ``baseline_bars`` previous bars."""
     baseline_bars: int
+    hour_window: int = 2
+    """Time-of-day profile: mean over the bars i - window .. i + window of the other sessions."""
 
     def horizon_label(self, bars: int) -> str:
         seconds = bars * self.bar_seconds
@@ -283,6 +300,19 @@ def _resample(
 
 
 @dataclass(frozen=True, slots=True)
+class Controlled:
+    """A link once a control is removed: same statistic, same bootstrap over sessions, same placebo, its
+    own generator (seed, test number, control)."""
+
+    rho: float
+    low: float
+    high: float
+    p_value: float
+    pairs: int
+    q_value: float = math.nan
+
+
+@dataclass(frozen=True, slots=True)
 class LinkTest:
     """Rank correlation of a variable with the future move (signed) or its size (amplitude)."""
 
@@ -304,6 +334,11 @@ class LinkTest:
     min_detectable: float = math.nan
     sessions_needed: int | None = None
     """Sessions in total that would detect |rho| at 80 % power if it were real (None: rho = 0)."""
+    hour: Controlled | None = None
+    """The link once the time of day is removed from the variable and the target."""
+    partial: Controlled | None = None
+    """The link once the time of day and the bar's own price activity are removed (None: the variable is
+    that control itself)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -330,6 +365,50 @@ class EventTest:
     sessions_needed: int | None = None
 
 
+def _window_sums(values: FloatArray, window: int) -> FloatArray:
+    """Per session, the sum over the bars i - window .. i + window of that session (clipped to it)."""
+    n = values.shape[1]
+    cumulated = np.concatenate([np.zeros((values.shape[0], 1)), np.cumsum(values, axis=1)], axis=1)
+    i = np.arange(n)
+    sums: FloatArray = cumulated[:, np.minimum(i + window + 1, n)] - cumulated[:, np.maximum(i - window, 0)]
+    return sums
+
+
+def hour_residual(values: FloatArray, window: int) -> FloatArray:
+    """The values minus their mean at the same bars of the regular session (+/- ``window`` bars) in the
+    OTHER sessions (leave one session out): what the time of day alone gives is removed, without reading
+    the session itself. NaN where the value is unknown or no other session has one at that time."""
+    finite = np.isfinite(values)
+    total = _window_sums(np.where(finite, values, 0.0), window)
+    count = _window_sums(finite.astype(np.float64), window)
+    other_total = total.sum(axis=0, keepdims=True) - total
+    other_count = count.sum(axis=0, keepdims=True) - count
+    with np.errstate(invalid="ignore", divide="ignore"):
+        profile = np.where(other_count > 0, other_total / other_count, np.nan)
+    return np.where(finite, values - profile, np.nan)
+
+
+def residualize(values: FloatArray, control: FloatArray) -> FloatArray:
+    """The values minus their least-squares line on the control, fitted over the bars where both are
+    known (all sessions together); NaN where either is unknown."""
+    ok = np.isfinite(values) & np.isfinite(control)
+    out = np.full(values.shape, np.nan)
+    if ok.sum() < 3:
+        return out
+    c = control[ok] - control[ok].mean()
+    v = values[ok] - values[ok].mean()
+    spread = float((c * c).sum())
+    slope = float((c * v).sum()) / spread if spread > 0 else 0.0
+    out[ok] = v - slope * c
+    return out
+
+
+def _controlled(x: FloatArray, y: FloatArray, horizon: int, draws: int, seed: Sequence[int]) -> Controlled:
+    result = _resample(x, y, horizon, draws, np.random.default_rng(list(seed)), event=False)
+    pairs = int((np.isfinite(x) & np.isfinite(y)).sum())
+    return Controlled(result.observed, result.low, result.high, result.p_value, pairs)
+
+
 def _sessions_with(x: FloatArray, y: FloatArray) -> int:
     return int((np.isfinite(x) & np.isfinite(y) & (x != 0)).any(axis=1).sum())
 
@@ -351,6 +430,20 @@ def link_test(
     if math.isfinite(result.observed) and result.observed != 0 and sessions:
         windows = (Z_POWER / math.atanh(min(abs(result.observed), 0.999999))) ** 2 + 3
         needed = math.ceil(windows * horizon / (pairs / sessions))
+    x_hour = hour_residual(x, settings.hour_window)
+    y_hour = hour_residual(yr, settings.hour_window)
+    hour = _controlled(x_hour, y_hour, horizon, settings.draws, (settings.seed, number, 1))
+    partial = None
+    if not (target == AMPLITUDE and name == PATH_CONTROL):
+        own = grid.values[PATH_CONTROL] if target == AMPLITUDE else grid.close - grid.open
+        own_hour = hour_residual(average_ranks(own), settings.hour_window)
+        partial = _controlled(
+            residualize(x_hour, own_hour),
+            residualize(y_hour, own_hour),
+            horizon,
+            settings.draws,
+            (settings.seed, number, 2),
+        )
     return LinkTest(
         number,
         grid.symbol,
@@ -367,6 +460,8 @@ def link_test(
         result.p_value,
         min_detectable=minimum,
         sessions_needed=needed,
+        hour=hour,
+        partial=partial,
     )
 
 
@@ -519,6 +614,17 @@ def run_statistics(rows: Sequence[DimensionRow], settings: StatsSettings) -> Sta
     result.links = [_with_q(t, q[i]) for i, t in enumerate(result.links)]
     offset = len(result.links)
     result.events = [_with_q(e, q[offset + i]) for i, e in enumerate(result.events)]
+    # Each control is its own family: the same hypotheses, tested again once the control is removed.
+    hour_q = benjamini_hochberg([t.hour.p_value if t.hour else math.nan for t in result.links])
+    partial_q = benjamini_hochberg([t.partial.p_value if t.partial else math.nan for t in result.links])
+    result.links = [
+        replace(
+            t,
+            hour=replace(t.hour, q_value=hour_q[i]) if t.hour else None,
+            partial=replace(t.partial, q_value=partial_q[i]) if t.partial else None,
+        )
+        for i, t in enumerate(result.links)
+    ]
     return result
 
 

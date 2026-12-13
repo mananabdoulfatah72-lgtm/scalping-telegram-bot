@@ -2,6 +2,34 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-13 - Recherche order flow : contrôles de l'heure et de la barre, reprise sans rejeu (phase 3)
+
+* Chaque lien avec le futur du rapport 2 est testé deux fois de plus, avec la même statistique, le même
+  bootstrap par séances et le même placebo :
+  * **heure** : variable et cible (en rangs) perdent leur moyenne aux mêmes minutes (± 2 barres) des
+    AUTRES séances, pour qu'une forme commune de la journée ne fasse plus le lien à elle seule ;
+  * **heure + barre** : elles perdent en plus leur droite sur l'activité de prix de la barre elle-même
+    (son mouvement pour une cible signée, son trajet en ticks pour une amplitude).
+* Chaque contrôle a son générateur et sa correction de Benjamini-Hochberg. Les tests sans contrôle gardent
+  leurs tirages : leurs p et q ne changent pas.
+* Le rapport ajoute une section « Contrôle de l'heure de la journée et de la barre », une colonne dans la
+  synthèse et une lecture par lien. Ces colonnes figurent aussi dans `2_liens_futurs.csv`.
+* La console affiche désormais **tous** les liens retenus (et non plus les 10 premiers), avec leurs
+  contrôles, puis ceux qui n'apparaissent qu'avec un contrôle.
+* Nouvelle option `--barres reports/recherche/<dossier>` : relit le fichier par barre d'un rapport
+  précédent au lieu de rejouer l'archive (quelques secondes au lieu du rejeu). Elle refuse une autre
+  formule, un nombre de barres différent, un fichier modifié (empreinte SHA-256, pour les rapports écrits
+  désormais) ou une autre durée de barre. La provenance garde le dossier repris et sa propre provenance.
+* Le fichier par barre est écrit à 12 chiffres significatifs (6 avant), et la provenance ajoute la durée
+  des barres et l'empreinte du fichier. Deux rapports écrits dans la même seconde ne s'écrasent plus.
+* Tests :
+  * résidus de l'heure et de la droite, calculés à la main ;
+  * une forme de la journée seule disparaît avec le contrôle de l'heure, un vrai lien reste ;
+  * un lien qui n'est que le mouvement de la barre disparaît avec le contrôle de la barre ;
+  * le fichier par barre se relit à l'identique ;
+  * la reprise par la commande donne les mêmes tests sans contrôle, au dernier chiffre, et refuse un
+    fichier modifié, un dossier inconnu, une autre formule ou une autre durée de barre.
+
 ## 2026-12-13 - Recherche order flow : pas d'intervalle avec une seule séance
 
 * Avec une seule séance portant un test (par exemple `--jours` sur un seul jour), le bootstrap par
