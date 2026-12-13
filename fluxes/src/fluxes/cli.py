@@ -79,9 +79,18 @@ from fluxes.cross_market.render import minute_to_dict as cross_minute_to_dict
 from fluxes.cross_market.render import skipped_lines as cross_skipped_lines
 from fluxes.cross_market.render import spy_spx_lines, spy_spx_to_dict
 from fluxes.discovery import dataset as discovery_dataset
-from fluxes.discovery import flow_dimensions, flow_render, flow_stats, lab_render, laboratory
+from fluxes.discovery import (
+    event_render,
+    event_stats,
+    flow_dimensions,
+    flow_render,
+    flow_stats,
+    lab_render,
+    laboratory,
+)
 from fluxes.discovery import library as discovery_library
 from fluxes.discovery import search as discovery_search
+from fluxes.discovery.descriptive import restricted
 from fluxes.discovery.render import report_lines as discovery_report_lines
 from fluxes.ingestion.federgex.capture import Classification, SnapshotCapture
 from fluxes.ingestion.federgex.client import FederGexClient, key_injection_from_env, limiter_windows
@@ -3435,6 +3444,137 @@ def _configuration_marks(
     return marks, notes
 
 
+def _frozen_refs(cfg: FluxesConfig) -> tuple[list[event_render.FrozenRef], str]:
+    """The frozen confluences of one condition, read only (their seals are checked, never shown), and why
+    the register could not be read ("" when it was)."""
+    path = cfg.paths.project_root / cfg.confluences.register_file
+    register, problems = _read_register(path)
+    if problems:
+        return [], f"registre des confluences gelées illisible ({path}) : hypothèses gelées non montrées"
+    refs = [
+        event_render.FrozenRef(
+            f.confluence.confluence_id,
+            f.confluence.conditions[0].label,
+            f.confluence.sens,
+            f.confluence.horizon,
+        )
+        for f in register
+        if len(f.confluence.conditions) == 1
+    ]
+    return refs, ""
+
+
+def cmd_recherche_evenements(args: argparse.Namespace) -> int:
+    """Phase 3 of the research directive (docs/formulas/etudes_evenements_v1.md): every condition of the
+    laboratory, both sides, every horizon of the event studies, on the fusion tables of the replays (no
+    replay here), with two placebos of thousands of draws, the corrections over the whole family and the
+    controls; reports 3 and 4 and their tables in reports/recherche/<date_heure>. Read only: nothing is
+    validated, frozen or written to the library, the register or the engines."""
+    cfg = _setup(args)
+    tz = cfg.sessions.us_cash_equities.timezone
+    if args.tirages is not None and args.tirages < 999:
+        print("--tirages : au moins 999 (défaut : automatique, 20 par hypothèse et au moins 9999).")
+        return 1
+    settings = cfg.discovery
+    read = _discovery_rows(cfg, args.tables, "aucune étude d'événements")
+    if read is None:
+        return 1
+    rows, tables, total = read
+    try:
+        base = discovery_dataset.build(rows, settings.instrument, args.empreinte, settings.ok_bars_only)
+    except discovery_dataset.DatasetRefusedError as exc:
+        print(f"Études d'événements refusées : {exc}")
+        return 1
+    pricing = _discovery_pricing(cfg)  # read above: the configuration is valid
+    marks, notes = _configuration_marks(cfg, rows, pricing)
+    obs, _ = laboratory.with_options_events(base)
+    obs, _ = laboratory.with_configurations(obs, marks)
+    present = [h for h in settings.descriptive.event_horizons if h in obs.horizons]
+    if not present:
+        print(
+            "Aucun horizon des études d'événements (config/decouverte.yaml, descriptive.event_horizons) dans "
+            "ces tables : rien à tester."
+        )
+        return 1
+    studied = restricted(obs, present)
+    hypotheses = len(studied.literals) * len(present) * len(discovery_dataset.SIDES)
+    draws = args.tirages if args.tirages is not None else max(9_999, 20 * hypotheses - 1)
+    event_settings = event_stats.EventSettings(draws=draws, seed=args.graine, timezone=tz)
+    print(
+        f"Études d'événements sur {len(studied.rows)} barres de {len(studied.days)} séance(s) ({tables}) : "
+        f"{hypotheses} hypothèses, {draws} tirages du placebo, aucun rejeu."
+    )
+    started = time.monotonic()
+    result = event_stats.run(studied, event_settings, pricing.stop_ticks)
+    print(f"  calculé en {time.monotonic() - started:.0f} s.")
+    frozen, frozen_note = _frozen_refs(cfg)
+    if frozen_note:
+        print(f"  {frozen_note}.")
+    for line in event_render.console_lines(result, frozen):
+        print(line)
+    if args.sans_fichier:
+        return 0
+    command = "uv run fluxes recherche evenements"
+    if args.tables:
+        command += " --tables " + " ".join(args.tables)
+    if args.empreinte:
+        command += f" --empreinte {args.empreinte}"
+    command += f" --tirages {draws} --graine {args.graine}"
+    data = (
+        f"Données : tables de fusion de vos rejeux ({tables}) ; {total} barres lues, {len(rows)} de "
+        f"l'instrument {settings.instrument}, {len(studied.rows)} retenues (qualité OK, un contrat par jour, "
+        f"empreinte des moteurs {studied.fingerprint}) ; empreinte des données {studied.digest}. Aucun rejeu."
+    )
+    header = [f"Commande : `{command}`", "", data]
+    if notes:
+        header += ["", "Configurations A à F : " + " ; ".join(notes) + "."]
+    if frozen_note:
+        header += ["", frozen_note[0].upper() + frozen_note[1:] + "."]
+    now = time.time_ns()
+    stamp = ns_to_zone(now, tz).strftime("%Y-%m-%d_%H%M%S")
+    out = cfg.paths.report_dir / "recherche" / stamp
+    copy = 1
+    while out.exists():  # two runs in the same second: never write over an earlier report
+        copy += 1
+        out = cfg.paths.report_dir / "recherche" / f"{stamp}_{copy}"
+    out.mkdir(parents=True)
+    files = {
+        "3_etudes_evenements.md": "\n".join(event_render.events_report(result, header, frozen, command))
+        + "\n",
+        "3_etudes_evenements.csv": event_render.hypotheses_csv(result),
+        "4_statistiques_placebo.md": "\n".join(event_render.statistics_report(result, header, command))
+        + "\n",
+        "4_placebo_tirages.csv": event_render.draws_csv(result),
+    }
+    for name, text in files.items():
+        (out / name).write_text(text, encoding="utf-8-sig" if name.endswith(".csv") else "utf-8", newline="")
+    provenance: dict[str, Any] = {
+        "commande": command,
+        "formule": event_stats.FORMULA_ID,
+        "tables": tables,
+        "barres_lues": total,
+        "barres_retenues": len(studied.rows),
+        "jours": [d.isoformat() for d in studied.days],
+        "empreinte_moteurs": studied.fingerprint,
+        "empreinte_donnees": studied.digest,
+        "couts": studied.costs,
+        "horizons": list(studied.horizons),
+        "hypotheses": len(result.hypotheses),
+        "testees": len(result.tested),
+        "parametres": dict(event_render.provenance_parameters(result)),
+        "cree_utc": format_ns_iso(now),
+        "version_code": _code_version(cfg.paths.project_root),
+        "version_fluxes": __version__,
+        "fichiers": [*files, "provenance.json"],
+    }
+    (out / "provenance.json").write_text(
+        json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"Rapports (sur votre PC, exclus de Git ; usage personnel) : {out}")
+    print("  " + " ; ".join([*files, "provenance.json"]))
+    return 0
+
+
 def cmd_laboratoire(args: argparse.Namespace) -> int:
     """The quantitative laboratory (docs/formulas/laboratoire_v1.md): what the recorded sessions say of ES
     after each event, read only, every figure EXPLORATOIRE - NON VALIDÉ; seven reports, their tables and the
@@ -4110,6 +4250,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rec_of.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
     rec_of.set_defaults(func=cmd_recherche_orderflow)
+    rec_ev = recherche.add_parser(
+        "evenements",
+        help="études d'événements sur vos tables de fusion : placebos nombreux et corrections sur la famille",
+    )
+    rec_ev.add_argument(
+        "--tables", nargs="+", metavar="FICHIER", help="tables de fusion (défaut : toutes, reports/resultats)"
+    )
+    rec_ev.add_argument(
+        "--empreinte", help="empreinte des moteurs étudiée, quand les tables en mêlent plusieurs"
+    )
+    rec_ev.add_argument(
+        "--tirages",
+        type=int,
+        default=None,
+        help="tirages du placebo (défaut : 20 par hypothèse, au moins 9999)",
+    )
+    rec_ev.add_argument("--graine", type=int, default=20261213, help="graine des tirages (défaut 20261213)")
+    rec_ev.add_argument("--sans-fichier", action="store_true", help="ne rien écrire dans reports/recherche")
+    rec_ev.set_defaults(func=cmd_recherche_evenements)
 
     valider = sub.add_parser(
         "valider", help="contrôler les moteurs sur vos données réelles archivées (lecture seule)"

@@ -188,7 +188,7 @@ def test_an_event_study_counts_each_held_position_once() -> None:
     # at the end of the session, one position a session
     rows_of_day = np.zeros(6, dtype=np.int64)
     starts = np.arange(6, dtype=np.int64) * 60_000_000_000
-    held = laboratory._independent(starts, rows_of_day, np.ones(6, dtype=bool), None)
+    held = laboratory.spaced_rows(starts, rows_of_day, np.ones(6, dtype=bool), None)
     assert held.tolist() == [0]
 
 

@@ -2,6 +2,60 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-13 - Études d'événements renforcées : placebos nombreux, FDR et max-T (phase 3, rapports 3 et 4)
+
+* Nouvelle commande `fluxes recherche evenements [--tables ...] [--empreinte ...] [--tirages N]
+  [--graine 20261213] [--sans-fichier]` (`docs/formulas/etudes_evenements_v1.md`). Elle lit les tables de
+  fusion sans rejeu et teste chaque condition du laboratoire, dans les deux sens et à chaque horizon des
+  études d'événements :
+  * états des moteurs ;
+  * événements du flux ES ;
+  * événements options SPX et SPY ;
+  * configurations A à F.
+* Statistique : l'écart du laboratoire (net MES de ses barres moins net des barres où elle est connue
+  absente).
+* Deux placebos, chacun appliqué en une fois à toutes les hypothèses :
+  * décalage des résultats dans la séance, par défaut 20 tirages par hypothèse et au moins 9 999, au lieu
+    des 20 tirages de l'ancien placebo ;
+  * séances permutées à la même heure, toutes les permutations jusqu'à 8 séances : test exact, qui garde
+    ce que l'heure explique seule.
+* Corrections sur la famille entière :
+  * Benjamini-Hochberg ;
+  * max-T de Westfall et Young (statistiques standardisées par leur placebo) ;
+  * calibration : combien de « découvertes » le hasard fabrique par tirage, contre les données.
+* Par hypothèse :
+  * comptes bruts et sans chevauchement ;
+  * net, médiane, quartiles, gagnants, brut en ticks, MFE et MAE ;
+  * intervalles par séances rééchantillonnées ;
+  * écart dans la même période ;
+  * écart sans chaque séance ;
+  * séances meilleures ;
+  * puissance et séances nécessaires.
+* Une condition fixe sur toute une séance ne bouge pas sous le décalage : INÉVALUABLE (« placebo sans
+  dispersion »). Une hypothèse définie par l'heure ne bouge pas quand les séances sont permutées : elle
+  sort de la famille de ce placebo, et le rapport 4 dit combien. L'écart-type des placebos est calculé en
+  deux passes, sans résidu d'arrondi pris pour de la dispersion.
+* La console signale une hypothèse retenue qui perd quand même après coûts, que l'heure seule peut
+  expliquer, ou dont le signe change sans une séance.
+* Les hypothèses gelées sont placées dans la famille, en lecture seule : le registre n'est jamais écrit.
+* Rapports `3_etudes_evenements.md` et `4_statistiques_placebo.md`, tables
+  `3_etudes_evenements.csv` et `4_placebo_tirages.csv`, `provenance.json`.
+* Laboratoire : trois fonctions internes deviennent publiques, sans changement de calcul (`spaced_rows`,
+  `same_period_difference`, `strata`).
+* Tests :
+  * l'écart égale celui du laboratoire ;
+  * p, max-T et permutation des séances recalculés par force brute ;
+  * les tirages ne dépendent pas des lots et se répètent avec la graine ;
+  * le hasard seul ne retient rien ;
+  * un effet planté est retenu sur la famille ;
+  * un effet de l'heure seule ne survit pas à la permutation des séances ;
+  * une condition fixe sur toute une séance est inévaluable ;
+  * une hypothèse retenue qui perd quand même le dit ;
+  * motifs d'inévaluabilité ;
+  * séance retirée et bootstrap à la main ;
+  * rapports, CSV, console ;
+  * commande avec une hypothèse gelée lue sans être modifiée.
+
 ## 2026-12-13 - Recherche order flow : lecture des contrôles corrigée
 
 * Un lien retenu dont le contrôle de l'heure seul ne tranche pas (q > 0,05) mais dont le contrôle heure +

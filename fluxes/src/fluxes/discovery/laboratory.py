@@ -386,7 +386,7 @@ class EventStudy:
     bars in each period: the hour of the day taken out."""
 
 
-def _independent(
+def spaced_rows(
     starts: NDArray[np.int64], day_of: NDArray[np.int64], mask: NDArray[np.bool_], s: int | None
 ) -> NDArray[np.int64]:
     """The rows of ``mask`` taken one at a time per session: the first, then the first that starts once the
@@ -406,17 +406,19 @@ def _independent(
     return np.array(kept, dtype=np.int64)
 
 
-def _stratified(obs: Observations, h: int, s: int, strata: NDArray[np.float64]) -> NDArray[np.float64]:
-    """Per literal: the difference PRESENTE - ABSENTE within each stratum (one-hot, rows x strata), weighted
-    by the bars of PRESENTE in it, over the strata with both groups; NaN when none."""
+def same_period_difference(
+    obs: Observations, h: int, s: int, groups: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """Per literal: the difference PRESENTE - ABSENTE within each stratum (``groups``: one-hot, rows x
+    strata), weighted by the bars of PRESENTE in it, over the strata with both groups; NaN when none."""
     e = obs.eligible[:, h].astype(np.float64)
     y = obs.net[:, h, s] * e
     t = obs.true.astype(np.float64)
     a = obs.known.astype(np.float64) - t
-    n_p = (t * e[:, None]).T @ strata
-    s_p = (t * y[:, None]).T @ strata
-    n_a = (a * e[:, None]).T @ strata
-    s_a = (a * y[:, None]).T @ strata
+    n_p = (t * e[:, None]).T @ groups
+    s_p = (t * y[:, None]).T @ groups
+    n_a = (a * e[:, None]).T @ groups
+    s_a = (a * y[:, None]).T @ groups
     with np.errstate(divide="ignore", invalid="ignore"):
         both = (n_p > 0.5) & (n_a > 0.5)
         gap = np.where(both, s_p / n_p - s_a / n_a, 0.0)
@@ -426,7 +428,8 @@ def _stratified(obs: Observations, h: int, s: int, strata: NDArray[np.float64]) 
     return out
 
 
-def _strata(obs: Observations, dimension: str) -> NDArray[np.float64]:
+def strata(obs: Observations, dimension: str) -> NDArray[np.float64]:
+    """One-hot of the values of ``dimension`` (rows x values): TRUE where the row has that value."""
     columns = [j for j, lit in enumerate(obs.literals) if lit.dimension == dimension]
     return obs.true[:, columns].astype(np.float64) if columns else np.zeros((len(obs.rows), 0))
 
@@ -451,14 +454,14 @@ def event_studies(
     rows = np.arange(len(obs.rows), dtype=np.int64)
     found = {(e.literal, e.side, e.horizon): e for e in effects(obs, rows, settings)}
     starts = np.array([r.facts.bar_start_ns for r in obs.rows], dtype=np.int64)
-    periods = _strata(obs, "periode")
+    periods = strata(obs, "periode")
     out: list[EventStudy] = []
     events = [j for j, lit in enumerate(obs.literals) if is_event(lit)]
     for h, name in enumerate(obs.horizons):
         seconds = horizon_seconds(name)
         eligible = obs.eligible[:, h]
         for s in range(len(SIDES)):
-            same = _stratified(obs, h, s, periods) if periods.shape[1] else None
+            same = same_period_difference(obs, h, s, periods) if periods.shape[1] else None
             sign = 1.0 if s == 0 else -1.0
             for j in events:
                 mask = obs.true[:, j] & eligible
@@ -466,7 +469,7 @@ def event_studies(
                 mean, error, days = clustered_mean(values, obs.day_of_row[mask])
                 low, high = interval(mean, error, days)
                 median, q25, q75 = _quantiles(values)
-                spaced = obs.net[_independent(starts, obs.day_of_row, mask, seconds), h, s]
+                spaced = obs.net[spaced_rows(starts, obs.day_of_row, mask, seconds), h, s]
                 moves = obs.move[mask, h] * sign
                 moves = moves[~np.isnan(moves)]
                 out.append(
@@ -922,11 +925,11 @@ def run(
     studied = restricted(obs, present)
     described = description.described
     same: dict[tuple[int, int, int], float | None] = {}
-    periods = _strata(described, "periode")
+    periods = strata(described, "periode")
     if periods.shape[1]:
         for h in range(len(described.horizons)):
             for s in range(len(SIDES)):
-                values = _stratified(described, h, s, periods)
+                values = same_period_difference(described, h, s, periods)
                 for j in range(len(described.literals)):
                     same[(j, s, h)] = None if np.isnan(values[j]) else float(values[j])
     folds, weights = models(described) if described.horizons else ((), ())
