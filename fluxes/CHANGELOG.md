@@ -2,6 +2,24 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-13 - Audit des données, source par source (phase 1 de la directive de recherche)
+
+* Nouvelle commande `fluxes audit donnees [--jours ...] [--tables ...] [--sans-fusion]`, en lecture seule
+  (`docs/formulas/audit_donnees_v1.md`). Elle distingue trois niveaux : archivé, exploitable et intégré.
+* Passerelle Quantower, par jour, symbole et type de message :
+  * comptes et cadence par seconde de séance ;
+  * trois délais (passerelle - source, réception - passerelle, réception - source) et heures hors ordre ;
+  * pertes de séquence pendant et entre les liaisons, lignes rejetées ;
+  * présence des champs et valeurs catégorielles ;
+  * niveaux du carnet réellement transmis et signes d'un carnet ordre par ordre ;
+  * configuration annoncée par le hello.
+* FederGEX, par jour et canal :
+  * réponses, contenus identiques, statuts, intervalles et délais (timestamp, age_ms, Greeks) ;
+  * chaque chemin des réponses, avec ses valeurs null, nulles, non finies ou textuelles.
+* Registre testé : chaque champ et chaque variable est classé BRUTE, CALCULEE ou APPROXIMATION, avec le
+  moteur qui le lit, ou « non lu ».
+* Sorties : `reports/audit/<horodatage>/1_audit_donnees.md`, six tables CSV et `provenance.json`.
+
 ## 2026-12-13 - Laboratoire : changements de signe, deux états ou une transition ?
 
 * Nouveau rapport `7_transitions.md` (et `transitions.csv`, `transitions_familles.csv`,

@@ -189,7 +189,7 @@ from fluxes.orderflow.render import (
 from fluxes.risk.account import AccountSnapshot
 from fluxes.risk.controller import RiskController, TradePlan
 from fluxes.risk.render import assessment_lines
-from fluxes.runtime import clock_check, preflight
+from fluxes.runtime import clock_check, data_audit, data_audit_render, preflight
 from fluxes.runtime.inventory import (
     DayInventory,
     InventorySettings,
@@ -2190,6 +2190,87 @@ def cmd_inventaire(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_audit_donnees(args: argparse.Namespace) -> int:
+    """Audit of the recorded data, source by source (docs/formulas/audit_donnees_v1.md): archived, exploitable
+    and integrated, per day; read only, written to reports/audit/<date_heure>."""
+    cfg = _setup(args)
+    tz = cfg.sessions.us_cash_equities.timezone
+    mode = DataMode.SYNTHETIC_TEST if args.donnees_de_test else DataMode.LIVE
+    settings = _inventory_settings(cfg)
+    try:
+        days = (
+            sorted({date.fromisoformat(d) for d in args.jours})
+            if args.jours
+            else data_audit.recorded_days(cfg.paths.data_dir, mode, settings.federgex_channels, tz)
+        )
+    except ValueError:
+        print("Jour invalide : AAAA-MM-JJ attendu (jour de New York).")
+        return 1
+    if not days:
+        print(f"Aucun segment scellé dans {cfg.paths.data_dir} : rien à auditer.")
+        return 1
+    mapping = load_mapping(cfg.paths.config_dir / cfg.federgex.mapping_file)
+    audited = {kind: tuple(f for f, _ in fields) for kind, fields in data_audit_render.BRIDGE_FIELDS.items()}
+    audits = []
+    for day in days:
+        started = time.monotonic()
+        audits.append(
+            data_audit.audit_day(
+                cfg.paths.data_dir,
+                cfg.paths.report_dir,
+                day,
+                settings,
+                mapping,
+                audited,
+                mode=mode,
+                built_at_ns=time.time_ns(),
+                fluxes_version=__version__,
+            )
+        )
+        print(f"  {day.isoformat()} lu en {time.monotonic() - started:.0f} s")
+    integrated: dict[tuple[str, str], data_audit.IntegratedDay] = {}
+    tables = "aucune table de fusion"
+    if not args.sans_fusion:
+        read = _read_fusion_rows(cfg, args.tables, "niveau intégré non mesuré")
+        if read is not None:
+            rows, tables = read
+            wanted = {d.isoformat() for d in days}
+            integrated = {k: v for k, v in data_audit.integrated(rows).items() if k[0] in wanted}
+    for line in data_audit_render.console_lines(audits, integrated):
+        print(line)
+    command = "uv run fluxes audit donnees" + (" --jours " + " ".join(args.jours) if args.jours else "")
+    now = time.time_ns()
+    out = cfg.paths.report_dir / "audit" / ns_to_zone(now, tz).strftime("%Y-%m-%d_%H%M%S")
+    out.mkdir(parents=True, exist_ok=True)
+    files = {
+        "1_audit_donnees.md": "\n".join(data_audit_render.report_lines(audits, integrated, mapping, command))
+        + "\n",
+        "audit_passerelle.csv": data_audit_render.bridge_csv(audits),
+        "audit_passerelle_champs.csv": data_audit_render.fields_csv(audits),
+        "audit_federgex.csv": data_audit_render.federgex_csv(audits),
+        "audit_federgex_chemins.csv": data_audit_render.paths_csv(audits, mapping),
+        "audit_integre.csv": data_audit_render.integrated_csv(integrated),
+        "audit_registre.csv": data_audit_render.registry_csv(mapping),
+    }
+    for name, text in files.items():
+        (out / name).write_text(text, encoding="utf-8-sig" if name.endswith(".csv") else "utf-8", newline="")
+    provenance = {
+        "commande": command,
+        "jours": [d.isoformat() for d in days],
+        "mode": mode.value,
+        "tables_de_fusion": tables,
+        "correspondance_federgex": mapping.mapping_version,
+        "cree_utc": format_ns_iso(now),
+        "version_code": _code_version(cfg.paths.project_root),
+        "version_fluxes": __version__,
+        "fichiers": [*files, "provenance.json"],
+    }
+    (out / "provenance.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    print(f"Rapport (sur votre PC, exclu de Git ; usage personnel) : {out}")
+    print("  " + " ; ".join(provenance["fichiers"]))
+    return 0
+
+
 def _clock_check(measure: clock_check.ClockMeasure, max_ms: float, *, accept: bool) -> preflight.Check:
     verdict = clock_check.clock_verdict(measure, int(max_ms * NS_PER_MS))
     text = f"{clock_check.describe(measure)} ; tolérance {max_ms:g} ms (config/quality.yaml)"
@@ -3719,6 +3800,23 @@ def build_parser() -> argparse.ArgumentParser:
     inventaire.add_argument("--jour", metavar="AAAA-MM-JJ", help="jour de New York (défaut : aujourd'hui)")
     inventaire.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
     inventaire.set_defaults(func=cmd_inventaire)
+
+    audit = sub.add_parser(
+        "audit", help="audits de recherche (lecture seule) : ce que vos archives contiennent vraiment"
+    ).add_subparsers(dest="audit_command", required=True)
+    donnees = audit.add_parser(
+        "donnees",
+        help="audit des données, source par source : archivé, exploitable, intégré (rapport et tables)",
+    )
+    donnees.add_argument("--jours", nargs="+", metavar="AAAA-MM-JJ", help="jours de New York (défaut : tous)")
+    donnees.add_argument(
+        "--tables", nargs="+", metavar="FICHIER", help="tables de fusion (défaut : toutes, reports/resultats)"
+    )
+    donnees.add_argument(
+        "--sans-fusion", action="store_true", help="ne pas lire les tables de fusion (niveau intégré)"
+    )
+    donnees.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
+    donnees.set_defaults(func=cmd_audit_donnees)
 
     valider = sub.add_parser(
         "valider", help="contrôler les moteurs sur vos données réelles archivées (lecture seule)"
