@@ -184,6 +184,8 @@ class Hypothesis:
     hour_p: float = math.nan
     hour_q: float = math.nan
     hour_family_p: float = math.nan
+    hour_z: float = math.nan
+    """Observed statistic standardised by the same-hour placebo (NaN outside its family)."""
     verdict: str = IMPOSSIBLE
 
     @property
@@ -739,6 +741,7 @@ def run(
                         hour_p=float(swap.p[j]) if swap is not None else math.nan,
                         hour_q=hour_q[j],
                         hour_family_p=float(swap.family_p[j]) if swap is not None else math.nan,
+                        hour_z=float(swap.z[j]) if swap is not None else math.nan,
                         verdict=verdict,
                     )
                 out.append(hypothesis)

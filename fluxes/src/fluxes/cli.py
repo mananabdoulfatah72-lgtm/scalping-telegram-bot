@@ -88,6 +88,8 @@ from fluxes.discovery import (
     flow_render,
     flow_stats,
     hour_check,
+    interaction_render,
+    interactions,
     lab_render,
     laboratory,
 )
@@ -3590,6 +3592,128 @@ def cmd_recherche_heure(args: argparse.Namespace) -> int:
     return 0
 
 
+def _es_terms(cfg: FluxesConfig, pricing: discovery_dataset.Pricing) -> interactions.EsTerms | None:
+    """MES results read as the same trades on ES (ES costs), when ES is a configured instrument."""
+    by_root = {spec.root: spec for spec in cfg.instruments.values()}
+    if "ES" not in by_root:
+        return None
+    es = cost_assumption(cfg.costs, cfg.horizons, by_root["ES"])
+    mes = pricing.costs
+    return interactions.EsTerms(
+        float(mes.tick_value_usd), float(-mes.net_usd(0)), float(es.tick_value_usd), float(-es.net_usd(0))
+    )
+
+
+def cmd_recherche_interactions(args: argparse.Namespace) -> int:
+    """Phase 4 (docs/formulas/interactions_v1.md): conditions alone, by two and by three, by family of
+    sources A to H, with the placebos of the event studies over the whole family, the leads in three levels
+    and the value of each family against ES alone; reports 5 and 6. Read only: nothing is validated, frozen
+    or written to the engines, and no order is ever sent."""
+    cfg = _setup(args)
+    tz = cfg.sessions.us_cash_equities.timezone
+    if args.tirages < 999:
+        print("--tirages : au moins 999 (défaut 1999).")
+        return 1
+    if args.coeurs < 1 or args.max_conjonctions < 0:
+        print("--coeurs : au moins 1 ; --max-conjonctions : au moins 0.")
+        return 1
+    studied = _studied_observations(cfg, args.tables, args.empreinte, "aucune recherche d'interactions")
+    if studied is None:
+        return 1
+    obs, pricing, notes, table_text, total, instrument_rows = studied
+    isettings = interactions.InteractionSettings(
+        max_conjunctions=args.max_conjonctions, triplets=not args.sans_triplets
+    )
+    measures_note = "mesures order flow de la phase 2 : non fournies (--barres)"
+    if args.barres:
+        loaded = _research_source(Path(args.barres), tz)
+        if isinstance(loaded, str):
+            print(loaded)
+            return 1
+        flow_rows, _, _ = loaded
+        obs, matched, used = interactions.with_flow_measures(
+            obs, flow_rows, flow_dimensions.VARIABLES, isettings.min_history
+        )
+        measures_note = (
+            f"mesures order flow de la phase 2 ({args.barres}) : {len(used)} variables, {matched} barres "
+            f"appariées sur {len(obs.rows)}"
+        )
+    print(
+        f"Interactions sur {len(obs.rows)} barres de {len(obs.days)} séance(s) ({table_text}) : "
+        f"{len(obs.literals)} conditions seules ; {measures_note}."
+    )
+    print(
+        f"  Calcul sur {args.coeurs} cœur(s) (charge limitée : le PC reste frais), avancement toutes les 30 "
+        "s."
+    )
+    settings = event_stats.EventSettings(draws=args.tirages, seed=args.graine, timezone=tz)
+    started = time.monotonic()
+    with threadpool_limits(limits=args.coeurs, user_api="blas"):
+        result = interactions.run(
+            obs, settings, isettings, pricing.stop_ticks, _es_terms(cfg, pricing), _progress_printer()
+        )
+    conjunctions = len(result.obs.literals) - result.base_literals
+    print(
+        f"  calculé en {time.monotonic() - started:.0f} s : {result.base_literals} conditions seules et "
+        f"{conjunctions} conjonctions, {len(result.hypotheses)} hypothèses."
+    )
+    for line in interaction_render.console_lines(result):
+        print(line)
+    if args.sans_fichier:
+        return 0
+    command = "uv run fluxes recherche interactions"
+    if args.tables:
+        command += " --tables " + " ".join(args.tables)
+    if args.empreinte:
+        command += f" --empreinte {args.empreinte}"
+    if args.barres:
+        command += f" --barres {args.barres}"
+    command += f" --tirages {args.tirages} --graine {args.graine} --max-conjonctions {args.max_conjonctions}"
+    if args.sans_triplets:
+        command += " --sans-triplets"
+    header = [
+        f"Commande : `{command}`",
+        "",
+        f"Données : tables de fusion de vos rejeux ({table_text}) ; {total} barres lues, "
+        f"{instrument_rows} de l'instrument, {len(obs.rows)} retenues ; empreinte des données {obs.digest} ; "
+        f"{measures_note}. Aucun rejeu.",
+    ]
+    if notes:
+        header += ["", "Configurations A à F : " + " ; ".join(notes) + "."]
+    out = _research_folder(cfg, tz)
+    files = {
+        "5_interactions.md": "\n".join(interaction_render.interactions_report(result, header, command)),
+        "5_hypotheses.csv": interaction_render.hypotheses_csv(result),
+        "5_pistes.csv": interaction_render.leads_csv(result),
+        "6_sources.md": "\n".join(interaction_render.sources_report(result, header)),
+        "6_sources.csv": interaction_render.sources_csv(result),
+    }
+    for name, text in files.items():
+        (out / name).write_text(text, encoding="utf-8-sig" if name.endswith(".csv") else "utf-8", newline="")
+    provenance = {
+        "commande": command,
+        "formule": interactions.FORMULA_ID,
+        "tirages": args.tirages,
+        "graine": args.graine,
+        "max_conjonctions": args.max_conjonctions,
+        "triplets": not args.sans_triplets,
+        "jours": [d.isoformat() for d in obs.days],
+        "barres": len(obs.rows),
+        "empreinte_donnees": obs.digest,
+        "conditions_seules": result.base_literals,
+        "conjonctions": conjunctions,
+        "hypotheses": len(result.hypotheses),
+        "coeurs_calcul": args.coeurs,
+        "fichiers": [*files, "provenance.json"],
+        "cree_utc": format_ns_iso(time.time_ns()),
+    }
+    (out / "provenance.json").write_text(
+        json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"Rapports écrits dans {out}")
+    return 0
+
+
 def cmd_recherche_evenements(args: argparse.Namespace) -> int:
     """Phase 3 of the research directive (docs/formulas/etudes_evenements_v1.md): every condition of the
     laboratory, both sides, every horizon of the event studies, on the fusion tables of the replays (no
@@ -4425,6 +4549,30 @@ def build_parser() -> argparse.ArgumentParser:
     rec_h.add_argument("--coeurs", type=int, default=1, help="cœurs du processeur (défaut 1 : charge douce)")
     rec_h.add_argument("--sans-fichier", action="store_true", help="ne rien écrire dans reports/recherche")
     rec_h.set_defaults(func=cmd_recherche_heure)
+    rec_in = recherche.add_parser(
+        "interactions",
+        help="conditions seules, par deux et par trois, familles de sources A à H, niveaux 1 à 3 (phase 4)",
+    )
+    rec_in.add_argument(
+        "--tables", nargs="+", metavar="FICHIER", help="tables de fusion (défaut : toutes, reports/resultats)"
+    )
+    rec_in.add_argument(
+        "--empreinte", help="empreinte des moteurs étudiée, quand les tables en mêlent plusieurs"
+    )
+    rec_in.add_argument(
+        "--barres", metavar="DOSSIER", help="dossier d'une « recherche orderflow » : ses mesures par barre"
+    )
+    rec_in.add_argument(
+        "--tirages", type=int, default=1999, help="tirages du placebo du décalage (défaut 1999)"
+    )
+    rec_in.add_argument("--graine", type=int, default=20261213, help="graine des tirages (défaut 20261213)")
+    rec_in.add_argument(
+        "--max-conjonctions", type=int, default=8000, help="paires et triplets testés au plus (défaut 8000)"
+    )
+    rec_in.add_argument("--sans-triplets", action="store_true", help="paires seulement")
+    rec_in.add_argument("--coeurs", type=int, default=1, help="cœurs du processeur (défaut 1 : charge douce)")
+    rec_in.add_argument("--sans-fichier", action="store_true", help="ne rien écrire dans reports/recherche")
+    rec_in.set_defaults(func=cmd_recherche_interactions)
 
     valider = sub.add_parser(
         "valider", help="contrôler les moteurs sur vos données réelles archivées (lecture seule)"

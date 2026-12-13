@@ -2,6 +2,26 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-13 - Phase 4 : interactions par deux et par trois, familles de sources A à H (fluxes recherche interactions)
+
+- `fluxes.discovery.interactions` : conditions seules, paires et triplets choisis sur leur seul support
+  (jamais sur leurs résultats), part égale par famille de sources A à H, deux paires pour un triplet ;
+  testés avec les placebos de la phase 3 par blocs aux mêmes tirages, puis FDR et max-T sur la famille
+  ENTIÈRE ; niveaux 1 (piste exploratoire) et 2 (prometteuse, à valider) aux règles fixées d'avance, apport
+  de chaque conjonction sur sa meilleure partie ; niveau 3 réservé au protocole gelé. Mesures par piste :
+  trades sans chevauchement, net MES et ES équivalent après coûts, gagnants, facteur de profit, pire creux,
+  MFE et MAE, par séance et par période. Repère du hasard à côté des pistes.
+- Valeur ajoutée par famille (rapport 6) : ridge hors séance sur les conditions de chaque famille, lue
+  contre ES seul et contre toujours acheter ou toujours vendre.
+- `--barres DOSSIER` : mesures order flow de la phase 2 en tiers HAUT et BAS calculés sur les seules barres
+  antérieures.
+- Mémoire bornée : seuls les triplets que le choix peut prendre sont gardés (même choix, testé).
+- `event_stats` : champ `hour_z` ajouté (statistique réduite par le placebo de la même heure) ; résultats
+  de la phase 3 inchangés.
+- Commande `uv run fluxes recherche interactions` (un cœur par défaut) : `5_interactions.md`,
+  `5_hypotheses.csv`, `5_pistes.csv`, `6_sources.md`, `6_sources.csv`, provenance.
+- Tests : `tests/unit/test_interactions.py` (10 tests). Fiche : `docs/formulas/interactions_v1.md`.
+
 ## 2026-12-13 - Diagnostic du placebo à heure identique (fluxes recherche heure)
 
 - `fluxes.discovery.hour_check` : couverture des séances, barres gardées par chaque permutation, le même
