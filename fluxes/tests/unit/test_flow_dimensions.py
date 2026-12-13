@@ -576,7 +576,40 @@ def test_a_signed_link_that_is_only_its_own_bar_move_disappears_with_the_bar_con
     assert t.partial is not None and t.partial.q_value > 0.05 and abs(t.partial.rho) < 0.06
     assert fr.reading(t) == "tient à l'heure ; rien de plus que l'activité de prix de sa barre"
     report = "\n".join(fr._controls(result, settings))
-    assert "tiennent au contrôle de l'heure : 1 ; tiennent aussi à celui de la barre : 0" in report
+    assert (
+        "Tiennent une fois l'heure retirée : 1 ; une fois l'heure et la barre retirées : 0 (sur 1 où ce "
+        "contrôle a un sens) ; aux deux : 0." in report
+    )
+
+
+def test_the_reading_of_a_link_follows_its_two_controls() -> None:
+    def link(q: float, hour_q: float, partial_q: float | None, rho: float = 0.3, partial_rho: float = 0.2):
+        hour = fs.Controlled(rho, rho, rho, hour_q, 100, hour_q)
+        partial = None if partial_q is None else fs.Controlled(partial_rho, 0, 0, partial_q, 100, partial_q)
+        return fs.LinkTest(
+            1, "ESZ6", "x", 1, fd.AMPLITUDE, 1, 100, 6, 100, rho, 0, 0, q, q, hour=hour, partial=partial
+        )
+
+    assert fr.reading(link(0.01, 0.01, 0.01)) == "tient aux deux contrôles"
+    assert fr.reading(link(0.01, 0.01, 0.5)).startswith("tient à l'heure ; rien de plus")
+    assert fr.reading(link(0.01, 0.01, None)).startswith("tient à l'heure (contrôle de la barre sans objet")
+    assert fr.reading(link(0.01, 0.5, 0.5)).startswith("disparaît une fois l'heure retirée")
+    # The time of day alone is not conclusive (a slow variable makes the placebo wide), but once the bar's own
+    # activity is removed too, the link is clear: not "disappears".
+    assert fr.reading(link(0.01, 0.2, 0.01)) == (
+        "l'heure seule ne tranche pas ; tient une fois l'heure et la barre retirées : à confirmer"
+    )
+    assert fr.reading(link(0.01, 0.2, 0.01, partial_rho=-0.2)).endswith(
+        " ; sens inversé par rapport au lien sans contrôle"
+    )
+    assert fr.reading(link(0.3, 0.01, 0.5)) == "n'apparaît qu'une fois l'heure retirée : à confirmer"
+    assert fr.reading(link(0.3, 0.5, 0.01)) == "n'apparaît qu'avec le contrôle de la barre : à confirmer"
+    assert fr.reading(link(0.3, 0.5, 0.5)) == "non retenu"
+    kept = [link(0.01, 0.01, 0.01), link(0.01, 0.2, 0.01), link(0.01, 0.01, None)]
+    assert fr._control_counts(kept) == (
+        "Tiennent une fois l'heure retirée : 2 ; une fois l'heure et la barre retirées : 2 (sur 2 où ce "
+        "contrôle a un sens) ; aux deux : 1."
+    )
 
 
 def test_the_per_bar_file_reads_back_the_same_rows() -> None:

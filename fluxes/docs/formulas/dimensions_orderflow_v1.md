@@ -327,11 +327,19 @@ n'y a pas de seuil : une divergence minime compte autant qu'une grande.
 
     | Sans contrôle | Heure | Heure + barre | Lecture |
     |---|---|---|---|
-    | q <= 0,05 | q > 0,05 | - | disparaît une fois l'heure retirée : forme commune de la journée probable |
+    | q <= 0,05 | q > 0,05 | q > 0,05 ou sans objet | disparaît une fois l'heure retirée : forme commune de la journée probable |
+    | q <= 0,05 | q > 0,05 | q <= 0,05 | l'heure seule ne tranche pas ; tient une fois l'heure et la barre retirées : à confirmer |
     | q <= 0,05 | q <= 0,05 | q <= 0,05 | tient aux deux contrôles |
     | q <= 0,05 | q <= 0,05 | q > 0,05 | tient à l'heure ; rien de plus que l'activité de prix de sa barre |
     | q <= 0,05 | q <= 0,05 | sans objet | tient à l'heure (la variable est le contrôle de la barre) |
     | q > 0,05 | q <= 0,05 | - | n'apparaît qu'une fois l'heure retirée : à confirmer |
+    | q > 0,05 | q > 0,05 | q <= 0,05 | n'apparaît qu'avec le contrôle de la barre : à confirmer |
+
+    Le contrôle heure + barre retire aussi l'heure : il peut tenir quand le contrôle de l'heure seul ne
+    tranche pas. C'est le cas d'une variable lente (la profondeur, par exemple) : le placebo décale alors
+    deux séries lisses, et produit de fortes corrélations par hasard, que retirer l'activité de la barre
+    réduit. Quand le lien qui tient au contrôle heure + barre a le signe opposé au lien sans contrôle, la
+    lecture ajoute « sens inversé par rapport au lien sans contrôle ».
 
 * **Puissance**, pour un test bilatéral à 5 % et une puissance de 80 %, avec `Z = 1,96 + 0,84` :
 

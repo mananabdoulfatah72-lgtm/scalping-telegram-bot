@@ -148,9 +148,20 @@ def control_verdict(links: Sequence[LinkTest]) -> str:
 
 
 def reading(t: LinkTest) -> str:
-    """What the two controls say of one link."""
+    """What the two controls say of one link (the control heure + barre removes the time of day too)."""
+    text = _reading(t)
+    if _held(t.partial) and t.partial is not None and t.partial.rho * t.rho < 0:
+        text += " ; sens inversé par rapport au lien sans contrôle"
+    return text
+
+
+def _reading(t: LinkTest) -> str:
     if _kept(t.q_value):
         if not _held(t.hour):
+            if _held(t.partial):
+                return (
+                    "l'heure seule ne tranche pas ; tient une fois l'heure et la barre retirées : à confirmer"
+                )
             return "disparaît une fois l'heure retirée : forme commune de la journée probable"
         if t.partial is None:
             return "tient à l'heure (contrôle de la barre sans objet : la variable est ce contrôle)"
@@ -384,10 +395,8 @@ def _controls(result: StatsResult, settings: StatsSettings) -> list[str]:
         f"{CONTROL_TEXT['amplitude']} pour une amplitude) : ce que la variable apporte au-delà du prix de "
         "sa propre barre.",
         "",
-        f"Liens retenus sans contrôle (q ≤ 0,05) : {len(raw)} ; tiennent au contrôle de l'heure : "
-        f"{sum(_held(t.hour) for t in raw)} ; tiennent aussi à celui de la barre : "
-        f"{sum(_held(t.partial) for t in raw)} (sur {sum(t.partial is not None for t in raw)} où il a un "
-        "sens). N'apparaissent qu'avec un contrôle : "
+        f"Liens retenus sans contrôle (q ≤ 0,05) : {len(raw)}. {_control_counts(raw)} "
+        "N'apparaissent qu'avec un contrôle : "
         f"{sum(not _kept(t.q_value) and (_held(t.hour) or _held(t.partial)) for t in links)}.",
         "",
     ]
@@ -410,6 +419,18 @@ def _controls(result: StatsResult, settings: StatsSettings) -> list[str]:
         "Toutes les lignes, retenues ou non : `2_liens_futurs.csv` (colonnes `_heure` et `_heure_barre`).",
     ]
     return lines
+
+
+def _control_counts(kept: Sequence[LinkTest]) -> str:
+    """Among the links kept without control: how many hold each control, and both."""
+    hour = sum(_held(t.hour) for t in kept)
+    partial = sum(_held(t.partial) for t in kept)
+    both = sum(_held(t.hour) and _held(t.partial) for t in kept)
+    meaningful = sum(t.partial is not None for t in kept)
+    return (
+        f"Tiennent une fois l'heure retirée : {hour} ; une fois l'heure et la barre retirées : {partial} "
+        f"(sur {meaningful} où ce contrôle a un sens) ; aux deux : {both}."
+    )
 
 
 def _multiple_testing(result: StatsResult, settings: StatsSettings) -> list[str]:
@@ -750,13 +771,7 @@ def console_lines(rows: Sequence[DimensionRow], result: StatsResult, settings: S
         f"{_fr(0.05 * len(ps), 1)}) ; q ≤ 0,05 après Benjamini-Hochberg : {len(kept) + len(kept_events)}."
     )
     if kept:
-        held_hour = sum(_held(t.hour) for t in kept)
-        held_both = sum(_held(t.partial) for t in kept)
-        lines.append(
-            f"  Contrôles : {held_hour} des {len(kept)} lien(s) retenu(s) tiennent une fois l'heure retirée, "
-            f"{held_both} aussi au-delà de leur barre (sur {sum(t.partial is not None for t in kept)} où ce "
-            "contrôle a un sens)."
-        )
+        lines.append(f"  Contrôles, sur les {len(kept)} lien(s) retenu(s) : {_control_counts(kept)}")
     only = [t for t in result.links if not _kept(t.q_value) and (_held(t.hour) or _held(t.partial))]
     for t in [*sorted(kept, key=lambda t: t.q_value), *sorted(only, key=_best_control_q)]:
         rho = f"rho {_fr(t.rho, 3)} [{_fr(t.low, 3)} ; {_fr(t.high, 3)}], q {_p(t.q_value)}"

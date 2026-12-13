@@ -2,6 +2,19 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-13 - Recherche order flow : lecture des contrôles corrigée
+
+* Un lien retenu dont le contrôle de l'heure seul ne tranche pas (q > 0,05) mais dont le contrôle heure +
+  barre tient (q <= 0,05) était lu « disparaît une fois l'heure retirée ». Il est désormais lu « l'heure
+  seule ne tranche pas ; tient une fois l'heure et la barre retirées : à confirmer ». Le contrôle heure +
+  barre retire lui aussi l'heure ; pour une variable lente, le placebo du contrôle de l'heure seul est
+  large, et retirer l'activité de la barre le resserre.
+* La lecture signale un sens inversé entre le lien sans contrôle et le contrôle heure + barre.
+* Le décompte de la console et du rapport sépare : tiennent à l'heure, tiennent à heure + barre, tiennent
+  aux deux (« 5 aussi au-delà de leur barre » comptait ceux qui tiennent à heure + barre, qu'ils tiennent
+  ou non à l'heure).
+* Test : chaque lecture et le décompte, sur des liens construits à la main.
+
 ## 2026-12-13 - Recherche order flow : contrôles de l'heure et de la barre, reprise sans rejeu (phase 3)
 
 * Chaque lien avec le futur du rapport 2 est testé deux fois de plus, avec la même statistique, le même
