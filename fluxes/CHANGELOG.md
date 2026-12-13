@@ -2,6 +2,43 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-13 - Les 14 dimensions order flow (phase 2 de la directive de recherche)
+
+* Nouvelle commande `fluxes recherche orderflow [--jours ...] [--symboles ...] [--barre 60] [--tirages 5000]
+  [--graine 20261213]`, en lecture seule (`docs/formulas/dimensions_orderflow_v1.md`).
+* Elle rejoue le moteur order flow v1 sans le modifier : mêmes barres, mêmes paramètres, même empreinte des
+  moteurs. Le laboratoire et le gel ne changent pas.
+* Une ligne par barre de la séance régulière, avec 65 variables réparties sur les 14 dimensions de la
+  directive : volume et delta, CVD, OFI, MLOFI, profondeur, ajouts, retraits et annulations, absorption,
+  déséquilibres et concentration, changements de pression, intensité, épuisement, agressions successives,
+  réactions après déséquilibres et divergences.
+* Chaque variable déclare :
+  * sa nature : BRUTE, CALCULEE ou APPROXIMATION ;
+  * ses sources (champs de la passerelle) ;
+  * sa formule ;
+  * le besoin de données de sa barre : prix, contenu, cotations, instantanés ou flux du carnet.
+
+  Une barre qui n'a pas ces données ne donne aucune valeur. La raison est comptée, rien n'est estimé à la
+  place.
+* Les annulations et l'absorption sont déclarées non mesurables directement (carnet agrégé par prix) et
+  calculées comme des APPROXIMATIONS, avec leurs limites. Le MLOFI est une APPROXIMATION calculée sur les
+  instantanés.
+* Statistiques par variable :
+  * distribution et persistance ;
+  * corrélation de rangs avec le mouvement futur, signé ou en taille, à la barre suivante, 5 min, 15 min
+    et 1 h (15 variables de sens, 4 d'amplitude, les autres décrites) ;
+  * études d'événements pour les réactions après déséquilibres et les divergences, avec événements bruts
+    et indépendants.
+* Chaque test reçoit :
+  * un intervalle à 95 % par bootstrap de séances entières ;
+  * une p-value par placebo de décalage circulaire dans chaque séance (5 000 tirages par défaut, graine
+    documentée, un générateur par test) ;
+  * la correction de Benjamini-Hochberg sur tous les tests ;
+  * sa puissance : plus petit effet détectable, et séances nécessaires.
+* Un verdict sépare les liens de sens des liens d'amplitude, qui ne donnent pas de direction.
+* Sorties : `reports/recherche/<horodatage>/2_dimensions_orderflow.md`, cinq tables CSV et
+  `provenance.json`.
+
 ## 2026-12-13 - Audit des données, source par source (phase 1 de la directive de recherche)
 
 * Nouvelle commande `fluxes audit donnees [--jours ...] [--tables ...] [--sans-fusion]`, en lecture seule

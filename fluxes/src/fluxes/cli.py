@@ -78,7 +78,7 @@ from fluxes.cross_market.render import minute_to_dict as cross_minute_to_dict
 from fluxes.cross_market.render import skipped_lines as cross_skipped_lines
 from fluxes.cross_market.render import spy_spx_lines, spy_spx_to_dict
 from fluxes.discovery import dataset as discovery_dataset
-from fluxes.discovery import lab_render, laboratory
+from fluxes.discovery import flow_dimensions, flow_render, flow_stats, lab_render, laboratory
 from fluxes.discovery import library as discovery_library
 from fluxes.discovery import search as discovery_search
 from fluxes.discovery.render import report_lines as discovery_report_lines
@@ -2271,6 +2271,159 @@ def cmd_audit_donnees(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_recherche_orderflow(args: argparse.Namespace) -> int:
+    """Phase 2 of the research directive (docs/formulas/dimensions_orderflow_v1.md): the 14 order-flow
+    dimensions per bar of the regular session, from the bars of the order-flow engine v1 (unchanged)
+    replayed over the sealed bridge archive; statistics, report 2 and its tables in
+    reports/recherche/<date_heure>. Read only: nothing is written to the engines or their tables."""
+    cfg = _setup(args)
+    tz = cfg.sessions.us_cash_equities.timezone
+    try:
+        wanted = sorted({date.fromisoformat(d) for d in args.jours}) if args.jours else None
+    except ValueError:
+        print("Jour invalide : AAAA-MM-JJ attendu (jour de New York).")
+        return 1
+    bar_s = round(args.barre)
+    if bar_s != args.barre or bar_s <= 0 or 300 % bar_s:
+        print("--barre : un nombre entier de secondes qui divise 5 minutes (ex. 60).")
+        return 1
+    if args.tirages < 100:
+        print("--tirages : au moins 100 (défaut 5000).")
+        return 1
+    test_data = bool(args.donnees_de_test)
+    archive = bridge_archive(cfg.paths.data_dir, mode=DataMode.SYNTHETIC_TEST if test_data else DataMode.LIVE)
+    manifests = archive.manifests
+    if wanted is not None:  # UTC folders: the regular session of a New York day lies in the same date
+        names = {d.isoformat() for d in wanted}
+        manifests = tuple(m for m in manifests if m.parent.name in names)
+    if not manifests:
+        print(
+            f"Aucune archive scellée de la passerelle Quantower sous {cfg.paths.data_dir} : rien à mesurer."
+        )
+        return 1
+    settings = _orderflow_settings(cfg, args)
+    engine = OrderFlowEngine(
+        settings,
+        cfg.instruments,
+        data_mode=DataMode.SYNTHETIC_TEST if test_data else DataMode.REPLAY,
+        symbols=args.symboles,
+    )
+    of = cfg.orderflow
+    tracker = flow_dimensions.DimensionTracker(
+        flow_dimensions.DimensionSettings(
+            bar_ns=settings.bar_ns,
+            calendar=settings.calendar,
+            book_levels=settings.book_levels,
+            run_gap_ns=of.moves.run_gap_ms * NS_PER_MS,
+            range_bars=of.moves.range_bars,
+            baseline_bars=of.baseline_bars,
+            min_snapshots=of.dom.min_snapshots,
+        )
+    )
+    rows: list[flow_dimensions.DimensionRow] = []
+
+    def on_bar(bar: FlowBar) -> None:
+        row = tracker.add(bar)
+        if row is not None and (wanted is None or row.day in wanted):
+            rows.append(row)
+
+    print(
+        f"Rejeu du moteur order flow v1 (inchangé) sur {len(manifests)} segment(s) scellé(s), chacun vérifié "
+        f"avant lecture ; barres de {bar_s} s ; mesures des 14 dimensions sur la séance régulière."
+    )
+    started = time.monotonic()
+    feed = replay_orderflow(manifests, engine, on_bar)
+    print(
+        f"  lu en {time.monotonic() - started:.0f} s : {feed.lines} lignes, {sum(feed.rejected.values())} "
+        f"rejetée(s) ; {len(rows)} barre(s) de la séance régulière."
+    )
+    if not rows:
+        print("Aucune barre de la séance régulière dans ces archives : rien à mesurer.")
+        return 1
+    windows = [settings.calendar.rth_window(day) for day in sorted({r.day for r in rows})]
+    stats_settings = flow_stats.StatsSettings(
+        bar_seconds=bar_s,
+        bars_per_session=max(end - start for start, end in windows) // settings.bar_ns,  # early closes
+        horizons_bars=(1, *(minutes * 60 // bar_s for minutes in (5, 15, 60))),
+        draws=args.tirages,
+        seed=args.graine,
+        reaction_multiple=of.dom.pressure_multiple,
+        baseline_bars=of.baseline_bars,
+    )
+    started = time.monotonic()
+    result = flow_stats.run_statistics(rows, stats_settings)
+    print(f"  statistiques en {time.monotonic() - started:.0f} s ({result.tests} tests).")
+    for line in flow_render.console_lines(rows, result, stats_settings):
+        print(line)
+    command = "uv run fluxes recherche orderflow" + (" --jours " + " ".join(args.jours) if args.jours else "")
+    if args.symboles:
+        command += " --symboles " + " ".join(args.symboles)
+    if bar_s != 60:
+        command += f" --barre {bar_s}"
+    if args.tirages != 5000 or args.graine != 20261213:
+        command += f" --tirages {args.tirages} --graine {args.graine}"
+    fingerprint = _engine_fingerprint(cfg, bar_s)
+    parameters = {
+        "barre": f"{bar_s} s, à l'heure source (moteur order flow v1)",
+        "horizons": ", ".join(stats_settings.horizon_label(h) for h in stats_settings.horizons_bars),
+        "flux du carnet": f"à {of.book_flow.near_best_ticks} ticks au plus du meilleur prix (book_flow)",
+        "niveaux du carnet": f"{settings.book_levels} au plus (moteur) ; nombre réellement reçu mesuré",
+        "instantanés par barre": f"au moins {of.dom.min_snapshots} (dom.min_snapshots)",
+        "suites agressives": f"au plus {of.moves.run_gap_ms} ms entre deux transactions (moves.run_gap_ms)",
+        "épuisement": f"plus haut / plus bas des {of.moves.range_bars} barres précédentes, médiane des "
+        f"{of.baseline_bars} barres précédentes (moves.range_bars, baseline_bars)",
+        "réactions": f"|X| >= {of.dom.pressure_multiple:g} x médiane de |X| sur les {of.baseline_bars} "
+        "barres précédentes de la séance (dom.pressure_multiple, baseline_bars)",
+        "tirages": f"{args.tirages} (placebo et intervalles), graine {args.graine}",
+    }
+    header = [
+        f"Commande : `{command}`",
+        "",
+        f"Données : barres du moteur order flow v1 rejoué sur {len(manifests)} segment(s) scellé(s) de la "
+        f"passerelle ; {feed.lines} lignes lues, {sum(feed.rejected.values())} rejetée(s) par le contrôle "
+        f"strict ; {len(rows)} barres de la séance régulière ; {sum(tracker.skipped.values())} barre(s) hors "
+        f"séance régulière ignorée(s). Empreinte des moteurs de votre configuration : {fingerprint} (cette "
+        "commande ne la change pas : elle ne touche ni aux moteurs, ni à leurs tables).",
+    ]
+    now = time.time_ns()
+    out = cfg.paths.report_dir / "recherche" / ns_to_zone(now, tz).strftime("%Y-%m-%d_%H%M%S")
+    out.mkdir(parents=True, exist_ok=True)
+    files = {
+        "2_dimensions_orderflow.md": "\n".join(
+            flow_render.report_lines(rows, result, stats_settings, parameters, header)
+        )
+        + "\n",
+        "2_dimensions_par_barre.csv": flow_render.rows_csv(rows, tz),
+        "2_variables.csv": flow_render.variables_csv(result),
+        "2_liens_futurs.csv": flow_render.links_csv(result, stats_settings),
+        "2_evenements.csv": flow_render.events_csv(result, stats_settings),
+        "2_controle_mesure.csv": flow_render.checks_csv(result),
+    }
+    for name, text in files.items():
+        (out / name).write_text(text, encoding="utf-8-sig" if name.endswith(".csv") else "utf-8", newline="")
+    provenance = {
+        "commande": command,
+        "formule": flow_dimensions.FORMULA_ID,
+        "jours": sorted({r.day.isoformat() for r in rows}),
+        "symboles": sorted({r.symbol for r in rows}),
+        "segments": len(manifests),
+        "lignes": feed.lines,
+        "barres": len(rows),
+        "tirages": args.tirages,
+        "graine": args.graine,
+        "empreinte_moteurs": fingerprint,
+        "parametres": parameters,
+        "cree_utc": format_ns_iso(now),
+        "version_code": _code_version(cfg.paths.project_root),
+        "version_fluxes": __version__,
+        "fichiers": [*files, "provenance.json"],
+    }
+    (out / "provenance.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    print(f"Rapport (sur votre PC, exclu de Git ; usage personnel) : {out}")
+    print("  " + " ; ".join(provenance["fichiers"]))
+    return 0
+
+
 def _clock_check(measure: clock_check.ClockMeasure, max_ms: float, *, accept: bool) -> preflight.Check:
     verdict = clock_check.clock_verdict(measure, int(max_ms * NS_PER_MS))
     text = f"{clock_check.describe(measure)} ; tolérance {max_ms:g} ms (config/quality.yaml)"
@@ -3817,6 +3970,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     donnees.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
     donnees.set_defaults(func=cmd_audit_donnees)
+
+    recherche = sub.add_parser(
+        "recherche", help="recherche quantitative (lecture seule) : mesures et tests sur vos archives"
+    ).add_subparsers(dest="recherche_command", required=True)
+    rec_of = recherche.add_parser(
+        "orderflow",
+        help="les 14 dimensions order flow par barre, leurs statistiques et leur lien avec le futur",
+    )
+    rec_of.add_argument("--jours", nargs="+", metavar="AAAA-MM-JJ", help="jours de New York (défaut : tous)")
+    rec_of.add_argument("--symboles", nargs="+", metavar="SYMBOLE", help="ex. ESZ6 (défaut : tous)")
+    rec_of.add_argument("--barre", type=float, default=60.0, help="durée d'une barre en secondes (défaut 60)")
+    rec_of.add_argument(
+        "--tirages", type=int, default=5000, help="tirages du placebo et des intervalles (défaut 5000)"
+    )
+    rec_of.add_argument("--graine", type=int, default=20261213, help="graine des tirages (défaut 20261213)")
+    rec_of.add_argument("--donnees-de-test", action="store_true", help=argparse.SUPPRESS)
+    rec_of.set_defaults(func=cmd_recherche_orderflow)
 
     valider = sub.add_parser(
         "valider", help="contrôler les moteurs sur vos données réelles archivées (lecture seule)"
