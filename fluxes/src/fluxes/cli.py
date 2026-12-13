@@ -43,6 +43,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Final, TextIO
 
+import numpy as np
 from threadpoolctl import threadpool_limits
 
 from fluxes import __version__
@@ -221,6 +222,7 @@ from fluxes.tools import conformite as conf
 from fluxes.validation.confluences import FORMULA_ID as CONFLUENCE_FORMULA
 from fluxes.validation.confluences import (
     FORMULA_V1,
+    Confluence,
     Frozen,
     PositionPricing,
     Vocabulary,
@@ -3489,10 +3491,15 @@ def _progress_printer(every: float = 30.0) -> Callable[[str, int, int], None]:
 
 
 def _studied_observations(
-    cfg: FluxesConfig, tables: Sequence[str] | None, fingerprint: str | None, purpose: str
+    cfg: FluxesConfig,
+    tables: Sequence[str] | None,
+    fingerprint: str | None,
+    purpose: str,
+    excluded: Sequence[str] | None = None,
 ) -> tuple[discovery_dataset.Observations, discovery_dataset.Pricing, list[str], str, int, int] | None:
     """The observations of the event studies (phase 3): every condition of the laboratory, the options events
-    and the configurations A to F, on the horizons of the event studies; None when refused (said why)."""
+    and the configurations A to F, on the horizons of the event studies, without the ``excluded`` sessions
+    (their conditions computed as before, their bars left out); None when refused (said why)."""
     settings = cfg.discovery
     read = _discovery_rows(cfg, tables, purpose)
     if read is None:
@@ -3514,7 +3521,30 @@ def _studied_observations(
             "ces tables : rien à tester."
         )
         return None
-    return restricted(obs, present), pricing, notes, table_text, total, len(rows)
+    obs = restricted(obs, present)
+    if excluded:
+        dropped: list[date] = []
+        for text in excluded:
+            try:
+                day = date.fromisoformat(text)
+            except ValueError:
+                print(f"--sans-seance : date AAAA-MM-JJ attendue (reçu « {text} »).")
+                return None
+            if day not in obs.days:
+                print(
+                    f"--sans-seance : pas de séance le {day.isoformat()} dans ces tables (séances : "
+                    + ", ".join(d.isoformat() for d in obs.days)
+                    + ")."
+                )
+                return None
+            dropped.append(day)
+        keep = np.array([obs.days[d] not in dropped for d in obs.day_of_row.tolist()], dtype=bool)
+        if not keep.any():
+            print("--sans-seance : il ne reste aucune séance.")
+            return None
+        obs = hour_check.subset(obs, keep)
+        table_text += " ; séance(s) laissée(s) de côté : " + ", ".join(d.isoformat() for d in sorted(dropped))
+    return obs, pricing, notes, table_text, total, len(rows)
 
 
 def _research_folder(cfg: FluxesConfig, tz: str) -> Path:
@@ -3537,7 +3567,7 @@ def cmd_recherche_heure(args: argparse.Namespace) -> int:
     if args.coeurs < 1:
         print("--coeurs : au moins 1 (défaut 1).")
         return 1
-    studied = _studied_observations(cfg, args.tables, args.empreinte, "aucun diagnostic")
+    studied = _studied_observations(cfg, args.tables, args.empreinte, "aucun diagnostic", args.sans_seance)
     if studied is None:
         return 1
     obs, _, _, table_text, total, instrument_rows = studied
@@ -3559,6 +3589,7 @@ def cmd_recherche_heure(args: argparse.Namespace) -> int:
         command += " --tables " + " ".join(args.tables)
     if args.empreinte:
         command += f" --empreinte {args.empreinte}"
+    command += "".join(f" --sans-seance {d}" for d in args.sans_seance or [])
     command += f" --graine {args.graine}"
     header = [
         f"Commande : `{command}`",
@@ -3578,6 +3609,7 @@ def cmd_recherche_heure(args: argparse.Namespace) -> int:
         "commande": command,
         "formule": hour_check.FORMULA_ID,
         "graine": args.graine,
+        "seances_laissees_de_cote": list(args.sans_seance or []),
         "jours": [d.isoformat() for d in obs.days],
         "barres": len(obs.rows),
         "empreinte_donnees": obs.digest,
@@ -3617,7 +3649,9 @@ def cmd_recherche_interactions(args: argparse.Namespace) -> int:
     if args.coeurs < 1 or args.max_conjonctions < 0:
         print("--coeurs : au moins 1 ; --max-conjonctions : au moins 0.")
         return 1
-    studied = _studied_observations(cfg, args.tables, args.empreinte, "aucune recherche d'interactions")
+    studied = _studied_observations(
+        cfg, args.tables, args.empreinte, "aucune recherche d'interactions", args.sans_seance
+    )
     if studied is None:
         return 1
     obs, pricing, notes, table_text, total, instrument_rows = studied
@@ -3659,6 +3693,17 @@ def cmd_recherche_interactions(args: argparse.Namespace) -> int:
     )
     for line in interaction_render.console_lines(result):
         print(line)
+    chosen, refused = _freeze_choice(cfg, result)
+    print(
+        f"  Candidates au gel (règle fixée d'avance, au plus {interactions.FREEZE_MAX}) : {len(chosen)}"
+        + (f" ; écartées au contrôle du gel : {len(refused)}" if refused else "")
+    )
+    for lead, block in chosen:
+        t = lead.trades
+        print(
+            f"    {block['id']} : {interaction_render.name(result, lead.hypothesis)} {block['sens']} "
+            f"{block['horizon']} ({t.count} trades sur {t.sessions} séances)"
+        )
     if args.sans_fichier:
         return 0
     command = "uv run fluxes recherche interactions"
@@ -3668,6 +3713,7 @@ def cmd_recherche_interactions(args: argparse.Namespace) -> int:
         command += f" --empreinte {args.empreinte}"
     if args.barres:
         command += f" --barres {args.barres}"
+    command += "".join(f" --sans-seance {d}" for d in args.sans_seance or [])
     command += f" --tirages {args.tirages} --graine {args.graine} --max-conjonctions {args.max_conjonctions}"
     if args.sans_triplets:
         command += " --sans-triplets"
@@ -3681,18 +3727,29 @@ def cmd_recherche_interactions(args: argparse.Namespace) -> int:
     if notes:
         header += ["", "Configurations A à F : " + " ; ".join(notes) + "."]
     out = _research_folder(cfg, tz)
+    freeze_path = out / interaction_render.FREEZE_FILE
+    root = cfg.paths.project_root
+    shown = freeze_path.relative_to(root) if freeze_path.is_relative_to(root) else freeze_path
+    freeze_text = _freeze_lines(result, chosen, refused, shown if chosen else None)
     files = {
-        "5_interactions.md": "\n".join(interaction_render.interactions_report(result, header, command)),
+        "5_interactions.md": "\n".join(
+            interaction_render.interactions_report(result, header, command, freeze_text)
+        ),
         "5_hypotheses.csv": interaction_render.hypotheses_csv(result),
         "5_pistes.csv": interaction_render.leads_csv(result),
         "6_sources.md": "\n".join(interaction_render.sources_report(result, header)),
         "6_sources.csv": interaction_render.sources_csv(result),
     }
+    if chosen:
+        origin = f"Phase 4 : {command} ; données {obs.digest[:16]} ; empreinte des moteurs {obs.fingerprint}."
+        files[interaction_render.FREEZE_FILE] = interaction_render.freeze_file(result, chosen, origin)
     for name, text in files.items():
         (out / name).write_text(text, encoding="utf-8-sig" if name.endswith(".csv") else "utf-8", newline="")
     provenance = {
         "commande": command,
         "formule": interactions.FORMULA_ID,
+        "seances_laissees_de_cote": list(args.sans_seance or []),
+        "candidates_au_gel": [str(block["id"]) for _, block in chosen],
         "tirages": args.tirages,
         "graine": args.graine,
         "max_conjonctions": args.max_conjonctions,
@@ -3711,7 +3768,117 @@ def cmd_recherche_interactions(args: argparse.Namespace) -> int:
         json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(f"Rapports écrits dans {out}")
+    if chosen:
+        current = _engine_fingerprint(cfg, 60)
+        if current != obs.fingerprint:
+            print(
+                f"Attention : les tables étudiées ont l'empreinte des moteurs {obs.fingerprint} ; la "
+                f"configuration actuelle (barres de 60 s) donne {current}. Gelées maintenant, les "
+                "candidates seraient jugées avec les moteurs actuels, pas ceux de leur découverte."
+            )
+        print(
+            "Candidates à juger sur les séances APRÈS leur gel (relisez-les d'abord ; rien n'est gelé "
+            f"automatiquement) : uv run fluxes confluences geler --fichier {shown}"
+        )
     return 0
+
+
+def _confluence_key(confluence: Confluence) -> tuple[str, str, str, tuple[str, ...]]:
+    """What a confluence tests, whatever its name: instrument, side, horizon and conditions."""
+    return (
+        confluence.instrument,
+        confluence.sens,
+        confluence.horizon,
+        tuple(
+            sorted(json.dumps(c.to_dict(), sort_keys=True, ensure_ascii=False) for c in confluence.conditions)
+        ),
+    )
+
+
+def _freeze_choice(
+    cfg: FluxesConfig, result: interactions.InteractionResult
+) -> tuple[list[tuple[interactions.Lead, dict[str, Any]]], list[str]]:
+    """The candidates of the rule (``interactions.freeze_shortlist``), each checked as the freeze checks it
+    (format and vocabulary) and against the register (never one already frozen, whatever its name); the
+    first FREEZE_MAX kept. Returns them with the reasons of the ones set aside."""
+    settings = cfg.confluences
+    days = cfg.discovery.prospective_days
+    if not settings.min_evaluation_days <= days <= settings.max_evaluation_days:
+        return [], [
+            f"prospective_days {days} hors des bornes de config/confluences.yaml "
+            f"({settings.min_evaluation_days} à {settings.max_evaluation_days}) : aucune candidate"
+        ]
+    position = cfg.discovery.position
+    vocabulary = _confluence_vocabulary(cfg)
+    register, problems = _read_register(cfg.paths.project_root / settings.register_file)
+    if problems:
+        return [], ["registre des confluences gelées illisible : aucune candidate"]
+    frozen = {_confluence_key(f.confluence) for f in register}
+    chosen: list[tuple[interactions.Lead, dict[str, Any]]] = []
+    refused: list[str] = []
+    for lead in interactions.freeze_shortlist(result):
+        if len(chosen) >= interactions.FREEZE_MAX:
+            break
+        block = interaction_render.freeze_item(result, lead, result.obs.instrument, position, days)
+        try:
+            confluence = parse_confluence(block, settings.default_evaluation_days, position)
+        except ValueError as exc:
+            refused.append(f"{block['id']} : {exc}")
+            continue
+        found = confluence_problems(confluence, vocabulary, settings)
+        if found:
+            refused.append(f"{block['id']} : " + " ; ".join(found))
+        elif _confluence_key(confluence) in frozen:
+            refused.append(f"{block['id']} : déjà gelée (mêmes conditions, même sens, même horizon)")
+        else:
+            chosen.append((lead, block))
+    return chosen, refused
+
+
+def _freeze_lines(
+    result: interactions.InteractionResult,
+    chosen: Sequence[tuple[interactions.Lead, Mapping[str, Any]]],
+    refused: Sequence[str],
+    path: Path | None,
+) -> list[str]:
+    """Section 7 of report 5: the rule, the candidates kept and the ones set aside."""
+    lines = [
+        "Règle fixée avant de la lancer (docs/formulas/interactions_v1.md, section 12) : une piste de niveau "
+        "1 "
+        "ou 2 ; placebo de la même heure p <= 5 % ; des conditions qu'une confluence peut nommer (états, "
+        "événements du flux ES ou des moteurs options : ni mesure de la phase 2, ni configuration A à F) ; "
+        "pour une conjonction, chaque condition retirée lui fait perdre (le test du protocole gelé) ; "
+        "positive sans sa meilleure séance ; au-dessus des autres jours à la même heure ; une par groupe de "
+        f"trades ; au plus {interactions.FREEZE_MAX}, dans l'ordre des pistes ; chacune contrôlée comme au "
+        "gel et jamais une confluence déjà gelée. Rien n'est gelé automatiquement.",
+        "",
+    ]
+    if not chosen:
+        lines.append("Aucune piste ne satisfait la règle : rien n'est proposé au gel.")
+    else:
+        lines += [
+            "| Identifiant | Configuration | Sens | Horizon | Trades (séances) | Net moyen MES | Sans sa "
+            "meilleure séance | Autres jours, même heure | p même heure |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+        for lead, block in chosen:
+            t = lead.trades
+            lines.append(
+                f"| {block['id']} | {interaction_render.name(result, lead.hypothesis)} | {block['sens']} | "
+                f"{block['horizon']} | {t.count} ({t.sessions}) | {interaction_render.usd(t.mean)} | "
+                f"{interaction_render.usd(t.without_best)} | {interaction_render.usd(lead.same_hour)} | "
+                f"{interaction_render.pvalue(lead.hypothesis.hour_p)} |"
+            )
+        if path is not None:
+            lines += [
+                "",
+                f"Fichier : `{path}`. Chaque confluence gelée compte dans la correction de Holm de toutes "
+                "les confluences gelées (vos hypothèses déjà gelées comprises) : relisez et retirez avant le "
+                f"gel. Pour juger : `uv run fluxes confluences geler --fichier {path}`.",
+            ]
+    if refused:
+        lines += ["", "Écartées au contrôle du gel :", *[f"* {r}" for r in refused]]
+    return lines
 
 
 def cmd_recherche_evenements(args: argparse.Namespace) -> int:
@@ -4545,6 +4712,12 @@ def build_parser() -> argparse.ArgumentParser:
     rec_h.add_argument(
         "--empreinte", help="empreinte des moteurs étudiée, quand les tables en mêlent plusieurs"
     )
+    rec_h.add_argument(
+        "--sans-seance",
+        action="append",
+        metavar="AAAA-MM-JJ",
+        help="séance laissée de côté (à répéter pour plusieurs), par exemple une séance partielle",
+    )
     rec_h.add_argument("--graine", type=int, default=20261213, help="graine des tirages (défaut 20261213)")
     rec_h.add_argument("--coeurs", type=int, default=1, help="cœurs du processeur (défaut 1 : charge douce)")
     rec_h.add_argument("--sans-fichier", action="store_true", help="ne rien écrire dans reports/recherche")
@@ -4561,6 +4734,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rec_in.add_argument(
         "--barres", metavar="DOSSIER", help="dossier d'une « recherche orderflow » : ses mesures par barre"
+    )
+    rec_in.add_argument(
+        "--sans-seance",
+        action="append",
+        metavar="AAAA-MM-JJ",
+        help="séance laissée de côté (à répéter pour plusieurs), par exemple une séance partielle",
     )
     rec_in.add_argument(
         "--tirages", type=int, default=1999, help="tirages du placebo du décalage (défaut 1999)"

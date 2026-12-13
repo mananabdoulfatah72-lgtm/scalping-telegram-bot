@@ -46,7 +46,8 @@ from fluxes.discovery.laboratory import (
     horizon_seconds,
     spaced_rows,
 )
-from fluxes.validation.confluences import StateCondition
+from fluxes.intelligence.fusion import STREAM_SOURCES
+from fluxes.validation.confluences import EventCondition, StateCondition, is_options_source
 
 FORMULA_ID: Final = "interactions_v1"
 LEVEL: Final = event_stats.LEVEL
@@ -105,6 +106,8 @@ L1_SESSIONS: Final = 3
 L2_INCREMENT_Z: Final = 1.96
 PAIRS_PER_TRIPLET: Final = 2
 """Inside a family, the choice takes two pairs for one triplet (support only), so triplets are tested too."""
+FREEZE_MAX: Final = 5
+"""At most this many candidates in a_geler.yaml (interactions_v1, section 12)."""
 PROMISING: Final = "NIVEAU 2 - PROMETTEUSE (à valider)"
 EXPLORATORY: Final = "NIVEAU 1 - PISTE EXPLORATOIRE"
 
@@ -136,6 +139,8 @@ class InteractionSettings:
     """Literals run together (memory only: the results do not depend on it)."""
     min_history: int = 120
     """Order-flow measures: earlier bars needed before a bar can be placed in its terciles."""
+    same_hour_window: int = 900
+    """Same hour on the other days: bars starting within this many seconds of the trade's clock time."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -460,6 +465,10 @@ class Trades:
     by_session: tuple[tuple[date, int, float], ...]
     by_period: tuple[tuple[str, int, float], ...]
     positive_sessions: int
+    rows: tuple[int, ...] = ()
+    """Rows of the observations where the trades start."""
+    without_best: float = math.nan
+    """Net per trade without its best session (NaN with a single session)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -479,6 +488,20 @@ class Lead:
     """Net mean at the neighbouring horizon(s), worst of them (NaN when none is eligible)."""
     missing: tuple[str, ...]
     """For a level 1: the conditions of level 2 it does not meet."""
+    group: int = 0
+    """Its group of leads taking exactly the same trades (same side, horizon and bars), numbered in the
+    order of the leads."""
+    variants: int = 1
+    """Leads of its group."""
+    same_hour: float = math.nan
+    """Net per trade of the same side and horizon on the OTHER sessions, at the same clock time (within
+    ``same_hour_window``), averaged over its trades: what the hour alone gave on the other days."""
+    excess: float = math.nan
+    """Its net per trade minus ``same_hour``."""
+    ablation: float = math.nan
+    """Weakest increment over the conjunctions with one of its conditions removed, the test of the frozen
+    protocol (NaN for a literal alone)."""
+    ablation_z: float = math.nan
 
 
 @dataclass(frozen=True, slots=True)
@@ -627,6 +650,10 @@ def trades(
         if here.any():
             by_period.append((name, int(here.sum()), float(nets[here].mean())))
     q25, median, q75 = (float(v) for v in np.quantile(nets, (0.25, 0.5, 0.75)))
+    without_best = math.nan
+    if len(by_session) > 1:
+        _, best_count, best_total = max(by_session, key=lambda item: item[2])
+        without_best = (float(nets.sum()) - best_total) / (nets.size - best_count)
     return Trades(
         count=int(nets.size),
         sessions=len(by_session),
@@ -642,6 +669,8 @@ def trades(
         by_session=tuple(by_session),
         by_period=tuple(by_period),
         positive_sessions=sum(1 for _, _, total in by_session if total > 0),
+        rows=tuple(int(r) for r in rows.tolist()),
+        without_best=without_best,
     )
 
 
@@ -693,13 +722,18 @@ def _sub_parts(parts: tuple[int, ...]) -> list[tuple[int, ...]]:
 
 def _increment(obs: Observations, literal: int, part: int, horizon: int, side: int) -> tuple[float, float]:
     """Trades of the conjunction against the trades of its part where the conjunction does not hold."""
+    return _increment_mask(obs, literal, obs.true[:, part], horizon, side)
+
+
+def _increment_mask(
+    obs: Observations, literal: int, part: NDArray[np.bool_], horizon: int, side: int
+) -> tuple[float, float]:
+    """``_increment`` against any set of bars (``part``): increment and its Welch z."""
     starts = np.array([r.facts.bar_start_ns for r in obs.rows], dtype=np.int64)
     seconds = horizon_seconds(obs.horizons[horizon])
     eligible = obs.eligible[:, horizon]
     inside = spaced_rows(starts, obs.day_of_row, obs.true[:, literal] & eligible, seconds)
-    outside = spaced_rows(
-        starts, obs.day_of_row, obs.true[:, part] & ~obs.true[:, literal] & eligible, seconds
-    )
+    outside = spaced_rows(starts, obs.day_of_row, part & ~obs.true[:, literal] & eligible, seconds)
     a = obs.net[inside, horizon, side]
     b = obs.net[outside, horizon, side]
     a, b = a[np.isfinite(a)], b[np.isfinite(b)]
@@ -710,13 +744,50 @@ def _increment(obs: Observations, literal: int, part: int, horizon: int, side: i
     return increment, increment / error if error > 0 else math.nan
 
 
+def _ablation(
+    obs: Observations, literal: int, own: tuple[int, ...], horizon: int, side: int
+) -> tuple[float, float]:
+    """The weakest increment of a conjunction over each conjunction left when one of its conditions is
+    removed (for a pair: each condition alone), as the frozen protocol tests it; NaN when one cannot be
+    measured or for a literal alone."""
+    if len(own) < 2:
+        return math.nan, math.nan
+    worst = (math.inf, math.nan)
+    for drop in range(len(own)):
+        rest = [obs.true[:, p] for k, p in enumerate(own) if k != drop]
+        increment, z = _increment_mask(obs, literal, np.logical_and.reduce(rest), horizon, side)
+        if not math.isfinite(increment):
+            return math.nan, math.nan
+        if increment < worst[0]:
+            worst = (increment, z)
+    return worst
+
+
+def _same_hour(
+    obs: Observations, rows: Sequence[int], horizon: int, side: int, slots: NDArray[np.int64], window: int
+) -> float:
+    """Net per trade of the same side and horizon on the other sessions, at the clock time of each trade
+    (within ``window`` seconds), averaged over the trades that have such bars."""
+    nets = obs.net[:, horizon, side]
+    usable = obs.eligible[:, horizon] & np.isfinite(nets)
+    means = []
+    for r in rows:
+        near = usable & (obs.day_of_row != obs.day_of_row[r]) & (np.abs(slots - slots[r]) <= window)
+        if near.any():
+            means.append(float(nets[near].mean()))
+    return float(np.mean(means)) if means else math.nan
+
+
 def classify(
     obs: Observations,
     parts: Sequence[tuple[int, ...]],
     hypotheses: Sequence[Hypothesis],
     es: EsTerms | None,
+    slots: NDArray[np.int64] | None = None,
+    window: int = 900,
 ) -> list[Lead]:
-    """Levels 1 and 2 (the rest is counted, not listed)."""
+    """Levels 1 and 2 (the rest is counted, not listed), with their group of identical trades, the same
+    hour on the other days (when ``slots`` gives the clock time of each bar) and the ablation test."""
     by_key = {(h.literal, h.horizon, h.side): h for h in hypotheses}
     index = {p: j for j, p in enumerate(parts)}
     periods = _periods(obs)
@@ -739,14 +810,37 @@ def classify(
         neighbour = min(near_means) if near_means else math.nan
         level, missing = _level(h, t, increment, increment_z, neighbour, len(own) > 1)
         if level:
-            leads.append(Lead(h, level, t, best, increment, increment_z, neighbour, missing))
+            same = math.nan if slots is None else _same_hour(obs, t.rows, h.horizon, h.side, slots, window)
+            ablation, ablation_z = _ablation(obs, h.literal, own, h.horizon, h.side)
+            leads.append(
+                Lead(
+                    h,
+                    level,
+                    t,
+                    best,
+                    increment,
+                    increment_z,
+                    neighbour,
+                    missing,
+                    same_hour=same,
+                    excess=t.mean - same if math.isfinite(same) else math.nan,
+                    ablation=ablation,
+                    ablation_z=ablation_z,
+                )
+            )
     leads.sort(
         key=lambda lead: (
             lead.level != PROMISING,
             -lead.hypothesis.net_low if math.isfinite(lead.hypothesis.net_low) else math.inf,
         )
     )
-    return leads
+    keys = [(x.hypothesis.horizon, x.hypothesis.side, x.trades.rows) for x in leads]
+    sizes = Counter(keys)
+    numbers: dict[tuple[int, int, tuple[int, ...]], int] = {}
+    return [
+        replace(x, group=numbers.setdefault(key, len(numbers) + 1), variants=sizes[key])
+        for x, key in zip(leads, keys, strict=True)
+    ]
 
 
 def models(obs: Observations, horizons: Sequence[int]) -> list[ModelRow]:
@@ -798,6 +892,41 @@ def models(obs: Observations, horizons: Sequence[int]) -> list[ModelRow]:
     return out
 
 
+def freeze_shortlist(result: InteractionResult) -> list[Lead]:
+    """Candidates for a_geler.yaml, rule fixed before any run with it (interactions_v1, section 12): a lead
+    of level 1 or 2 whose conditions a confluence can name, at the same-hour placebo p <= 5 %, each of its
+    conditions bringing something (ablation > 0), positive without its best session and above the other
+    sessions at the same hour; one per group of identical trades, in the order of the leads. The caller
+    still checks each against the vocabulary of the freeze and keeps the first FREEZE_MAX."""
+    out: list[Lead] = []
+    taken: set[int] = set()
+    for lead in result.leads:
+        h, t = lead.hypothesis, lead.trades
+        if lead.group in taken or not h.hour_p <= LEVEL:
+            continue
+        own = result.parts[h.literal]
+        if not all(_nameable(result.obs.literals[p]) for p in own):
+            continue
+        if len(own) > 1 and not lead.ablation > 0:
+            continue
+        if not (t.without_best > 0 and lead.excess > 0):
+            continue
+        taken.add(lead.group)
+        out.append(lead)
+    return out
+
+
+def _nameable(literal: Literal) -> bool:
+    """A condition a confluence can name: a state (never a research measure of phase 2), an event of the ES
+    stream or of the options engines (never a configuration A to F, judged by its own command)."""
+    condition = literal.condition
+    if isinstance(condition, StateCondition):
+        return not condition.dimension.startswith(MEASURE_PREFIX) and condition.dimension != CONJUNCTION
+    return isinstance(condition, EventCondition) and (
+        condition.source in STREAM_SOURCES or is_options_source(condition.source)
+    )
+
+
 def _told(progress: Callable[[str, int, int], None], block: str) -> Callable[[str, int, int], None]:
     def told(name: str, done: int, total: int) -> None:
         progress(f"{block}, {name}", done, total)
@@ -835,7 +964,8 @@ def run(
     shift = _combine(event_stats.SHIFT, shifts)
     swap = _combine(event_stats.SWAP, swaps)
     hypotheses, shift, swap = _corrected(hypotheses, shift, swap)
-    leads = classify(derived, parts, hypotheses, es)
+    slots = event_stats.time_slots(derived, settings.timezone)
+    leads = classify(derived, parts, hypotheses, es, slots, interaction.same_hour_window)
     families = []
     for name in [n for n, _ in FAMILY_SETS] + [CONF]:
         members = [

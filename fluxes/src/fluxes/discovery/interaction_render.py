@@ -3,13 +3,18 @@ tables and the console lines (docs/formulas/interactions_v1.md)."""
 
 from __future__ import annotations
 
+import json
 import math
+import re
+import unicodedata
 from collections import Counter
-from collections.abc import Sequence
-from typing import Final
+from collections.abc import Mapping, Sequence
+from typing import Any, Final
 
 import numpy as np
+import yaml
 
+from fluxes.core.canonical import canonical_hash
 from fluxes.discovery.event_render import side_text
 from fluxes.discovery.event_stats import IMPOSSIBLE, LEVEL, Hypothesis, NullFamily
 from fluxes.discovery.flow_render import _csv, _fr, _p, _pct
@@ -18,6 +23,7 @@ from fluxes.discovery.interactions import (
     EXPLORATORY,
     FAMILY_SETS,
     FAMILY_TEXT,
+    FREEZE_MAX,
     L1_SESSIONS,
     L1_TRADES,
     L2_INCREMENT_Z,
@@ -29,9 +35,19 @@ from fluxes.discovery.interactions import (
     Lead,
     source,
 )
+from fluxes.discovery.lab_render import _candidate_id
+from fluxes.validation.confluences import EventCondition, StateCondition
 
 STAMP: Final = "**EXPLORATOIRE - NON VALIDÉ.**"
 TOP_EXPLORATORY: Final = 40
+
+
+def usd(value: float) -> str:
+    return _usd(value)
+
+
+def pvalue(value: float) -> str:
+    return _p(value)
 
 
 def _usd(value: float) -> str:
@@ -65,13 +81,20 @@ def _lead_row(result: InteractionResult, lead: Lead, *, missing: bool) -> str:
     increment = (
         "-" if not math.isfinite(lead.increment) else f"{_usd(lead.increment)} (z {_fr(lead.increment_z)})"
     )
+    ablation = (
+        "-" if not math.isfinite(lead.ablation) else f"{_usd(lead.ablation)} (z {_fr(lead.ablation_z)})"
+    )
     cells = [
         name(result, h),
+        f"{lead.group} ({lead.variants})",
         _family(result, h),
         side_text(h.side),
         result.obs.horizons[h.horizon],
         f"{t.count} ({t.sessions})",
         _usd(t.mean),
+        _usd(t.without_best),
+        _usd(lead.same_hour),
+        _usd(lead.excess),
         _usd(t.total),
         _usd(t.total_es),
         _pct(t.win_rate),
@@ -81,6 +104,7 @@ def _lead_row(result: InteractionResult, lead: Lead, *, missing: bool) -> str:
         f"{_p(h.p_value)} / {_p(h.q_value)} / {_p(h.family_p)}",
         _p(h.hour_p),
         increment,
+        ablation,
     ]
     if missing:
         cells.append(" ; ".join(lead.missing))
@@ -88,12 +112,24 @@ def _lead_row(result: InteractionResult, lead: Lead, *, missing: bool) -> str:
 
 
 LEAD_HEADER: Final = (
-    "| Configuration | Famille | Sens | Horizon | Trades (séances) | Net moyen MES | Total MES | Total ES "
-    "(équiv.) "
-    "| Gagnants | Facteur de profit | Pire creux | MFE / MAE (ticks) | p décalage / q / ensemble | p même "
-    "heure "
-    "| Apport sur sa meilleure partie |"
+    "| Configuration | Groupe (variantes) | Famille | Sens | Horizon | Trades (séances) | Net moyen MES | "
+    "Sans sa meilleure séance | Autres jours, même heure | Écart | Total MES | Total ES (équiv.) | Gagnants "
+    "| "
+    "Facteur de profit | Pire creux | MFE / MAE (ticks) | p décalage / q / ensemble | p même heure | Apport "
+    "sur sa meilleure partie | Chaque condition retirée (la plus faible) |"
 )
+LEAD_COLUMNS: Final = LEAD_HEADER.count("|") - 1
+
+
+def distinct(leads: Sequence[Lead]) -> list[Lead]:
+    """The first lead of each group of identical trades, in the order of the leads."""
+    seen: set[int] = set()
+    out = []
+    for lead in leads:
+        if lead.group not in seen:
+            seen.add(lead.group)
+            out.append(lead)
+    return out
 
 
 def _family_table(families: Sequence[NullFamily | None]) -> list[str]:
@@ -140,12 +176,18 @@ def chance_note(result: InteractionResult) -> str:
     )
 
 
-def interactions_report(result: InteractionResult, header: Sequence[str], command: str) -> list[str]:
-    """Report 5."""
+def interactions_report(
+    result: InteractionResult,
+    header: Sequence[str],
+    command: str,
+    freeze_text: Sequence[str] = ("Non calculées.",),
+) -> list[str]:
+    """Report 5 (``freeze_text``: section 7, the candidates of a_geler.yaml as the command chose them)."""
     obs = result.obs
     sources = Counter(source(obs.literals[j]) for j in range(result.base_literals))
     promising = [x for x in result.leads if x.level == PROMISING]
     exploratory = [x for x in result.leads if x.level == EXPLORATORY]
+    groups = distinct(exploratory)
     tested = [h for h in result.hypotheses if h.tested]
     lines = [
         "# Rapport 5 : interactions de deux et trois conditions (phase 4)",
@@ -214,13 +256,13 @@ def interactions_report(result: InteractionResult, header: Sequence[str], comman
         f"battre sa meilleure partie (z >= {_fr(L2_INCREMENT_Z)}).",
         "",
     ]
-    lines += [LEAD_HEADER, "|---" * 15 + "|"] if promising else ["Aucune.", ""]
-    lines += [_lead_row(result, x, missing=False) for x in promising]
+    lines += [LEAD_HEADER, "|---" * LEAD_COLUMNS + "|"] if promising else ["Aucune.", ""]
+    lines += [_lead_row(result, x, missing=False) for x in distinct(promising)]
     lines += [
         "",
-        f"## 5. Niveau 1 - pistes exploratoires ({len(exploratory)} ; les "
-        f"{min(TOP_EXPLORATORY, len(exploratory))} "
-        "premières, classées sur la borne basse du net moyen)",
+        f"## 5. Niveau 1 - pistes exploratoires ({len(exploratory)}, en {len(groups)} groupes de trades "
+        f"distincts ; les {min(TOP_EXPLORATORY, len(groups))} premiers groupes, classés sur la borne basse "
+        "du net moyen)",
         "",
         f"Règles : net positif sur au moins {L1_TRADES} trades et {L1_SESSIONS} séances, un des deux "
         "placebos "
@@ -230,13 +272,25 @@ def interactions_report(result: InteractionResult, header: Sequence[str], comman
         chance_note(result),
         "",
     ]
+    lines += [
+        "Groupe (variantes) : les pistes qui prennent exactement les mêmes trades (même sens, même horizon, "
+        "mêmes barres) forment un groupe ; seule la première est listée, le nombre de variantes suit. Sans "
+        "sa "
+        "meilleure séance : net par trade une fois la séance la plus favorable retirée. Autres jours, même "
+        "heure : net par trade du même sens et du même horizon sur les AUTRES séances, à "
+        f"{result.interaction_settings.same_hour_window // 60} minutes près de l'heure de chaque trade ; "
+        "l'écart est ce que la piste ajoute à l'heure seule. Chaque condition "
+        "retirée : le plus faible apport de la conjonction sur ce qui reste quand on retire une de ses "
+        "conditions (le test du protocole gelé).",
+        "",
+    ]
     if exploratory:
-        lines += [LEAD_HEADER[:-1] + " Ce qui manque |", "|---" * 16 + "|"]
-        lines += [_lead_row(result, x, missing=True) for x in exploratory[:TOP_EXPLORATORY]]
+        lines += [LEAD_HEADER[:-1] + " Ce qui manque |", "|---" * (LEAD_COLUMNS + 1) + "|"]
+        lines += [_lead_row(result, x, missing=True) for x in groups[:TOP_EXPLORATORY]]
     else:
         lines.append("Aucune.")
-    lines += ["", "## 6. Par séance et par période (les 10 premières pistes)", ""]
-    for x in (promising + exploratory)[:10]:
+    lines += ["", "## 6. Par séance et par période (les 10 premiers groupes)", ""]
+    for x in distinct(promising + exploratory)[:10]:
         t = x.trades
         sessions = " ; ".join(f"{d.isoformat()} {n} trade(s) {_usd(v)}" for d, n, v in t.by_session)
         periods = " ; ".join(f"{p} {n} trade(s) {_usd(v)}/trade" for p, n, v in t.by_period)
@@ -245,9 +299,10 @@ def interactions_report(result: InteractionResult, header: Sequence[str], comman
             f"{obs.horizons[x.hypothesis.horizon]} : {sessions}" + (f" | {periods}" if periods else "")
         )
     negative = sum(1 for h in tested if h.net_mean < 0 and h.p_value <= LEVEL)
+    lines += ["", "## 7. Candidates au gel (a_geler.yaml)", "", *freeze_text]
     lines += [
         "",
-        "## 7. Le reste",
+        "## 8. Le reste",
         "",
         f"* {len(tested) - len(result.leads)} hypothèses testées sans être une piste (hasard, perte après "
         "coûts, "
@@ -255,7 +310,7 @@ def interactions_report(result: InteractionResult, header: Sequence[str], comman
         "négatifs, gardés dans `5_hypotheses.csv`.",
         f"* {sum(1 for h in result.hypotheses if not h.tested)} inévaluables (motif dans la colonne raison).",
         "",
-        "## 8. Limites",
+        "## 9. Limites",
         "",
         f"* {len(obs.days)} séances : le placebo de la même heure ne descend pas sous 1/{len(obs.days)}! ; "
         "une "
@@ -270,7 +325,7 @@ def interactions_report(result: InteractionResult, header: Sequence[str], comman
         "* Les mesures order flow (HAUT, BAS) sont placées dans les tiers de TOUTES les barres antérieures, "
         "jamais futures ; une barre sans mesure ou sans assez d'historique reste inconnue.",
         "",
-        "## 9. Reproduire",
+        "## 10. Reproduire",
         "",
         f"`{command}` (mêmes tables, même graine : mêmes nombres).",
         "",
@@ -396,6 +451,8 @@ def hypotheses_csv(result: InteractionResult) -> str:
 def leads_csv(result: InteractionResult) -> str:
     header = [
         "niveau",
+        "groupe",
+        "variantes",
         "configuration",
         "famille",
         "taille",
@@ -404,6 +461,9 @@ def leads_csv(result: InteractionResult) -> str:
         "trades",
         "seances",
         "net_moyen_mes",
+        "sans_meilleure_seance",
+        "autres_jours_meme_heure",
+        "ecart_meme_heure",
         "total_mes",
         "total_es_equivalent",
         "gagnants",
@@ -422,6 +482,8 @@ def leads_csv(result: InteractionResult) -> str:
         "apport",
         "apport_z",
         "horizon_voisin",
+        "retrait_le_plus_faible",
+        "retrait_z",
         "par_seance",
         "par_periode",
         "manque",
@@ -432,6 +494,8 @@ def leads_csv(result: InteractionResult) -> str:
         rows.append(
             [
                 x.level,
+                x.group,
+                x.variants,
                 name(result, h),
                 _family(result, h),
                 _size(result, h),
@@ -440,6 +504,9 @@ def leads_csv(result: InteractionResult) -> str:
                 t.count,
                 t.sessions,
                 t.mean,
+                t.without_best,
+                x.same_hour,
+                x.excess,
                 t.total,
                 t.total_es,
                 t.win_rate,
@@ -456,6 +523,8 @@ def leads_csv(result: InteractionResult) -> str:
                 x.increment,
                 x.increment_z,
                 x.neighbour,
+                x.ablation,
+                x.ablation_z,
                 " ; ".join(f"{d.isoformat()}:{n}:{v:.2f}" for d, n, v in t.by_session),
                 " ; ".join(f"{p}:{n}:{v:.2f}" for p, n, v in t.by_period),
                 " ; ".join(x.missing),
@@ -519,17 +588,114 @@ def console_lines(result: InteractionResult) -> list[str]:
                 f"niveau 1 : {fam.exploratory}"
             )
     promising = sum(1 for x in result.leads if x.level == PROMISING)
+    groups = distinct(result.leads)
     out.append(
-        f"  Niveau 3 (validées) : 0 ; niveau 2 : {promising} ; niveau 1 : {len(result.leads) - promising}"
+        f"  Niveau 3 (validées) : 0 ; niveau 2 : {promising} ; niveau 1 : {len(result.leads) - promising} ; "
+        f"{len(groups)} groupes de trades distincts"
     )
     out.append(f"  {chance_note(result)}")
-    for x in result.leads[:10]:
+    for x in groups[:10]:
         h, t = x.hypothesis, x.trades
         out.append(
-            f"  {x.level.split(' - ')[0]} | {name(result, h)} {side_text(h.side)} "
-            f"{result.obs.horizons[h.horizon]} : "
-            f"{t.count} trades ({t.sessions} séances), net {_usd(t.mean)}/trade, facteur de profit "
-            f"{_pf(t.profit_factor)}, p {_p(h.p_value)}, ensemble {_p(h.family_p)}, même heure {_p(h.hour_p)}"
-            + (f" ; manque : {', '.join(x.missing)}" if x.missing else "")
+            f"  {x.level.split(' - ')[0]} | groupe {x.group} ({x.variants} variante(s)) | {name(result, h)} "
+            f"{side_text(h.side)} {result.obs.horizons[h.horizon]} : "
+            f"{t.count} trades ({t.sessions} séances), net {_usd(t.mean)}/trade, sans sa meilleure séance "
+            f"{_usd(t.without_best)}, autres jours même heure {_usd(x.same_hour)} (écart {_usd(x.excess)}), "
+            f"facteur de profit {_pf(t.profit_factor)}, p {_p(h.p_value)}, ensemble {_p(h.family_p)}, même "
+            f"heure {_p(h.hour_p)}" + (f" ; manque : {', '.join(x.missing)}" if x.missing else "")
         )
     return out
+
+
+# ------------------------------------------------------------------------------------------- freeze file
+FREEZE_FILE: Final = "a_geler.yaml"
+
+
+def freeze_conditions(result: InteractionResult, lead: Lead) -> list[StateCondition | EventCondition]:
+    """The conditions of a lead, as a confluence names them (the caller kept only nameable leads)."""
+    out: list[StateCondition | EventCondition] = []
+    for p in result.parts[lead.hypothesis.literal]:
+        condition = result.obs.literals[p].condition
+        if isinstance(condition, StateCondition | EventCondition):
+            out.append(condition)
+    return out
+
+
+def freeze_id(conditions: Sequence[StateCondition | EventCondition], side: str, horizon: str) -> str:
+    """A condition alone: the identifier of the laboratory (the same hypothesis keeps one name). Two or
+    three: P4-, their words, the side, the horizon and six characters of the digest of all of them."""
+    if len(conditions) == 1:
+        return _candidate_id(conditions[0], side, horizon)
+
+    def ascii_upper(text: str) -> str:
+        return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii").upper()
+
+    content = sorted(json.dumps(c.to_dict(), sort_keys=True, ensure_ascii=False) for c in conditions)
+    digest = canonical_hash({"conditions": content, "sens": side, "horizon": horizon})[:6]
+    tail = f"-{side}-{re.sub(r'[^A-Z0-9]', '', ascii_upper(horizon))}-{digest}"
+    words = " ".join(
+        f"{c.source.partition(' ')[2]} {c.kind}" if isinstance(c, EventCondition) else c.value
+        for c in conditions
+    )
+    head = re.sub(r"[^A-Z0-9]+", "-", ascii_upper("P4 " + words)).strip("-")[: 40 - len(tail)].rstrip("-")
+    return head + tail
+
+
+def freeze_item(
+    result: InteractionResult, lead: Lead, instrument: str, position: str, days: int
+) -> dict[str, Any]:
+    """One confluence in the format of ``fluxes confluences geler --fichier`` (protocol confluences_v2)."""
+    h = lead.hypothesis
+    conditions = freeze_conditions(result, lead)
+    side, horizon = side_text(h.side), result.obs.horizons[h.horizon]
+    label = " ET ".join(c.label for c in conditions)
+    return {
+        "id": freeze_id(conditions, side, horizon),
+        "hypothese": (
+            f"Exploratoire, issue de la phase 4 (séances déjà vues, jamais validée) : {label} serait suivi, "
+            f"à {horizon}, d'un résultat net de {side} (1 {position}, coûts compris) meilleur qu'aux barres "
+            "sans lui, chacune de ses conditions apportant quelque chose."
+        ),
+        "instrument": instrument,
+        "position": position,
+        "sens": side,
+        "horizon": horizon,
+        "jours_evaluation": days,
+        "conditions": [c.to_dict() for c in conditions],
+    }
+
+
+def freeze_file(
+    result: InteractionResult, chosen: Sequence[tuple[Lead, Mapping[str, Any]]], origin: str
+) -> str:
+    """The YAML of the candidates, each with what was observed, for ``fluxes confluences geler``."""
+    items = []
+    for lead, block in chosen:
+        t, h = lead.trades, lead.hypothesis
+        observed = (
+            f"{t.count} trades sur {t.sessions} séances, net {_usd(t.mean)}/trade, sans sa meilleure séance "
+            f"{_usd(t.without_best)}, autres jours à la même heure {_usd(lead.same_hour)}, p décalage "
+            f"{_p(h.p_value)}, p même heure {_p(h.hour_p)}, p ensemble {_p(h.family_p)}"
+        )
+        items.append(
+            f"  # Observé (EXPLORATOIRE, {lead.level}) : {observed}\n"
+            + "\n".join(
+                ("  - " if i == 0 else "    ") + line
+                for i, line in enumerate(
+                    yaml.safe_dump(dict(block), allow_unicode=True, sort_keys=False, width=100).splitlines()
+                )
+            )
+        )
+    header = (
+        "# Candidates au gel de la phase 4 (EXPLORATOIRES), au format du gel (protocole confluences_v2).\n"
+        f"# Choisies par la règle fixée d'avance (docs/formulas/interactions_v1.md, section 12), au plus "
+        f"{FREEZE_MAX}, parmi des milliers d'hypothèses décrites sur les mêmes séances : ce sont des\n"
+        "# hypothèses à juger, jamais des signaux.\n"
+        f"# {origin}\n"
+        "# Chaque confluence gelée compte dans la correction de Holm de TOUTES les confluences gelées :\n"
+        "# retirez avant le gel celles que vous ne voulez pas juger. Une confluence gelée ne se modifie "
+        "plus.\n"
+        "# Pour les juger sur les séances APRÈS le jour du gel (date de New York) :\n"
+        "#   uv run fluxes confluences geler --fichier <ce fichier>\n"
+    )
+    return header + "confluences:\n" + "\n".join(items) + "\n"

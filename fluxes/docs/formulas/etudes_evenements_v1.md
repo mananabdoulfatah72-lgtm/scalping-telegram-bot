@@ -261,3 +261,9 @@ Règle de lecture, fixée avant toute donnée : données parmi les 5 % d'arrange
 >= 0,95) sur toutes les barres mais plus sur les heures communes : la couverture explique le déficit et le
 placebo se lit sur les heures communes ; toujours parmi les plus calmes : la couverture ne l'explique pas.
 Sorties : `4bis_diagnostic_heure.md`, `4bis_diagnostic_heure.csv`, `provenance.json`.
+
+`--sans-seance AAAA-MM-JJ` (répétable, comme pour `recherche interactions`) retire une séance AVANT tout
+calcul : par exemple pour vérifier, une fois une séance partielle mise de côté, que le placebo se comporte
+comme attendu sur toutes les barres des séances restantes. Une date absente des tables, mal écrite, ou qui
+ne laisse aucune séance est refusée ; le rapport et `provenance.json` disent quelles séances ont été
+laissées de côté.

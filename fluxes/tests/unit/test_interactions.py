@@ -7,17 +7,20 @@ import json
 import math
 import random
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 from discovery_synthetic import market, row, sessions, write_table
 from fluxes import cli
 from fluxes.discovery import event_stats
 from fluxes.discovery import interactions as it
-from fluxes.discovery.dataset import Observations, build
+from fluxes.discovery.dataset import Literal, Observations, build
 from fluxes.discovery.flow_dimensions import SIGNED, DimensionRow, Variable
+from fluxes.validation.confluences import StateCondition
 
 ROOT = Path(__file__).resolve().parents[2]
 PLANTED = "volatilite = FORTE ET événement orderflow/ABSORPTION_POTENTIELLE/BID"
@@ -123,6 +126,14 @@ def test_the_planted_interaction_is_promising_and_its_parts_bring_nothing_more()
     t = lead.trades
     assert t.total == pytest.approx(t.mean * t.count) and 0 <= t.win_rate <= 1 and t.profit_factor > 1
     assert sum(n for _, n, _ in t.by_session) == t.count
+    # v2: each condition removed costs it something, it beats the same hour on the other days, it holds
+    # without its best session, and the arithmetic of that last figure
+    assert 0 < lead.ablation <= lead.increment + 1e-9
+    assert math.isfinite(lead.same_hour) and lead.excess == pytest.approx(t.mean - lead.same_hour)
+    assert lead.excess > 0
+    _, best_count, best_total = max(t.by_session, key=lambda item: item[2])
+    assert t.without_best == pytest.approx((t.total - best_total) / (t.count - best_count))
+    assert len(t.rows) == t.count and list(t.rows) == sorted(t.rows)
     # a conjunction of the absorption with a structure that changes nothing is not promising
     for x in promising:
         name = it.label(result.obs, result.parts[x.hypothesis.literal])
@@ -130,6 +141,54 @@ def test_the_planted_interaction_is_promising_and_its_parts_bring_nothing_more()
     # the order flow (family B) brings information that ES alone (A) does not have, out of session
     by = {(m.family, m.horizon): m.correlation for m in result.models}
     assert any(by[("B", h)] > by[("A", h)] for h in result.obs.horizons)
+
+
+def test_leads_taking_the_same_trades_form_one_group() -> None:
+    obs = observations(30.0)
+    j = next(k for k, lit in enumerate(obs.literals) if lit.condition.label == "volatilite = FORTE")
+    twin = Literal(StateCondition("volatilite_copie", "FORTE"), "volatilite", "etat:volatilite_copie")
+    obs = replace(
+        obs,
+        literals=(*obs.literals, twin),
+        true=np.column_stack([obs.true, obs.true[:, j]]),
+        known=np.column_stack([obs.known, obs.known[:, j]]),
+    )
+    result = it.run(obs, settings(), it.InteractionSettings(min_bars=10))
+    copy = len(obs.literals) - 1
+    planted = next(
+        x
+        for x in result.leads
+        if x.level == it.PROMISING and it.label(result.obs, result.parts[x.hypothesis.literal]) == PLANTED
+    )
+    h = planted.hypothesis
+    twins = [
+        x
+        for x in result.leads
+        if copy in result.parts[x.hypothesis.literal]
+        and len(result.parts[x.hypothesis.literal]) == 2
+        and (x.hypothesis.horizon, x.hypothesis.side) == (h.horizon, h.side)
+    ]
+    assert twins and twins[0].group == planted.group and planted.variants >= 2
+    keys = {(x.hypothesis.horizon, x.hypothesis.side, x.trades.rows): x.group for x in result.leads}
+    assert len(set(keys.values())) == len(keys)  # one number per set of trades, one set per number
+    assert [x.group for x in result.leads[:1]] == [1]
+
+
+def test_the_same_hour_is_read_on_the_other_days_only() -> None:
+    rows = [
+        row(day, minute, buy=0.0, sell=10.0 if minute < 30 else -10.0, move=0)
+        for day in sessions(3)
+        for minute in range(60)
+    ]
+    obs = build(rows, "ES", None, True)
+    slots = event_stats.time_slots(obs, "America/New_York")
+    early = next(i for i, r in enumerate(obs.rows) if r.facts.day == obs.days[0] and slots[i] == slots[5])
+    late = next(i for i, r in enumerate(obs.rows) if r.facts.day == obs.days[0] and slots[i] == slots[45])
+    assert it._same_hour(obs, [early], 0, 1, slots, 900) == pytest.approx(10.0)
+    assert it._same_hour(obs, [late], 0, 1, slots, 900) == pytest.approx(-10.0)
+    assert it._same_hour(obs, [early, late], 0, 1, slots, 900) == pytest.approx(0.0)
+    alone = build(rows[:60], "ES", None, True)  # a single session: no other day, nothing to compare
+    assert math.isnan(it._same_hour(alone, [5], 0, 1, event_stats.time_slots(alone, "America/New_York"), 900))
 
 
 def test_chance_alone_gives_no_promising_configuration() -> None:
@@ -203,6 +262,13 @@ def test_the_command_writes_reports_5_and_6(project: Path, capsys: pytest.Captur
     assert cli.main(["recherche", "interactions", "--coeurs", "0"]) == 1
     assert cli.main(["recherche", "interactions", "--barres", str(project / "nulle_part")]) == 1
     assert "Dossier sans barres mesurées" in capsys.readouterr().out
+    assert cli.main(["recherche", "interactions", "--sans-seance", "2030-01-01", "--sans-fichier"]) == 1
+    assert "pas de séance le 2030-01-01" in capsys.readouterr().out
+    assert cli.main(["recherche", "interactions", "--sans-seance", "hier", "--sans-fichier"]) == 1
+    assert "date AAAA-MM-JJ attendue" in capsys.readouterr().out
+    first = sessions(6)[0].isoformat()
+    assert cli.main(["recherche", "heure", "--sans-seance", first, "--sans-fichier"]) == 0
+    assert "de 5 séance(s)" in capsys.readouterr().out
     assert cli.main(["recherche", "interactions", "--tirages", "999", "--sans-fichier"]) == 0
     out = capsys.readouterr().out
     assert "Niveau 3 (validées) : 0" in out and "conjonctions" in out
@@ -214,9 +280,22 @@ def test_the_command_writes_reports_5_and_6(project: Path, capsys: pytest.Captur
     for title in ("## 2. Ce que le hasard donne", "## 3. Niveau 3", "## 4. Niveau 2", "## 5. Niveau 1"):
         assert title in report
     assert "Repère du hasard" in report.split("## 5. Niveau 1")[1]
-    assert "il ne compte pas dans les niveaux" in report.split("## 8. Limites")[1]
+    assert "il ne compte pas dans les niveaux" in report.split("## 9. Limites")[1]
     assert "## 2. Valeur ajoutée hors séance" in (folder / "6_sources.md").read_text(encoding="utf-8")
     leads = (folder / "5_pistes.csv").read_text(encoding="utf-8-sig").splitlines()
-    assert leads[0].startswith("niveau;configuration;famille") and len(leads) > 1
+    assert leads[0].startswith("niveau;groupe;variantes;configuration;famille") and len(leads) > 1
     provenance = json.loads((folder / "provenance.json").read_text(encoding="utf-8"))
     assert provenance["formule"] == it.FORMULA_ID and provenance["coeurs_calcul"] == 1
+    assert "## 7. Candidates au gel" in report and "groupes de trades distincts" in report
+    # the candidates are written in the format of the freeze, and the freeze accepts them as they are
+    freeze = folder / "a_geler.yaml"
+    items = yaml.safe_load(freeze.read_text(encoding="utf-8"))["confluences"]
+    assert 1 <= len(items) <= it.FREEZE_MAX and provenance["candidates_au_gel"] == [i["id"] for i in items]
+    assert any(len(i["conditions"]) == 2 for i in items)
+    assert cli.main(["confluences", "geler", "--fichier", str(freeze)]) == 0
+    capsys.readouterr()
+    # once frozen, a later run never proposes them again: they are set aside as already frozen
+    assert cli.main(["recherche", "interactions", "--tirages", "999", "--sans-fichier"]) == 0
+    out = capsys.readouterr().out
+    assert f"écartées au contrôle du gel : {len(items)}" in out
+    assert not any(f"    {i['id']} :" in out for i in items)

@@ -2,6 +2,23 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-13 - Phase 4 v2 : groupes de trades, référence de la même heure, --sans-seance, candidates au gel
+
+- Groupes : les pistes qui prennent exactement les mêmes trades (même sens, même horizon, mêmes barres)
+  forment un groupe ; le rapport 5 et la console montrent la première de chaque groupe et son nombre de
+  variantes, `5_pistes.csv` les garde toutes.
+- Par piste : net par trade sans sa meilleure séance ; net des AUTRES séances à 15 minutes près de l'heure
+  de chaque trade (ce que l'heure seule a donné ailleurs) et l'écart ; pour une conjonction, le plus faible
+  apport quand on retire une de ses conditions (le test du protocole gelé).
+- `--sans-seance AAAA-MM-JJ` (répétable) pour `recherche interactions` et `recherche heure` : séance retirée
+  avant tout calcul (une séance partielle, par exemple) ; date absente ou mal écrite refusée.
+- `a_geler.yaml` : au plus cinq candidates choisies par une règle fixée d'avance (`interactions_v1`,
+  section 12), contrôlées comme au gel et jamais une confluence déjà gelée ; rien n'est gelé
+  automatiquement. Rapport 5 : nouvelle section 7 (candidates), sections suivantes renumérotées.
+- Mêmes tirages, mêmes niveaux : les hypothèses, les placebos et les niveaux 1 et 2 ne changent pas.
+- Tests : `tests/unit/test_interactions.py` (12 tests). Fiche : `docs/formulas/interactions_v1.md`
+  (sections 1, 6, 10 à 12).
+
 ## 2026-12-13 - Phase 4 : interactions par deux et par trois, familles de sources A à H (fluxes recherche interactions)
 
 - `fluxes.discovery.interactions` : conditions seules, paires et triplets choisis sur leur seul support
