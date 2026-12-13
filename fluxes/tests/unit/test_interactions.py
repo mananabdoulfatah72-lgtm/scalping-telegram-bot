@@ -3,6 +3,7 @@ over the whole family, the levels, the order-flow measures placed without the fu
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import random
@@ -16,7 +17,8 @@ import yaml
 
 from discovery_synthetic import market, row, sessions, write_table
 from fluxes import cli
-from fluxes.discovery import event_stats
+from fluxes.discovery import event_stats, flow_render
+from fluxes.discovery import flow_dimensions as fd
 from fluxes.discovery import interactions as it
 from fluxes.discovery.dataset import Literal, Observations, build
 from fluxes.discovery.flow_dimensions import SIGNED, DimensionRow, Variable
@@ -299,3 +301,44 @@ def test_the_command_writes_reports_5_and_6(project: Path, capsys: pytest.Captur
     out = capsys.readouterr().out
     assert f"écartées au contrôle du gel : {len(items)}" in out
     assert not any(f"    {i['id']} :" in out for i in items)
+
+
+def test_the_command_reads_the_bar_measures_without_a_session(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    table = market(sessions(6), 30.0, bars=60)
+    write_table(project / "reports" / "resultats" / "fusion_rejeu_tout.csv", table)
+    obs = build(table, "ES", None, True)
+    rng = random.Random(4)
+    rows = [
+        DimensionRow(
+            "ESZ6",
+            r.facts.day,
+            r.facts.bar_start_ns,
+            i % 60,
+            i % 60,
+            None,
+            None,
+            True,
+            {v.name: rng.gauss(0.0, 1.0) for v in fd.VARIABLES},
+        )
+        for i, r in enumerate(obs.rows)
+    ]
+    folder = project / "reports" / "recherche" / "mesures"
+    folder.mkdir(parents=True)
+    raw = flow_render.rows_csv(rows, "America/New_York").encode("utf-8")
+    (folder / cli.RESEARCH_BARS_FILE).write_bytes(raw)
+    provenance = {
+        "formule": fd.FORMULA_ID,
+        "barre_s": 60,
+        "barres": len(rows),
+        "sha256_par_barre": hashlib.sha256(raw).hexdigest(),
+    }
+    (folder / "provenance.json").write_text(json.dumps(provenance), encoding="utf-8")
+    first = sessions(6)[0].isoformat()
+    command = ["recherche", "interactions", "--barres", str(folder), "--sans-seance", first, "--sans-fichier"]
+    assert cli.main(command) == 0
+    out = capsys.readouterr().out
+    kept = len(obs.rows) - sum(1 for r in obs.rows if r.facts.day == sessions(6)[0])
+    assert f"Interactions sur {kept} barres de 5 séance(s)" in out
+    assert f"{kept} barres appariées sur {kept}" in out and "Niveau 3 (validées) : 0" in out

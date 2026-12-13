@@ -193,7 +193,7 @@ ici, 4 s pour 1763 pistes sur deux horizons (un cœur).
 | Doublons montrés comme une seule observation | `classify` (groupes), `distinct` | une copie d'une condition tombe dans le même groupe (test) |
 | Référence de l'heure sur les autres jours | `_same_hour` | un effet de l'heure seule est retrouvé, une séance seule ne donne rien (test) |
 | Le retrait de chaque condition, comme au gel | `_ablation` | la paire plantée perd à chaque retrait (test) |
-| Séance partielle laissée de côté sans toucher aux règles | `--sans-seance`, `_studied_observations` | date absente ou mal écrite refusée (test) |
+| Séance partielle laissée de côté sans toucher aux règles | `--sans-seance`, `_studied_observations` | date absente ou mal écrite refusée ; avec `--barres`, les tiers se forment sans la séance retirée (tests) |
 | Gel jamais automatique, règle fixée d'avance | `freeze_shortlist`, `_freeze_choice` | `a_geler.yaml` accepté tel quel par le gel ; une confluence gelée n'est plus proposée (test) |
 
 ## 11. Limites
