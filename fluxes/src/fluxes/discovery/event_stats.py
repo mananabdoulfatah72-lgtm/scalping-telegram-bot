@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from typing import Final
 
@@ -61,6 +61,8 @@ from fluxes.discovery.laboratory import (
 FloatArray = NDArray[np.float64]
 IntArray = NDArray[np.int64]
 BoolArray = NDArray[np.bool_]
+Progress = Callable[[str, int, int], None]
+"""A placebo's name, the draws done and the draws to do: told as the draws go (display only)."""
 
 FORMULA_ID: Final = "etudes_evenements_v1"
 LEVEL: Final = 0.05
@@ -400,8 +402,11 @@ def _null(
     exact: bool,
     observed: FloatArray,
     candidate: BoolArray,
+    total: int = 0,
+    progress: Progress | None = None,
 ) -> _Null:
-    """One placebo over the family: p-values, max-T and calibration, the draws read once."""
+    """One placebo over the family: p-values, max-T and calibration, the draws read once. ``progress``
+    hears the draws done out of ``total`` (display only)."""
     k = observed.size
     iterator = iter(batches)
     head: list[FloatArray] = []
@@ -434,6 +439,7 @@ def _null(
     hits: list[IntArray] = []
     maxima: list[FloatArray] = []
     rest = (differences(tensors, orders) for orders in iterator)
+    done = 0
     for block in itertools.chain(head, rest):
         ok = np.isfinite(block)
         exceed += ((block >= observed - TOLERANCE) & ok).sum(axis=0)
@@ -444,6 +450,9 @@ def _null(
         else:
             maxima.append(np.full(block.shape[0], -np.inf))
         hits.append((sub > threshold[columns]).sum(axis=1).astype(np.int64))
+        done += block.shape[0]
+        if progress is not None:
+            progress(name, done, total)
     max_z = np.concatenate(maxima) if maxima else np.zeros(0)
     per_draw = np.concatenate(hits) if hits else np.zeros(0, dtype=np.int64)
     draws = int(max_z.size)
@@ -576,8 +585,14 @@ def _reason(bars: int, absent: int, sessions: int) -> str:
     return ""
 
 
-def run(obs: Observations, settings: EventSettings, stop_ticks: int | None = None) -> EventResult:
-    """Every hypothesis of ``obs`` (its literals, both sides, its horizons) with both placebos."""
+def run(
+    obs: Observations,
+    settings: EventSettings,
+    stop_ticks: int | None = None,
+    progress: Progress | None = None,
+) -> EventResult:
+    """Every hypothesis of ``obs`` (its literals, both sides, its horizons) with both placebos; ``progress``
+    hears how far each placebo is (display only: the results do not depend on it)."""
     literals, horizons, sides = len(obs.literals), len(obs.horizons), len(SIDES)
     k = literals * horizons * sides
     tensors = _tensors(obs)
@@ -592,7 +607,20 @@ def run(obs: Observations, settings: EventSettings, stop_ticks: int | None = Non
         for j in range(k)
     ]
     candidate = np.array([not r for r in reasons], dtype=bool) & np.isfinite(observed)
-    shift = _null(SHIFT, tensors, _shift_batches(obs, settings), False, observed, candidate) if k else None
+    shift = (
+        _null(
+            SHIFT,
+            tensors,
+            _shift_batches(obs, settings),
+            False,
+            observed,
+            candidate,
+            settings.draws,
+            progress,
+        )
+        if k
+        else None
+    )
     tested = shift.usable if shift is not None else np.zeros(k, dtype=bool)
     swap: _Null | None = None
     note = ""
@@ -603,7 +631,7 @@ def run(obs: Observations, settings: EventSettings, stop_ticks: int | None = Non
         table, column = swap_table(obs, time_slots(obs, settings.timezone))
         perms, exact = permutations(days, settings)
         batches = _swap_batches(obs, table, column, perms, settings.batch)
-        swap = _null(SWAP, tensors, batches, exact, observed, tested)
+        swap = _null(SWAP, tensors, batches, exact, observed, tested, perms.shape[0], progress)
     hour_q = swap.q if swap is not None else [math.nan] * k
     net_low, net_high, gap_low, gap_high = _bootstrap(sessions, carrying, settings)
     loso = _left_out(sessions)

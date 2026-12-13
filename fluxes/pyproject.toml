@@ -24,6 +24,7 @@ dependencies = [
     "python-dotenv>=1.1",
     "tzdata>=2025.2",   # IANA time zones: mandatory on Windows (zoneinfo has no system database there)
     "numpy>=2.3",       # discovery engine (fluxes.discovery): vectorised search over the fusion tables
+    "threadpoolctl>=3.5",  # caps numpy's calculation threads in the long research runs (PC kept cool)
 ]
 
 [project.optional-dependencies]
@@ -110,3 +111,7 @@ warn_unreachable = true
 mypy_path = "src"
 packages = ["fluxes"]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["threadpoolctl"]  # ships no type information
+ignore_missing_imports = true

@@ -16,9 +16,11 @@ import shutil
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
+from threadpoolctl import threadpool_info
 
 from discovery_synthetic import (
     ABSORBED,
@@ -171,6 +173,18 @@ def test_the_placebo_and_the_family_correction_by_brute_force() -> None:
         assert h.family_p == pytest.approx((1 + (top >= h.z - 1e-9).sum()) / (1 + draws))
     assert result.shift is not None and result.shift.draws == draws and result.shift.tested == 4
     assert result.swap is not None and result.swap.exact and result.swap.draws == 2
+
+
+def test_the_progress_is_told_and_changes_nothing() -> None:
+    obs = observations(planted(sessions(5), 30, 4.0))
+    heard: list[tuple[str, int, int]] = []
+    told = event_stats.run(obs, settings(150), progress=lambda *call: heard.append(call))
+    silent = event_stats.run(obs, settings(150))
+    assert event_render.hypotheses_csv(told) == event_render.hypotheses_csv(silent)
+    assert event_render.draws_csv(told) == event_render.draws_csv(silent)
+    last = {name: (done, total) for name, done, total in heard}
+    assert last == {event_stats.SHIFT: (150, 150), event_stats.SWAP: (120, 120)}
+    assert all(0 < done <= total for _, done, total in heard)
 
 
 def test_the_draws_do_not_depend_on_their_batches_and_repeat_with_the_seed() -> None:
@@ -412,6 +426,16 @@ def test_the_reports_the_tables_and_the_frozen_hypotheses() -> None:
 
 
 # ------------------------------------------------------------------------------------------- CLI
+def test_the_progress_line(capsys: pytest.CaptureFixture[str]) -> None:
+    quiet = cli._progress_printer(every=3600.0)
+    quiet("décalage dans la séance", 10, 40)
+    assert capsys.readouterr().out == ""
+    show = cli._progress_printer(every=0.0)
+    show("décalage dans la séance", 10, 40)
+    line = capsys.readouterr().out
+    assert line.startswith("  ... placebo « décalage dans la séance » : 25 % des tirages (")
+
+
 @pytest.fixture
 def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     shutil.copytree(ROOT / "config", tmp_path / "config")
@@ -423,7 +447,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def test_cli_writes_reports_3_and_4_and_reads_the_frozen_hypotheses(
-    project: Path, capsys: pytest.CaptureFixture[str]
+    project: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert cli.main(["recherche", "evenements"]) == 1
     assert "Aucune table de fusion" in capsys.readouterr().out
@@ -431,9 +455,23 @@ def test_cli_writes_reports_3_and_4_and_reads_the_frozen_hypotheses(
     write_table(table, planted(sessions(6), 60, 30.0))
     assert cli.main(["recherche", "evenements", "--tirages", "10"]) == 1
     assert "--tirages : au moins 999" in capsys.readouterr().out
+    assert cli.main(["recherche", "evenements", "--coeurs", "0"]) == 1
+    assert "--coeurs : au moins 1" in capsys.readouterr().out
+    # the calculation runs on one core by default: numpy's matrix products are held to one thread
+    threads: list[int] = []
+    computed = event_stats.run
+
+    def watched(*args: Any, **kwargs: Any) -> event_stats.EventResult:
+        threads.extend(i["num_threads"] for i in threadpool_info() if i["user_api"] == "blas")
+        return computed(*args, **kwargs)
+
+    monkeypatch.setattr(event_stats, "run", watched)
     assert cli.main(["recherche", "evenements", "--tirages", "999", "--sans-fichier"]) == 0
     out = capsys.readouterr().out
     assert "EXPLORATOIRE - NON VALIDÉ" in out and "999 tirages du placebo, aucun rejeu" in out
+    assert "  Calcul sur 1 cœur du processeur (charge limitée : le PC reste frais)" in out
+    assert threads and set(threads) == {1}
+    monkeypatch.setattr(event_stats, "run", computed)
     assert not (project / "reports" / "recherche").exists()
     # by default: 20 draws per hypothesis, at least 9999 (enough for Benjamini-Hochberg to retain one alone)
     assert cli.main(["recherche", "evenements", "--sans-fichier"]) == 0

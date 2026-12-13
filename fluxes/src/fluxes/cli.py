@@ -43,6 +43,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Final, TextIO
 
+from threadpoolctl import threadpool_limits
+
 from fluxes import __version__
 from fluxes.config.loader import FluxesConfig, find_project_root, load_config, load_secrets
 from fluxes.config.yaml_strict import load_yaml_file
@@ -3464,6 +3466,25 @@ def _frozen_refs(cfg: FluxesConfig) -> tuple[list[event_render.FrozenRef], str]:
     return refs, ""
 
 
+def _progress_printer(every: float = 30.0) -> Callable[[str, int, int], None]:
+    """Says how far a long calculation is, at most once every ``every`` seconds (display only)."""
+    started = time.monotonic()
+    last = started
+
+    def show(name: str, done: int, total: int) -> None:
+        nonlocal last
+        now = time.monotonic()
+        if total and now - last >= every:
+            last = now
+            print(
+                f"  ... placebo « {name} » : {100 * done // total} % des tirages "
+                f"({now - started:.0f} s écoulées)",
+                flush=True,
+            )
+
+    return show
+
+
 def cmd_recherche_evenements(args: argparse.Namespace) -> int:
     """Phase 3 of the research directive (docs/formulas/etudes_evenements_v1.md): every condition of the
     laboratory, both sides, every horizon of the event studies, on the fusion tables of the replays (no
@@ -3474,6 +3495,9 @@ def cmd_recherche_evenements(args: argparse.Namespace) -> int:
     tz = cfg.sessions.us_cash_equities.timezone
     if args.tirages is not None and args.tirages < 999:
         print("--tirages : au moins 999 (défaut : automatique, 20 par hypothèse et au moins 9999).")
+        return 1
+    if args.coeurs < 1:
+        print("--coeurs : au moins 1 (défaut 1).")
         return 1
     settings = cfg.discovery
     read = _discovery_rows(cfg, args.tables, "aucune étude d'événements")
@@ -3504,8 +3528,15 @@ def cmd_recherche_evenements(args: argparse.Namespace) -> int:
         f"Études d'événements sur {len(studied.rows)} barres de {len(studied.days)} séance(s) ({tables}) : "
         f"{hypotheses} hypothèses, {draws} tirages du placebo, aucun rejeu."
     )
+    cores = f"{args.coeurs} cœur{'s' if args.coeurs > 1 else ''}"
+    print(
+        f"  Calcul sur {cores} du processeur (charge limitée : le PC reste frais), "
+        "avancement toutes les 30 s."
+    )
     started = time.monotonic()
-    result = event_stats.run(studied, event_settings, pricing.stop_ticks)
+    # numpy's matrix products use every core by default: a sustained full load can switch a laptop off
+    with threadpool_limits(limits=args.coeurs, user_api="blas"):
+        result = event_stats.run(studied, event_settings, pricing.stop_ticks, _progress_printer())
     print(f"  calculé en {time.monotonic() - started:.0f} s.")
     frozen, frozen_note = _frozen_refs(cfg)
     if frozen_note:
@@ -3562,6 +3593,7 @@ def cmd_recherche_evenements(args: argparse.Namespace) -> int:
         "hypotheses": len(result.hypotheses),
         "testees": len(result.tested),
         "parametres": dict(event_render.provenance_parameters(result)),
+        "coeurs_calcul": args.coeurs,
         "cree_utc": format_ns_iso(now),
         "version_code": _code_version(cfg.paths.project_root),
         "version_fluxes": __version__,
@@ -4267,6 +4299,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="tirages du placebo (défaut : 20 par hypothèse, au moins 9999)",
     )
     rec_ev.add_argument("--graine", type=int, default=20261213, help="graine des tirages (défaut 20261213)")
+    rec_ev.add_argument(
+        "--coeurs",
+        type=int,
+        default=1,
+        help="cœurs du processeur pour le calcul (défaut 1 : charge douce ; mêmes résultats)",
+    )
     rec_ev.add_argument("--sans-fichier", action="store_true", help="ne rien écrire dans reports/recherche")
     rec_ev.set_defaults(func=cmd_recherche_evenements)
 

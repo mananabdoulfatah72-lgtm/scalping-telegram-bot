@@ -2,6 +2,17 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-13 - Études d'événements : calcul sur un cœur, le PC reste frais
+
+* `fluxes recherche evenements` limite les produits de matrices de numpy à un cœur du processeur
+  (`--coeurs 1` par défaut ; `--coeurs N` pour en prendre plus). Avant, le calcul prenait tous les cœurs
+  à pleine charge pendant des minutes et pouvait éteindre un portable (batterie usée, chauffe).
+* Avancement de chaque placebo affiché toutes les 30 s.
+* Même logique, mêmes tirages, mêmes résultats : seule la durée change. Nouvelle dépendance
+  `threadpoolctl` (limite les cœurs de numpy pendant le calcul seulement).
+* Tests : le calcul tourne bien sur un cœur ; résultats identiques avec ou sans l'avancement ;
+  `--coeurs 0` refusé.
+
 ## 2026-12-13 - Études d'événements renforcées : placebos nombreux, FDR et max-T (phase 3, rapports 3 et 4)
 
 * Nouvelle commande `fluxes recherche evenements [--tables ...] [--empreinte ...] [--tirages N]

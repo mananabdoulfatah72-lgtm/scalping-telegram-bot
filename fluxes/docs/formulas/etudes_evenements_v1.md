@@ -205,6 +205,12 @@ séances après son gel la jugent (`uv run fluxes confluences evaluer`).
 Les tirages ne dépendent pas de leur découpage en lots de calcul (un test le vérifie). La commande écrite
 dans les rapports redonne les mêmes nombres.
 
+**Charge du processeur.** Les produits de matrices de numpy prennent tous les cœurs par défaut : des
+minutes à pleine charge, comme un test de stress, peuvent éteindre un portable (batterie usée, chauffe).
+La commande limite donc le calcul à un cœur (`--coeurs 1` par défaut, `--coeurs N` pour en prendre plus)
+et dit où en est chaque placebo toutes les 30 s. Le nombre de cœurs ne change ni les tirages ni les
+résultats : seulement la durée.
+
 ## 10. Exigences de la directive et preuves
 
 | Exigence (section 3 de la directive) | Où |
