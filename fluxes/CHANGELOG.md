@@ -2,6 +2,17 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-13 - Recherche order flow : pas d'intervalle avec une seule séance
+
+* Avec une seule séance portant un test (par exemple `--jours` sur un seul jour), le bootstrap par
+  séances redonnait toujours la même séance : l'intervalle à 95 % se réduisait à un point [x ; x], qui
+  avait l'air certain. Il n'est plus calculé et s'affiche « - ». Il en va de même quand une variable
+  n'est mesurée que sur une des séances lues.
+* Les tirages du bootstrap restent faits : ceux du placebo qui suivent, donc les p et les q, sont
+  inchangés. Le rapport et la fiche le disent.
+* Test : une séance, puis deux séances dont une seule porte la variable (intervalle absent pour elle,
+  présent pour les autres, p identique au calcul direct).
+
 ## 2026-12-13 - Les 14 dimensions order flow (phase 2 de la directive de recherche)
 
 * Nouvelle commande `fluxes recherche orderflow [--jours ...] [--symboles ...] [--barre 60] [--tirages 5000]

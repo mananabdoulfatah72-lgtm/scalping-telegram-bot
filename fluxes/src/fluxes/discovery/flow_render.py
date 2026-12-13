@@ -288,7 +288,9 @@ def report_lines(
         "- Mouvements de clôture à clôture sans coûts ni glissement ; une corrélation n'est pas un gain.",
         "- Les horizons se recouvrent d'une barre à la suivante : les fenêtres indépendantes "
         "(paires / horizon) mesurent l'information réelle, bien plus faible que le nombre de paires.",
-        "- Intervalle par rééchantillonnage de séances entières : avec peu de séances, il est grossier.",
+        "- Intervalle par rééchantillonnage de séances entières : avec peu de séances, il est grossier et "
+        "plutôt trop étroit (il ne voit que les séances lues) ; avec une seule séance portant le test, il "
+        "n'existe pas (« - »).",
         "- Toutes les séances lues peuvent appartenir au même régime de marché : un lien vu ici peut n'être "
         "qu'un effet de la période (phase 5 : régimes).",
         "- « Séances nécessaires » suppose que l'effet observé est réel ; il est le plus souvent surestimé.",
@@ -326,7 +328,8 @@ def _multiple_testing(result: StatsResult, settings: StatsSettings) -> list[str]
         "tirages au moins aussi extrêmes) / (1 + tirages) ; plus petite p possible : "
         f"{_p(1 / (settings.draws + 1))}.",
         f"- Intervalle à 95 % : {settings.draws} rééchantillonnages des séances avec remise (bootstrap par "
-        "blocs de séances).",
+        "blocs de séances) ; aucun (« - ») quand une seule séance porte le test : rééchantillonnée, elle "
+        "redonne toujours la même valeur.",
         f"- Graine : {settings.seed} ; chaque test a son générateur (graine, numéro du test) : le rapport "
         "est reproductible.",
     ]

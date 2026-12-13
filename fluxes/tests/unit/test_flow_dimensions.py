@@ -350,6 +350,46 @@ def test_the_placebo_keeps_its_level_without_a_link_and_finds_an_injected_one() 
     assert [t.p_value for t in other.links] != [t.p_value for t in result.links]
 
 
+def test_a_single_session_carrying_a_test_gives_no_interval_and_the_same_p_values() -> None:
+    settings = fs.StatsSettings(60, 390, (1, 5, 15, 60), 400, 7, 3.0, 20)
+    rows = _random_rows(1, link=True)
+    first = rows[0].day
+    one = fs.run_statistics([r for r in rows if r.day == first], settings)
+    found = next(t for t in one.links if t.variable == "ofi_norm" and t.horizon == 5)
+    assert found.sessions == 1 and math.isfinite(found.rho) and math.isfinite(found.p_value)
+    assert all(math.isnan(t.low) and math.isnan(t.high) for t in one.links)  # never [rho ; rho]
+    assert all(math.isnan(e.low) and math.isnan(e.high) for e in one.events)
+    assert one.events and all(math.isnan(c.low) and math.isnan(c.high) for c in one.contemporaneous)
+    # Two sessions read, the variable measured on one only: still no interval for it, one for the others.
+    two = [
+        r if r.day == first else replace(r, values={**r.values, "ofi_norm": math.nan})
+        for r in rows
+        if r.day <= first + timedelta(days=1)
+    ]
+    both = fs.run_statistics(two, settings)
+    alone = next(t for t in both.links if t.variable == "ofi_norm" and t.horizon == 5)
+    assert alone.sessions == 1 and math.isnan(alone.low) and math.isnan(alone.high)
+    kept = next(t for t in both.links if t.variable == "delta_ratio" and t.horizon == 5)
+    assert kept.sessions == 2 and kept.low <= kept.rho <= kept.high
+    # Only the interval changes: the bootstrap draws are still made, so the placebo draws that follow
+    # (and every p-value) are those of before. Two sessions, the second without the variable.
+    g = np.random.default_rng(3)
+    x = g.normal(size=(2, 30))
+    y = 0.3 * x + g.normal(size=(2, 30))
+    x[1] = np.nan
+    check = fs._resample(x, y, 1, 200, np.random.default_rng([7, 1]), event=False)
+    rng = np.random.default_rng([7, 1])
+    rng.integers(0, 2, size=(200, 2))  # the bootstrap draws come first, then the placebo
+    shifts = np.arange(2, 29, dtype=np.int64)
+    null_sums = np.zeros((200, 6))
+    for s in (0, 1):
+        null_sums += fs.shifted_sums(x[s], y[s], shifts)[rng.integers(0, shifts.size, size=200)]
+    null = fs._corr(null_sums)
+    expected = (1 + int((np.abs(null) >= abs(check.observed) - 1e-12).sum())) / 201
+    assert math.isnan(check.low) and math.isnan(check.high) and check.p_value == pytest.approx(expected)
+    assert 0.05 < check.p_value < 1
+
+
 # ================================================================================================= CLI
 def _mbp(b: SyntheticBridge, t: int, bid_size: int) -> bytes:
     data = b._base("mbp", t)

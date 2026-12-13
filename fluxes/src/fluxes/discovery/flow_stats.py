@@ -37,6 +37,9 @@ FloatArray = NDArray[np.float64]
 Z_POWER: Final = NormalDist().inv_cdf(0.975) + NormalDist().inv_cdf(0.80)
 """z(0.975) + z(0.80): two-sided test at 5 %, power 80 %."""
 FDR_LEVEL: Final = 0.05
+MIN_BOOTSTRAP_SESSIONS: Final = 2
+"""Below two sessions carrying a test, resampling the sessions always returns the same one: no
+interval (rather than a zero-width one that would look certain)."""
 REACTION_SOURCES: Final = ("delta_ratio", "ofi_norm", "desequilibre_10")
 DIVERGENCES: Final = ("divergence_delta_prix", "divergence_profondeur_prix")
 
@@ -255,16 +258,14 @@ def _resample(
     observed = float(statistic(observed_sums.sum(axis=0)))
     if math.isnan(observed) or draws <= 0:
         return _Resampled(observed, math.nan, math.nan, math.nan, 0)
-    picks = rng.integers(0, sessions, size=(draws, sessions))
+    picks = rng.integers(0, sessions, size=(draws, sessions))  # drawn in every case: same p-values
     boot = statistic(observed_sums[picks].sum(axis=1))
     boot = boot[np.isfinite(boot)]
+    carrying = int((observed_sums[:, 3 if event else 0] > 0).sum())  # sessions with events / with pairs
     low, high = (
         (float(np.quantile(boot, 0.025)), float(np.quantile(boot, 0.975)))
-        if boot.size
-        else (
-            math.nan,
-            math.nan,
-        )
+        if boot.size and carrying >= MIN_BOOTSTRAP_SESSIONS
+        else (math.nan, math.nan)
     )
     shifts = np.arange(horizon + 1, n - horizon, dtype=np.int64)
     if shifts.size == 0 or not placebo:

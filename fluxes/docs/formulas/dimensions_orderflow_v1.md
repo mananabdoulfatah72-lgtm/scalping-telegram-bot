@@ -281,6 +281,11 @@ n'y a pas de seuil : une divergence minime compte autant qu'une grande.
   mouvement de sa propre barre. Il montre à quel point la variable est déjà le prix.
 * **Intervalle à 95 %** : bootstrap par blocs de séances entières, avec remise. Les sommes suffisantes de
   chaque séance sont rééchantillonnées, puis la statistique est recalculée.
+  * Il faut au moins deux séances qui portent le test : des paires pour une corrélation, des événements
+    pour une étude d'événements. Avec une seule, chaque rééchantillonnage redonne la même séance ;
+    l'intervalle n'existe pas et s'affiche « - », jamais comme un point [x ; x] qui aurait l'air certain.
+  * Les tirages du bootstrap sont faits dans tous les cas : ceux du placebo qui suivent, donc les p, ne
+    changent pas.
 * **Placebo** :
   * chaque tirage décale la variable circulairement à l'intérieur de chaque séance ;
   * le décalage est pris au hasard entre `h + 1` et `n - h - 1` barres ;
@@ -342,8 +347,8 @@ n'y a pas de seuil : une divergence minime compte autant qu'une grande.
   sont la phase 3.
 * Les horizons se recouvrent d'une barre à la suivante. Les fenêtres indépendantes, `paires / h`, mesurent
   l'information réelle.
-* Avec peu de séances, l'intervalle bootstrap est grossier, et toutes les séances peuvent appartenir au même
-  régime. Un lien peut n'être qu'un effet de la période ; les régimes sont la phase 5.
+* Avec peu de séances, l'intervalle bootstrap est grossier et plutôt trop étroit : il ne voit que les
+  séances lues. Toutes les séances peuvent aussi appartenir au même régime. Un lien peut n'être qu'un effet de la période ; les régimes sont la phase 5.
 * Un lien d'amplitude prévoit la volatilité, pas la direction. Le placebo garde les valeurs mais pas leur
   heure : la saisonnalité intrajournalière commune ou le regroupement de la volatilité suffisent à le
   produire.
