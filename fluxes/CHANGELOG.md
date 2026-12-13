@@ -2,6 +2,25 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-13 - Laboratoire : changements de signe, deux états ou une transition ?
+
+* Nouveau rapport `7_transitions.md` (et `transitions.csv`, `transitions_familles.csv`,
+  `transitions_seances.csv`), section 7 de la console. Pour chaque source options et chaque exposition
+  (DEX, Vanna, Charm, GEX net) :
+  * comptes par sens et par séance ;
+  * alternance des deux genres : deux changements de même sens à la suite signalent une remise à zéro ;
+  * durée du nouveau signe, décrite après coup, jamais une condition.
+* Groupes de barres décrits comme des événements, avec la même position, les mêmes coûts et le même
+  témoin : chaque sens (lu exactement comme le gel), le changement quel qu'en soit le sens, le changement
+  net ou l'aller-retour dans les 15 minutes, l'état confirmé qui suit, le signe de la minute du canal de
+  contexte.
+* Lecture factuelle des deux sens : effet commun (le moment du changement compte, pas le sens), effets
+  opposés (le sens compte) ou écarts faibles. Elle tient compte du signe de l'écart dans la même période
+  et du score.
+* Ces groupes ne sont ni cherchés, ni comptés dans le placebo, ni proposés au gel : la recherche, les
+  hypothèses et `a_geler.yaml` ne changent pas. Les hypothèses gelées restent séparées.
+* Méthode : `docs/formulas/laboratoire_v1.md` §12.
+
 ## 2026-12-13 - Protocole confluences_v2 : événements options gelables, position MES figée au gel
 
 * Un événement des moteurs options d'un canal suivi (SPX, SPY) peut être une condition de confluence :

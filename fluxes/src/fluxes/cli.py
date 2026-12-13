@@ -3086,7 +3086,7 @@ def _configuration_marks(
 
 def cmd_laboratoire(args: argparse.Namespace) -> int:
     """The quantitative laboratory (docs/formulas/laboratoire_v1.md): what the recorded sessions say of ES
-    after each event, read only, every figure EXPLORATOIRE - NON VALIDÉ; six reports, their tables and the
+    after each event, read only, every figure EXPLORATOIRE - NON VALIDÉ; seven reports, their tables and the
     provenance in reports/laboratoire/<date_heure>. Nothing is validated, frozen or written to the library."""
     cfg = _setup(args)
     settings = cfg.discovery
@@ -3108,7 +3108,7 @@ def cmd_laboratoire(args: argparse.Namespace) -> int:
     )
     pricing = _discovery_pricing(cfg)  # read above: the configuration is valid
     marks, notes = _configuration_marks(cfg, rows, pricing)
-    lab = laboratory.run(obs, split, settings, marks, pricing.stop_ticks)
+    lab = laboratory.run(obs, split, settings, marks, pricing.stop_ticks, cfg.options.context_channel)
     command = "uv run fluxes laboratoire"
     if args.tables:
         command += " --tables " + " ".join(args.tables)

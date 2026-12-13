@@ -77,7 +77,8 @@ Cette définition vaut pour SIGNE_DEX_*, SIGNE_VANNA_* et SIGNE_CHARM_*, sur SPX
 - **Conséquence.** En suivi continu, SIGNE_DEX_NEGATIF et SIGNE_DEX_POSITIF alternent : ce sont les deux
   sens d'un même processus de changement de signe. Deux événements de même sens à la suite supposent une
   remise à zéro entre eux. Ils restent **deux hypothèses distinctes**, gelées et jugées séparément, jamais
-  fusionnées.
+  fusionnées. Le laboratoire vérifie cette alternance sur vos tables et compare les deux sens : rapport
+  `7_transitions.md`, méthode dans `laboratoire_v1.md` §12.
 
 ### 2.2 Rattachement à une barre et délais
 

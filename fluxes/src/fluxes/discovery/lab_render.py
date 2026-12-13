@@ -49,6 +49,13 @@ from fluxes.discovery.laboratory import (
     Laboratory,
     RegimeCell,
 )
+from fluxes.discovery.transitions import CHANGE as TRANSITION_CHANGE
+from fluxes.discovery.transitions import GROUP_FR, WITHIN_MINUTES, SignFamily, within
+from fluxes.discovery.transitions import GROUPS as TRANSITION_GROUPS
+from fluxes.discovery.transitions import NEGATIVE as TRANSITION_NEGATIVE
+from fluxes.discovery.transitions import POSITIVE as TRANSITION_POSITIVE
+from fluxes.discovery.transitions import STATE_NEGATIVE as TRANSITION_STATE_NEGATIVE
+from fluxes.discovery.transitions import STATE_POSITIVE as TRANSITION_STATE_POSITIVE
 from fluxes.intelligence.fusion import STREAM_SOURCES
 from fluxes.validation.confluences import (
     OPTIONS_FRESH,
@@ -1409,6 +1416,7 @@ def console_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenance
             f"{summary.taken}, net moyen {usd(summary.taken_mean)}"
         )
     lines += configuration_console(lab, settings, prov)
+    lines += transition_console(lab, settings)
     lines.append("Limites : " + " ".join(LIMITS[1:]))
     return lines
 
@@ -1882,6 +1890,408 @@ def configurations_csv(lab: Laboratory) -> str:
     )
 
 
+# ------------------------------------------------------------------------------------------- 7 transitions
+TRANSITIONS_NOTE: Final = (
+    "Question : les deux événements d'une même exposition nette (SIGNE_<X>_NEGATIF et SIGNE_<X>_POSITIF) "
+    "sont-ils deux états distincts, ou les deux sens d'une même transition de signe ? Ce que dit le code "
+    "(confluences_v2.md, section 2.1) : le moteur n'annonce un signe qu'une fois confirmé sur plusieurs "
+    "réponses utilisables de suite ; le premier signe d'une séance, ou le premier après un trou dans les "
+    "réponses, est une base, jamais un changement. Chaque événement marque donc un moment, le passage au "
+    "signe, pas l'état qui suit ; en suivi continu, un changement vers négatif ne peut être suivi que d'un "
+    "changement vers positif, et inversement. Ce rapport le vérifie sur vos tables, puis compare, avec la "
+    "même position, les mêmes coûts et le même témoin : le changement dans chaque sens, le changement quel "
+    "qu'en soit le sens, et l'état confirmé qui suit."
+)
+TRANSITIONS_RULES: Final = (
+    "Les groupes de ce rapport sont décrits ici seulement : ni cherchés, ni comptés dans le hasard "
+    "(placebo), ni proposés au gel (a_geler.yaml). Les hypothèses gelées restent séparées, un sens par "
+    "hypothèse ; ce rapport ne les fusionne pas, il dit seulement ce qu'elles ont en commun."
+)
+TRANSITIONS_GROUPS_NOTE: Final = (
+    "Groupes, tous connus au même moment qu'un événement gelé (la barre close + 2 s) : vers négatif, vers "
+    "positif (lus exactement comme le gel les lit) ; changement, un sens ou l'autre ; changement net : "
+    "aucun changement, d'aucun sens, dans les 15 minutes avant, chaque barre de ces 15 minutes présente "
+    "et connue ; aller-retour : un changement de l'autre sens dans ces 15 minutes. Ces deux-là sont "
+    "comparés aux barres connues sans changement. État négatif, état positif : les barres après un "
+    "changement vers ce signe, jusqu'au changement suivant de la séance, la barre du changement exclue ; "
+    "inconnu avant le premier changement d'une séance, et dès qu'une barre manque, n'est pas connue ou "
+    "finit sur un signe inconnu (les deux sens, ou l'autre sens vu sur données dégradées) : un changement a "
+    "pu y être manqué. Signe de la minute : le signe de l'exposition du canal de contexte à la clôture de la "
+    "dernière minute de la barre, sans confirmation (table de fusion). La fenêtre de 15 minutes est fixée "
+    "avant tout résultat."
+)
+TRANSITIONS_HELD_NOTE: Final = (
+    "Durée du nouveau signe : minutes du changement au changement suivant de sa séance. Connue seulement "
+    "après coup : c'est une description, jamais une condition (aucune barre n'est choisie sur sa durée)."
+)
+_SAME: Final = "même signe d'écart dans les deux sens"
+_OPPOSITE: Final = "signes d'écart opposés selon le sens"
+_SHORT_FR: Final = {
+    TRANSITION_NEGATIVE: "vers négatif",
+    TRANSITION_POSITIVE: "vers positif",
+    TRANSITION_CHANGE: "un sens ou l'autre",
+    TRANSITION_STATE_NEGATIVE: "état négatif",
+    TRANSITION_STATE_POSITIVE: "état positif",
+}
+"""The groups of the short reading (console): the two senses, the change whatever its sense, the states."""
+
+
+def _family_index(lab: Laboratory) -> dict[int, tuple[SignFamily, str]]:
+    """Literal of the transition studies -> its family and group."""
+    return {j: (f, group) for f in lab.sign_families for group, j in f.literals.items()}
+
+
+def _transition_studies(lab: Laboratory) -> dict[tuple[int, int, int], EventStudy]:
+    return {(t.literal, t.side, t.horizon): t for t in lab.transitions}
+
+
+def _held(values: Sequence[float]) -> tuple[float | None, float | None, float | None]:
+    if not values:
+        return None, None, None
+    q25, median, q75 = np.quantile(np.asarray(values, dtype=np.float64), (0.25, 0.5, 0.75))
+    return float(median), float(q25), float(q75)
+
+
+def _gap_text(t: EventStudy | None) -> str:
+    if t is None or not t.n:
+        return "aucune barre"
+    e = t.effect
+    if not e.described:
+        return f"trop rare pour être décrit ({t.n} b., {t.days} s.)"
+    return (
+        f"écart {usd(e.difference)} (même période {usd(t.same_period)}, score {fr(e.score)}, {t.n} b., "
+        f"{t.days} s., meilleure {e.better_days}/{e.compared_days})"
+    )
+
+
+def _sign(value: float | None) -> int:
+    return 0 if value is None or math.isnan(value) or value == 0 else (1 if value > 0 else -1)
+
+
+def _compared_gap(t: EventStudy) -> float | None:
+    """The gap a reading compares: within the same period of the day when known, else over every bar."""
+    return t.same_period if t.same_period is not None else t.effect.difference
+
+
+def _short_gap(t: EventStudy | None) -> str:
+    if t is None or not t.n:
+        return "aucune barre"
+    if not t.effect.described:
+        return f"trop rare ({t.n} b.)"
+    return f"{usd(t.effect.difference)} / {usd(t.same_period)} ({fr(t.effect.score)})"
+
+
+def _verdict(down: EventStudy | None, up: EventStudy | None, threshold: float) -> str:
+    """How the two senses of one change compare: the sign of their gap (within the same period of the day
+    when known), and whether their scores reach ``threshold`` (the score of a PROMETTEUSE)."""
+    pair = [t for t in (down, up) if t is not None and t.n and t.effect.described]
+    if len(pair) < 2:
+        return "un des deux sens trop rare pour être comparé"
+    limit = f"{threshold:g}".replace(".", ",")
+    strong = [abs(t.effect.score or 0.0) >= threshold for t in pair]
+    a, b = (_sign(_compared_gap(t)) for t in pair)
+    if not any(strong):
+        return f"écarts faibles dans les deux sens (scores sous {limit} en valeur absolue)"
+    if a == b != 0:
+        return f"{_SAME}, score d'au moins {limit} " + ("dans les deux" if all(strong) else "dans un seul")
+    return _OPPOSITE if a and b else "un écart nul"
+
+
+def transition_reading(
+    lab: Laboratory,
+    family: SignFamily,
+    side: int,
+    horizon: int,
+    threshold: float,
+    short: bool = False,
+) -> str | None:
+    """What the groups of ``family`` show at one side and horizon of the transition studies (None: neither
+    change studied there); ``threshold``: the score of a PROMETTEUSE; ``short``: the two senses, the change
+    whatever its sense and the states only, gaps and scores only (the console)."""
+    obs = lab.transition_obs
+    if obs is None:
+        return None
+    studies = _transition_studies(lab)
+    found = {g: studies.get((j, side, horizon)) for g, j in family.literals.items()}
+    down, up = found.get(TRANSITION_NEGATIVE), found.get(TRANSITION_POSITIVE)
+    if down is None and up is None:
+        return None
+    head = f"{family.label}, {SIDES[side]} {obs.horizons[horizon]} : {_verdict(down, up, threshold)}. "
+    if short:
+        parts = [f"{label} {_short_gap(found.get(g))}" for g, label in _SHORT_FR.items() if g in found]
+        return head + "Écart toutes barres / même période (score) : " + " ; ".join(parts) + "."
+    parts = [f"{GROUP_FR[g]} : {_gap_text(found[g])}" for g in TRANSITION_GROUPS if g in found]
+    return head + " ; ".join(parts) + "."
+
+
+def _described_horizons(lab: Laboratory, settings: DiscoverySettings) -> list[int]:
+    obs = lab.transition_obs
+    if obs is None:
+        return []
+    return [h for h, name in enumerate(obs.horizons) if name in settings.descriptive.horizons]
+
+
+def transitions_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenance) -> list[str]:
+    """Report 7: the sign changes of the net exposures, two states or one transition."""
+    lines = _header("changements de signe (deux états ou une transition)", lab, prov)
+    lines += [TRANSITIONS_NOTE, "", TRANSITIONS_RULES, ""]
+    obs = lab.transition_obs
+    if not lab.sign_families or obs is None:
+        return [*lines, "Aucun changement de signe dans ces tables : aucun événement SIGNE_ reçu."]
+    lines += [
+        "## 1. Changements par famille",
+        "",
+        "Une famille : une source options et une exposition. Changements comptés sur des données de qualité "
+        "OK. Successifs : deux changements qui se suivent dans une séance ; de même sens, ils supposent une "
+        "remise à zéro entre eux (trou dans les réponses), jamais visible dans la table.",
+        "",
+        "| Famille | Vers négatif | Vers positif | Les deux dans une barre | Vus seulement sur données "
+        "dégradées | Séances avec changement | Successifs de sens opposés | Successifs de même sens |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    lines += [
+        f"| {f.label} | {f.negative} | {f.positive} | {f.both} | {f.degraded} | {f.sessions}/"
+        f"{len(f.per_session)} | {f.alternating} | {f.repeated} |"
+        for f in lab.sign_families
+    ]
+    lines += [
+        "",
+        "## 2. Durée du nouveau signe",
+        "",
+        TRANSITIONS_HELD_NOTE,
+        "",
+        "| Famille | Nouveau signe | Suivis d'un autre changement | Médiane (min) [q25 ; q75] | "
+        + " | ".join(f"Au plus {m} min" for m in WITHIN_MINUTES)
+        + " |",
+        "|---|---|---|---|" + "---|" * len(WITHIN_MINUTES),
+    ]
+    for f in lab.sign_families:
+        for name, values in (("négatif", f.after_negative), ("positif", f.after_positive)):
+            median, q25, q75 = _held(values)
+            cells = " | ".join(
+                f"{within(values, m)} ({pct(within(values, m) / len(values)) if values else '-'})"
+                for m in WITHIN_MINUTES
+            )
+            lines.append(
+                f"| {f.label} | {name} | {len(values)} | {fr(median, 1)} [{fr(q25, 1)} ; {fr(q75, 1)}] | "
+                f"{cells} |"
+            )
+    lines += [
+        "",
+        "## 3. Par séance (vers négatif / vers positif)",
+        "",
+        "| Séance | " + " | ".join(f.label for f in lab.sign_families) + " |",
+        "|---|" + "---|" * len(lab.sign_families),
+    ]
+    per_day = [{day: (n, p) for day, n, p in f.per_session} for f in lab.sign_families]
+    for day in obs.days:
+        counts = [found.get(day) for found in per_day]
+        lines.append(
+            f"| {day.isoformat()} | "
+            + " | ".join("-" if c is None else f"{c[0]} / {c[1]}" for c in counts)
+            + " |"
+        )
+    lines += ["", "## 4. Résultats par groupe", "", TRANSITIONS_GROUPS_NOTE, ""]
+    studies = _transition_studies(lab)
+    horizons = _described_horizons(lab, settings)
+    for f in lab.sign_families:
+        for h in horizons:
+            lines += [
+                f"### {f.label}, {obs.horizons[h]}",
+                "",
+                "| Groupe | Barres (sans chevauchement ; séances) | Témoin (barres) | Net ACHAT | "
+                "Net VENTE | Écart ACHAT (même période) | Écart VENTE (même période) | Score ACHAT / VENTE | "
+                "Séances meilleures ACHAT / VENTE |",
+                "|---|---|---|---|---|---|---|---|---|",
+            ]
+            for group in TRANSITION_GROUPS:
+                j = f.literals.get(group)
+                if j is None:
+                    continue
+                buy, sell = studies.get((j, 0, h)), studies.get((j, 1, h))
+                if buy is None or sell is None:
+                    continue
+                lines.append(
+                    f"| {GROUP_FR[group]} | {buy.n} ({buy.independent} ; {buy.days} s.) | "
+                    f"{buy.effect.absent_n} | {usd(buy.mean)} | {usd(sell.mean)} | "
+                    f"{usd(buy.effect.difference)} ({usd(buy.same_period)}) | {usd(sell.effect.difference)} "
+                    f"({usd(sell.same_period)}) | {fr(buy.effect.score)} / {fr(sell.effect.score)} | "
+                    f"{buy.effect.better_days}/{buy.effect.compared_days} / "
+                    f"{sell.effect.better_days}/{sell.effect.compared_days} |"
+                )
+            lines.append("")
+    lines += [
+        "## 5. Lecture, groupe par groupe",
+        "",
+        "Écart : net du groupe moins net des barres où il est connu absent ; « même période » : la même "
+        "comparaison, période de la journée par période ; le signe de l'écart est lu sur elle quand elle "
+        "existe. Score : celui de l'écart sur toutes les barres ; « net » quand il atteint le score d'une "
+        f"PROMETTEUSE ({fr(settings.descriptive.promising_score)}) en valeur absolue. Même signe d'écart "
+        "dans les deux sens, net dans les deux : ce qui distingue ces barres est le changement lui-même, "
+        "quel qu'en soit le sens, pas deux états opposés. Signes opposés : le sens du changement compte. "
+        "Écarts faibles : rien à lire. Rien de ceci n'est validé : le jugement viendra des séances après le "
+        "gel.",
+        "",
+    ]
+    for f in lab.sign_families:
+        for h in horizons:
+            for side in range(len(SIDES)):
+                text = transition_reading(lab, f, side, h, settings.descriptive.promising_score)
+                if text is not None:
+                    lines.append(f"- {text}")
+    lines += ["", "## 6. Limites", ""]
+    lines += [f"- {limit}" for limit in TRANSITIONS_LIMITS]
+    return lines
+
+
+TRANSITIONS_LIMITS: Final = (
+    "Une remise à zéro (trou dans les réponses, ouverture) n'est pas visible dans la table : un état peut "
+    "avoir changé de signe à la base suivante sans événement. L'état est le sens du dernier changement vu.",
+    "Signe de la minute : pour le canal de contexte seulement (SPX dans la configuration livrée) ; SPY n'a "
+    "pas de contexte par barre.",
+    "Deux changements de sens opposés dans une même barre : leur ordre n'est pas connu ; la barre compte "
+    "pour les deux sens et l'état qui suit est inconnu.",
+    "Les groupes d'une même famille se recouvrent (le changement contient les deux sens ; net et "
+    "aller-retour sont des parties du changement) : leurs écarts ne sont pas des preuves indépendantes.",
+    "Peu de séances : un écart de même signe dans les deux sens peut venir de l'heure des changements ou de "
+    "la tendance des séances ; la colonne « même période » retire l'heure de la journée, pas la tendance.",
+)
+
+
+def transition_console(lab: Laboratory, settings: DiscoverySettings) -> list[str]:
+    """Section 7 of the summary: per family, the counts; then the reading of every hypothesis PROMETTEUSE
+    or NEGATIVE of the search on a sign change, at its side and horizon."""
+    lines = ["7. Changements de signe (deux états ou une transition ? 7_transitions.md) :"]
+    obs = lab.transition_obs
+    if not lab.sign_families or obs is None:
+        return [*lines, "   Aucun événement SIGNE_ reçu."]
+    for f in lab.sign_families:
+        held = [*f.after_negative, *f.after_positive]
+        short = f"{pct(within(tuple(held), WITHIN_MINUTES[0]) / len(held))}" if held else "-"
+        lines.append(
+            f"   {f.label} : vers négatif {f.negative}, vers positif {f.positive}, les deux {f.both} "
+            f"({f.sessions} s.) ; successifs opposés {f.alternating}, même sens {f.repeated} ; nouveau signe "
+            f"tenu au plus {WITHIN_MINUTES[0]} min : {short}"
+        )
+    described = lab.description.described
+    by_label = {
+        (f.source, f"SIGNE_{f.code}_{g}"): f
+        for f in lab.sign_families
+        for g in (TRANSITION_NEGATIVE, TRANSITION_POSITIVE)
+    }
+    seen: set[tuple[str, int]] = set()
+    ranked = [h for h in lab.hypotheses if h.status == PROMISING] + [
+        h for h in lab.hypotheses if h.status == NEGATIVE
+    ]
+    for hyp in ranked:
+        condition = described.literals[hyp.literal].condition
+        if not isinstance(condition, EventCondition):
+            continue
+        family = by_label.get((condition.source, condition.kind))
+        name = described.horizons[hyp.horizon]
+        if family is None or name not in obs.horizons or (family.label, hyp.horizon) in seen:
+            continue
+        seen.add((family.label, hyp.horizon))  # one reading per family and horizon: no mirror repeated
+        text = transition_reading(
+            lab, family, hyp.side, obs.horizons.index(name), settings.descriptive.promising_score, short=True
+        )
+        if text is not None:
+            lines.append(f"   [{hyp.status}] {text}")
+    return lines
+
+
+TRANSITION_COLUMNS: Final = (
+    "source",
+    "exposition",
+    "groupe",
+    "groupe_libelle",
+    *STUDY_COLUMNS[2:],
+    "stops_atteints",
+)
+
+
+def transitions_csv(lab: Laboratory) -> str:
+    """Every study of the groups of the sign changes, every horizon and side (transitions.csv)."""
+    obs = lab.transition_obs
+    if obs is None:
+        return _csv(TRANSITION_COLUMNS, ())
+    index = _family_index(lab)
+    return _csv(
+        TRANSITION_COLUMNS,
+        (
+            [
+                index[t.literal][0].source,
+                index[t.literal][0].code,
+                index[t.literal][1],
+                GROUP_FR[index[t.literal][1]],
+                *_study_row(obs, t)[2:],
+                t.stopped,
+            ]
+            for t in lab.transitions
+            if t.literal in index
+        ),
+    )
+
+
+def transition_families_csv(lab: Laboratory) -> str:
+    """Per family: the counts, the alternation, how long a new sign held (transitions_familles.csv)."""
+    header = (
+        "source",
+        "exposition",
+        "vers_negatif",
+        "vers_positif",
+        "les_deux_dans_une_barre",
+        "vus_seulement_degrades",
+        "seances_avec_changement",
+        "seances",
+        "successifs_opposes",
+        "successifs_meme_sens",
+        "nouveau_signe",
+        "suivis_d_un_autre_changement",
+        "duree_mediane_min",
+        "duree_q25_min",
+        "duree_q75_min",
+        *(f"au_plus_{m}_min" for m in WITHIN_MINUTES),
+    )
+    rows: list[list[object]] = []
+    for f in lab.sign_families:
+        for name, values in (("negatif", f.after_negative), ("positif", f.after_positive)):
+            median, q25, q75 = _held(values)
+            rows.append(
+                [
+                    f.source,
+                    f.code,
+                    f.negative,
+                    f.positive,
+                    f.both,
+                    f.degraded,
+                    f.sessions,
+                    len(f.per_session),
+                    f.alternating,
+                    f.repeated,
+                    name,
+                    len(values),
+                    median,
+                    q25,
+                    q75,
+                    *(within(values, m) for m in WITHIN_MINUTES),
+                ]
+            )
+    return _csv(header, rows)
+
+
+def transition_sessions_csv(lab: Laboratory) -> str:
+    """Per session and family: the changes to each sign (transitions_seances.csv)."""
+    return _csv(
+        ("seance", "source", "exposition", "vers_negatif", "vers_positif"),
+        (
+            [day.isoformat(), f.source, f.code, negative, positive]
+            for f in lab.sign_families
+            for day, negative, positive in f.per_session
+        ),
+    )
+
+
 LIMITS: Final = (
     "Exploratoire : toutes les séances sont décrites ensemble ; rien n'est validé ni gelé.",
     "Événements SPY supposés couverts quand le contexte SPX est frais (même processus, mêmes sondages).",
@@ -2038,6 +2448,7 @@ REPORTS: Final[tuple[tuple[str, Callable[[Laboratory, DiscoverySettings, Provena
     ("4_validation.md", validation_lines),
     ("5_modeles.md", model_lines),
     ("6_configurations.md", configuration_lines),
+    ("7_transitions.md", transitions_lines),
 )
 TABLES: Final[tuple[tuple[str, Callable[[Laboratory], str]], ...]] = (
     ("couverture_litteraux.csv", literals_csv),
@@ -2052,4 +2463,7 @@ TABLES: Final[tuple[tuple[str, Callable[[Laboratory], str]], ...]] = (
     ("modeles.csv", folds_csv),
     ("modeles_poids.csv", weights_csv),
     ("configurations.csv", configurations_csv),
+    ("transitions.csv", transitions_csv),
+    ("transitions_familles.csv", transition_families_csv),
+    ("transitions_seances.csv", transition_sessions_csv),
 )

@@ -25,6 +25,10 @@ and even then nothing is validated before the protocol of the confluences (freez
 * Research configurations A to F, as the configurations engine reads them (given by the command): their
   trigger alone, the configuration met, met and not blocked by the contradictions, and at least one met per
   side, described like events (results, stops reached, regimes, signals given together).
+* Sign changes of the net exposures (transitions.py): are the two events of one exposure two states, or the
+  two sides of one transition of sign? Their alternation, how long a new sign held, and groups of bars
+  (change, net change, round trip, confirmed state, sign of the minute) described like events, never
+  searched and never frozen.
 
 Pure: no clock, no file.
 """
@@ -52,6 +56,7 @@ from fluxes.discovery.descriptive import (
     restricted,
 )
 from fluxes.discovery.search import RuleStats, holds, search, t975
+from fluxes.discovery.transitions import SignFamily, derive
 from fluxes.validation.confluences import EventCondition, options_event_test, row_view
 
 SPX_EVENTS: Final = "evenements SPX"
@@ -889,6 +894,12 @@ class Laboratory:
     stop_ticks: int | None = None
     references: tuple[Reference, ...] = ()
     """Horizons of the event studies: every bar, no condition."""
+    sign_families: tuple[SignFamily, ...] = ()
+    """The confirmed sign changes of the net exposures (transitions.py), per source and exposure."""
+    transition_obs: Observations | None = None
+    """The groups of the sign changes, horizons of the event studies (never searched, never frozen)."""
+    transitions: tuple[EventStudy, ...] = ()
+    """The event studies of ``transition_obs``."""
 
 
 def run(
@@ -897,9 +908,11 @@ def run(
     settings: DiscoverySettings,
     marks: Sequence[ConfigurationMarks] = (),
     stop_ticks: int | None = None,
+    context_channel: str | None = None,
 ) -> Laboratory:
     """Everything of the laboratory on ``base``; ``marks``: the research configurations as their engine read
-    them; ``stop_ticks``: the risk stop of the position judged."""
+    them; ``stop_ticks``: the risk stop of the position judged; ``context_channel``: the options context
+    channel of the fusion table (its minute signs are compared with the sign changes)."""
     obs, options = with_options_events(base)
     obs, configured = with_configurations(obs, marks)
     outside = options | configured
@@ -917,6 +930,7 @@ def run(
                 for j in range(len(described.literals)):
                     same[(j, s, h)] = None if np.isnan(values[j]) else float(values[j])
     folds, weights = models(described) if described.horizons else ((), ())
+    transition_obs, families = derive(studied, context_channel) if present else (None, ())
     return Laboratory(
         description=description,
         outside=outside,
@@ -939,4 +953,9 @@ def run(
         together=together(obs),
         stop_ticks=stop_ticks,
         references=references(studied) if present else (),
+        sign_families=families,
+        transition_obs=transition_obs if families else None,
+        transitions=event_studies(transition_obs, settings, stop_ticks)
+        if transition_obs is not None and families
+        else (),
     )

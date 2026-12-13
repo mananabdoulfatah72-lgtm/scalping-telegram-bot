@@ -26,6 +26,7 @@ dossier `reports/` est exclu de Git. Rien n'est écrasé : chaque exécution a s
 | `4_validation.md` | Walk-forward (trouvé sur les premières séances, mesuré sur la suivante) ; hypothèses classées, avec leurs raisons. |
 | `5_modeles.md` | Comparaison hors échantillon : ES seul, ES + SPX, ES + SPX + SPY. |
 | `6_configurations.md` | Les configurations A à F lues comme des événements (§11) : ce que mesure `net_seule`, configurations lues ou non (et pourquoi), signaux donnés ensemble, résultats à chaque horizon, régimes, lecture « mauvaise en général, dans certains contextes, ou mal évaluée ». |
+| `7_transitions.md` | Les changements de signe des expositions nettes (DEX, Vanna, Charm, GEX net) : deux états, ou les deux sens d'une même transition (§12) ? Comptes, alternance, durée du nouveau signe, par séance, résultats de chaque groupe, lecture. Fichiers `transitions.csv`, `transitions_familles.csv`, `transitions_seances.csv`. |
 | `*.csv` | Chaque ligne de chaque tableau (séparateur `;`, décimales à virgule). |
 | `provenance.json` | Commande, version du code (commit Git), tables, lignes lues, retenues et écartées par motif, séances et barres par séance, empreintes des moteurs et des données, position jugée, découpage de la recherche validée, réglages, sorties, limites. |
 
@@ -270,7 +271,90 @@ fuite : ce n'est jamais fait.
 
   Le rapport ne change aucune fiche : une v2 s'écrit avant les séances qui la jugent.
 
-## 12. Exigences et preuves
+## 12. Changements de signe : deux états ou une transition ?
+
+Question posée : les événements `SIGNE_DEX_NEGATIF` et `SIGNE_DEX_POSITIF` d'une même source
+(`greeks SPY`, par exemple) sont-ils deux états distincts, ou les deux sens d'une même transition de signe ?
+Code : `src/fluxes/discovery/transitions.py` ; rendu : `lab_render.transitions_lines`.
+
+### 12.1 Ce que dit le code
+
+* Chaque événement marque un **moment** : celui où un nouveau signe est confirmé
+  (`confluences_v2.md` §2.1). Ce n'est pas un état : rien n'est émis tant que le signe tient.
+* Le premier signe d'une séance, ou le premier après un trou dans les réponses, est une base, jamais un
+  changement. En suivi continu, un changement vers négatif ne peut donc être suivi que d'un changement vers
+  positif, et inversement : les deux genres **alternent**. Deux changements de même sens à la suite
+  supposent une remise à zéro entre eux.
+* Conséquence : ce sont les deux sens d'un même processus de changement de signe. Ils restent **deux
+  hypothèses distinctes** (gelées, jugées séparément, jamais fusionnées). Ce rapport dit ce qu'elles ont en
+  commun ; il ne les remplace pas.
+
+### 12.2 Ce que le rapport vérifie sur vos tables
+
+Une **famille** est une source options et une exposition (`greeks SPY` et DEX). Pour chaque famille :
+
+* changements vers négatif, vers positif, les deux dans une même barre (leur ordre n'est pas connu),
+  vus seulement sur données dégradées (jamais comptés) ; séances avec au moins un changement ;
+* **alternance** : changements successifs d'une séance de sens opposés, et de même sens (une remise à zéro
+  entre eux, invisible dans la table) ;
+* **durée du nouveau signe** : minutes d'un changement au changement suivant de sa séance, par sens
+  (médiane, quartiles, au plus 5, 15 et 60 minutes). Elle n'est connue qu'après coup : c'est une
+  description, jamais une condition ;
+* les changements par séance.
+
+### 12.3 Groupes de barres comparés
+
+Tous sont connus au même moment qu'un événement gelé : la barre close + 2 s. Chacun est décrit comme un
+événement (même position MES, mêmes coûts, même stop de risque, même témoin, mêmes horizons que les event
+studies, écart dans la même période de la journée, erreur groupée par séance) :
+
+| Groupe | Vrai | Connu absent |
+|---|---|---|
+| `NEGATIF`, `POSITIF` | le changement vers ce signe, lu exactement comme le gel le lit (`options_event_test`) | comme le gel : contexte options frais, moteurs options en marche, aucun changement de ce sens sur données dégradées |
+| `CHANGEMENT` | un changement, un sens ou l'autre | les deux sens connus absents |
+| `CHANGEMENT_NET_15MIN` | un changement sans aucun changement, d'aucun sens, dans les 15 minutes avant, chaque barre de ces 15 minutes présente dans la table et connue, la séance commencée avant | barres connues sans changement |
+| `ALLER_RETOUR_15MIN` | un changement avec un changement de l'autre sens (ou une barre aux deux sens) dans ces 15 minutes | barres connues sans changement |
+| `ETAT_NEGATIF`, `ETAT_POSITIF` | les barres après un changement vers ce signe, jusqu'au changement suivant de la séance, la barre du changement exclue | l'autre état ; inconnu avant le premier changement d'une séance, et jusqu'au changement suivant après une barre aux deux sens, une barre manquante ou non connue, ou un changement dont l'autre sens est vu sur données dégradées dans la même barre |
+| `SIGNE_MINUTE_NEGATIF`, `SIGNE_MINUTE_POSITIF` | canal de contexte seulement (SPX) : le signe de l'exposition à la clôture de la dernière minute de la barre, sans confirmation (`options_dex` et les autres dimensions de la table de fusion) | les autres valeurs de la dimension (dont NUL) |
+
+La fenêtre de 15 minutes est fixée avant tout résultat (`WINDOW_S`), et jamais ajustée sur un résultat.
+
+Ces groupes ne sont **ni cherchés, ni comptés dans le placebo, ni proposés au gel** (`a_geler.yaml`) :
+ils décrivent, ils ne créent aucune hypothèse. Ils ne modifient ni la recherche, ni les hypothèses, ni le
+gel des autres rapports.
+
+### 12.4 Lecture
+
+Pour chaque famille, chaque horizon décrit et chaque sens de position, le rapport compare les deux sens du
+changement :
+
+* le signe de l'écart est lu sur la comparaison dans la même période de la journée quand elle existe ;
+* le score est celui de l'écart sur toutes les barres ; il est « net » quand il atteint, en valeur absolue,
+  le score d'une PROMETTEUSE (`descriptive.promising_score`).
+
+| Lecture | Sens |
+|---|---|
+| même signe d'écart dans les deux sens, score net dans les deux | ce qui distingue ces barres est le changement lui-même, quel qu'en soit le sens : pas deux états opposés |
+| même signe, score net dans un seul | à surveiller : l'autre sens va dans le même sens sans se distinguer |
+| signes d'écart opposés selon le sens | le sens du changement compte |
+| écarts faibles dans les deux sens | rien à lire |
+| un des deux sens trop rare | pas de comparaison |
+
+La console (section 7) donne les comptes de chaque famille, puis une lecture courte pour chaque famille et
+horizon où la recherche a une hypothèse PROMETTEUSE ou NEGATIVE sur un de ses deux changements : les deux
+sens, un sens ou l'autre, les deux états.
+
+### 12.5 Limites
+
+* Une remise à zéro n'est pas visible dans la table : après un trou dans les réponses, le signe peut avoir
+  changé à la base suivante sans événement. L'état est le sens du dernier changement vu.
+* SPY n'a pas de contexte par barre : pas de signe de la minute pour SPY.
+* Deux changements de sens opposés dans une barre : leur ordre n'est pas connu.
+* Les groupes d'une famille se recouvrent : leurs écarts ne sont pas des preuves indépendantes.
+* Un écart de même signe dans les deux sens peut venir de l'heure des changements (retirée par la
+  comparaison dans la même période) ou de la tendance des séances (non retirée).
+
+## 13. Exigences et preuves
 
 | Exigence | Preuve |
 |---|---|
@@ -288,13 +372,20 @@ fuite : ce n'est jamais fait.
 | Le walk-forward ne lit jamais la séance mesurée | `test_the_walk_forward_never_reads_the_session_it_measures` |
 | Un modèle n'apprend jamais la séance qu'il prévoit | `test_each_model_is_judged_on_a_session_it_never_learned_from` |
 | Statuts et raisons, effets plantés retrouvés, bruit indistinct | `test_promising_negative_indistinct_and_impossible_each_with_their_reasons`, `test_promising_needs_the_same_period_except_for_the_period_itself_and_is_marked_against_chance` |
-| Rapports marqués NON VALIDÉ, tableaux complets, provenance | `test_every_report_is_exploratory_traced_and_every_table_is_complete`, `test_cli_writes_the_six_reports_their_tables_and_the_provenance` |
+| Rapports marqués NON VALIDÉ, tableaux complets, provenance | `test_every_report_is_exploratory_traced_and_every_table_is_complete`, `test_cli_writes_every_report_its_tables_and_the_provenance` |
+| Changements de signe : alternance, et deux de même sens signalés comme une remise à zéro | `test_the_two_kinds_of_one_exposure_alternate_and_two_of_one_side_mean_a_reset_between_them` |
+| Chaque changement lu exactement comme le laboratoire et le gel le lisent | `test_each_change_is_read_exactly_as_the_laboratory_and_a_frozen_confluence_read_it` |
+| Changement net et aller-retour : 15 minutes connues et complètes avant | `test_a_net_change_needs_15_quiet_minutes_before_it_a_round_trip_a_change_back_in_them` |
+| État confirmé : oublié là où un changement a pu être manqué | `test_a_state_holds_after_its_change_until_the_next_and_is_forgotten_where_one_may_be_missed` |
+| Signe de la minute pour le canal de contexte seulement | `test_the_sign_of_the_minute_is_compared_for_the_context_channel_only` |
+| Groupes décrits, jamais cherchés ni proposés au gel | `test_the_laboratory_describes_the_changes_without_searching_or_offering_them_to_a_freeze` |
+| Rapport 7 : effet commun aux deux sens, effet opposé ou écarts faibles ; tableaux complets | `test_report_seven_says_whether_the_two_senses_share_their_effect_and_every_table_is_complete`, `test_without_any_sign_change_report_seven_says_so` |
 | Une configuration n'est connue que là où son moteur pouvait décider ; chaque barre une seule fois ; doublons comptés | `test_a_configuration_is_known_only_where_its_engine_could_decide_and_each_bar_counts_once` |
 | A à F jugées avec les contrôles de tout événement (stops atteints, déclencheur seul, régimes, lecture) | `test_report_six_judges_each_configuration_with_the_checks_of_every_event` |
 | Les vraies fiches lues par leur propre moteur ; une fiche d'une autre empreinte signalée non lue | `test_cli_reads_the_research_configurations_with_their_own_engine` |
 | Aucune exécution d'ordres | Le module lit des tables et écrit des fichiers sur votre PC ; aucun appel réseau ni courtier dans `fluxes/discovery` |
 
-## 13. Limites
+## 14. Limites
 
 * Exploratoire : toutes les séances sont décrites ensemble, et des centaines d'hypothèses sont regardées
   sur les mêmes séances. Le placebo et le walk-forward en mesurent l'effet sans l'annuler.

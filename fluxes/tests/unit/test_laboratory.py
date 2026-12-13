@@ -565,6 +565,8 @@ def test_every_report_is_exploratory_traced_and_every_table_is_complete() -> Non
         "4. Walk-forward",
         "5. Modèles",
         "6. ",
+        "7. Changements de signe",
+        "   options SPX DEX : vers négatif 0, vers positif ",
     ):
         assert part in console
     assert record["evenements_options"] == 2 and record["litteraux_configurations"] == 3 + 1
@@ -582,7 +584,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def test_cli_writes_the_six_reports_their_tables_and_the_provenance(
+def test_cli_writes_every_report_its_tables_and_the_provenance(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert cli.main(["laboratoire"]) == 1
