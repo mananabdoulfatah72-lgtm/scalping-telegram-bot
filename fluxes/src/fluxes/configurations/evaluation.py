@@ -43,8 +43,9 @@ from fluxes.configurations.engine import Occurrence, Stage
 from fluxes.configurations.spec import Spec, control_of
 from fluxes.core.enums import Direction
 from fluxes.core.errors import ContractViolationError
-from fluxes.intelligence.fusion import FusionRow, FutureCell
+from fluxes.intelligence.fusion import FusionRow
 from fluxes.multi_horizon.outcomes import CostAssumption, OutcomeStatus
+from fluxes.multi_horizon.position import Outcome, outcome
 from fluxes.validation.confluences import (
     Comparison,
     GroupStats,
@@ -62,45 +63,6 @@ WITHOUT_CONTEXT: Final = "sans contexte"
 DEVELOPMENT: Final = "développement"
 JUDGED: Final = "hors échantillon"
 AFTER: Final = "après l'écriture"
-
-
-def risk_stop_ticks(costs: CostAssumption, max_risk_usd: Decimal) -> int:
-    """The widest stop, in ticks from the entry, whose loss after costs stays within ``max_risk_usd``."""
-    ticks = int((max_risk_usd + costs.net_usd(0)) / costs.tick_value_usd)
-    while ticks > 0 and costs.net_usd(-ticks) < -max_risk_usd:
-        ticks -= 1
-    if ticks < 1:
-        raise ContractViolationError(f"risque de {max_risk_usd} $ inférieur aux coûts d'une position")
-    return ticks
-
-
-@dataclass(frozen=True, slots=True)
-class Outcome:
-    net: Decimal
-    stopped: bool
-    favourable: int
-    """Largest favourable excursion of the window, ticks (MFE)."""
-    adverse: int
-    """Largest adverse excursion of the window, ticks (MAE)."""
-
-
-def outcome(
-    cell: FutureCell, direction: Direction, costs: CostAssumption, stop_ticks: int | None
-) -> Outcome | None:
-    """The result of one position on the cell of its horizon; None when the cell has no value."""
-    if cell.status != OutcomeStatus.COMPLET.value:
-        return None
-    if cell.move_ticks is None or cell.up_ticks is None or cell.down_ticks is None:
-        return None
-    if direction is Direction.LONG:
-        gain, favourable, adverse = cell.move_ticks, cell.up_ticks, cell.down_ticks
-    elif direction is Direction.SHORT:
-        gain, favourable, adverse = -cell.move_ticks, cell.down_ticks, cell.up_ticks
-    else:
-        raise ContractViolationError("une position est un achat ou une vente")
-    if stop_ticks is not None and adverse >= stop_ticks:
-        return Outcome(costs.net_usd(-stop_ticks), True, favourable, adverse)
-    return Outcome(costs.net_usd(gain), False, favourable, adverse)
 
 
 @dataclass(frozen=True, slots=True)

@@ -2,6 +2,10 @@
 
 **Statut : PROTOCOLE PROVISOIRE, aucune confluence évaluée sur des données réelles à ce jour.**
 
+> Depuis le 2026-12-13, tout nouveau gel suit le protocole **confluences_v2** (`confluences_v2.md`) :
+> événements options gelables, position jugée (1 MES, coûts, stop) figée au gel. Le protocole de
+> comparaison décrit ici reste celui des deux versions. Les lignes gelées sous v1 restent jugées en v1.
+
 Une confluence n'est jamais déclarée pertinente ni rentable parce qu'elle a bien fonctionné sur les
 données qui ont servi à l'écrire. Le protocole :
 1. vous l'écrivez avec son hypothèse ;
@@ -77,7 +81,7 @@ l'un de ces défauts :
 - dimension inconnue, valeur impossible (la liste des valeurs possibles est affichée), INDETERMINE
   ou INDISPONIBLE ;
 - résultat futur (`f:`) pris comme condition ;
-- événement options ;
+- événement options (accepté depuis le protocole v2, `confluences_v2.md`) ;
 - genre inconnu, ou sens impossible pour ce genre.
 
 ## 3. Le gel et le registre

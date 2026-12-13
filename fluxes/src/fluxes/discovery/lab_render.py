@@ -8,6 +8,7 @@ import csv
 import io
 import math
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
@@ -15,8 +16,10 @@ from datetime import date
 from typing import Final
 
 import numpy as np
+import yaml
 
 from fluxes.config.models import DiscoverySettings
+from fluxes.core.canonical import canonical_hash
 from fluxes.discovery.dataset import SIDES, Observations, split_days
 from fluxes.discovery.descriptive import (
     BLOCKS,
@@ -37,7 +40,6 @@ from fluxes.discovery.laboratory import (
     MODELS,
     NEGATIVE,
     NEUTRAL,
-    OPTIONS_FRESH,
     PROMISING,
     TRIGGER,
     EventStudy,
@@ -47,7 +49,13 @@ from fluxes.discovery.laboratory import (
     Laboratory,
     RegimeCell,
 )
-from fluxes.validation.confluences import EventCondition
+from fluxes.intelligence.fusion import STREAM_SOURCES
+from fluxes.validation.confluences import (
+    OPTIONS_FRESH,
+    EventCondition,
+    StateCondition,
+    is_options_source,
+)
 
 _NUMBER: Final = re.compile(r"[0-9]+")
 _CONSOLE_HYPOTHESES: Final = 20
@@ -220,13 +228,12 @@ def coverage_lines(lab: Laboratory, settings: DiscoverySettings, prov: Provenanc
         "",
         (
             f"Événements options ({len(lab.outside - lab.configurations)} littéraux) : connus présents quand "
-            "ils sont reçus "
-            "pendant la "
-            f"barre ; connus absents seulement si le contexte SPX est frais ({OPTIONS_FRESH[0]} = "
-            f"{OPTIONS_FRESH[1]}). SPY est collecté par le même processus, aux mêmes sondages : supposé "
-            "couvert "
-            "dans ce cas (hypothèse écrite, à remplacer par un contexte SPY par barre). Ils sont hors de la "
-            "recherche validée v1 : décrits ici seulement."
+            "ils sont reçus pendant la barre sur des données de qualité OK ; connus absents seulement si le "
+            f"contexte SPX est frais ({OPTIONS_FRESH[0]} = {OPTIONS_FRESH[1]}) et les moteurs options en "
+            "marche. SPY est collecté par le même processus, aux mêmes sondages : supposé couvert dans ce "
+            "cas (hypothèse écrite, à remplacer par un contexte SPY par barre). Hors de la recherche validée "
+            f"de la découverte v1 ; gelables depuis le protocole confluences_v2 ({FREEZE_FILE}), qui les lit "
+            "exactement ainsi."
             if lab.outside - lab.configurations
             else "Aucun événement options dans les tables lues."
         ),
@@ -1926,6 +1933,102 @@ def provenance_record(
         "sorties": list(outputs),
         "limites": list(LIMITS),
     }
+
+
+FREEZE_FILE: Final = "a_geler.yaml"
+
+
+def _freezable(condition: object) -> bool:
+    """A condition a confluence can name (confluences_v2): a state, an event of the ES stream or of the
+    options engines; never a research configuration A to F (judged by its own command)."""
+    if isinstance(condition, StateCondition):
+        return True
+    return isinstance(condition, EventCondition) and (
+        condition.source in STREAM_SOURCES or is_options_source(condition.source)
+    )
+
+
+def _candidate_id(condition: StateCondition | EventCondition, side: str, horizon: str) -> str:
+    """Readable and stable: the condition (channel, kind and sens of an event; dimension and value of a
+    state), the side, the horizon, then six characters of their digest; the condition part is cut to keep
+    the 40 characters an identifier allows. It depends on the condition, the side and the horizon only."""
+
+    def ascii_upper(text: str) -> str:
+        return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii").upper()
+
+    digest = canonical_hash({"condition": condition.key, "sens": side, "horizon": horizon})[:6]
+    tail = f"-{side}-{re.sub(r'[^A-Z0-9]', '', ascii_upper(horizon))}-{digest}"
+    if isinstance(condition, EventCondition):
+        _, _, channel = condition.source.partition(" ")
+        words = f"{channel} {condition.kind} {condition.sens or ''}"
+    else:
+        words = f"{condition.dimension} {condition.value}"
+    head = re.sub(r"[^A-Z0-9]+", "-", ascii_upper(words)).strip("-")[: 40 - len(tail)].rstrip("-")
+    return (head or "L") + tail
+
+
+def freeze_candidates(
+    lab: Laboratory, settings: DiscoverySettings, prov: Provenance, days: int
+) -> str | None:
+    """The PROMETTEUSE hypotheses whose literal a confluence can name, one confluence each, in the format of
+    ``fluxes confluences geler --fichier`` (protocol confluences_v2: the position of the laboratory, judged on
+    the ``days`` sessions after the freeze); None when there is none. One hypothesis per literal, side and
+    horizon: two events, the two sides of one event, are never merged into one. The identifier and the text
+    depend on the literal, the side and the horizon only: the same hypothesis seen by a later run has the
+    same content, and a second freeze finds it already frozen."""
+    described = lab.description.described
+    twins = twin_literals(described)
+    chosen = sorted(
+        (h for h in lab.hypotheses if h.status == PROMISING and h.literal not in twins),
+        key=lambda h: -(h.score or 0.0),
+    )
+    items: list[str] = []
+    for hyp in chosen:
+        literal = described.literals[hyp.literal]
+        condition = literal.condition
+        if not _freezable(condition):
+            continue
+        side, horizon = SIDES[hyp.side], described.horizons[hyp.horizon]
+        block = {
+            "id": _candidate_id(condition, side, horizon),
+            "hypothese": (
+                f"Exploratoire, issue du laboratoire (séances déjà vues, jamais validée) : {literal.label} "
+                f"serait suivi, à {horizon}, d'un résultat net de {side} (1 {settings.position}, coûts "
+                "compris) meilleur qu'aux barres sans lui."
+            ),
+            "instrument": described.instrument,
+            "position": settings.position,
+            "sens": side,
+            "horizon": horizon,
+            "jours_evaluation": days,
+            "conditions": [condition.to_dict()],
+        }
+        observed = " ; ".join(hyp.reasons).replace("\n", " ")
+        beyond = {True: "oui", False: "non", None: "non mesuré"}[hyp.beyond_chance]
+        items.append(
+            f"  # Observé (EXPLORATOIRE) : {observed}\n  # Au-dessus du meilleur score du hasard : {beyond}\n"
+            + "\n".join(
+                ("  - " if i == 0 else "    ") + line
+                for i, line in enumerate(
+                    yaml.safe_dump(block, allow_unicode=True, sort_keys=False, width=100).splitlines()
+                )
+            )
+        )
+    if not items:
+        return None
+    header = (
+        "# Hypothèses PROMETTEUSES (exploratoires) du laboratoire, au format du gel\n"
+        "# (protocole confluences_v2). Ce sont des hypothèses, jamais des signaux : des centaines ont été\n"
+        "# décrites sur les mêmes séances.\n"
+        f"# Laboratoire : {prov.command} ; {prov.created_utc} ; données {described.digest[:16]} ; "
+        f"code {prov.code_version}.\n"
+        "# Pour les juger sur les séances APRÈS leur gel (seules comptent les séances des jours suivant le\n"
+        "# jour du gel, date de New York) :\n"
+        "#   uv run fluxes confluences geler --fichier <ce fichier>\n"
+        "# Retirez avant le gel celles que vous ne voulez pas juger ; une hypothèse gelée ne se modifie\n"
+        "# plus.\n"
+    )
+    return header + "confluences:\n" + "\n".join(items) + "\n"
 
 
 REPORTS: Final[tuple[tuple[str, Callable[[Laboratory, DiscoverySettings, Provenance], list[str]]], ...]] = (

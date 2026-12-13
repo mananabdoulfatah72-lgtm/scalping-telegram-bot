@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from typing import Any, Final
 
 from fluxes.config.models import OptionsSettings
+from fluxes.contracts.events import Sens
 from fluxes.contracts.options import GreekExposure
 from fluxes.core.metrics import MetricValue
 from fluxes.core.text import magnitude
@@ -136,6 +137,18 @@ def nearest_iv(block: GreekExposure, spot: float) -> AtmIv:
         both=min(both, key=distance) if both else None,
         count=len(both),
     )
+
+
+def event_kinds() -> dict[str, frozenset[str]]:
+    """Every kind of event of 4.3 snapshot by snapshot, with the sens it can carry (empty: none)."""
+    ways = frozenset({Sens.HAUSSE.value, Sens.BAISSE.value})
+    out: dict[str, frozenset[str]] = {}
+    for _, code, _ in GREEKS:
+        for new in _SIGN_CODE.values():
+            out[f"{OptionsFamily.SIGNE.value}_{code}_{new}"] = frozenset()
+        for _, side_code, _ in _SIDES:
+            out[f"{OptionsFamily.EXTREME_DEPLACE.value}_{code}_{side_code}"] = ways
+    return out
 
 
 class GreeksIntelligence:

@@ -1,5 +1,6 @@
-"""French report of the comparison of the frozen confluences (docs/formulas/confluences_v1.md): lines for the
-console and the report file, one spreadsheet row per confluence and comparison. Pure."""
+"""French report of the comparison of the frozen confluences (docs/formulas/confluences_v1.md and
+confluences_v2.md): lines for the console and the report file, one spreadsheet row per confluence and
+comparison. Pure."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ from collections.abc import Sequence
 from typing import Final
 
 from fluxes.config.models import ConfluenceSettings
-from fluxes.validation.confluences import FORMULA_ID, Comparison, Evaluation, Frozen, Verdict
+from fluxes.validation.confluences import FORMULA_V1, FORMULA_V2, Comparison, Evaluation, Frozen, Verdict
 
 VERDICT_FR: Final = {
     Verdict.EN_ATTENTE: "EN ATTENTE",
@@ -54,13 +55,20 @@ def p_text(value: float | None) -> str:
 
 def rules_line(settings: ConfluenceSettings) -> str:
     return (
-        f"Règles ({FORMULA_ID}, docs/formulas/confluences_v1.md) : chaque confluence est jugée seulement sur "
-        "les séances après le jour de son gel, au nombre fixé au gel ; comparée à son absence et, si elle a "
-        "plusieurs conditions, à chacune de ses conditions retirée ; écart du résultat net moyen par barre "
-        f"après coûts ; bootstrap par journées ({settings.replicates} tirages, graine {settings.seed}) ; "
-        "test unilatéral, toutes les comparaisons doivent conclure ; correction de Holm sur toutes les "
-        f"confluences gelées ; α = {fr(settings.alpha)}."
+        f"Règles ({FORMULA_V1} et {FORMULA_V2}, docs/formulas/confluences_v1.md et confluences_v2.md) : "
+        "chaque confluence est jugée seulement sur les séances après le jour de son gel, au nombre fixé au "
+        "gel, selon le protocole de son gel ; comparée à son absence et, si elle a plusieurs conditions, à "
+        "chacune de ses conditions retirée ; écart du résultat net moyen par barre après coûts (v2 : la "
+        "position figée au gel ; v1 : le contrat des barres) ; bootstrap par journées "
+        f"({settings.replicates} tirages, graine {settings.seed}) ; test unilatéral, toutes les comparaisons "
+        f"doivent conclure ; correction de Holm sur toutes les confluences gelées ; α = {fr(settings.alpha)}."
     )
+
+
+def position_text(frozen: Frozen) -> str:
+    if frozen.pricing is None:
+        return f"protocole {frozen.formula} : résultat des barres elles-mêmes (coûts de leur contrat)"
+    return f"protocole {frozen.formula} ; position jugée : {frozen.pricing.describe()}"
 
 
 def frozen_line(frozen: Frozen, zone_label: str) -> str:
@@ -99,6 +107,7 @@ def evaluation_lines(evaluation: Evaluation) -> list[str]:
         f"    Conditions : {c.describe()}",
         f"    Gelée le {frozen.frozen_day.isoformat()} "
         f"(sceau {frozen.seal[:16]}, empreinte {frozen.fingerprint})",
+        f"    {position_text(frozen)[:1].upper()}{position_text(frozen)[1:]}",
     ]
     if evaluation.days:
         window = f"du {evaluation.days[0].isoformat()} au {evaluation.days[-1].isoformat()}"
@@ -115,7 +124,7 @@ def evaluation_lines(evaluation: Evaluation) -> list[str]:
     present = evaluation.present
     text = f"    Présente : {present.n} barre(s) sur {present.days} séance(s)"
     if present.mean is not None:
-        text += f", résultat net moyen {usd(present.mean)} par barre et par contrat"
+        text += f", résultat net moyen {usd(present.mean)} par barre et par position"
         if evaluation.interval is not None:
             low, high = evaluation.interval
             text += f" (intervalle par journées : {usd(low)} à {usd(high)})"
@@ -137,7 +146,7 @@ def report_lines(evaluations: Sequence[Evaluation], settings: ConfluenceSettings
     counts = {v: sum(1 for e in evaluations if e.verdict is v) for v in Verdict}
     summary = " ; ".join(f"{VERDICT_FR[v]} {n}" for v, n in counts.items() if n)
     lines = [
-        f"Comparaison des confluences gelées v1 : {len(evaluations)} confluence(s) au registre ({summary}).",
+        f"Comparaison des confluences gelées : {len(evaluations)} confluence(s) au registre ({summary}).",
         f"Tables de fusion lues : {tables}",
         rules_line(settings),
     ]
@@ -154,6 +163,8 @@ CSV_COLUMNS: Final = (
     "instrument",
     "sens",
     "horizon",
+    "protocole",
+    "position",
     "conditions",
     "gelee_le",
     "seances_fixees",
@@ -196,6 +207,8 @@ def evaluation_csv(evaluations: Sequence[Evaluation]) -> str:
             c.instrument,
             c.sens,
             c.horizon,
+            e.frozen.formula,
+            "" if e.frozen.pricing is None else e.frozen.pricing.describe(),
             c.describe(),
             e.frozen.frozen_day.isoformat(),
             str(c.evaluation_days),

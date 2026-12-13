@@ -357,8 +357,9 @@ def append_records(path: Path, records: Sequence[Mapping[str, Any]]) -> None:
 
 
 def freeze_file(candidates: Sequence[Candidate], settings: DiscoverySettings) -> str | None:
-    """The VALIDATED candidates, in the format of ``fluxes confluences geler --fichier`` (judged on the
-    ``prospective_days`` sessions after their freeze); None when there is none."""
+    """The VALIDATED candidates, in the format of ``fluxes confluences geler --fichier`` (protocol
+    confluences_v2: judged in the position of the discovery, on the ``prospective_days`` sessions after their
+    freeze); None when there is none."""
     validated = [c for c in candidates if c.status == VALIDATED]
     if not validated:
         return None
@@ -370,6 +371,7 @@ def freeze_file(candidates: Sequence[Candidate], settings: DiscoverySettings) ->
                 "id": content["id"],
                 "hypothese": content["hypothese"],
                 "instrument": content["instrument"],
+                "position": settings.position,
                 "sens": content["sens"],
                 "horizon": content["horizon"],
                 "jours_evaluation": settings.prospective_days,
@@ -380,6 +382,6 @@ def freeze_file(candidates: Sequence[Candidate], settings: DiscoverySettings) ->
         "# Candidates VALIDEES par la decouverte (decouverte_v1) : des hypotheses, jamais des signaux.\n"
         "# Pour les juger sur les seances APRES leur gel : fluxes confluences geler --fichier <ce fichier>\n"
         f"# La decouverte les a jugees en position {settings.position} ; « fluxes confluences evaluer » les\n"
-        "# juge avec les couts ecrits dans les tables de fusion (position de l'instrument des tables).\n"
+        "# juge de meme (protocole confluences_v2 : la position, ses couts et son stop figes au gel).\n"
     )
     return header + yaml.safe_dump({"confluences": items}, allow_unicode=True, sort_keys=False, width=110)

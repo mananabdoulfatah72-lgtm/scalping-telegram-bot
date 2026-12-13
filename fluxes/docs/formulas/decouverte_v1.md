@@ -105,8 +105,9 @@ quittent votre PC.
   de son mouvement en ticks : commission et glissement de `config/costs.yaml` pour cette racine, stop de
   risque de la politique de risque, coûts compris, et sortie à l'horizon ou au stop. Une seule hypothèse de
   coûts d'origine est admise dans les tables, et les grilles de cotation doivent être identiques ; sinon la
-  commande refuse. Le texte des coûts est écrit dans le rapport et dans l'empreinte. Le fichier à geler le
-  rappelle : `confluences evaluer` juge encore avec les coûts des tables.
+  commande refuse. Le texte des coûts est écrit dans le rapport et dans l'empreinte. Le fichier à geler
+  porte `position: MES` : depuis le protocole confluences_v2 (2026-12-13), `confluences evaluer` juge de
+  même, avec la position, ses coûts et son stop figés au gel (`confluences_v2.md`).
 
 ## 4. Découpage chronologique
 

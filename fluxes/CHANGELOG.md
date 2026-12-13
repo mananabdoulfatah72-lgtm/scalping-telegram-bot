@@ -2,6 +2,30 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-13 - Protocole confluences_v2 : événements options gelables, position MES figée au gel
+
+* Un événement des moteurs options d'un canal suivi (SPX, SPY) peut être une condition de confluence :
+  `greeks SPY/SIGNE_DEX_NEGATIF`, `options SPX/CROISEMENT_ZERO_GAMMA/BAISSE`, etc. Les genres et leurs
+  sens viennent de la liste propre des moteurs (`event_kinds`) ; un genre, un sens ou un canal inconnu
+  est refusé au gel, avec la liste des possibles.
+* Fraîcheur, la même que celle du laboratoire (`options_event_test`) :
+  * présent s'il est reçu pendant la barre sur des données de qualité OK ;
+  * absent seulement si le contexte SPX était frais à la clôture et les moteurs options en marche ;
+  * sinon inconnu, et la barre n'entre dans aucun groupe.
+* La position jugée est figée au gel : 1 MES, commission, glissement, stop de risque de 197 ticks
+  (250 $ coûts compris), écrite dans le registre et couverte par le sceau. Le résultat est calculé par la
+  même fonction que la découverte, le laboratoire et les configurations (`multi_horizon/position.py`).
+* Compatibilité : les lignes v1 gardent leur sceau (vérifié contre un sceau de la version précédente),
+  leur format et leur jugement sur les résultats propres des lignes.
+* `fluxes laboratoire` écrit `a_geler.yaml` :
+  * ses hypothèses PROMETTEUSE au format du gel, une par condition, sens et horizon, jamais fusionnées ;
+  * un identifiant lisible et stable ;
+  * ce qui a été observé, en commentaire.
+
+  La console donne la commande de gel. La découverte écrit aussi la position dans son fichier à geler.
+* Tout événement émis dans les tests des moteurs options est vérifié contre la liste des genres gelables.
+* Méthode : `docs/formulas/confluences_v2.md`.
+
 ## 2026-12-12 - Laboratoire : NEGATIVE contrôlé par l'heure, et une référence sans condition
 
 * Vu sur l'exécution réelle corrigée : NEGATIVE n'exigeait pas, contrairement à PROMETTEUSE, que l'écart

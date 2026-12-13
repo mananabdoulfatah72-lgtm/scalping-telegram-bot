@@ -20,9 +20,9 @@ from fluxes.configurations.evaluation import (
     Judgement,
     Market,
     SpecResult,
-    outcome,
 )
 from fluxes.configurations.spec import FORMULA_ID, Block, Spec
+from fluxes.multi_horizon.position import outcome
 from fluxes.validation.confluences import Verdict
 from fluxes.validation.confluences_render import PRIVATE, VERDICT_FR, fr, p_text, usd
 

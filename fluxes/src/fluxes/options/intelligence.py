@@ -22,6 +22,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, Final
 
 from fluxes.config.models import OptionsSettings
+from fluxes.contracts.events import Sens
 from fluxes.core.metrics import MetricValue
 from fluxes.core.text import magnitude
 from fluxes.core.units import Unit
@@ -74,6 +75,20 @@ _SIDE_FR: Final = {1: "au-dessus", -1: "au-dessous"}
 _SIGN_FR: Final = {1: "positif", -1: "négatif"}
 _SIGN_CODE: Final = {1: "POSITIF", -1: "NEGATIF"}
 """The new sign in the event code: a positive and a negative change are different facts."""
+
+
+def event_kinds() -> dict[str, frozenset[str]]:
+    """Every kind of event of 4.1 snapshot by snapshot, with the sens it can carry (empty: none)."""
+    ways = frozenset({Sens.HAUSSE.value, Sens.BAISSE.value})
+    out: dict[str, frozenset[str]] = {}
+    for code, _, _ in _LEVELS:
+        out[f"{OptionsFamily.CROISEMENT.value}_{code}"] = ways
+        if code != "ZERO_GAMMA":
+            out[f"{OptionsFamily.NIVEAU_DEPLACE.value}_{code}"] = ways
+    for code, _, _ in _SIGNS:
+        for new in _SIGN_CODE.values():
+            out[f"{OptionsFamily.SIGNE.value}_{code}_{new}"] = frozenset()
+    return out
 
 
 class OptionsIntelligence:

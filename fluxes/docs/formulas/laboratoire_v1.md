@@ -163,6 +163,13 @@ fuite : ce n'est jamais fait.
   vues (la recherche validée), puis gel (`fluxes confluences geler`), puis jugement sur les séances APRÈS
   le gel, puis mode ombre.
 
+  **Fichier à geler (`a_geler.yaml`, depuis le 2026-12-13).** Les PROMETTEUSE qu'une confluence peut
+  nommer (état, événement du flux ES ou événement options ; jamais une configuration A à F) sont écrites
+  au format du gel, protocole confluences_v2 : une confluence par condition, sens et horizon, la position
+  du laboratoire (MES), un identifiant lisible et stable, et en commentaire ce qui a été observé. La console
+  donne la commande `fluxes confluences geler --fichier ...`. Les événements options y sont lus par la même
+  fonction que le gel (`options_event_test`). Voir `confluences_v2.md`.
+
 ## 8. Modèles : ES seul, ES + SPX, ES + SPX + SPY
 
 * **Méthode.** Régression ridge du net (un modèle pour l'achat, un pour la vente) sur les littéraux vrais

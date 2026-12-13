@@ -25,11 +25,8 @@ from fluxes.configurations.evaluation import (
     DEVELOPMENT,
     JUDGED,
     Market,
-    Outcome,
     SpecResult,
     evaluate,
-    outcome,
-    risk_stop_ticks,
     take,
 )
 from fluxes.configurations.render import (
@@ -47,6 +44,7 @@ from fluxes.core.errors import ContractViolationError
 from fluxes.intelligence import fusion
 from fluxes.intelligence.fusion import BOOK, PRICES, SIDES, BarFacts, FusionRow, FutureCell
 from fluxes.multi_horizon.outcomes import CostAssumption, cost_assumption, horizons_from
+from fluxes.multi_horizon.position import Outcome, outcome, risk_stop_ticks
 from fluxes.validation.confluences import Verdict, Vocabulary, one_contract
 from fluxes.validation.confluences_render import PRIVATE
 

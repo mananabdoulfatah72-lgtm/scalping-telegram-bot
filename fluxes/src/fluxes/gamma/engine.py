@@ -110,6 +110,17 @@ _LEVEL_METRICS: Final = (
     ("gamma_near_major_neg", "gamma.major_negative_vol", "niveau négatif majeur"),
 )
 _TRACKER_FR: Final = {"flow": "Flow", "build": "Build"}
+_PULSE_KINDS: Final = {True: "AJOUT", False: "RETRAIT", None: "NON_CLASSEE"}
+"""The classification of a pulse by the provider (Add, Remove, not given), in the code of its event."""
+
+
+def event_kinds() -> dict[str, frozenset[str]]:
+    """Every kind of event of 4.2 snapshot by snapshot, with the sens it can carry (empty: none)."""
+    return {
+        f"{OptionsFamily.PULSATION.value}_{tracker.upper()}_{kind}": frozenset()
+        for tracker in TRACKERS
+        for kind in _PULSE_KINDS.values()
+    }
 
 
 # ===================================================================================== measures
@@ -359,7 +370,7 @@ class GammaDynamics:
         rank = percentile(sample, pulse.amount)
         if rank < self.settings.quantiles.significant:
             return None
-        kind = {True: "AJOUT", False: "RETRAIT", None: "NON_CLASSEE"}[pulse.is_add]
+        kind = _PULSE_KINDS[pulse.is_add]
         classification = {True: "ajout", False: "retrait", None: "non classée"}[pulse.is_add]
         spot, _ = number(s.snapshot.metrics, "underlying.spot")
         where = "" if spot is None else f" ; strike {pulse.strike - spot:+.2f} du spot ({level_text(spot)})"

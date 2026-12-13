@@ -21,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 from discovery_synthetic import (
     ABSORBED,
@@ -599,12 +600,25 @@ def test_cli_writes_the_six_reports_their_tables_and_the_provenance(
     assert len(folders) == 1 and re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{6}", folders[0].name)
     names = {path.name for path in folders[0].iterdir()}
     expected = {name for name, _ in lab_render.REPORTS} | {name for name, _ in lab_render.TABLES}
-    assert names == expected | {"provenance.json"}
+    assert names == expected | {"provenance.json", lab_render.FREEZE_FILE}
     record = json.loads((folders[0] / "provenance.json").read_text(encoding="utf-8"))
     assert record["commande"] == "uv run fluxes laboratoire" and record["statut"] == NON_VALIDATED
     assert record["lignes_retenues"] == 360 and len(record["seances"]) == 6
     assert record["horizons_absents"] and record["code"]
     assert f"Rapports (sur votre PC, exclus de Git ; usage personnel) : {folders[0]}" in out
+    # the PROMETTEUSE hypotheses, in the format of the freeze (confluences_v2): frozen as they are, once
+    freeze = folders[0] / lab_render.FREEZE_FILE
+    assert f"  uv run fluxes confluences geler --fichier {freeze.relative_to(project)}" in out
+    items = yaml.safe_load(freeze.read_text(encoding="utf-8"))["confluences"]
+    assert items and all(i["position"] == "MES" and len(i["conditions"]) == 1 for i in items)
+    assert len({i["id"] for i in items}) == len(items)
+    assert cli.main(["confluences", "geler", "--fichier", str(freeze)]) == 0
+    out = capsys.readouterr().out
+    assert "Confluence(s) gelée(s) le " in out and "(confluences_v2) :" in out
+    assert out.count(" : ES, ") == len(items)
+    assert out.count("    Position jugée : 1 MES : commission 1,02 $ aller-retour") == len(items)
+    assert cli.main(["confluences", "geler", "--fichier", str(freeze)]) == 0
+    assert "Rien de nouveau à geler." in capsys.readouterr().out
 
 
 REVERSAL = "orderflow/CASSURE_REJETEE/BAISSE"

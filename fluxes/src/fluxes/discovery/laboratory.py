@@ -52,10 +52,8 @@ from fluxes.discovery.descriptive import (
     restricted,
 )
 from fluxes.discovery.search import RuleStats, holds, search, t975
-from fluxes.validation.confluences import EventCondition
+from fluxes.validation.confluences import EventCondition, options_event_test, row_view
 
-OPTIONS_FRESH: Final = ("options_fraicheur", "OK")
-"""The SPX context of the bar is fresh: an options event of the bar could have been seen."""
 SPX_EVENTS: Final = "evenements SPX"
 SPY_EVENTS: Final = "evenements SPY"
 ES_FAMILIES: Final = frozenset({"temps", "orderflow", "structure", "volatilite", "autre"})
@@ -108,23 +106,18 @@ def interval(mean: float | None, error: float | None, sessions: int) -> tuple[fl
 
 # ------------------------------------------------------------------------------------------- options events
 def with_options_events(obs: Observations) -> tuple[Observations, frozenset[int]]:
-    """``obs`` with one literal per options event met (source, kind, sens), and the indices of those."""
-    dimension, fresh_value = OPTIONS_FRESH
+    """``obs`` with one literal per options event met (source, kind, sens), and the indices of those. Each
+    is TRUE, FALSE or UNKNOWN exactly as a confluence frozen under v2 reads it (``options_event_test``):
+    seen on data of quality OK during the bar; known absent only when the options context of the context
+    channel was fresh at the bar's close."""
     seen: set[tuple[str, str, str]] = set()
-    parsed: list[tuple[set[tuple[str, str, str]], set[tuple[str, str, str]], bool]] = []
     for row in obs.rows:
-        ok: set[tuple[str, str, str]] = set()
-        bad: set[tuple[str, str, str]] = set()
         for token in row.facts.options_events:
             text, _, quality = token.partition(" (")
             source, _, rest = text.partition("/")
             kind, _, sens = rest.partition("/")
-            if not source or not kind:
-                continue
-            (bad if quality else ok).add((source, kind, sens))
-        seen |= ok
-        fresh = dict(row.facts.conditions).get(dimension) == fresh_value
-        parsed.append((ok, bad, fresh))
+            if source and kind and not quality:
+                seen.add((source, kind, sens))
     keys = sorted(seen)
     if not keys:
         return obs, frozenset()
@@ -138,12 +131,16 @@ def with_options_events(obs: Observations) -> tuple[Observations, frozenset[int]
     )
     true = np.zeros((len(obs.rows), len(keys)), dtype=bool)
     known = np.zeros_like(true)
-    for i, (ok, bad, fresh) in enumerate(parsed):
-        for j, key in enumerate(keys):
-            if key in ok:
-                true[i, j] = known[i, j] = True
-            elif fresh and key not in bad:
+    views = [row_view(row) for row in obs.rows]
+    for j, literal in enumerate(added):
+        condition = literal.condition
+        if not isinstance(condition, EventCondition):  # pragma: no cover - built just above
+            continue
+        for i, view in enumerate(views):
+            state = options_event_test(condition, view)
+            if state is not None:
                 known[i, j] = True
+                true[i, j] = state
     first = len(obs.literals)
     extended = replace(
         obs,

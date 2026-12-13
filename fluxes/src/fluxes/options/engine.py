@@ -39,7 +39,9 @@ from fluxes.core.text import magnitude, signed
 from fluxes.core.time import NS_PER_S, datetime_to_ns, ns_to_zone
 from fluxes.core.units import Unit
 from fluxes.gamma.engine import GammaDynamics
+from fluxes.gamma.engine import event_kinds as gamma_kinds
 from fluxes.greeks.engine import GREEKS, GreeksIntelligence
+from fluxes.greeks.engine import event_kinds as greeks_kinds
 from fluxes.normalization.federgex_monitor import MonitorSettings, SnapshotObservation
 from fluxes.options.events import (
     EventIds,
@@ -52,6 +54,7 @@ from fluxes.options.events import (
 )
 from fluxes.options.inputs import SnapshotInput, level_text
 from fluxes.options.intelligence import OptionsIntelligence
+from fluxes.options.intelligence import event_kinds as options_kinds
 from fluxes.options.series import (
     NOT_SIGNIFICANT,
     SIGNIFICANT,
@@ -116,6 +119,36 @@ def context_values(settings: OptionsSettings) -> dict[str, frozenset[str]]:
         frozenset({NOT_SIGNIFICANT, *VARIATIONS}),
     )
     return dict(zip(names, values, strict=True))
+
+
+def event_kinds(settings: OptionsSettings) -> dict[str, dict[str, frozenset[str]]]:
+    """Per engine (``options``, ``gamma``, ``greeks``), every kind of event it can give on a channel, with
+    the sens each can carry (empty: none): the facts of the snapshots (crossings, levels moved, signs,
+    extremes moved, pulses) and those of the minutes (significant changes over each horizon, unusual levels
+    on each side). What a confluence may name (protocol ``confluences_v2``): nothing else is ever emitted."""
+    ways = frozenset({"HAUSSE", "BAISSE"})
+    out: dict[str, dict[str, frozenset[str]]] = {
+        OptionsIntelligence.engine: options_kinds(),
+        GammaDynamics.engine: gamma_kinds(),
+        GreeksIntelligence.engine: greeks_kinds(),
+    }
+    horizons = (
+        *(horizon_name(m) for m in settings.horizons_minutes),
+        *((horizon_name(None),) if settings.since_open else ()),
+    )
+    for engine in (OptionsIntelligence, GammaDynamics, GreeksIntelligence):
+        for spec in engine.series:
+            if not spec.code:
+                continue
+            kinds = out[spec.engine]
+            if spec.rank is RankKind.VARIATION:
+                for horizon in horizons:
+                    kinds[f"{OptionsFamily.VARIATION.value}_{spec.code}_{horizon.upper()}"] = ways
+            elif spec.rank is RankKind.NIVEAU:
+                for side in sorted(spec.sides):
+                    code = "HAUT" if side == UNUSUALLY_HIGH else "BAS"
+                    kinds[f"{OptionsFamily.INHABITUEL.value}_{spec.code}_{code}"] = frozenset()
+    return out
 
 
 def absent_context(names: Sequence[str]) -> Context:

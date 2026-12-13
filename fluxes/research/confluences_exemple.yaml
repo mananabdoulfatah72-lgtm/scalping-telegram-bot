@@ -1,14 +1,16 @@
-# EXEMPLE de fichier de confluences candidates (FLUXES, protocole confluences_v1,
-# docs/formulas/confluences_v1.md).
+# EXEMPLE de fichier de confluences candidates (FLUXES, protocole confluences_v2,
+# docs/formulas/confluences_v2.md ; le protocole de comparaison : docs/formulas/confluences_v1.md).
 #
 # Ce ne sont PAS des hypotheses de FLUXES, ni des recommandations, ni des configurations testees :
-# seulement la forme a respecter, une par famille du cahier des charges (chapitre 6, A a F).
-# Les identifiants EXEMPLE-... sont refuses au gel.
+# seulement la forme a respecter, une par famille du cahier des charges (chapitre 6, A a F), plus une
+# condition evenement options. Les identifiants EXEMPLE-... sont refuses au gel.
 #
 # Utilisation :
 #   1. copiez ce fichier vers research/private/confluences.yaml (dossier exclu de Git) ;
 #   2. remplacez chaque exemple par VOTRE hypothese, sous votre identifiant (C001, C002...) ;
 #   3. uv run fluxes confluences geler
+#      (ou : uv run fluxes confluences geler --fichier <fichier>, par exemple le a_geler.yaml
+#      qu'ecrit « uv run fluxes laboratoire » dans son dossier de rapports) ;
 #   4. apres les seances suivantes et leur rejeu (uv run fluxes orderflow rejouer --resultats --resume) :
 #      uv run fluxes confluences evaluer
 #
@@ -18,15 +20,26 @@
 #   multiples ;
 # - elle n'est jugee que sur les seances APRES le jour de son gel (date de New York), et seulement
 #   sur les jours_evaluation premieres (10 a 120, 20 par defaut), un nombre fixe au gel ;
+# - seules comptent les barres ecrites avec les memes parametres des moteurs qu'au gel (empreinte) ;
 # - elle est comparee a son absence et, si elle a plusieurs conditions, a chacune de ses conditions
 #   retiree : une condition qui n'apporte rien la fait echouer ;
+# - instrument : celui des barres qui datent les conditions et l'entree (ES) ;
+# - position : le contrat dont le resultat est juge (MES si elle est omise, config/decouverte.yaml) :
+#   1 contrat, sa commission, son glissement et le stop de risque de la politique de risque (250 $,
+#   couts compris) sont figes au gel avec la confluence ; un changement ulterieur des couts ne la
+#   change jamais ;
 # - 1 a 4 conditions, toutes vraies a la cloture d'une meme barre de la seance reguliere :
 #     * un etat : dimension + valeur (valeurs possibles : docs/formulas/confluences_v1.md ; le gel
 #       affiche la liste si une valeur est impossible) ;
 #     * un evenement du flux ES, connu a la cloture de cette barre : source/GENRE ou source/GENRE/SENS,
 #       source orderflow, structure ou volatilite ;
-# - INDETERMINE et INDISPONIBLE ne sont jamais des conditions ; les evenements options ne sont pas des
-#   conditions en v1 : le contexte options passe par les dimensions options_... et intermarche_... ;
+#     * un evenement options (protocole v2), recu pendant cette barre : « moteur CANAL/GENRE » ou
+#       « moteur CANAL/GENRE/SENS », moteur options, gamma ou greeks, canal SPX ou SPY (ceux que FLUXES
+#       suit) ; un genre sans sens (SIGNE_..., PULSATION_..., INHABITUEL_...) s'ecrit sans le troisieme
+#       champ ; recu sur des donnees degradees, il ne compte pas ; il n'est connu absent que si le
+#       contexte options SPX etait frais a la cloture de la barre (sinon la barre n'est dans aucun
+#       groupe) ; le gel affiche les genres possibles si l'un est inconnu ;
+# - INDETERMINE et INDISPONIBLE ne sont jamais des conditions ;
 # - sens : ACHAT ou VENTE (le resultat net est mesure apres couts, du cote choisi) ;
 # - horizon : 30 s, 1 min, 2 min, 5 min, 15 min, 30 min, 1 h, 2 h ou fin de séance.
 
@@ -36,7 +49,8 @@ confluences:
       Forme d'une famille A (Gamma Zone Reversal) : le prix ES dans la zone du zero gamma convertie
       depuis SPX, avec une absorption potentielle cote acheteurs passifs, serait suivi d'un rebond
       net de couts a 15 minutes plus souvent qu'en son absence.
-    instrument: MES
+    instrument: ES
+    position: MES
     sens: ACHAT
     horizon: 15 min
     jours_evaluation: 20
@@ -49,7 +63,8 @@ confluences:
     hypothese: >-
       Forme d'une famille B (Gamma Context Breakout) : une cassure haussiere tenue, avec le spot SPX
       sous son zero gamma, serait suivie d'une continuation nette de couts a 30 minutes.
-    instrument: MES
+    instrument: ES
+    position: MES
     sens: ACHAT
     horizon: 30 min
     conditions:
@@ -61,7 +76,8 @@ confluences:
     hypothese: >-
       Forme d'une famille C (Gamma Regime Expansion) : GEX net (volume) negatif et volatilite en
       expansion dans une structure baissiere precederaient une baisse nette de couts a 1 heure.
-    instrument: MES
+    instrument: ES
+    position: MES
     sens: VENTE
     horizon: 1 h
     conditions:
@@ -76,7 +92,8 @@ confluences:
     hypothese: >-
       Forme d'une famille D (Order Flow seul, groupe de controle sans FederGEX) : des desequilibres
       empiles a l'achat seraient suivis d'une hausse nette de couts a 5 minutes.
-    instrument: MES
+    instrument: ES
+    position: MES
     sens: ACHAT
     horizon: 5 min
     conditions:
@@ -87,7 +104,8 @@ confluences:
       Forme d'une famille E (Structure + Order Flow, sans options) : des desequilibres empiles a la
       vente dans une structure baissiere et un regime directionnel seraient suivis d'une baisse nette
       de couts a 15 minutes.
-    instrument: MES
+    instrument: ES
+    position: MES
     sens: VENTE
     horizon: 15 min
     conditions:
@@ -102,7 +120,8 @@ confluences:
       Forme d'une famille F (FLUXES complet) : la famille A, dans une structure haussiere et une
       volatilite normale ; chaque condition retiree sert de comparaison : le modele complet n'est
       jamais suppose superieur.
-    instrument: MES
+    instrument: ES
+    position: MES
     sens: ACHAT
     horizon: 15 min
     conditions:
@@ -113,3 +132,17 @@ confluences:
         valeur: HAUSSIERE
       - dimension: volatilite
         valeur: NORMALE
+
+  - id: EXEMPLE-OPTIONS
+    hypothese: >-
+      Forme d'une condition evenement options (protocole v2) : un croisement du zero gamma SPX a la
+      baisse, recu pendant la barre, dans une structure baissiere, serait suivi d'une baisse nette de
+      couts a 15 minutes plus souvent qu'en son absence.
+    instrument: ES
+    position: MES
+    sens: VENTE
+    horizon: 15 min
+    conditions:
+      - evenement: options SPX/CROISEMENT_ZERO_GAMMA/BAISSE
+      - dimension: structure
+        valeur: BAISSIERE

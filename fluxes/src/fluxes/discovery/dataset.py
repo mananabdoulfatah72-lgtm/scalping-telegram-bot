@@ -25,7 +25,6 @@ from typing import Final
 import numpy as np
 from numpy.typing import NDArray
 
-from fluxes.configurations.evaluation import outcome
 from fluxes.core.enums import Direction
 from fluxes.intelligence.fusion import (
     ACHAT,
@@ -37,6 +36,7 @@ from fluxes.intelligence.fusion import (
     FutureCell,
 )
 from fluxes.multi_horizon.outcomes import CostAssumption
+from fluxes.multi_horizon.position import outcome
 from fluxes.validation.confluences import (
     OK_QUALITY,
     Condition,

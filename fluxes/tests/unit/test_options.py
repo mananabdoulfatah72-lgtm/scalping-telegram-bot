@@ -46,6 +46,7 @@ from fluxes.options.engine import (
     absent_context,
     cadence_stats,
     context_dimensions,
+    event_kinds,
 )
 from fluxes.options.events import EventIds, OptionsEvent
 from fluxes.options.inputs import Confirmed, SnapshotInput, side, sign
@@ -159,6 +160,7 @@ class Feed:
             clock=LABEL,
             history=history,
         )
+        self.vocabulary = event_kinds(settings)
         self.sent = 0
 
     def send(self, at_ns: int, data: dict[str, Any] | None = None, **fields: Any) -> OptionsStep:
@@ -169,7 +171,12 @@ class Feed:
         obs = self.monitor.observe(
             body(data), ts_recv_ns=at_ns, ts_recv_mono_ns=at_ns, raw_ref=f"ref-{self.sent}"
         )
-        return self.engine.on_observation(obs)
+        step = self.engine.on_observation(obs)
+        for event in step.events:  # what a confluence may name (confluences_v2): every event given is in it
+            allowed = self.vocabulary[event.engine].get(event.kind)
+            assert allowed is not None, f"{event.engine} {event.kind} absent de event_kinds"
+            assert (event.sens.value in allowed) if event.sens else not allowed, (event.kind, event.sens)
+        return step
 
 
 @pytest.fixture(scope="module")

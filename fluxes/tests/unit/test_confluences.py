@@ -387,10 +387,16 @@ VOCABULARY = Vocabulary(
     },
     horizons=("5 min", "15 min"),
     instruments=frozenset({"ES", "MES"}),
+    options_events={
+        "greeks SPY": {
+            "SIGNE_DEX_NEGATIF": frozenset(),
+            "EXTREME_DEPLACE_DEX_POSITIF": frozenset({"HAUSSE", "BAISSE"}),
+        }
+    },
 )
 
 
-def _problems(raw: dict[str, Any]) -> list[str]:
+def _problems(raw: dict[str, Any], position: str | None = "MES") -> list[str]:
     base = {
         "id": "C1",
         "hypothese": "écrite avant",
@@ -399,7 +405,7 @@ def _problems(raw: dict[str, Any]) -> list[str]:
         "horizon": "15 min",
         "conditions": [{"dimension": "volatilite", "valeur": "FORTE"}],
     }
-    return problems(parse_confluence({**base, **raw}, 20), VOCABULARY, SETTINGS)
+    return problems(parse_confluence({**base, **raw}, 20, position), VOCABULARY, SETTINGS)
 
 
 def test_a_candidate_is_checked_before_its_freeze() -> None:
@@ -430,9 +436,28 @@ def test_a_candidate_is_checked_before_its_freeze() -> None:
     assert _problems({"conditions": [{"dimension": "gex", "valeur": "POSITIF"}]}) == [
         "dimension 'gex' inconnue du rejeu commun"
     ]
-    assert _problems({"conditions": [{"evenement": "options/CHANGEMENT_REGIME"}]})[0].startswith(
-        "événement options/CHANGEMENT_REGIME : seuls les événements du flux ES"
-    )
+    assert _problems({"conditions": [{"evenement": "options/CHANGEMENT_REGIME"}]}) == [
+        "événement options/CHANGEMENT_REGIME : source inconnue (flux ES : orderflow, structure, volatilite ; "
+        "moteurs options : « moteur CANAL », par exemple greeks SPX)"
+    ]
+    # v2: the events of the options engines, by source <engine> <CHANNEL>, with the sens their kind carries
+    assert _problems({"conditions": [{"evenement": "greeks SPY/SIGNE_DEX_NEGATIF"}]}) == []
+    assert _problems({"conditions": [{"evenement": "greeks SPY/EXTREME_DEPLACE_DEX_POSITIF/HAUSSE"}]}) == []
+    assert _problems({"conditions": [{"evenement": "greeks SPY/SIGNE_DEX_NEGATIF/BAISSE"}]}) == [
+        "événement greeks SPY/SIGNE_DEX_NEGATIF/BAISSE : sens impossible pour ce genre (sens possibles : "
+        "aucun : écrivez source/GENRE)"
+    ]
+    assert _problems({"conditions": [{"evenement": "greeks QQQ/SIGNE_DEX_NEGATIF"}]}) == [
+        "événement greeks QQQ/SIGNE_DEX_NEGATIF : source options inconnue (sources possibles : greeks SPY)"
+    ]
+    assert _problems({"conditions": [{"evenement": "greeks SPY/SIGNE_DEX"}]}) == [
+        "événement greeks SPY/SIGNE_DEX : genre d'événement inconnu de greeks SPY"
+    ]
+    # v2: the position judged is named (the command line fills in the discovery's when the file names none)
+    assert _problems({}, position=None) == [
+        "position : le contrat dont le résultat est jugé (MES), figé au gel avec ses coûts"
+    ]
+    assert _problems({"position": "NQ"}) == ["position 'NQ' inconnue (ES, MES)"]
     assert _problems({"conditions": [{"evenement": "orderflow/ABSORPTION"}]}) == [
         "événement orderflow/ABSORPTION : genre d'événement inconnu de orderflow"
     ]
@@ -498,7 +523,7 @@ def test_the_report_never_says_profitable() -> None:
         if "rentab" in line
     )
     assert lines[0] == (
-        "Comparaison des confluences gelées v1 : 3 confluence(s) au registre (EN ATTENTE 1 ; "
+        "Comparaison des confluences gelées : 3 confluence(s) au registre (EN ATTENTE 1 ; "
         "NON SUPÉRIEURE 1 ; SUPÉRIEURE HORS ÉCHANTILLON 1)."
     )
     assert "C1 — MES, ACHAT à 15 min — verdict : SUPÉRIEURE HORS ÉCHANTILLON (meilleure, hors" in text
@@ -597,7 +622,7 @@ def test_cli_refuses_to_freeze_the_example_but_nothing_else_in_it(
     example = ROOT / "research" / "confluences_exemple.yaml"
     assert cli.main(["confluences", "geler", "--fichier", str(example)]) == 1
     errors = [line for line in capsys.readouterr().out.splitlines() if line.startswith("  - ")]
-    assert len(errors) == 6
+    assert len(errors) == 7  # A to F, and an options event (v2)
     assert all(
         line.endswith(
             " : identifiant d'exemple : un exemple ne se gèle pas ; écrivez votre hypothèse "
@@ -643,10 +668,21 @@ def test_cli_vocabulary_is_the_replay_s() -> None:
     base = {"id": "V1", "hypothese": "h", "instrument": "MES", "sens": "ACHAT", "horizon": "5 min"}
 
     def found(event: str) -> list[str]:
-        confluence = parse_confluence({**base, "conditions": [{"evenement": event}]}, 20)
+        confluence = parse_confluence({**base, "conditions": [{"evenement": event}]}, 20, "MES")
         return problems(confluence, vocabulary, cfg.confluences)
 
     assert found("orderflow/CASSURE_REJETEE/BAISSE") == []
+    # v2: every FederGEX channel of the configuration, each options engine with its own kinds
+    assert set(vocabulary.options_events) == {
+        f"{engine} {channel}" for engine in ("options", "gamma", "greeks") for channel in ("SPX", "SPY")
+    }  # the channels FLUXES follows (config/sources/federgex.yaml, enabled), never a context one not polled
+    assert vocabulary.options_events["greeks SPY"]["SIGNE_DEX_NEGATIF"] == frozenset()
+    assert vocabulary.options_events["options SPY"]["CROISEMENT_ZERO_GAMMA"] == {"HAUSSE", "BAISSE"}
+    assert found("greeks SPX/SIGNE_CHARM_NEGATIF") == []
+    assert found("options SPY/NIVEAU_DEPLACE_MAJEUR_NEGATIF/HAUSSE") == []
+    assert found("greeks SPX/SIGNE_CHARM") == [
+        "événement greeks SPX/SIGNE_CHARM : genre d'événement inconnu de greeks SPX"
+    ]
     assert found("orderflow/CASSURE_REJETEE/BID") == [
         "événement orderflow/CASSURE_REJETEE/BID : sens impossible pour ce genre (sens possibles : BAISSE, "
         "HAUSSE)"
@@ -680,7 +716,7 @@ def test_cli_evaluates_the_frozen_confluences_on_the_fusion_tables(
     _write_table(tables / "fusion_rejeu_tout.csv", planted(TEN, effect=8.0))
     assert cli.main(["confluences", "evaluer"]) == 0
     out = capsys.readouterr().out
-    assert "Comparaison des confluences gelées v1 : 2 confluence(s) au registre (NON SUPÉRIEURE 1 ; " in out
+    assert "Comparaison des confluences gelées : 2 confluence(s) au registre (NON SUPÉRIEURE 1 ; " in out
     assert "Tables de fusion lues : 1 fichier(s), 400 barre(s), séances du 2026-12-09 au 2026-12-18" in out
     assert "C1 — MES, ACHAT à 15 min — verdict : SUPÉRIEURE HORS ÉCHANTILLON" in out
     assert "C2 — MES, ACHAT à 15 min — verdict : NON SUPÉRIEURE" in out

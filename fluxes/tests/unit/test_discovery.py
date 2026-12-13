@@ -38,7 +38,6 @@ from discovery_synthetic import (
 from fluxes import cli
 from fluxes.config.loader import load_config
 from fluxes.config.models import DiscoverySettings
-from fluxes.configurations.evaluation import risk_stop_ticks
 from fluxes.discovery.dataset import (
     DatasetRefusedError,
     Observations,
@@ -75,6 +74,7 @@ from fluxes.discovery.search import (
 )
 from fluxes.intelligence.fusion import FusionRow, FutureCell
 from fluxes.multi_horizon.outcomes import cost_assumption
+from fluxes.multi_horizon.position import risk_stop_ticks
 from fluxes.validation.confluences import parse_confluence
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -361,6 +361,7 @@ def test_a_planted_interaction_is_found_then_validated_on_unseen_sessions() -> N
     again = next(c for c in frozen if c.confluence_id == planted.confluence.confluence_id)
     assert again.evaluation_days == SETTINGS.prospective_days  # the test: sessions after the freeze
     assert set(again.conditions) == {HOT, ABSORBED} and (again.sens, again.instrument) == ("ACHAT", "ES")
+    assert again.position == SETTINGS.position == "MES"  # judged after its freeze as the discovery judged it
     assert all(s.present_mean > 0 for s in retained)  # better than its absence but losing: never kept
     for candidate in candidates:
         if candidate.status == VALIDATED:

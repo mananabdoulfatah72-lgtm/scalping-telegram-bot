@@ -47,7 +47,7 @@ from fluxes.config.loader import FluxesConfig, find_project_root, load_config, l
 from fluxes.config.yaml_strict import load_yaml_file
 from fluxes.configurations.engine import HOLDING_FAMILIES, Stage
 from fluxes.configurations.engine import occurrences as configuration_occurrences
-from fluxes.configurations.evaluation import Market, risk_stop_ticks
+from fluxes.configurations.evaluation import Market
 from fluxes.configurations.evaluation import evaluate as evaluate_configurations
 from fluxes.configurations.render import occurrences_csv, positions_csv
 from fluxes.configurations.render import report_lines as configuration_report_lines
@@ -64,7 +64,7 @@ from fluxes.contradictions.render import summarize as summarize_contradictions
 from fluxes.contradictions.render import summary_lines as contradiction_summary_lines
 from fluxes.core.canonical import to_jsonable
 from fluxes.core.enums import DataMode, Direction, InstrumentKind, QualityStatus, RiskVerdict, Source
-from fluxes.core.errors import ConfigurationError, FluxesError
+from fluxes.core.errors import ConfigurationError, ContractViolationError, FluxesError
 from fluxes.core.ids import IdSequence, deterministic_run_id, new_run_id
 from fluxes.core.instruments import InstrumentSpec
 from fluxes.core.time import NS_PER_MS, NS_PER_S, datetime_to_ns, format_ns_iso, ns_to_zone
@@ -143,6 +143,7 @@ from fluxes.multi_horizon.outcomes import (
     cost_assumption,
     horizons_from,
 )
+from fluxes.multi_horizon.position import risk_stop_ticks
 from fluxes.multi_horizon.render import SPLIT_WARNING, outcome_to_dict, split_csv, summary_markdown
 from fluxes.multi_horizon.render import summary_lines as outcome_summary_lines
 from fluxes.normalization.federgex_mapping import FederGexMapping, load_mapping
@@ -155,6 +156,7 @@ from fluxes.normalization.federgex_monitor import (
 from fluxes.observability.logging_setup import configure_logging
 from fluxes.options.engine import OptionsEngine, OptionsStep, absent_context
 from fluxes.options.engine import context_values as options_context_values
+from fluxes.options.engine import event_kinds as options_event_kinds
 from fluxes.options.events import OptionsEvent
 from fluxes.options.render import clock_label
 from fluxes.options.render import event_lines as options_event_lines
@@ -201,8 +203,11 @@ from fluxes.storage.layout import inventory_dir, raw_stream_dir
 from fluxes.storage.raw_archive import RawArchiveWriter, RawRecord, iter_records
 from fluxes.storage.recovery import RecoveryReport, seal_interrupted
 from fluxes.tools import conformite as conf
+from fluxes.validation.confluences import FORMULA_ID as CONFLUENCE_FORMULA
 from fluxes.validation.confluences import (
+    FORMULA_V1,
     Frozen,
+    PositionPricing,
     Vocabulary,
     chain_problems,
     evaluate,
@@ -2562,7 +2567,36 @@ def _confluence_vocabulary(cfg: FluxesConfig) -> Vocabulary:
         instruments=frozenset(
             spec.root for spec in cfg.instruments.values() if spec.kind is InstrumentKind.FUTURE
         ),
+        options_events=_options_event_vocabulary(cfg),
     )
+
+
+def _options_event_vocabulary(cfg: FluxesConfig) -> dict[str, dict[str, frozenset[str]]]:
+    """confluences_v2: per source ``<engine> <CHANNEL>`` of the FederGEX channels FLUXES follows (``enabled``:
+    the event of a channel never polled is never known absent), the kinds of event its options engine can
+    give, with their sens (the engines' own list)."""
+    kinds = options_event_kinds(cfg.options)
+    channels = sorted(set(cfg.federgex.channels.enabled))
+    return {f"{engine} {channel}": kinds[engine] for engine in kinds for channel in channels}
+
+
+def _position_pricing(cfg: FluxesConfig, instrument: str, position: str) -> PositionPricing:
+    """The position judged (confluences_v2, laboratory, discovery): one contract of ``position``, with its
+    commission and slippage and the risk stop of the risk policy, on the grid of ticks of ``instrument``,
+    whose rows give the entry and the move."""
+    by_root = {spec.root: spec for spec in cfg.instruments.values()}
+    signal, judged = by_root.get(instrument), by_root.get(position)
+    if signal is None or judged is None:
+        raise ConfigurationError(f"{instrument} ou {position} absent de config/instruments.yaml")
+    if signal.tick_size is None or signal.tick_size != judged.tick_size:
+        raise ConfigurationError(
+            f"{position} n'a pas la grille de cotation de {instrument} ({judged.tick_size} contre "
+            f"{signal.tick_size}) : un mouvement en ticks ne se transpose pas"
+        )
+    costs = cost_assumption(cfg.costs, cfg.horizons, judged)
+    limit = cfg.risk_policy.internal_limits.max_risk_per_trade_usd
+    stop = None if limit is None else risk_stop_ticks(costs, limit)
+    return PositionPricing.of(costs, stop, limit)
 
 
 def _read_register(path: Path) -> tuple[list[Frozen], list[str]]:
@@ -2620,21 +2654,32 @@ def cmd_confluences_geler(args: argparse.Namespace) -> int:
     new: dict[str, object] = {}
     unchanged: list[Frozen] = []
     candidates = []
+    pricing: dict[str, PositionPricing] = {}
     for number, item in enumerate(items, start=1):
         try:
-            confluence = parse_confluence(item, settings.default_evaluation_days)
+            confluence = parse_confluence(item, settings.default_evaluation_days, cfg.discovery.position)
         except ValueError as exc:
             errors.append(f"confluence n° {number} : {exc}")
             continue
         found = confluence_problems(confluence, vocabulary, settings)
         name = confluence.confluence_id
+        if not found and confluence.position is not None:
+            try:
+                pricing[name] = _position_pricing(cfg, confluence.instrument, confluence.position)
+            except (ConfigurationError, ContractViolationError) as exc:
+                found = [f"position {confluence.position} : {exc}"]
         if found:
             errors += [f"{name} : {problem}" for problem in found]
         elif name in new:
             errors.append(f"{name} : deux fois dans le fichier")
         elif name in known:
             earlier = known[name]
-            if earlier.confluence.content_digest == confluence.content_digest:
+            same = earlier.confluence.content_digest == confluence.content_digest or (
+                earlier.formula == FORMULA_V1
+                and "position" not in item
+                and earlier.confluence.content_digest == replace(confluence, position=None).content_digest
+            )
+            if same:
                 unchanged.append(earlier)
             else:
                 errors.append(
@@ -2668,16 +2713,29 @@ def cmd_confluences_geler(args: argparse.Namespace) -> int:
     frozen: list[Frozen] = []
     previous = register[-1].seal if register else ""
     for confluence in candidates:
-        frozen.append(Frozen(confluence, now, moment.date(), fingerprint, previous))
+        frozen.append(
+            Frozen(
+                confluence,
+                now,
+                moment.date(),
+                fingerprint,
+                previous,
+                CONFLUENCE_FORMULA,
+                pricing[confluence.confluence_id],
+            )
+        )
         previous = frozen[-1].seal
     register_path.parent.mkdir(parents=True, exist_ok=True)
     with register_path.open("a", encoding="utf-8") as handle:
         for item in frozen:
             handle.write(json.dumps(frozen_to_dict(item), ensure_ascii=False) + "\n")
     label = f"{moment:%H:%M:%S} New York"
-    print(f"Confluence(s) gelée(s) le {moment.date().isoformat()} à {label} :")
+    print(f"Confluence(s) gelée(s) le {moment.date().isoformat()} à {label} ({CONFLUENCE_FORMULA}) :")
     for item in frozen:
         print(f"  {frozen_line(item, label)}")
+        print(f"    Conditions : {item.confluence.describe()}")
+        if item.pricing is not None:
+            print(f"    Position jugée : {item.pricing.describe()}")
     print(
         f"Registre : {register_path} (sur votre PC, exclu de Git). Seules les séances APRÈS le "
         f"{moment.date().isoformat()} les jugeront ; une confluence gelée ne se modifie jamais."
@@ -2802,24 +2860,16 @@ def cmd_contradictions_analyser(args: argparse.Namespace) -> int:
 # -------------------------------------------------------------------------------- découverte
 def _discovery_pricing(cfg: FluxesConfig) -> discovery_dataset.Pricing:
     """The position the discovery judges (config/decouverte.yaml, « position »): its costs and the risk stop
-    of the risk policy, on the grid of ticks of the instrument whose rows are studied."""
+    of the risk policy, on the grid of ticks of the instrument whose rows are studied (the same position as
+    a confluence frozen under v2)."""
     settings = cfg.discovery
+    try:
+        judged = _position_pricing(cfg, settings.instrument, settings.position)
+    except ConfigurationError as exc:
+        raise ConfigurationError(f"config/decouverte.yaml : {exc}") from exc
     by_root = {spec.root: spec for spec in cfg.instruments.values()}
-    signal, position = by_root.get(settings.instrument), by_root.get(settings.position)
-    if signal is None or position is None:
-        raise ConfigurationError(
-            f"config/decouverte.yaml : {settings.instrument} ou {settings.position} absent de "
-            "config/instruments.yaml"
-        )
-    if signal.tick_size is None or signal.tick_size != position.tick_size:
-        raise ConfigurationError(
-            f"config/decouverte.yaml : {settings.position} n'a pas la grille de cotation de "
-            f"{settings.instrument} ({position.tick_size} contre {signal.tick_size}) : un mouvement en ticks "
-            "ne se transpose pas"
-        )
-    costs = cost_assumption(cfg.costs, cfg.horizons, position)
-    limit = cfg.risk_policy.internal_limits.max_risk_per_trade_usd
-    return discovery_dataset.Pricing(costs, None if limit is None else risk_stop_ticks(costs, limit))
+    costs = cost_assumption(cfg.costs, cfg.horizons, by_root[settings.position])
+    return discovery_dataset.Pricing(costs, judged.stop_ticks)
 
 
 def _discovery_rows(
@@ -3088,12 +3138,27 @@ def cmd_laboratoire(args: argparse.Namespace) -> int:
     for name, table in lab_render.TABLES:
         (out / name).write_text(table(lab), encoding="utf-8-sig", newline="")
         written.append(name)
+    candidates = lab_render.freeze_candidates(lab, settings, prov, cfg.confluences.default_evaluation_days)
+    if candidates is not None:
+        (out / lab_render.FREEZE_FILE).write_text(candidates, encoding="utf-8")
+        written.append(lab_render.FREEZE_FILE)
     provenance = lab_render.provenance_record(lab, settings, prov, written)
     (out / "provenance.json").write_text(
         json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(f"Rapports (sur votre PC, exclus de Git ; usage personnel) : {out}")
     print("  " + " ; ".join([*written, "provenance.json"]))
+    if candidates is not None:
+        path = out / lab_render.FREEZE_FILE
+        try:
+            shown = path.relative_to(cfg.paths.project_root)
+        except ValueError:
+            shown = path
+        print(
+            "Hypothèses PROMETTEUSES au format du gel (protocole confluences_v2), à relire avant le gel ; "
+            "seules les séances des jours APRÈS le jour du gel (date de New York) les jugeront :"
+        )
+        print(f"  uv run fluxes confluences geler --fichier {shown}")
     return 0
 
 

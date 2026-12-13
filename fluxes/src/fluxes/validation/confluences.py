@@ -1,10 +1,18 @@
-"""Comparison of confluences frozen before their evaluation, v1 (docs/formulas/confluences_v1.md).
+"""Comparison of confluences frozen before their evaluation (docs/formulas/confluences_v1.md, and
+docs/formulas/confluences_v2.md for every freeze since v2).
 
 A confluence is a set of conditions known at the close of a bar of the regular session (states of the engines,
-events of the ES stream), with a side (ACHAT, VENTE), a horizon and an instrument. It is written with its
-hypothesis and frozen BEFORE the days it is judged on: only the sessions after the day of its freeze count,
-and only the first ``jours_evaluation`` of them, a number fixed at the freeze (no stopping when the result
-looks good). Its rows are those of the fusion table with the same parameters fingerprint as at the freeze.
+events of the ES stream and, since v2, events of the options engines of the FederGEX channels), with a side
+(ACHAT, VENTE), a horizon and an instrument. It is written with its hypothesis and frozen BEFORE the days it
+is judged on: only the sessions after the day of its freeze count, and only the first ``jours_evaluation``
+of them, a number fixed at the freeze (no stopping when the result looks good). Its rows are those of the
+fusion table with the same parameters fingerprint as at the freeze.
+
+Each line of the register keeps the protocol it was frozen under. v1: the rows' own results (costs of the
+contract of the rows). v2: the result of the position frozen with it (one contract of ``position``, its
+commission, slippage and risk stop as at the freeze, the move in ticks of the rows), exactly as the discovery
+engine and the laboratory count it; an options event is present on the bar it was received in, known absent
+only when the options context of the context channel was fresh at the bar's close (``OPTIONS_FRESH``).
 
 On those days, among the bars whose result at the horizon is complete:
 
@@ -33,13 +41,15 @@ import random
 import re
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 from typing import Any, Final
 
 from fluxes.config.models import ConfluenceSettings
 from fluxes.core.canonical import canonical_hash
+from fluxes.core.enums import Direction
 from fluxes.core.errors import ContractViolationError
 from fluxes.core.time import format_ns_iso, parse_iso8601_to_ns
 from fluxes.intelligence.fusion import (
@@ -49,10 +59,24 @@ from fluxes.intelligence.fusion import (
     UNKNOWN_VALUES,
     VENTE,
     FusionRow,
+    FutureCell,
     data_need,
 )
+from fluxes.multi_horizon.outcomes import CostAssumption
+from fluxes.multi_horizon.position import outcome
+from fluxes.options.events import ENGINES as OPTIONS_ENGINES
 
-FORMULA_ID: Final = "confluences_v1"
+FORMULA_V1: Final = "confluences_v1"
+FORMULA_V2: Final = "confluences_v2"
+FORMULA_ID: Final = FORMULA_V2
+"""The protocol of every new freeze. A line frozen under v1 keeps v1 (its seal, its rows' own results)."""
+FORMULAS: Final = (FORMULA_V1, FORMULA_V2)
+OPTIONS_FRESH: Final = ("options_fraicheur", "OK")
+"""v2 (and the laboratory): an options event is known absent from a bar only when the options context of the
+context channel (config/options.yaml) was fresh at the bar's close. The events of another channel (SPY) are
+assumed followed when that context is fresh: the same process polls both channels (stated limit)."""
+OPTIONS_ENGINE_STOPPED: Final = "options"
+"""Name of the options engines in a row's stopped engines: their events are then unknown."""
 SIDES: Final = (ACHAT, VENTE)
 MAX_CONDITIONS: Final = 4
 OK_QUALITY: Final = "OK"
@@ -136,6 +160,8 @@ class EventCondition:
     def test(self, view: RowView) -> bool | None:
         """Present when an event of quality OK matches; absent only when it could have been seen: engine
         running, the data its kind needs complete on the bar, no matching event on degraded data."""
+        if is_options_source(self.source):
+            return options_event_test(self, view)
         facts = view.row.facts
         if any(self.matches(t) for t in facts.events):
             return True
@@ -148,6 +174,31 @@ class EventCondition:
 
 
 Condition = StateCondition | EventCondition
+
+
+def is_options_source(source: str) -> bool:
+    """``<engine> <CHANNEL>`` of an options engine (``greeks SPY``): how its events are written in a row."""
+    engine, _, channel = source.partition(" ")
+    return engine in OPTIONS_ENGINES and bool(channel) and " " not in channel
+
+
+def options_event_test(condition: EventCondition, view: RowView) -> bool | None:
+    """confluences_v2: True when an event of quality OK matching ``condition`` was received during the bar;
+    False only when it could have been seen: the options engines running, the options context of the
+    context channel fresh at the bar's close (``OPTIONS_FRESH``), no matching event on data of another
+    quality; None (unknown) otherwise. The laboratory reads the options events with this same rule."""
+    facts = view.row.facts
+    degraded = False
+    for token in facts.options_events:
+        text, _, quality = token.partition(" (")
+        if condition.matches(text):
+            if not quality:
+                return True
+            degraded = True
+    if degraded or OPTIONS_ENGINE_STOPPED in facts.stopped:
+        return None
+    dimension, fresh = OPTIONS_FRESH
+    return False if view.conditions.get(dimension) == fresh else None
 
 
 def row_view(row: FusionRow) -> RowView:
@@ -183,9 +234,11 @@ class Confluence:
     conditions: tuple[Condition, ...]
     evaluation_days: int
     """Sessions after the freeze on which it is judged, fixed at the freeze."""
+    position: str | None = None
+    """v2: the contract whose result is judged (MES), priced as at the freeze; None (v1): the rows' own."""
 
     def content(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "id": self.confluence_id,
             "hypothese": self.hypothesis,
             "instrument": self.instrument,
@@ -194,6 +247,9 @@ class Confluence:
             "conditions": [c.to_dict() for c in self.conditions],
             "jours_evaluation": self.evaluation_days,
         }
+        if self.position is not None:  # absent from v1: their content, digest and seal are unchanged
+            out["position"] = self.position
+        return out
 
     @property
     def content_digest(self) -> str:
@@ -203,11 +259,21 @@ class Confluence:
         return " ET ".join(c.label for c in self.conditions)
 
 
-def parse_confluence(raw: Any, default_days: int) -> Confluence:
-    """A confluence as written in the candidates file (the field names are French)."""
+def parse_confluence(raw: Any, default_days: int, default_position: str | None = None) -> Confluence:
+    """A confluence as written in the candidates file (the field names are French); ``default_position``:
+    the contract judged when the file names none (v2), None to read a line of the register as written."""
     if not isinstance(raw, Mapping):
         raise ValueError("chaque confluence est un bloc de champs (id, hypothese, instrument, ...)")
-    allowed = {"id", "hypothese", "instrument", "sens", "horizon", "conditions", "jours_evaluation"}
+    allowed = {
+        "id",
+        "hypothese",
+        "instrument",
+        "sens",
+        "horizon",
+        "conditions",
+        "jours_evaluation",
+        "position",
+    }
     unknown = sorted(set(raw) - allowed)
     if unknown:
         raise ValueError(f"champ(s) inconnu(s) : {', '.join(map(str, unknown))}")
@@ -220,6 +286,9 @@ def parse_confluence(raw: Any, default_days: int) -> Confluence:
     days = raw.get("jours_evaluation", default_days)
     if not isinstance(days, int) or isinstance(days, bool):
         raise ValueError("« jours_evaluation » est un nombre entier de séances")
+    position = raw.get("position", default_position)
+    if position is not None and not isinstance(position, str):
+        raise ValueError("« position » est le contrat dont le résultat est jugé (MES)")
     return Confluence(
         confluence_id=str(raw["id"]).strip(),
         hypothesis=" ".join(str(raw["hypothese"]).split()),
@@ -228,7 +297,107 @@ def parse_confluence(raw: Any, default_days: int) -> Confluence:
         horizon=str(raw["horizon"]).strip(),
         conditions=tuple(parse_condition(c) for c in conditions),
         evaluation_days=days,
+        position=None if position is None else position.strip(),
     )
+
+
+@dataclass(frozen=True, slots=True)
+class PositionPricing:
+    """confluences_v2: the position judged, frozen with the confluence (a later change of the costs or of the
+    risk policy never changes it): one contract of ``contract`` entered where the rows enter, the move in
+    ticks of the rows, its commission and slippage, out at the risk stop (costs included) when the adverse
+    excursion of the window reaches it (the stop assumed first: the order of the extremes is not known)."""
+
+    contract: str
+    model_id: str
+    commission_usd: Decimal
+    """Round turn, one contract."""
+    slippage_ticks: Decimal
+    """Per side."""
+    tick_value_usd: Decimal
+    order_type: str
+    stop_ticks: int | None
+    max_risk_usd: Decimal | None
+
+    @classmethod
+    def of(
+        cls, costs: CostAssumption, stop_ticks: int | None, max_risk_usd: Decimal | None
+    ) -> PositionPricing:
+        return cls(
+            costs.instrument,
+            costs.model_id,
+            costs.commission_usd,
+            costs.slippage_ticks,
+            costs.tick_value_usd,
+            costs.order_type,
+            stop_ticks,
+            max_risk_usd,
+        )
+
+    @property
+    def costs(self) -> CostAssumption:
+        return CostAssumption(
+            self.contract,
+            self.model_id,
+            self.commission_usd,
+            self.slippage_ticks,
+            self.tick_value_usd,
+            self.order_type,
+            0,  # the entry is the rows': their own reaction time
+        )
+
+    def result(self, cell: FutureCell, sens: str) -> Decimal | None:
+        """Net result of the position bought (ACHAT) or sold (VENTE) on ``cell``; None without a result."""
+        direction = Direction.LONG if sens == ACHAT else Direction.SHORT
+        found = outcome(cell, direction, self.costs, self.stop_ticks)
+        return None if found is None else found.net
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "contrat": self.contract,
+            "modele_couts": self.model_id,
+            "commission_aller_retour_usd": str(self.commission_usd),
+            "glissement_ticks_par_cote": str(self.slippage_ticks),
+            "valeur_tick_usd": str(self.tick_value_usd),
+            "ordre": self.order_type,
+            "stop_risque_ticks": self.stop_ticks,
+            "risque_max_usd": None if self.max_risk_usd is None else str(self.max_risk_usd),
+        }
+
+    @classmethod
+    def from_dict(cls, raw: Any) -> PositionPricing:
+        if not isinstance(raw, Mapping):
+            raise ValueError("position jugée illisible")
+        try:
+            stop = raw["stop_risque_ticks"]
+            risk = raw["risque_max_usd"]
+            if stop is not None and (not isinstance(stop, int) or isinstance(stop, bool) or stop < 1):
+                raise ValueError(f"stop de risque {stop!r}")
+            return cls(
+                str(raw["contrat"]),
+                str(raw["modele_couts"]),
+                Decimal(str(raw["commission_aller_retour_usd"])),
+                Decimal(str(raw["glissement_ticks_par_cote"])),
+                Decimal(str(raw["valeur_tick_usd"])),
+                str(raw["ordre"]),
+                stop,
+                None if risk is None else Decimal(str(risk)),
+            )
+        except (KeyError, InvalidOperation) as exc:
+            raise ValueError(f"position jugée illisible ({exc})") from exc
+
+    def describe(self) -> str:
+        stop = (
+            "sans stop de risque"
+            if self.stop_ticks is None
+            else f"stop de risque {self.stop_ticks} ticks"
+            + ("" if self.max_risk_usd is None else f" ({self.max_risk_usd} $ coûts compris)")
+        )
+        return (
+            f"1 {self.contract} : commission {self.commission_usd} $ aller-retour, glissement "
+            f"{self.slippage_ticks} tick(s) par côté, tick {self.tick_value_usd} $, ordre {self.order_type}, "
+            f"{stop}"
+        ).replace(".", ",")
 
 
 @dataclass(frozen=True, slots=True)
@@ -243,6 +412,8 @@ class Vocabulary:
     """Sides an event can carry, per ``source/KIND`` or else per ``source``."""
     horizons: tuple[str, ...]
     instruments: frozenset[str]
+    options_events: Mapping[str, Mapping[str, frozenset[str]]] = field(default_factory=dict)
+    """v2: per source ``<engine> <CHANNEL>``, the kinds of options event it can give with their sens."""
 
 
 def problems(confluence: Confluence, vocabulary: Vocabulary, settings: ConfluenceSettings) -> list[str]:
@@ -260,6 +431,10 @@ def problems(confluence: Confluence, vocabulary: Vocabulary, settings: Confluenc
         out.append("hypothèse vide : écrivez pourquoi elle devrait fonctionner, avant de l'évaluer")
     if c.instrument not in vocabulary.instruments:
         out.append(f"instrument {c.instrument!r} inconnu ({', '.join(sorted(vocabulary.instruments))})")
+    if c.position is None:
+        out.append("position : le contrat dont le résultat est jugé (MES), figé au gel avec ses coûts")
+    elif c.position not in vocabulary.instruments:
+        out.append(f"position {c.position!r} inconnue ({', '.join(sorted(vocabulary.instruments))})")
     if c.sens not in SIDES:
         out.append(f"sens {c.sens!r} : ACHAT ou VENTE")
     if c.horizon not in vocabulary.horizons:
@@ -292,10 +467,22 @@ def condition_problems(condition: Condition, vocabulary: Vocabulary) -> list[str
             choices = ", ".join(sorted(known - UNKNOWN_VALUES))
             return [f"{condition.label} : valeur impossible (valeurs possibles : {choices})"]
         return []
+    if is_options_source(condition.source):
+        kinds = vocabulary.options_events.get(condition.source)
+        if kinds is None:
+            sources = ", ".join(sorted(vocabulary.options_events)) or "aucune"
+            return [f"{condition.label} : source options inconnue (sources possibles : {sources})"]
+        allowed = kinds.get(condition.kind)
+        if allowed is None:
+            return [f"{condition.label} : genre d'événement inconnu de {condition.source}"]
+        if condition.sens is not None and condition.sens not in allowed:
+            choices = ", ".join(sorted(allowed)) or "aucun : écrivez source/GENRE"
+            return [f"{condition.label} : sens impossible pour ce genre (sens possibles : {choices})"]
+        return []
     if condition.source not in STREAM_SOURCES:
         return [
-            f"{condition.label} : seuls les événements du flux ES ({', '.join(STREAM_SOURCES)}) sont des "
-            "conditions en v1 ; le contexte options passe par les dimensions options_…"
+            f"{condition.label} : source inconnue (flux ES : {', '.join(STREAM_SOURCES)} ; moteurs options : "
+            "« moteur CANAL », par exemple greeks SPX)"
         ]
     if condition.kind not in vocabulary.event_kinds.get(condition.source, frozenset()):
         return [f"{condition.label} : genre d'événement inconnu de {condition.source}"]
@@ -320,24 +507,33 @@ class Frozen:
     previous: str = ""
     """Seal of the register's line before it ("" for the first): a line taken out of the register breaks
     the chain, and a confluence that failed cannot leave the correction for multiple tests unnoticed."""
+    formula: str = FORMULA_V1
+    """The protocol it was frozen under (FORMULAS): it is judged by it, whatever came after."""
+    pricing: PositionPricing | None = None
+    """v2: the position judged, as at the freeze; None for v1 (the rows' own results)."""
 
     @property
     def seal(self) -> str:
-        return canonical_hash(
-            {
-                "formule": FORMULA_ID,
-                "confluence": self.confluence.content(),
-                "gelee_ns": self.frozen_ns,
-                "jour_du_gel": self.frozen_day.isoformat(),
-                "empreinte": self.fingerprint,
-                "precedent": self.previous,
-            }
-        )
+        content: dict[str, Any] = {
+            "formule": self.formula,
+            "confluence": self.confluence.content(),
+            "gelee_ns": self.frozen_ns,
+            "jour_du_gel": self.frozen_day.isoformat(),
+            "empreinte": self.fingerprint,
+            "precedent": self.previous,
+        }
+        if self.pricing is not None:  # absent from v1: their seals are unchanged
+            content["position_jugee"] = self.pricing.to_dict()
+        return canonical_hash(content)
+
+    def result(self, cell: FutureCell, sens: str) -> Decimal | None:
+        """The result judged on ``cell``: the frozen position's (v2) or the row's own (v1)."""
+        return cell.net(sens) if self.pricing is None else self.pricing.result(cell, sens)
 
 
 def frozen_to_dict(frozen: Frozen) -> dict[str, Any]:
-    return {
-        "formule": FORMULA_ID,
+    out: dict[str, Any] = {
+        "formule": frozen.formula,
         "confluence": frozen.confluence.content(),
         "gelee_utc": format_ns_iso(frozen.frozen_ns),
         "jour_du_gel": frozen.frozen_day.isoformat(),
@@ -345,17 +541,32 @@ def frozen_to_dict(frozen: Frozen) -> dict[str, Any]:
         "precedent": frozen.previous,
         "sceau": frozen.seal,
     }
+    if frozen.pricing is not None:
+        out["position_jugee"] = frozen.pricing.to_dict()
+    return out
 
 
 def frozen_from_dict(raw: Mapping[str, Any]) -> Frozen:
     """A line of the register, refused when its seal does not match its content (changed after the freeze)."""
     try:
+        formula = str(raw.get("formule", FORMULA_V1))
+        if formula not in FORMULAS:
+            raise ValueError(f"protocole {formula!r} inconnu de cette version de FLUXES")
+        pricing_raw = raw.get("position_jugee")
+        pricing = None if pricing_raw is None else PositionPricing.from_dict(pricing_raw)
+        confluence = parse_confluence(raw["confluence"], 0)
+        if formula == FORMULA_V1 and (pricing is not None or confluence.position is not None):
+            raise ValueError("une ligne v1 ne porte pas de position jugée")
+        if formula == FORMULA_V2 and (pricing is None or confluence.position != pricing.contract):
+            raise ValueError("une ligne v2 porte sa position jugée, du contrat de la confluence")
         frozen = Frozen(
-            parse_confluence(raw["confluence"], 0),
+            confluence,
             parse_iso8601_to_ns(str(raw["gelee_utc"])),
             date.fromisoformat(str(raw["jour_du_gel"])),
             str(raw["empreinte"]),
             str(raw["precedent"]),
+            formula,
+            pricing,
         )
         seal = str(raw["sceau"])
     except (KeyError, TypeError, ValueError, ContractViolationError) as exc:
@@ -536,7 +747,7 @@ def _evaluate(
             excluded["barre de qualité autre que OK"] += 1
         else:
             cell = view.row.futures.get(c.horizon)
-            net = None if cell is None else cell.net(c.sens)
+            net = None if cell is None else frozen.result(cell, c.sens)
             if net is None:
                 excluded[f"résultat incomplet ou absent à {c.horizon}"] += 1
             else:
