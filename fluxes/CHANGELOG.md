@@ -2,6 +2,15 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-13 - Diagnostic du placebo à heure identique (fluxes recherche heure)
+
+- `fluxes.discovery.hour_check` : couverture des séances, barres gardées par chaque permutation, le même
+  placebo (inchangé) sur toutes les barres, sur les heures présentes dans toutes les séances et sans la
+  séance la moins couverte ; part des p <= 5 % par horizon ; règle de lecture fixée d'avance.
+- Commande `uv run fluxes recherche heure` (quelques secondes, un cœur par défaut) : rapport
+  `4bis_diagnostic_heure.md`, CSV et provenance. Les rapports 3 et 4 et leurs nombres ne changent pas.
+- Tests : `tests/unit/test_hour_check.py` (5 tests). Fiche : `docs/formulas/etudes_evenements_v1.md`, section 12.
+
 ## 2026-12-13 - Études d'événements : calcul sur un cœur, le PC reste frais
 
 * `fluxes recherche evenements` limite les produits de matrices de numpy à un cœur du processeur

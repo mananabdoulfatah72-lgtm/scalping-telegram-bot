@@ -87,6 +87,7 @@ from fluxes.discovery import (
     flow_dimensions,
     flow_render,
     flow_stats,
+    hour_check,
     lab_render,
     laboratory,
 )
@@ -3485,6 +3486,110 @@ def _progress_printer(every: float = 30.0) -> Callable[[str, int, int], None]:
     return show
 
 
+def _studied_observations(
+    cfg: FluxesConfig, tables: Sequence[str] | None, fingerprint: str | None, purpose: str
+) -> tuple[discovery_dataset.Observations, discovery_dataset.Pricing, list[str], str, int, int] | None:
+    """The observations of the event studies (phase 3): every condition of the laboratory, the options events
+    and the configurations A to F, on the horizons of the event studies; None when refused (said why)."""
+    settings = cfg.discovery
+    read = _discovery_rows(cfg, tables, purpose)
+    if read is None:
+        return None
+    rows, table_text, total = read
+    try:
+        base = discovery_dataset.build(rows, settings.instrument, fingerprint, settings.ok_bars_only)
+    except discovery_dataset.DatasetRefusedError as exc:
+        print(f"Données refusées : {exc}")
+        return None
+    pricing = _discovery_pricing(cfg)
+    marks, notes = _configuration_marks(cfg, rows, pricing)
+    obs, _ = laboratory.with_options_events(base)
+    obs, _ = laboratory.with_configurations(obs, marks)
+    present = [h for h in settings.descriptive.event_horizons if h in obs.horizons]
+    if not present:
+        print(
+            "Aucun horizon des études d'événements (config/decouverte.yaml, descriptive.event_horizons) dans "
+            "ces tables : rien à tester."
+        )
+        return None
+    return restricted(obs, present), pricing, notes, table_text, total, len(rows)
+
+
+def _research_folder(cfg: FluxesConfig, tz: str) -> Path:
+    """A new folder reports/recherche/<date_heure> (never an earlier one)."""
+    stamp = ns_to_zone(time.time_ns(), tz).strftime("%Y-%m-%d_%H%M%S")
+    out = cfg.paths.report_dir / "recherche" / stamp
+    copy = 1
+    while out.exists():
+        copy += 1
+        out = cfg.paths.report_dir / "recherche" / f"{stamp}_{copy}"
+    out.mkdir(parents=True)
+    return out
+
+
+def cmd_recherche_heure(args: argparse.Namespace) -> int:
+    """Diagnostic of the same-hour placebo (report 4 bis): coverage of the sessions, bars kept by the
+    permutations, the same placebo on the hours every session has. Read only; seconds, not minutes."""
+    cfg = _setup(args)
+    tz = cfg.sessions.us_cash_equities.timezone
+    if args.coeurs < 1:
+        print("--coeurs : au moins 1 (défaut 1).")
+        return 1
+    studied = _studied_observations(cfg, args.tables, args.empreinte, "aucun diagnostic")
+    if studied is None:
+        return 1
+    obs, _, _, table_text, total, instrument_rows = studied
+    print(
+        f"Diagnostic du placebo à heure identique sur {len(obs.rows)} barres de {len(obs.days)} séance(s) "
+        f"({table_text}), {len(obs.literals)} conditions, {len(obs.horizons)} horizons."
+    )
+    settings = event_stats.EventSettings(draws=hour_check.SHIFT_DRAWS, seed=args.graine, timezone=tz)
+    started = time.monotonic()
+    with threadpool_limits(limits=args.coeurs, user_api="blas"):
+        check = hour_check.run(obs, settings)
+    print(f"  calculé en {time.monotonic() - started:.0f} s sur {args.coeurs} cœur(s).")
+    for line in hour_check.console_lines(check):
+        print(line)
+    if args.sans_fichier:
+        return 0
+    command = "uv run fluxes recherche heure"
+    if args.tables:
+        command += " --tables " + " ".join(args.tables)
+    if args.empreinte:
+        command += f" --empreinte {args.empreinte}"
+    command += f" --graine {args.graine}"
+    header = [
+        f"Commande : `{command}`",
+        "",
+        f"Données : tables de fusion de vos rejeux ({table_text}) ; {total} barres lues, "
+        f"{instrument_rows} de l'instrument, {len(obs.rows)} retenues ; empreinte des données {obs.digest}. "
+        "Aucun rejeu.",
+    ]
+    out = _research_folder(cfg, tz)
+    files = {
+        "4bis_diagnostic_heure.md": "\n".join(hour_check.report_lines(check, header, command)),
+        "4bis_diagnostic_heure.csv": hour_check.csv_text(check),
+    }
+    for name, text in files.items():
+        (out / name).write_text(text, encoding="utf-8-sig" if name.endswith(".csv") else "utf-8", newline="")
+    provenance = {
+        "commande": command,
+        "formule": hour_check.FORMULA_ID,
+        "graine": args.graine,
+        "jours": [d.isoformat() for d in obs.days],
+        "barres": len(obs.rows),
+        "empreinte_donnees": obs.digest,
+        "coeurs_calcul": args.coeurs,
+        "fichiers": [*files, "provenance.json"],
+        "cree_utc": format_ns_iso(time.time_ns()),
+    }
+    (out / "provenance.json").write_text(
+        json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"Rapport écrit dans {out}")
+    return 0
+
+
 def cmd_recherche_evenements(args: argparse.Namespace) -> int:
     """Phase 3 of the research directive (docs/formulas/etudes_evenements_v1.md): every condition of the
     laboratory, both sides, every horizon of the event studies, on the fusion tables of the replays (no
@@ -4307,6 +4412,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rec_ev.add_argument("--sans-fichier", action="store_true", help="ne rien écrire dans reports/recherche")
     rec_ev.set_defaults(func=cmd_recherche_evenements)
+    rec_h = recherche.add_parser(
+        "heure", help="diagnostic du placebo à heure identique : couverture des séances et heures communes"
+    )
+    rec_h.add_argument(
+        "--tables", nargs="+", metavar="FICHIER", help="tables de fusion (défaut : toutes, reports/resultats)"
+    )
+    rec_h.add_argument(
+        "--empreinte", help="empreinte des moteurs étudiée, quand les tables en mêlent plusieurs"
+    )
+    rec_h.add_argument("--graine", type=int, default=20261213, help="graine des tirages (défaut 20261213)")
+    rec_h.add_argument("--coeurs", type=int, default=1, help="cœurs du processeur (défaut 1 : charge douce)")
+    rec_h.add_argument("--sans-fichier", action="store_true", help="ne rien écrire dans reports/recherche")
+    rec_h.set_defaults(func=cmd_recherche_heure)
 
     valider = sub.add_parser(
         "valider", help="contrôler les moteurs sur vos données réelles archivées (lecture seule)"

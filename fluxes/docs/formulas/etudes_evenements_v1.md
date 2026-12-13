@@ -237,3 +237,27 @@ résultats : seulement la durée.
 * Les réactions et divergences des 14 dimensions (rapport 2) ne sont pas encore des conditions des tables
   de fusion : elles restent testées en ticks dans le rapport 2.
 * Paires et triplets : phase 4.
+
+## 12. Diagnostic du placebo à heure identique (`diagnostic_heure_v1`)
+
+Sur six séances réelles, les données sont tombées sous toutes les permutations de ce placebo (p global
+1,0000) : le hasard seul ne fait cela qu'environ une fois sur 720 quand les séances sont interchangeables.
+`uv run fluxes recherche heure` (module `fluxes.discovery.hour_check`) le mesure sans rien changer au
+placebo ni aux rapports 3 et 4 :
+
+1. **Couverture** : barres de chaque séance et part de ses barres aux secondes de la journée présentes dans
+   toutes les séances.
+2. **Barres gardées** : pour chaque permutation tirée, part des barres qui gardent un résultat. Les données
+   gardent toutes leurs barres ; une permutation en perd quand la séance d'arrivée n'a pas de barre à cette
+   heure, et ses écarts sont alors plus dispersés.
+3. **Le même placebo sur trois jeux de barres** (fonction `event_stats.run` inchangée, 999 tirages du
+   décalage, dont seul le placebo à heure identique est lu) : toutes les barres (les nombres de la phase 3),
+   les heures présentes dans toutes les séances (aucune permutation ne peut y perdre de barre), ces heures
+   sans la séance la moins couverte.
+4. **Par horizon** : part des hypothèses à p <= 5 % au placebo à heure identique (environ 5 % attendus du
+   hasard seul, moins quand les tirages sont à égalité).
+
+Règle de lecture, fixée avant toute donnée : données parmi les 5 % d'arrangements les plus calmes (p global
+>= 0,95) sur toutes les barres mais plus sur les heures communes : la couverture explique le déficit et le
+placebo se lit sur les heures communes ; toujours parmi les plus calmes : la couverture ne l'explique pas.
+Sorties : `4bis_diagnostic_heure.md`, `4bis_diagnostic_heure.csv`, `provenance.json`.
