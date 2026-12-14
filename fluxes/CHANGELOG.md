@@ -2,6 +2,30 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-14 - Livrables 5, 6 et 7 (fluxes recherche livrables)
+
+- `fluxes.discovery.deliverables` (calculs, purs) et `deliverable_render` (rapports), commande
+  `uv run fluxes recherche livrables [--tables ...] [--sans-seance AAAA-MM-JJ] [--sans-fichier]`, en
+  lecture seule : fiches, confluences gelées, registre, empreinte, configuration et protocole inchangés.
+- Livrable 5 : chaque fiche v1 (A à F) appliquée par le moteur des configurations, une position MES à la
+  fois, par politique de sens (ACHAT seule, VENTE seule, les deux) et par horizon. Mesures : signaux bruts
+  et positions, séances, net après coûts en MES et en 1 ES, taux de réussite, profit factor, pire creux,
+  MFE/MAE, distribution, par séance, par régime, bloquées ou non. Sensibilité : glissement 0 et 2 ticks,
+  sans stop, 1 ES au risque de la politique. Aux horizons jugés de la fiche : deux tests unilatéraux (net
+  > 0, mieux que la référence de la même séance et du même sens), bootstrap et test par séance, Holm sur
+  toutes les fiches, niveau par une règle fixée d'avance (2 prometteuse, 1 exploratoire ; le niveau 3
+  reste à `configurations evaluer`), entonnoir des occurrences et séances nécessaires.
+- Livrable 6 : dérive de la séance et dimensions de régime déclarées et présentes ; répartition,
+  croisement avec la dérive, persistance ; ES seul dans chaque valeur contre les autres valeurs des mêmes
+  séances, exploratoire, jamais validé ici.
+- Livrable 7 : couverture des six règles de marché ; pour les trois règles qui ont un sens, la position
+  dans le sens contredit fait-elle mieux là où la règle est absente ; valeur du blocage sur les positions
+  des fiches telles qu'écrites. Tests écrits le 2026-12-13, jugés sur les 20 séances suivantes (famille
+  fixée de 19, au moins 9 séances comparées pour une première validation) ; archives exploratoires.
+- Sorties : `L5_configurations.md`, `L5_cellules.csv`, `L5_positions.csv`, `L6_regimes.md`,
+  `L6_cellules.csv`, `L6_repartition.csv`, `L7_contradictions.md`, `L7_cellules.csv`, provenance.
+- Tests : `tests/unit/test_deliverables.py` (9 tests). Fiche : `docs/formulas/livrables_v1.md`.
+
 ## 2026-12-14 - Régimes des confluences gelées, étude séparée (fluxes recherche regimes)
 
 - `fluxes.discovery.regime_study` : pour chaque confluence du registre (lu, jamais écrit), la vente et

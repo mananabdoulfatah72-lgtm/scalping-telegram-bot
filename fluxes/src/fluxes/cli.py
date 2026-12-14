@@ -83,6 +83,8 @@ from fluxes.cross_market.render import skipped_lines as cross_skipped_lines
 from fluxes.cross_market.render import spy_spx_lines, spy_spx_to_dict
 from fluxes.discovery import dataset as discovery_dataset
 from fluxes.discovery import (
+    deliverable_render,
+    deliverables,
     event_render,
     event_stats,
     flow_dimensions,
@@ -3843,13 +3845,7 @@ def cmd_recherche_regimes(args: argparse.Namespace) -> int:
     if isinstance(left_out, str):
         print(left_out)
         return 1
-    regular = cfg.sessions.us_cash_equities.regular_session
-    regime_settings = regime_study.RegimeSettings(
-        reaction_ns=round(cfg.horizons.reaction_seconds * 1e9),
-        timezone=tz,
-        open_time=clock_time.fromisoformat(regular.start),
-        close_time=clock_time.fromisoformat(regular.end),
-    )
+    regime_settings = _regime_settings(cfg)
     started = time.monotonic()
     result = regime_study.run(register, rows, settings, regime_settings, left_out)
     print(
@@ -3903,6 +3899,185 @@ def cmd_recherche_regimes(args: argparse.Namespace) -> int:
         json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(f"Rapport écrit dans {out}")
+    return 0
+
+
+def _regime_settings(cfg: FluxesConfig) -> regime_study.RegimeSettings:
+    """The regime of the session (regimes_confluences_v1) with the reaction time and regular session of the
+    configuration."""
+    regular = cfg.sessions.us_cash_equities.regular_session
+    return regime_study.RegimeSettings(
+        reaction_ns=round(cfg.horizons.reaction_seconds * 1e9),
+        timezone=cfg.sessions.us_cash_equities.timezone,
+        open_time=clock_time.fromisoformat(regular.start),
+        close_time=clock_time.fromisoformat(regular.end),
+    )
+
+
+def cmd_recherche_livrables(args: argparse.Namespace) -> int:
+    """Deliverables 5, 6 and 7 (docs/formulas/livrables_v1.md): the specs A to F measured, the regimes, the
+    contradictions engine measured. Read only: no spec, frozen confluence, register or judgment is changed,
+    and no order is ever sent."""
+    cfg = _setup(args)
+    tz = cfg.sessions.us_cash_equities.timezone
+    settings = cfg.configurations
+    desc = cfg.discovery.descriptive
+    specs, refused = _read_specs(cfg)
+    if not specs:
+        print(
+            f"Aucune fiche de configuration acceptée dans {cfg.paths.project_root / settings.specs_dir} : "
+            "aucun livrable."
+        )
+        for why in refused:
+            print(f"  - {why}")
+        return 1
+    signals = sorted({s.signal for s in specs})
+    by_root = {spec.root: spec for spec in cfg.instruments.values()}
+    if len(signals) != 1 or signals[0] not in by_root:
+        print(f"Fiches sur plusieurs contrats de signal ({', '.join(signals)}) : livrable 5 non prévu en v1.")
+        return 1
+    read = _read_fusion_rows(cfg, args.tables, "aucun livrable")
+    if read is None:
+        return 1
+    rows, table_text = read
+    step = regime_study.STEP_HORIZON
+    if not any(step in row.futures for row in rows):
+        print(f"Aucun résultat à {step} dans ces tables : le régime de la séance ne peut pas être calculé.")
+        return 1
+    days = sorted({row.facts.day for row in rows})
+    left_out = _regime_left_out(args.sans_seance, days, deliverables.STUDY_DAY)
+    if isinstance(left_out, str):
+        print(left_out)
+        return 1
+    if left_out:
+        rows = [r for r in rows if r.facts.day not in set(left_out)]
+    try:
+        pricing = _discovery_pricing(cfg)
+    except ConfigurationError as exc:
+        print(f"Livrables refusés : {exc}")
+        return 1
+    chosen = one_contract(rows)
+    regime_settings = _regime_settings(cfg)
+    started = time.monotonic()
+    drift = deliverables.drift_labels(rows, chosen, regime_settings)
+    limit = cfg.risk_policy.internal_limits.max_risk_per_trade_usd
+    es_costs = cost_assumption(cfg.costs, cfg.horizons, by_root[signals[0]])
+    es_stop = None if limit is None else risk_stop_ticks(es_costs, limit)
+    variants: dict[str, dict[str, Market]] = {v: {} for v in deliverables.VARIANTS}
+    for root in sorted({s.instrument for s in specs}):
+        costs = cost_assumption(cfg.costs, cfg.horizons, by_root[root])
+        stop = None if limit is None else risk_stop_ticks(costs, limit)
+        variants[deliverables.BASE][root] = Market(rows, chosen, costs, stop, settings)
+        variants[deliverables.NO_SLIPPAGE][root] = Market(
+            rows, chosen, replace(costs, slippage_ticks=Decimal(0)), stop, settings
+        )
+        variants[deliverables.MORE_SLIPPAGE][root] = Market(
+            rows, chosen, replace(costs, slippage_ticks=Decimal(2)), stop, settings
+        )
+        variants[deliverables.NO_STOP][root] = Market(rows, chosen, costs, None, settings)
+        variants[deliverables.ES_POLICY][root] = Market(rows, chosen, es_costs, es_stop, settings)
+    horizons = horizons_from(cfg.horizons)
+    durations = {h.name: None if h.seconds is None else h.seconds * NS_PER_S for h in horizons}
+    families = {h.name: HOLDING_FAMILIES[h.family] for h in horizons if h.family in HOLDING_FAMILIES}
+    rules = ContradictionRules(cfg.contradictions)
+    base = variants[deliverables.BASE]
+    found = {
+        s.name: configuration_occurrences(s, base[s.instrument].spec_rows(s), rules, families) for s in specs
+    }
+    tests = deliverables.TestSettings(
+        alpha=settings.alpha,
+        replicates=settings.replicates,
+        seed=str(settings.seed),
+        exploratory=deliverables.Minimums(desc.min_present, desc.min_present_days, desc.min_compared),
+        protocol=deliverables.Minimums(
+            cfg.confluences.min_present, cfg.confluences.min_present_days, cfg.confluences.min_compared
+        ),
+        window=cfg.confluences.default_evaluation_days,
+    )
+    reaction_ns = round(cfg.horizons.reaction_seconds * NS_PER_S)
+    l5 = deliverables.study_configurations(
+        specs,
+        found,
+        durations,
+        reaction_ns,
+        variants,
+        es_costs,
+        drift,
+        tests,
+        settings.min_trades,
+        settings.min_trade_days,
+    )
+    studied = deliverables.regular_rows(rows, chosen, cfg.discovery.instrument, regime_settings)
+    l6 = deliverables.analyse_regimes(
+        studied, drift, desc.regimes, desc.horizons, pricing.costs, pricing.stop_ticks, tests
+    )
+    as_written = deliverables.written_trades(l5)
+    l7 = deliverables.study_contradictions(
+        studied, rules, desc.horizons, pricing.costs, pricing.stop_ticks, as_written, tests
+    )
+    print(
+        f"Livrables 5, 6 et 7 ({table_text}) : {len(specs)} fiche(s), {len(studied)} barre(s) "
+        f"{cfg.discovery.instrument} de la séance régulière ; calculé en {time.monotonic() - started:.0f} s."
+    )
+    for line in (
+        *deliverable_render.configurations_console(l5),
+        *deliverable_render.regimes_console(l6),
+        *deliverable_render.contradictions_console(l7),
+    ):
+        print(line)
+    if args.sans_fichier:
+        return 0
+    command = "uv run fluxes recherche livrables"
+    if args.tables:
+        command += " --tables " + " ".join(args.tables)
+    command += "".join(f" --sans-seance {d}" for d in args.sans_seance or [])
+    header = [
+        f"Commande : `{command}`",
+        "",
+        f"Données : tables de fusion de vos rejeux ({table_text}), lues sans écriture. Aucun rejeu.",
+    ]
+    if left_out:
+        header += ["", "Séance(s) laissée(s) de côté : " + ", ".join(d.isoformat() for d in left_out)]
+    if refused:
+        header += ["", "Fiches refusées (non lues) : " + " ; ".join(refused)]
+    out = _research_folder(cfg, tz)
+    files = {
+        "L5_configurations.md": "\n".join(
+            deliverable_render.configurations_report(
+                l5, header, command, tests, settings.min_trades, settings.min_trade_days
+            )
+        ),
+        "L5_cellules.csv": deliverable_render.configurations_csv(l5),
+        "L5_positions.csv": deliverable_render.positions_csv(l5, tz),
+        "L6_regimes.md": "\n".join(deliverable_render.regimes_report(l6, header, command, tests, desc.top)),
+        "L6_cellules.csv": deliverable_render.regimes_csv(l6),
+        "L6_repartition.csv": deliverable_render.spread_csv(l6),
+        "L7_contradictions.md": "\n".join(
+            deliverable_render.contradictions_report(l7, header, command, tests)
+        ),
+        "L7_cellules.csv": deliverable_render.contradictions_csv(l7),
+    }
+    for name, text in files.items():
+        (out / name).write_text(text, encoding="utf-8-sig" if name.endswith(".csv") else "utf-8", newline="")
+    provenance = {
+        "commande": command,
+        "formule": deliverables.FORMULA_ID,
+        "fiches": [s.name for s in specs],
+        "sceaux": [s.seal for s in specs],
+        "seances_laissees_de_cote": [d.isoformat() for d in left_out],
+        "jours": [d.isoformat() for d in sorted({r.facts.day for r in rows})],
+        "barres_etudiees": len(studied),
+        "tests_livrable_5": l5.family,
+        "tests_livrable_6": l6.family,
+        "tests_livrable_7_par_partie": l7.family,
+        "jour_d_ecriture_des_tests_7": deliverables.STUDY_DAY.isoformat(),
+        "fichiers": [*files, "provenance.json"],
+        "cree_utc": format_ns_iso(time.time_ns()),
+    }
+    (out / "provenance.json").write_text(
+        json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"Rapports écrits dans {out}")
     return 0
 
 
@@ -4891,6 +5066,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rec_rg.add_argument("--sans-fichier", action="store_true", help="ne rien écrire dans reports/recherche")
     rec_rg.set_defaults(func=cmd_recherche_regimes)
+    rec_lv = recherche.add_parser(
+        "livrables",
+        help="livrables 5, 6 et 7 : configurations A à F chiffrées, régimes, moteur de contradictions",
+    )
+    rec_lv.add_argument(
+        "--tables", nargs="+", metavar="FICHIER", help="tables de fusion (défaut : toutes, reports/resultats)"
+    )
+    rec_lv.add_argument(
+        "--sans-seance",
+        action="append",
+        metavar="AAAA-MM-JJ",
+        help="séance d'archive laissée de côté (à répéter), par exemple une séance partielle ; jamais une "
+        "séance après le 2026-12-13",
+    )
+    rec_lv.add_argument("--sans-fichier", action="store_true", help="ne rien écrire dans reports/recherche")
+    rec_lv.set_defaults(func=cmd_recherche_livrables)
 
     valider = sub.add_parser(
         "valider", help="contrôler les moteurs sur vos données réelles archivées (lecture seule)"
