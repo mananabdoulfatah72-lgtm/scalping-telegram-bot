@@ -2,6 +2,35 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-14 - Étude des régimes V2 (regimes_v2), gelée avant sa propre fenêtre
+
+Nouvelle étude, séparée et indépendante : `regimes_confluences_v1` (code, fiche, commande), le registre
+des confluences gelées, leurs conditions, leur empreinte des moteurs, leur jugement par `confluences_v2`,
+les fiches A à F et les fichiers de `config/` ne changent pas. Aucun ordre n'est envoyé.
+
+- `fluxes.discovery.regime_v2` (calculs, purs) et `regime_v2_render` (rapport, tableaux, console),
+  commande `uv run fluxes recherche regimes-v2 [--tables ...] [--sans-seance AAAA-MM-JJ] [--sans-fichier]`,
+  en lecture seule. Fiche de méthode : `docs/formulas/regimes_v2.md`.
+- Question : les confluences gelées au plus tard le 2026-12-13 et les fiches A à F (chacune à ses deux
+  horizons jugés) ont-elles un avantage directionnel réel après coûts, dans quel régime de séance et dans
+  quel sens ? ACHAT et VENTE séparés, chaque observation comparée à la référence de la même séance, du
+  même régime, du même sens et au même horizon.
+- Régime : celui de la V1 (t de Student de la dérive depuis l'ouverture, mouvements terminés avant la
+  barre avec 30 s de marge), au seuil 1,0 qui décide et au seuil 1,96 décrit à côté, jamais choisi.
+  Contrôle à chaque exécution qu'aucun régime n'utilise d'information future (recalcul à part sur le
+  passé seul, écart minimal affiché).
+- Répartition des régimes par séance et par demi-heure (New York et Paris) ; observations disponibles et
+  insuffisances écrites en clair, avec les séances nécessaires au rythme observé.
+- Mesures par cellule : fréquence (par séance, pour 100 barres du régime), séances indépendantes, net
+  moyen, référence, écart, gagnants, trades un à la fois, profit factor, drawdown, part de la meilleure
+  séance. Tests unilatéraux du net et de l'écart (bootstrap par séances et test exact par séance, p la
+  plus grande) ; fenêtre des 40 premières séances à partir du 2026-12-14, regards à 20 et 40 séances,
+  Holm à 0,025 à chaque regard sur la famille système × horizon × sens × régime ; règle de validation et
+  de classement fixée d'avance ; séances de découverte exploratoires.
+- Gel : définition scellée (`regime_v2.seal()`, épinglée par les tests) ; empreinte du code de calcul
+  dans chaque rapport ; la V2 refuse de s'exécuter si la définition du régime de la V1 a changé.
+- Tests : `tests/unit/test_regime_v2.py` (16, données synthétiques).
+
 ## 2026-12-14 - Affichage des livrables et de l'étude des régimes (après la première exécution réelle)
 
 Affichage seulement : aucun calcul, aucun test statistique, aucune fiche, aucune confluence gelée, aucun

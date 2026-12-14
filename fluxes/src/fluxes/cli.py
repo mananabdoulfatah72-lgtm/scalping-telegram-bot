@@ -97,6 +97,8 @@ from fluxes.discovery import (
     laboratory,
     regime_render,
     regime_study,
+    regime_v2,
+    regime_v2_render,
 )
 from fluxes.discovery import library as discovery_library
 from fluxes.discovery import search as discovery_search
@@ -4083,6 +4085,166 @@ def cmd_recherche_livrables(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_recherche_regimes_v2(args: argparse.Namespace) -> int:
+    """Regimes v2 (docs/formulas/regimes_v2.md), a study apart frozen before its own window: each side of the
+    frozen confluences and of the specs A to F in each regime of the session, against the bars of the same
+    session, regime and side. Read only: the register, the confluences, their fingerprint and judgment, the
+    specs and regimes v1 are never changed, and no order is ever sent."""
+    cfg = _setup(args)
+    tz = cfg.sessions.us_cash_equities.timezone
+    settings = cfg.confluences
+    register_path = cfg.paths.project_root / settings.register_file
+    register, problems = _read_register(register_path)
+    if problems:
+        print(f"Registre des confluences gelées refusé ({register_path}) : aucune étude des régimes V2.")
+        for problem in problems:
+            print(f"  - {problem}")
+        return 1
+    if not register:
+        print(
+            f"Aucune confluence gelée ({register_path}) : la V2 étudie les confluences gelées au plus tard "
+            f"le {regime_v2.CONFLUENCES_FROZEN_BY.isoformat()} avec les fiches A à F ; aucune étude."
+        )
+        return 1
+    register_digest = hashlib.sha256(register_path.read_bytes()).hexdigest()
+    specs, refused = _read_specs(cfg)
+    by_root = {spec.root: spec for spec in cfg.instruments.values()}
+    unknown = sorted({s.instrument for s in specs} - set(by_root))
+    if unknown:
+        print(f"Fiches sur un instrument absent de la configuration ({', '.join(unknown)}) : aucune étude.")
+        return 1
+    read = _read_fusion_rows(cfg, args.tables, "aucune étude des régimes V2")
+    if read is None:
+        return 1
+    rows, table_text = read
+    step = regime_study.STEP_HORIZON
+    if not any(step in row.futures for row in rows):
+        print(f"Aucun résultat à {step} dans ces tables : le régime de la séance ne peut pas être calculé.")
+        return 1
+    days = sorted({row.facts.day for row in rows})
+    for text in args.sans_seance or []:
+        try:
+            asked = date.fromisoformat(text)
+        except ValueError:
+            continue  # said by _regime_left_out
+        if asked >= regime_v2.FROZEN_ON:
+            print(
+                f"--sans-seance : le {asked.isoformat()} appartient à la fenêtre de regimes_v2 (gelée le "
+                f"{regime_v2.FROZEN_ON.isoformat()} avant 09:30 New York) ; seules les séances de "
+                f"découverte, jusqu'au {regime_v2.LAST_DISCOVERY.isoformat()}, peuvent être laissées de côté."
+            )
+            return 1
+    left_out = _regime_left_out(args.sans_seance, days, regime_v2.LAST_DISCOVERY)
+    if isinstance(left_out, str):
+        print(left_out)
+        return 1
+    if left_out:
+        aside = set(left_out)
+        rows = [r for r in rows if r.facts.day not in aside]
+    started = time.monotonic()
+    chosen = one_contract(rows)
+    limit = cfg.risk_policy.internal_limits.max_risk_per_trade_usd
+    markets: dict[str, Market] = {}
+    for root in sorted({s.instrument for s in specs}):
+        costs = cost_assumption(cfg.costs, cfg.horizons, by_root[root])
+        stop = None if limit is None else risk_stop_ticks(costs, limit)
+        markets[root] = Market(rows, chosen, costs, stop, cfg.configurations)
+    horizons = horizons_from(cfg.horizons)
+    durations = {h.name: None if h.seconds is None else h.seconds * NS_PER_S for h in horizons}
+    families = {h.name: HOLDING_FAMILIES[h.family] for h in horizons if h.family in HOLDING_FAMILIES}
+    rules = ContradictionRules(cfg.contradictions)
+    found = {
+        s.name: configuration_occurrences(s, markets[s.instrument].spec_rows(s), rules, families)
+        for s in specs
+    }
+    study = regime_v2.run(
+        register=register,
+        specs=specs,
+        rows=rows,
+        regime_settings=_regime_settings(cfg),
+        confluence_settings=settings,
+        markets=markets,
+        found=found,
+        durations=durations,
+        reaction_ns=round(cfg.horizons.reaction_seconds * NS_PER_S),
+        left_out=left_out,
+    )
+    print(
+        f"Régimes V2 ({table_text}) ; registre lu sans écriture ({register_digest[:16]}) ; calculé en "
+        f"{time.monotonic() - started:.0f} s."
+    )
+    for line in regime_v2_render.console_lines(study):
+        print(line)
+    if args.sans_fichier:
+        return 0
+    command = "uv run fluxes recherche regimes-v2"
+    if args.tables:
+        command += " --tables " + " ".join(args.tables)
+    command += "".join(f" --sans-seance {d}" for d in args.sans_seance or [])
+    code = regime_v2.code_digest()
+    header = [
+        f"Commande : `{command}`",
+        "",
+        f"Données : tables de fusion de vos rejeux ({table_text}), lues sans écriture. Registre : "
+        f"{settings.register_file}, {len(register)} confluence(s), lu sans écriture (sha256 "
+        f"{register_digest[:16]}). Fiches : {', '.join(s.name for s in specs) or 'aucune'}. Aucun rejeu. "
+        f"Code de calcul de la V2 : regime_v2.py, sha256 {code} (fins de ligne normalisées).",
+    ]
+    if left_out:
+        header += [
+            "",
+            "Séance(s) de découverte laissée(s) de côté : " + ", ".join(d.isoformat() for d in left_out),
+        ]
+    if refused:
+        header += ["", "Fiches refusées (non lues) : " + " ; ".join(refused)]
+    out = _research_folder(cfg, tz)
+    files = {
+        "8_regimes_v2.md": "\n".join(regime_v2_render.report(study, header, command)),
+        "8_regimes_v2_cellules.csv": regime_v2_render.cells_csv(study),
+        "8_regimes_v2_repartition.csv": regime_v2_render.distribution_csv(study),
+        "8_regimes_v2_barres.csv": regime_v2_render.bars_csv(study, tz),
+    }
+    for name, text in files.items():
+        (out / name).write_text(text, encoding="utf-8-sig" if name.endswith(".csv") else "utf-8", newline="")
+    audit = study.audit
+    provenance = {
+        "commande": command,
+        "formule": regime_v2.FORMULA_ID,
+        "sceau_definition": study.seal,
+        "code_regime_v2_sha256": code,
+        "definition": regime_v2.definition(),
+        "registre": settings.register_file,
+        "registre_sha256": register_digest,
+        "confluences": list(study.confluences),
+        "sceaux_confluences": [f.seal for f in register if f.confluence.confluence_id in study.confluences],
+        "confluences_hors_v2": list(study.ignored),
+        "fiches": [s.name for s in specs],
+        "sceaux_fiches": [s.seal for s in specs],
+        "fiches_absentes": list(study.missing_specs),
+        "seances_laissees_de_cote": [d.isoformat() for d in left_out],
+        "decouverte": [d.isoformat() for d in study.calendar.archive],
+        "fenetre": [d.isoformat() for d in study.calendar.window],
+        "apres_la_fenetre": [d.isoformat() for d in study.calendar.later],
+        "barres": len(rows),
+        "tests_par_regard": study.family,
+        "seances_minimum_pour_valider": study.min_sessions,
+        "controle_sans_information_future": {
+            "barres": audit.bars,
+            "classees": audit.classified,
+            "differences": audit.differences,
+            "en_retard": audit.late,
+            "ecart_minimal_s": None if audit.min_gap_ns is None else audit.min_gap_ns / 1e9,
+        },
+        "fichiers": [*files, "provenance.json"],
+        "cree_utc": format_ns_iso(time.time_ns()),
+    }
+    (out / "provenance.json").write_text(
+        json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"Rapport écrit dans {out}")
+    return 0
+
+
 def _confluence_key(confluence: Confluence) -> tuple[str, str, str, tuple[str, ...]]:
     """What a confluence tests, whatever its name: instrument, side, horizon and conditions."""
     return (
@@ -5084,6 +5246,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rec_lv.add_argument("--sans-fichier", action="store_true", help="ne rien écrire dans reports/recherche")
     rec_lv.set_defaults(func=cmd_recherche_livrables)
+    rec_v2 = recherche.add_parser(
+        "regimes-v2",
+        help="régimes V2 : confluences gelées et fiches A à F par sens et par régime, étude gelée le "
+        "2026-12-14 avant sa fenêtre",
+    )
+    rec_v2.add_argument(
+        "--tables", nargs="+", metavar="FICHIER", help="tables de fusion (défaut : toutes, reports/resultats)"
+    )
+    rec_v2.add_argument(
+        "--sans-seance",
+        action="append",
+        metavar="AAAA-MM-JJ",
+        help="séance de découverte laissée de côté (à répéter), par exemple une séance partielle ; jamais "
+        "une séance à partir du 2026-12-14",
+    )
+    rec_v2.add_argument("--sans-fichier", action="store_true", help="ne rien écrire dans reports/recherche")
+    rec_v2.set_defaults(func=cmd_recherche_regimes_v2)
 
     valider = sub.add_parser(
         "valider", help="contrôler les moteurs sur vos données réelles archivées (lecture seule)"
