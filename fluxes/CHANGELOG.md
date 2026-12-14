@@ -2,6 +2,27 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-14 - Régimes des confluences gelées, étude séparée (fluxes recherche regimes)
+
+- `fluxes.discovery.regime_study` : pour chaque confluence du registre (lu, jamais écrit), la vente et
+  l'achat dans chaque régime de la séance (haussier, baissier, latéral), puis sur toutes les barres classées
+  le sens gelé (décrit), le sens opposé et le sens adapté au régime. Régime d'une barre : t de la dérive de
+  l'ES depuis l'ouverture de la séance régulière, à partir des seuls mouvements à 1 minute terminés avant
+  qu'elle soit connue ; indéterminé avant 30 mouvements.
+- Mêmes groupes, mêmes minimums et même bootstrap que le protocole gelé, dans la cellule ; en plus un test
+  exact par séance (combinaisons de signes), parce que le bootstrap seul rejette trop souvent avec peu de
+  séances (mesuré : 126 jeux sur 4 000 au lieu de 25 au seuil de 0,625 % avec 8 séances). Holm sur les 32
+  tests des quatre confluences.
+- Séances de découverte décrites, jamais testées ; fenêtre du protocole testée une fois complète ; séances
+  suivantes décrites. Mesures : barres et séances, net par barre, barres gagnantes, trades sans
+  chevauchement, facteur de profit, pire creux, par séance et par période, part de la meilleure séance ;
+  séances nécessaires quand l'échantillon manque. Classement par une règle fixée d'avance.
+- Commande `uv run fluxes recherche regimes [--tables ...] [--sans-seance AAAA-MM-JJ] [--sans-fichier]` :
+  `7_regimes_confluences.md`, `7_regimes_cellules.csv`, `7_regimes_barres.csv`, provenance. Une date de
+  `--sans-seance` postérieure au gel est refusée.
+- Confluences gelées, registre, empreinte, configuration et protocole inchangés.
+- Tests : `tests/unit/test_regime_study.py` (22 tests). Fiche : `docs/formulas/regimes_confluences_v1.md`.
+
 ## 2026-12-13 - Phase 4 v2 : groupes de trades, référence de la même heure, --sans-seance, candidates au gel
 
 - Groupes : les pistes qui prennent exactement les mêmes trades (même sens, même horizon, mêmes barres)
