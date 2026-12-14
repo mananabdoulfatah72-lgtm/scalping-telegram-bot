@@ -369,8 +369,21 @@ def test_the_discovery_sessions_are_described_never_tested() -> None:
     archive = cells(study.archive)
     assert archive["VENTE|BAISSIER"].present.days == 6 and archive["VENTE|BAISSIER"].trades.count > 0
     # a discovery session set aside, a partial one for instance
-    [study] = rs.run([frozen(VENTE)], rows, SETTINGS, REGIME, left_out=[before(5)]).studies
+    result = rs.run([frozen(VENTE)], rows, SETTINGS, REGIME, left_out=[before(5)])
+    [study] = result.studies
     assert study.archive_days == tuple(d for d, _ in plan[1:])
+    # the console totals leave the session set aside out, and name it
+    aside = sum(sum(c.values()) for _, d, c, _ in result.by_day if d == before(5))
+    kept = sum(sum(c.values()) for _, d, c, _ in result.by_day if d != before(5))
+    first = regime_render.console_lines(result)[0]
+    assert f"laissée(s) de côté, hors totaux : {before(5).isoformat()} ({aside} barres)" in first
+    strict, loose = first.split(" ; au seuil 1,00 (décrit seulement) : ")
+    labels = ("baissier", "latéral", "haussier", "indéterminé")
+    words = strict.replace(",", "").split()
+    assert sum(int(words[i + 1]) for i, w in enumerate(words) if w in labels) == kept
+    words = loose.split(" ; laissée(s)")[0].replace(",", "").split()
+    counted = sum(int(words[i + 1]) for i, w in enumerate(words) if w in labels)
+    assert 0 < counted <= kept  # the looser threshold labels the same bars, the first half-hour aside
 
 
 def test_an_incomplete_window_waits() -> None:

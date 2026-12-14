@@ -458,6 +458,38 @@ def test_the_contradiction_warns_and_is_judged_on_the_window_only() -> None:
     assert "CONTRADICTOIRE 10 position(s)" in report
 
 
+def test_an_absence_for_lack_of_data_is_shown_as_such() -> None:
+    """A bar without options, or whose mapping is not measured, is ABSENTE for the engine (unchanged): the
+    coverage names why, so that such an absence is never read as a rule checked on real data."""
+    day = dl.STUDY_DAY - timedelta(days=1)
+    rows = [row(facts(day, m), 2) for m in range(4)]
+    rows += [row(facts(day, m, conditions={"options_fraicheur": "ABSENTE"}), 2) for m in range(4, 10)]
+    unmeasured = {"intermarche_correspondance": "NON_MESURE"}
+    rows += [row(facts(day, m, conditions=unmeasured), 2) for m in range(10, 13)]
+    studied = dl.regular_rows(rows, one_contract(rows), "ES", REGIME)
+    study = dl.study_contradictions(studied, rules(), (FIVE,), costs("MES"), 197, [], TESTS)
+    coverage = {c.rule: c for c in study.coverage}
+    options = coverage[Rule.OPTIONS_PERIMEES]
+    assert (options.present, options.absent, options.unknown) == (0, 13, 0)
+    assert dict(options.absent_reasons) == {
+        "aucune donnée options sur la barre": 6,
+        "contexte options à jour": 7,
+    }
+    mapping = coverage[Rule.CORRESPONDANCE_REJETEE]
+    assert dict(mapping.absent_reasons) == {
+        "intermarche_correspondance = OK": 10,
+        "intermarche_correspondance = NON_MESURE": 3,
+    }
+    console = render.contradictions_console(study)
+    [line] = [x for x in console if x.startswith("  OPTIONS_PERIMEES")]
+    assert line.endswith("absente : 7 × contexte options à jour; 6 × aucune donnée options sur la barre")
+    [line] = [x for x in console if x.startswith("  DELTA_SANS_PROGRESSION")]
+    assert "absente :" not in line  # a directional rule: its absences are no lack of data
+    report = "\n".join(render.contradictions_report(study, ["En-tête"], "cmd", TESTS))
+    assert "6 × aucune donnée options sur la barre" in report
+    assert "Une telle absence ne dit rien de la règle" in report
+
+
 def test_the_window_waits_for_its_sessions() -> None:
     days = [dl.STUDY_DAY - timedelta(days=1)] + [dl.STUDY_DAY + timedelta(days=k) for k in range(1, 4)]
     rows = contradiction_rows(days)
@@ -506,6 +538,8 @@ def test_the_command_writes_the_three_reports_and_changes_nothing(
     assert cli.main(["recherche", "livrables", "--sans-seance", left]) == 0
     out = capsys.readouterr().out
     assert "Livrable 5 : 7 fiche(s)" in out and "Livrable 6 :" in out and "Livrable 7 :" in out
+    assert f"de la séance régulière (sans {left}, laissée(s) de côté)" in out
+    assert "Net moyen par position, après coûts. Entre parenthèses : le même trade sur 1 ES" in out
     [folder] = (project / "reports" / "recherche").iterdir()
     assert sorted(p.name for p in folder.iterdir()) == [
         "L5_cellules.csv",

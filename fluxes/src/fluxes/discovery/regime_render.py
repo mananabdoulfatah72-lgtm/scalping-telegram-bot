@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Final
 from zoneinfo import ZoneInfo
 
@@ -452,14 +452,30 @@ def bars_csv(result: RegimeStudy, timezone: str) -> str:
 
 
 def console_lines(result: RegimeStudy) -> list[str]:
+    """The totals leave out the sessions set aside (--sans-seance), named apart: they enter no cell."""
     totals: dict[str, int] = {}
-    for _, _, counts, _ in result.by_day:
+    loose_totals: dict[str, int] = {}
+    aside: dict[date, int] = {}
+    for _, day, counts, loose in result.by_day:
+        if day in result.left_out:
+            aside[day] = aside.get(day, 0) + sum(counts.values())
+            continue
         for label, n in counts.items():
             totals[label] = totals.get(label, 0) + n
+        for label, n in loose.items():
+            loose_totals[label] = loose_totals.get(label, 0) + n
+    set_aside = (
+        " ; laissée(s) de côté, hors totaux : "
+        + ", ".join(f"{d.isoformat()} ({n} barres)" for d, n in sorted(aside.items()))
+        if aside
+        else ""
+    )
     out = [
         f"  Barres par régime : baissier {totals.get(BAISSIER, 0)}, latéral {totals.get(LATERAL, 0)}, "
-        f"haussier {totals.get(HAUSSIER, 0)}, indéterminé {totals.get(INDETERMINE, 0)} ; tests de l'étude : "
-        f"{result.family}."
+        f"haussier {totals.get(HAUSSIER, 0)}, indéterminé {totals.get(INDETERMINE, 0)} ; au seuil "
+        f"{_fr(SENSITIVITY_THRESHOLD)} (décrit seulement) : baissier {loose_totals.get(BAISSIER, 0)}, "
+        f"latéral {loose_totals.get(LATERAL, 0)}, haussier {loose_totals.get(HAUSSIER, 0)}{set_aside} ; "
+        f"tests de l'étude : {result.family}."
     ]
     for study in result.studies:
         c = study.frozen.confluence

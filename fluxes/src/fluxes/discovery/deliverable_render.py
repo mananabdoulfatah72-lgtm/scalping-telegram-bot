@@ -497,7 +497,10 @@ def configurations_console(study: dl.ConfigurationStudy) -> list[str]:
         f"Livrable 5 : {len(study.studies)} fiche(s) sur {len(study.sessions)} séance(s) ; {len(judged)} "
         f"cellule(s) aux horizons jugés ; Holm sur {study.family} test(s) ; "
         + " ; ".join(f"{level} : {n}" for level, n in sorted(levels.items()))
-        + "."
+        + ".",
+        "  Net moyen par position, après coûts. Entre parenthèses : le même trade sur 1 ES (même sortie) ; "
+        f"l'échelle du résultat, hors de votre politique de risque au-delà de 250 $ (1 ES au stop de 250 $ : "
+        f"variante « {dl.ES_POLICY} » du rapport).",
     ]
     empty = []
     for s in study.studies:
@@ -511,7 +514,7 @@ def configurations_console(study: dl.ConfigurationStudy) -> list[str]:
             h = c.sheet
             lines.append(
                 f"  {c.spec.name} {c.policy} {c.horizon} : {h.n} position(s) / {h.sessions} séance(s), net "
-                f"{_usd(h.mean)} MES ({_usd(h.mean_es)} ES), PF {_pf(h.profit_factor)}, p "
+                f"moyen {_usd(h.mean)} MES ({_usd(h.mean_es)} ES), PF {_pf(h.profit_factor)}, p "
                 f"{_opt_p(c.p_value)} (Holm {_opt_p(c.adjusted_p)}) -> {c.level}"
             )
     if empty:
@@ -793,15 +796,22 @@ def contradictions_report(
         "## 2. Couverture des six règles",
         "",
         "| Règle | Présente | Absente | Non évaluable | Séances où présente | Contre une lecture haussière / "
-        "baissière | Raisons de non-évaluation les plus fréquentes |",
-        "|---|---:|---:|---:|---:|---|---|",
+        "baissière | Raisons d'absence les plus fréquentes | Raisons de non-évaluation les plus fréquentes |",
+        "|---|---:|---:|---:|---:|---|---|---|",
         *(
             f"| {c.rule.value} ({RULE_FR[c.rule]}) | {c.present} | {c.absent} | {c.unknown} | "
             f"{c.sessions_present} | {c.against[0]} / {c.against[1]} | "
+            + ("; ".join(f"{n} × {r}" for r, n in c.absent_reasons) or "-")
+            + " | "
             + ("; ".join(f"{n} × {r}" for r, n in c.reasons) or "-")
             + " |"
             for c in study.coverage
         ),
+        "",
+        "« Absente » reprend le moteur de contradictions sans le changer : pour une règle de données, une "
+        "barre sans aucune donnée options, ou dont la correspondance SPX vers ES n'est pas mesurée, y est "
+        "comptée absente. Une telle absence ne dit rien de la règle : la colonne des raisons d'absence le "
+        "montre.",
         "",
         "## 3. Règles avec un sens : la lecture contredite fait-elle moins bien ?",
         "",
@@ -953,9 +963,14 @@ def contradictions_console(study: dl.ContradictionStudy) -> list[str]:
         f"{len(study.window_days)} séance(s) ; famille de {study.family} test(s)."
     ]
     for c in study.coverage:
+        why = (
+            " ; absente : " + "; ".join(f"{n} × {r}" for r, n in c.absent_reasons)
+            if c.rule not in dl.DIRECTIONAL and c.absent_reasons
+            else ""
+        )
         lines.append(
             f"  {c.rule.value} : présente {c.present}, absente {c.absent}, non évaluable {c.unknown} "
-            f"({c.sessions_present} séance(s) où présente)"
+            f"({c.sessions_present} séance(s) où présente){why}"
         )
     for b in study.blocking:
         k = b.compared

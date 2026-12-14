@@ -2,6 +2,25 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-14 - Affichage des livrables et de l'étude des régimes (après la première exécution réelle)
+
+Affichage seulement : aucun calcul, aucun test statistique, aucune fiche, aucune confluence gelée, aucun
+registre ni aucune empreinte ne change.
+
+- `recherche regimes` : les totaux « Barres par régime » de la console comptaient aussi les barres des
+  séances laissées de côté (`--sans-seance`), qui n'entrent dans aucune cellule. Ils les excluent
+  désormais et les nomment à part (« laissée(s) de côté, hors totaux »). La console donne aussi la
+  répartition au seuil de sensibilité 1,0, déclaré dans `regimes_confluences_v1` et décrit seulement.
+- `recherche livrables`, livrable 7 : le moteur de contradictions (inchangé) compte « absente » une règle
+  de données dont la barre n'a aucune donnée options, ou dont la correspondance SPX vers ES n'est pas
+  mesurée. La couverture donne maintenant les raisons d'absence telles que le moteur les écrit (colonne
+  du rapport ; console, pour les trois règles sans sens), pour qu'une absence faute de données ne soit
+  jamais lue comme une règle vérifiée sur des données réelles.
+- `recherche livrables`, livrable 5 : la console précise que le net est un net moyen par position et que
+  la valeur entre parenthèses est le même trade sur 1 ES (même sortie), hors de la politique de risque
+  au-delà de 250 $ ; l'en-tête nomme les séances laissées de côté.
+- Tests : `test_deliverables.py` (10) et `test_regime_study.py` (22) complétés.
+
 ## 2026-12-14 - Livrables 5, 6 et 7 (fluxes recherche livrables)
 
 - `fluxes.discovery.deliverables` (calculs, purs) et `deliverable_render` (rapports), commande

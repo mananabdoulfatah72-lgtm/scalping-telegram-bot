@@ -230,6 +230,11 @@ fiche v1 n'est jamais modifiée après observation.
   * barres PRÉSENTE, ABSENTE et NON ÉVALUABLE ;
   * séances où elle est présente ;
   * sens contredit (lecture haussière ou baissière) ;
+  * raisons principales d'absence, telles que le moteur les écrit. Le moteur (inchangé) compte ABSENTE
+    une règle de données dont la barre n'a aucune donnée options (« aucune donnée options sur la barre »)
+    ou dont la correspondance SPX vers ES n'est pas mesurée (`intermarche_correspondance = NON_MESURE`).
+    Une telle absence ne dit rien de la règle : ces raisons sont aussi données en console, pour les trois
+    règles sans sens ;
   * raisons principales de non-évaluation.
 * **Règles avec un sens** (DELTA_SANS_PROGRESSION, ABSORPTION_PUIS_POURSUITE, PRESSION_SANS_REACTION).
   L'affirmation, écrite le 2026-12-13 avant les séances qui la jugent, est la suivante : une position

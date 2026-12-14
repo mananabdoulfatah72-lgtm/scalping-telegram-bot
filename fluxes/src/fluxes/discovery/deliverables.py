@@ -883,6 +883,9 @@ class Coverage:
     """Contradictions of a reading pointing up (LONG), and down (SHORT)."""
     reasons: tuple[tuple[str, int], ...]
     """Most frequent reasons of NON_EVALUABLE."""
+    absent_reasons: tuple[tuple[str, int], ...] = ()
+    """Most frequent reasons of ABSENTE, as the engine writes them: an absence can be a lack of data (no
+    options on the bar, a mapping not measured), never to be read as a condition checked and false."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -998,15 +1001,17 @@ def study_contradictions(
         hit_rows = [i for i, c in enumerate(statuses) if c.status is CheckStatus.PRESENTE]
         pointing = Counter(x.against for i in hit_rows for x in statuses[i].contradictions)
         unknown = Counter(c.reason for c in statuses if c.status is CheckStatus.NON_EVALUABLE)
+        absences = Counter(c.reason for c in statuses if c.status is CheckStatus.ABSENTE)
         coverage.append(
             Coverage(
                 rule,
                 len(hit_rows),
-                sum(1 for c in statuses if c.status is CheckStatus.ABSENTE),
+                sum(absences.values()),
                 sum(unknown.values()),
                 len({rows[i].facts.day for i in hit_rows}),
                 (pointing[Direction.LONG], pointing[Direction.SHORT]),
                 tuple(unknown.most_common(3)),
+                tuple(absences.most_common(3)),
             )
         )
     nets = bar_nets(rows, horizons, costs, stop)

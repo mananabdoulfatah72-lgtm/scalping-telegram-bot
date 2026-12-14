@@ -4015,9 +4015,11 @@ def cmd_recherche_livrables(args: argparse.Namespace) -> int:
     l7 = deliverables.study_contradictions(
         studied, rules, desc.horizons, pricing.costs, pricing.stop_ticks, as_written, tests
     )
+    aside = f" (sans {', '.join(d.isoformat() for d in left_out)}, laissée(s) de côté)" if left_out else ""
     print(
         f"Livrables 5, 6 et 7 ({table_text}) : {len(specs)} fiche(s), {len(studied)} barre(s) "
-        f"{cfg.discovery.instrument} de la séance régulière ; calculé en {time.monotonic() - started:.0f} s."
+        f"{cfg.discovery.instrument} de la séance régulière{aside} ; calculé en "
+        f"{time.monotonic() - started:.0f} s."
     )
     for line in (
         *deliverable_render.configurations_console(l5),
