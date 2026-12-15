@@ -684,6 +684,45 @@ def test_the_report_tables_and_console() -> None:
     assert f"  R1 15 min : {rv.BEARISH} (validée : VENTE en BAISSIER ({rv.LOOK_1}))" in console
 
 
+def test_console_gives_the_regimes_of_the_window_then_of_each_of_its_sessions() -> None:
+    s = planted()
+    window = [line for line in s.sessions if line.part == rv.WINDOW]
+    assert [line.day for line in window] == list(s.calendar.window) and len(window) == rv.LOOKS[0]
+    [inst] = sorted({line.instrument for line in window})
+
+    def together(k: int) -> str:
+        return ", ".join(
+            f"{render.NAMES[regime]} {sum(line.counts[k].get(regime, 0) for line in window)} barres sur "
+            f"{sum(1 for line in window if line.counts[k].get(regime, 0))} séance(s)"
+            for regime in rv.REGIMES
+        )
+
+    head = (
+        f"Fenêtre ({rv.LOOKS[0]}/{rv.LOOKS[1]} séances, {inst}) : seuil 1,0 : {together(0)} ; seuil 1,96 : "
+        f"{together(1)} (un test demande au moins {rv.MIN_SESSIONS} séances avec le régime, une "
+        f"validation au moins {s.min_sessions})."
+    )
+    console = render.console_lines(s)
+    start = console.index(head)  # the window as a whole, from the same counts as each session
+    assert console.index(next(x for x in console if x.startswith("Découverte ("))) < start
+    for line, text in zip(window, console[start + 1 : start + 1 + len(window)], strict=True):
+        counts = [
+            ", ".join(f"{render.NAMES[r]} {line.counts[k].get(r, 0)}" for r in render.ORDER) for k in (0, 1)
+        ]
+        assert text == (
+            f"  {line.day.isoformat()} ({line.bars} barres) : seuil 1,0 : {counts[0]} ; "
+            f"seuil 1,96 : {counts[1]}"
+        )
+    assert console[start + 1 + len(window)].startswith("Par système en découverte")
+    assert sum(line.counts[1].get(v1.BAISSIER, 0) for line in window) > 0  # the falling sessions show
+
+
+def test_console_has_no_window_regimes_before_the_window() -> None:
+    s = study(market(PLAN[:3]), [frozen(VENTE)])
+    assert not s.calendar.window
+    assert not any(x.startswith("Fenêtre (") for x in render.console_lines(s))
+
+
 # ------------------------------------------------------------------------------------------- command line
 @pytest.fixture
 def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:

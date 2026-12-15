@@ -745,6 +745,40 @@ def bars_csv(study: rv.StudyV2, timezone: str) -> str:
 
 
 # ----------------------------------------------------------------------------------------------- console
+def _window_regimes(study: rv.StudyV2) -> list[str]:
+    """Console: the regimes of the window at both thresholds, all its sessions together, then each session
+    (described, the same counts as section 4.1 of the report; nothing here classifies or judges)."""
+    cal = study.calendar
+    if not cal.window:
+        return []
+    lines: list[str] = []
+    for inst in sorted({line.instrument for line in study.sessions}):
+        texts = []
+        for threshold in rv.THRESHOLDS:
+            parts = ", ".join(
+                f"{_name(x.regime)} {x.bars} barres sur {x.sessions} séance(s)"
+                for x in study.available
+                if (x.instrument, x.part, x.threshold) == (inst, rv.WINDOW, threshold)
+            )
+            texts.append(f"seuil {_th(threshold)} : {parts}")
+        lines.append(
+            f"Fenêtre ({len(cal.window)}/{rv.LOOKS[-1]} séances, {inst}) : "
+            + " ; ".join(texts)
+            + f" (un test demande au moins {rv.MIN_SESSIONS} séances avec le régime, une validation au "
+            f"moins {study.min_sessions})."
+        )
+        for line in study.sessions:
+            if (line.instrument, line.part) != (inst, rv.WINDOW):
+                continue
+            texts = [
+                f"seuil {_th(threshold)} : "
+                + ", ".join(f"{_name(regime)} {line.counts[k].get(regime, 0)}" for regime in ORDER)
+                for k, threshold in enumerate(rv.THRESHOLDS)
+            ]
+            lines.append(f"  {line.day.isoformat()} ({line.bars} barres) : " + " ; ".join(texts))
+    return lines
+
+
 def console_lines(study: rv.StudyV2) -> list[str]:
     a = study.audit
     cal = study.calendar
@@ -773,6 +807,7 @@ def console_lines(study: rv.StudyV2) -> list[str]:
             texts.append(f"seuil {_th(threshold)} : {parts}")
         lines.append(f"Découverte ({len(cal.archive)} séances, {inst}) : " + " ; ".join(texts) + ".")
     lines += [f"  {text.replace('**', '')}" for text in shortages(study)]
+    lines += _window_regimes(study)
     index = _index(study)
     lines.append(
         f"Par système en découverte (exploratoire, seuil {_th(rv.PRIMARY)} ; observations/séances, net moyen "

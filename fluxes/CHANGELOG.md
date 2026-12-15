@@ -2,6 +2,22 @@
 
 Chaque étape est un commit distinct sur la branche `claude/quirky-newton-grn2rr`.
 
+## 2026-12-15 - Régimes V2 : régimes de la fenêtre dans la console (affichage seulement)
+
+Après la première séance de sa fenêtre, la console de `uv run fluxes recherche regimes-v2` ne montrait
+que les régimes des séances de découverte ; ceux de la fenêtre n'étaient que dans le rapport (section
+4.1). Elle donne maintenant, dès la première séance de la fenêtre :
+
+- une ligne pour toute la fenêtre (`Fenêtre (n/40 séances, ES)`) : aux seuils 1,0 et 1,96, les barres
+  et les séances de chaque régime, avec le minimum de séances d'un test (8) et d'une validation ;
+- une ligne par séance de la fenêtre : ses barres de chaque régime aux deux seuils, indéterminé compris.
+
+Affichage seulement (`regime_v2_render.py`) : le calcul (`regime_v2.py`, empreinte du code
+`1a36588c605174a7`), le sceau de la définition `39aa116a5f8f8785`, les résultats, le rapport, les
+tableaux, les confluences gelées et leur validation `confluences_v2` ne changent pas. Fiche de méthode
+`docs/formulas/regimes_v2.md` (section 1). 2 tests de plus dans `tests/unit/test_regime_v2.py` (18 au
+total, données synthétiques).
+
 ## 2026-12-14 - Étude des régimes V2 (regimes_v2), gelée avant sa propre fenêtre
 
 Nouvelle étude, séparée et indépendante : `regimes_confluences_v1` (code, fiche, commande), le registre

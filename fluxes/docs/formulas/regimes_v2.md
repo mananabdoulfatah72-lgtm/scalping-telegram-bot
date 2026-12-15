@@ -42,6 +42,14 @@ Dans `reports/recherche/<date_heure>/` (un nouveau dossier à chaque exécution)
   confluences, fiches et leurs sceaux, séances de découverte, de la fenêtre et suivantes, contrôle sans
   information future.
 
+La console reprend l'essentiel : sceau, avancement de la fenêtre, contrôle sans information future,
+régimes des séances de découverte et leurs insuffisances. Dès la première séance de la fenêtre, elle
+donne aussi les régimes de la fenêtre aux deux seuils (barres et séances de chaque régime, avec le
+minimum de séances d'un test et d'une validation), puis une ligne par séance de la fenêtre (barres de
+chaque régime, indéterminé compris : les mêmes comptes que la section 4.1 du rapport). Suivent les
+résultats par système en découverte et les verdicts. Ces lignes décrivent : elles ne classent ni ne
+jugent rien.
+
 ## 2. Systèmes étudiés
 
 * Les confluences du registre gelées au plus tard le 2026-12-13 (quatre au gel de la V2 ; un autre nombre
@@ -203,5 +211,6 @@ vente en séances baissières validé dans ce sens et ce régime seulement, clas
 marchés baissiers » ; rien de validé sans avantage ; rien de jugé avant le premier regard ; FRAGILE à
 1,96 sans changer le classement ; Holm avec une p absente comptée 1 ; règle de classement ; confluence
 gelée après le 2026-12-13 hors de la V2 ; fiche prise une position à la fois par sens, dans le régime de
-sa barre ; rapport, tableaux et console ; commande qui lit le registre et les fiches sans les écrire et
+sa barre ; rapport, tableaux et console (régimes de la fenêtre, puis de chacune de ses séances, absents
+avant la fenêtre) ; commande qui lit le registre et les fiches sans les écrire et
 refuse de laisser de côté une séance de la fenêtre.
