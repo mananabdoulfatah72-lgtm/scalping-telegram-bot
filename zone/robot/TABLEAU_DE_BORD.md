@@ -18,11 +18,11 @@ Voyant VERT (fourchette normale) : +2,396 $ pour 1 MNQ apres 56 seance(s) ; le b
 
 ## Trades du 2026-12-15
 
-- rebond (suivi a part, hors compte) : achat 9h30 a 26,463.75 -> sortie 16h00 a 26,003.50, -924 $ pour 1 MNQ
+- rebond (suivi a part, hors compte) : achat 9h30 a 26,462.75 -> sortie 16h00 a 26,002.75, -923 $ pour 1 MNQ
 
 ## Pour la seance du 2026-12-16 (a utiliser en direct)
 
-Cloture de la veille (16 h New York) : **26,003.50**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
+Cloture de la veille (16 h New York) : **26,002.75**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
 
 | Controle (New York) | Heure de Paris | Mouvement moyen | Haut = x | Bas = x |
 |---|---|---|---|---|
@@ -30,12 +30,12 @@ Cloture de la veille (16 h New York) : **26,003.50**. Apres l'ouverture de 9 h 3
 | 10h30 | 16h30 | 0.563% | 1.00563 | 0.99437 |
 | 11h00 | 17h00 | 0.709% | 1.00709 | 0.99291 |
 | 11h30 | 17h30 | 0.724% | 1.00724 | 0.99276 |
-| 12h00 | 18h00 | 0.595% | 1.00595 | 0.99405 |
+| 12h00 | 18h00 | 0.594% | 1.00594 | 0.99406 |
 | 12h30 | 18h30 | 0.703% | 1.00703 | 0.99297 |
-| 13h00 | 19h00 | 0.856% | 1.00856 | 0.99144 |
+| 13h00 | 19h00 | 0.855% | 1.00855 | 0.99145 |
 | 13h30 | 19h30 | 0.864% | 1.00864 | 0.99136 |
 | 14h00 | 20h00 | 0.896% | 1.00896 | 0.99104 |
-| 14h30 | 20h30 | 0.887% | 1.00887 | 0.99113 |
+| 14h30 | 20h30 | 0.886% | 1.00886 | 0.99114 |
 | 15h00 | 21h00 | 0.939% | 1.00939 | 0.99061 |
 | 15h30 | 21h30 | 0.947% | 1.00947 | 0.99053 |
 
