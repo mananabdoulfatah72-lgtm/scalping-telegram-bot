@@ -18,26 +18,26 @@ Voyant VERT (fourchette normale) : +2,396 $ pour 1 MNQ apres 56 seance(s) ; le b
 
 ## Trades du 2026-12-15
 
-- rebond (suivi a part, hors compte) : achat 9h30 a 26,187.00 -> sortie 16h00 a 25,736.00, -905 $ pour 1 MNQ
+- rebond (suivi a part, hors compte) : achat 9h30 a 26,463.75 -> sortie 16h00 a 26,003.50, -924 $ pour 1 MNQ
 
 ## Pour la seance du 2026-12-16 (a utiliser en direct)
 
-Cloture de la veille (16 h New York) : **25,736.00**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
+Cloture de la veille (16 h New York) : **26,003.50**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
 
 | Controle (New York) | Heure de Paris | Mouvement moyen | Haut = x | Bas = x |
 |---|---|---|---|---|
 | 10h00 | 16h00 | 0.449% | 1.00449 | 0.99551 |
 | 10h30 | 16h30 | 0.563% | 1.00563 | 0.99437 |
-| 11h00 | 17h00 | 0.707% | 1.00707 | 0.99293 |
+| 11h00 | 17h00 | 0.709% | 1.00709 | 0.99291 |
 | 11h30 | 17h30 | 0.724% | 1.00724 | 0.99276 |
-| 12h00 | 18h00 | 0.594% | 1.00594 | 0.99406 |
-| 12h30 | 18h30 | 0.702% | 1.00702 | 0.99298 |
-| 13h00 | 19h00 | 0.854% | 1.00854 | 0.99146 |
-| 13h30 | 19h30 | 0.862% | 1.00862 | 0.99138 |
-| 14h00 | 20h00 | 0.894% | 1.00894 | 0.99106 |
-| 14h30 | 20h30 | 0.886% | 1.00886 | 0.99114 |
-| 15h00 | 21h00 | 0.938% | 1.00938 | 0.99062 |
-| 15h30 | 21h30 | 0.946% | 1.00946 | 0.99054 |
+| 12h00 | 18h00 | 0.595% | 1.00595 | 0.99405 |
+| 12h30 | 18h30 | 0.703% | 1.00703 | 0.99297 |
+| 13h00 | 19h00 | 0.856% | 1.00856 | 0.99144 |
+| 13h30 | 19h30 | 0.864% | 1.00864 | 0.99136 |
+| 14h00 | 20h00 | 0.896% | 1.00896 | 0.99104 |
+| 14h30 | 20h30 | 0.887% | 1.00887 | 0.99113 |
+| 15h00 | 21h00 | 0.939% | 1.00939 | 0.99061 |
+| 15h30 | 21h30 | 0.947% | 1.00947 | 0.99053 |
 
 Taille : un jour normal = 402 $ de risque pour 1 MNQ. Sur un compte neuf : f = 0.15 -> Phidias (coussin 2 500 $) 1 MNQ, Topstep (coussin 2 000 $) 1 MNQ ; f = 0.25 -> Phidias (coussin 2 500 $) 1 MNQ, Topstep (coussin 2 000 $) 1 MNQ ; f = 0.35 -> Phidias (coussin 2 500 $) 2 MNQ, Topstep (coussin 2 000 $) 1 MNQ. **En cours de challenge : MNQ = f x (solde - limite de perte) / 402, arrondi en dessous, au moins 1 MNQ** (exemple : f = 0,25, coussin 1 500 $ -> 1 MNQ).
 
@@ -45,7 +45,7 @@ Le VWAP est celui de la seance americaine, calcule depuis 9 h 30 (pas depuis la 
 
 ## Second moteur dans le compte : RSI(2) sur le NQ (depuis le 1er octobre 2026)
 
-RSI(2) : pas de position. Pas d'achat possible le 2026-12-16 (il faudrait un prix au-dessus de 28,363.37, moyenne des 200, et un RSI(2) sous 10, soit un prix sous 25,824.88).
+RSI(2) : pas de position. Pas d'achat possible le 2026-12-16 (il faudrait un prix au-dessus de 28,364.70, moyenne des 200, et un RSI(2) sous 10, soit un prix sous 25,740.26).
 
 Regle (tournoi8/ sur la branche de recherche) : achat a 15 h 50 si la cloture de 15 h 49 est au-dessus de la moyenne des 200 clotures et si le RSI de Wilder sur 2 clotures est sous 10 ; vente a 15 h 50 quand la cloture depasse la moyenne des 5. Position gardee la nuit et le week-end. Taille : comme la zone, f x coussin / racine(2), au moins 1 MNQ. Seul survivant du tournoi des strategies de plusieurs jours ; independant de la zone.
 
@@ -67,7 +67,7 @@ Pas encore de trade de zone mesure depuis le 2026-10-01.
 
 ## Second moteur : rebond apres forte baisse (suivi a part, hors compte)
 
-**ACHAT le 2026-12-16 a l'ouverture de 9 h 30, sortie a 15 h 59** (1 MNQ, suivi a part, hors compte de challenge ; meme un jour de changement de contrat). Derniere seance complete : -1.72% (ouverture -> cloture) ; seuil des 10 % les plus bas : -1.24%. Ajoute le 1er octobre 2026 a la demande de l'utilisateur. Non valide statistiquement : ses gains passes viennent surtout de deux krachs (2020 et 2025) ; voir zone/README.md.
+**ACHAT le 2026-12-16 a l'ouverture de 9 h 30, sortie a 15 h 59** (1 MNQ, suivi a part, hors compte de challenge ; meme un jour de changement de contrat). Derniere seance complete : -1.74% (ouverture -> cloture) ; seuil des 10 % les plus bas : -1.24%. Ajoute le 1er octobre 2026 a la demande de l'utilisateur. Non valide statistiquement : ses gains passes viennent surtout de deux krachs (2020 et 2025) ; voir zone/README.md.
 
 ## Derniers jours
 
