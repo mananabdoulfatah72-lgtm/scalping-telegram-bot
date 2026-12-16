@@ -26,7 +26,7 @@ Cloture de la veille (16 h New York) : **25,736.00**. Apres l'ouverture de 9 h 3
 
 | Controle (New York) | Heure de Paris | Mouvement moyen | Haut = x | Bas = x |
 |---|---|---|---|---|
-| 10h00 | 16h00 | 0.448% | 1.00448 | 0.99552 |
+| 10h00 | 16h00 | 0.449% | 1.00449 | 0.99551 |
 | 10h30 | 16h30 | 0.563% | 1.00563 | 0.99437 |
 | 11h00 | 17h00 | 0.707% | 1.00707 | 0.99293 |
 | 11h30 | 17h30 | 0.724% | 1.00724 | 0.99276 |
