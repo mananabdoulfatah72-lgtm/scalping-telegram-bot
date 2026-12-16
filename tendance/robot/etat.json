@@ -2,8 +2,8 @@
   "comptes": {
     "melange": {
       "debut": "2026-09-25",
-      "derniere_date": "2026-12-15",
-      "solde": 48133.4110430327,
+      "derniere_date": "2026-12-16",
+      "solde": 48301.71890324364,
       "plus_haut": 50276.00947498293,
       "positions": {
         "Euro": -1.0,
@@ -19,9 +19,9 @@
     },
     "tendance": {
       "debut": "2026-09-25",
-      "derniere_date": "2026-12-15",
-      "solde": 51831.21201299054,
-      "plus_haut": 51831.21201299054,
+      "derniere_date": "2026-12-16",
+      "solde": 52146.87227993093,
+      "plus_haut": 52146.87227993093,
       "positions": {
         "Taux 2 ans": -1.0,
         "Euro": -1.0,
