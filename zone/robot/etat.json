@@ -1,6 +1,6 @@
 {
  "debut": "2026-09-25",
- "derniere_date": "2026-12-15",
+ "derniere_date": "2026-12-16",
  "tentatives": [
   {
    "numero": 1,
@@ -22,8 +22,8 @@
  "haut": 50187.5,
  "meilleur": 187.5,
  "gain_periode": -147.0,
- "jours_finance": 3,
- "gain_rebond_1_mnq": -3371.0,
+ "jours_finance": 4,
+ "gain_rebond_1_mnq": -3099.0,
  "gain_rsi2_1_mnq": -1032.5,
  "jours_qualifies": 1
 }
