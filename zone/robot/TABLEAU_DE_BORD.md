@@ -18,11 +18,11 @@ Voyant VERT (fourchette normale) : +2,396 $ pour 1 MNQ apres 57 seance(s) ; le b
 
 ## Trades du 2026-12-16
 
-- rebond (suivi a part, hors compte) : achat 9h30 a 26,375.25 -> sortie 16h00 a 26,512.75, +272 $ pour 1 MNQ
+- rebond (suivi a part, hors compte) : achat 9h30 a 26,376.00 -> sortie 16h00 a 26,513.50, +272 $ pour 1 MNQ
 
 ## Pour la seance du 2026-12-17 (a utiliser en direct)
 
-Cloture de la veille (16 h New York) : **26,512.75**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
+Cloture de la veille (16 h New York) : **26,513.50**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
 
 | Controle (New York) | Heure de Paris | Mouvement moyen | Haut = x | Bas = x |
 |---|---|---|---|---|
@@ -30,11 +30,11 @@ Cloture de la veille (16 h New York) : **26,512.75**. Apres l'ouverture de 9 h 3
 | 10h30 | 16h30 | 0.540% | 1.00540 | 0.99460 |
 | 11h00 | 17h00 | 0.680% | 1.00680 | 0.99320 |
 | 11h30 | 17h30 | 0.709% | 1.00709 | 0.99291 |
-| 12h00 | 18h00 | 0.555% | 1.00555 | 0.99445 |
+| 12h00 | 18h00 | 0.556% | 1.00556 | 0.99444 |
 | 12h30 | 18h30 | 0.736% | 1.00736 | 0.99264 |
 | 13h00 | 19h00 | 0.869% | 1.00869 | 0.99131 |
 | 13h30 | 19h30 | 0.875% | 1.00875 | 0.99125 |
-| 14h00 | 20h00 | 0.913% | 1.00913 | 0.99087 |
+| 14h00 | 20h00 | 0.912% | 1.00912 | 0.99088 |
 | 14h30 | 20h30 | 0.911% | 1.00911 | 0.99089 |
 | 15h00 | 21h00 | 0.938% | 1.00938 | 0.99062 |
 | 15h30 | 21h30 | 0.964% | 1.00964 | 0.99036 |
@@ -45,7 +45,7 @@ Le VWAP est celui de la seance americaine, calcule depuis 9 h 30 (pas depuis la 
 
 ## Second moteur dans le compte : RSI(2) sur le NQ (depuis le 1er octobre 2026)
 
-RSI(2) : pas de position. Pas d'achat possible le 2026-12-17 (il faudrait un prix au-dessus de 28,371.80, moyenne des 200, et un RSI(2) sous 10, soit un prix sous 24,598.25).
+RSI(2) : pas de position. Pas d'achat possible le 2026-12-17 (il faudrait un prix au-dessus de 28,371.80, moyenne des 200, et un RSI(2) sous 10, soit un prix sous 24,599.13).
 
 Regle (tournoi8/ sur la branche de recherche) : achat a 15 h 50 si la cloture de 15 h 49 est au-dessus de la moyenne des 200 clotures et si le RSI de Wilder sur 2 clotures est sous 10 ; vente a 15 h 50 quand la cloture depasse la moyenne des 5. Position gardee la nuit et le week-end. Taille : comme la zone, f x coussin / racine(2), au moins 1 MNQ. Seul survivant du tournoi des strategies de plusieurs jours ; independant de la zone.
 
