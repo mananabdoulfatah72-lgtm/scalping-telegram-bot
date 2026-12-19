@@ -4,8 +4,8 @@ Chaque robot suit un compte **virtuel** de 50 000 $ : aucun ordre reel, aucun ar
 
 | Robot | Ce qu'il fait | Demarre le | Solde virtuel | Dernier jour | Depuis le depart | Detail |
 |---|---|---|---|---|---|---|
-| Melange tendance + achat | futures, 19 marches, garde la nuit | 2026-09-25 | 48,178 $ | -124 $ (2026-12-17) | -1,822 $ | [detail](tendance/robot/TABLEAU_DE_BORD.md) |
-| Tendance seule | futures, 19 marches, garde la nuit | 2026-09-25 | 51,510 $ | -637 $ (2026-12-17) | +1,510 $ | [detail](tendance/robot/TABLEAU_DE_BORD.md) |
+| Melange tendance + achat | futures, 19 marches, garde la nuit | 2026-09-25 | 48,181 $ | +75 $ (2026-12-18) | -1,819 $ | [detail](tendance/robot/TABLEAU_DE_BORD.md) |
+| Tendance seule | futures, 19 marches, garde la nuit | 2026-09-25 | 51,716 $ | +268 $ (2026-12-18) | +1,716 $ | [detail](tendance/robot/TABLEAU_DE_BORD.md) |
 | Version 7 | 5 actions technologie par mois, 50 % investi | 2026-09-29 | 40,794 $ | +629 $ (2026-12-17) | -9,206 $ | [detail](version7/robot/TABLEAU_DE_BORD.md) |
 | Zone de bruit + challenge Phidias 50K | Nasdaq MNQ, intraday | 2026-09-28 | 50,750 $ (finance n°2) | +897 $ (2026-12-17) | +2,786 $ | [detail](zone/robot/TABLEAU_DE_BORD.md) |
 
@@ -13,6 +13,7 @@ Chaque robot suit un compte **virtuel** de 50 000 $ : aucun ordre reel, aucun ar
 
 | Date | Melange tendance + achat | Tendance seule | Version 7 | Zone de bruit + challenge Phidias 50K |
 |---|---|---|---|---|
+| 2026-12-18 | +75 | +268 |  |  |
 | 2026-12-17 | -124 | -637 | +629 | +897 |
 | 2026-12-16 | +168 | +316 | +151 | +0 |
 | 2026-12-15 | +27 | +108 | -220 | +0 |
@@ -27,7 +28,6 @@ Chaque robot suit un compte **virtuel** de 50 000 $ : aucun ordre reel, aucun ar
 | 2026-12-02 | +29 | -41 | +39 | +0 |
 | 2026-12-01 | +21 | +225 | +50 | +0 |
 | 2026-11-30 | +65 | +460 | +361 | +0 |
-| 2026-11-27 | +57 | +34 | +706 | +0 |
 
 Pour juger un robot, il faut plusieurs mois : des jours et des semaines negatifs sont normaux. Le detail de chaque robot compare son resultat a ce que donnait son historique.
 
