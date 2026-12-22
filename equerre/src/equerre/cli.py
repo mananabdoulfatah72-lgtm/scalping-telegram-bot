@@ -221,6 +221,16 @@ def _demander(question: str) -> str | None:
         return None
 
 
+def _ouvrir_dans_navigateur(lien: str) -> bool:
+    """Ouvre le lien dans le navigateur par défaut ; False s'il n'y arrive pas."""
+    import webbrowser
+
+    try:
+        return bool(webbrowser.open(lien, new=2))
+    except Exception:
+        return False
+
+
 def cmd_tri(args) -> None:
     from .tri import ErreurTri, trier
 
@@ -228,9 +238,8 @@ def cmd_tri(args) -> None:
     if not _console_interactive():
         sys.exit("✗ cette commande pose des questions : lance-la directement dans PowerShell.")
     print(f"Vérification des prospects « a_verifier » de {_chemin_court(fichier)}, un par un.")
-    print("Pour chacun : ouvre le lien, puis réponds. Tout est enregistré au fur et à mesure ; q pour arrêter.")
     try:
-        b = trier(fichier, _demander)
+        b = trier(fichier, _demander, ouvrir=_ouvrir_dans_navigateur)
     except ErreurTri as e:
         sys.exit(f"✗ {e}")
     print()

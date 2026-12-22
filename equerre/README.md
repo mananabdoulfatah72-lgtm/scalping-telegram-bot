@@ -89,8 +89,9 @@ uv run equerre prospects --metier plombier,electricien --departement 35 --apercu
 ```
 uv run equerre tri
 ```
-- Pour chacun, la commande affiche un lien Google Maps : Ctrl+clic pour l'ouvrir.
-- Elle demande son téléphone, puis son site actuel. Entrée seule veut dire « il n'y en a pas ».
+- Elle affiche d'abord un mode d'emploi, puis attend que tu appuies sur Entrée.
+- Pour chaque prospect, elle ouvre Google Maps dans ton navigateur, sur son nom. Si le navigateur ne s'ouvre pas, Ctrl+clic sur le lien affiché. Son adresse déclarée t'aide à reconnaître la bonne fiche.
+- Lis sur sa fiche Google son numéro et son site, reviens dans PowerShell et réponds. Entrée seule veut dire « il n'y en a pas ».
 - Elle classe le prospect : `a_contacter`, ou `ecarte` s'il n'a pas de numéro ou déjà un site correct.
 - Tout est enregistré au fur et à mesure. `q` arrête, et la fois suivante reprend où tu en étais. Une copie de ton fichier d'avant est gardée dans `suivi\sauvegardes\`.
 

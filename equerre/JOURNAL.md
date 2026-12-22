@@ -215,6 +215,25 @@ Ce journal sépare toujours ce qui est **fait et vérifié**, ce qui est **écri
 4. **Toi, à partir du lundi 4 janvier** : appeler les prospects `a_contacter`.
 5. **Toi et moi** : une maquette pour chaque appel positif (`equerre maquette`).
 
+## 22/12/2026 (suite 5) — `equerre tri` plus clair à l'écran
+
+### Constaté au premier essai réel sur Windows
+- La question « Téléphone (Entrée s'il n'y en a pas · q pour arrêter) » ne disait pas où trouver le numéro.
+- Le seul indice était un lien à ouvrir par Ctrl+clic, une ligne plus haut.
+
+### Corrigé
+1. **Un mode d'emploi en 4 étapes** au démarrage, puis « Appuie sur Entrée pour commencer » : le temps de le lire avant que le navigateur passe devant.
+2. **Google Maps s'ouvre tout seul** dans le navigateur, pour chaque prospect. Le lien reste affiché en secours (Ctrl+clic). La recherche contient maintenant le métier, pour mieux trouver une entreprise qui porte le nom de son dirigeant.
+3. **L'adresse déclarée** est affichée, pour reconnaître la bonne fiche parmi plusieurs résultats.
+4. **Questions plus claires** : « Numéro de téléphone vu sur Google Maps », puis « Son site, s'il en a un sur sa fiche ». Une page Facebook ou PagesJaunes compte comme un site à refaire (`n`).
+
+### Vérifié
+- 90 tests sur Python 3.14 et 3.13, dont un nouveau pour l'ouverture du navigateur, y compris quand elle échoue.
+- Essai dans un vrai terminal, avec des entreprises imaginaires et un navigateur simulé : écran et enregistrement corrects.
+
+### Pas encore vérifié
+- L'ouverture réelle du navigateur sur Windows.
+
 ## Fichiers du projet
 ```
 equerre/
@@ -230,5 +249,5 @@ equerre/
 ├── juridique/          demarrage.md, contrats.md
 ├── suivi/              LISEZMOI.md (les CSV réels restent sur ton PC)
 ├── clients/            LISEZMOI.md (les dossiers clients restent sur ton PC)
-└── tests/              89 tests
+└── tests/              90 tests
 ```

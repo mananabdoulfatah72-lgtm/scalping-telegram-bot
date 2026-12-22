@@ -1,8 +1,8 @@
 """Vérifier les prospects un par un, sans tableur : numéro, site actuel, statut.
 
-Pour chaque ligne « a_verifier » de suivi/prospects.csv, la commande affiche un lien Google Maps,
-demande le numéro et le site actuel, puis écrit les réponses dans le fichier, prospect après
-prospect : rien n'est perdu si on s'arrête en route.
+Pour chaque ligne « a_verifier » de suivi/prospects.csv, la commande ouvre Google Maps sur l'entreprise
+(ou affiche le lien), demande le numéro et le site actuel, puis écrit les réponses dans le fichier,
+prospect après prospect : rien n'est perdu si on s'arrête en route.
 
 Garanties :
 - seules les lignes vérifiées changent, et seulement les colonnes statut, telephone, site_actuel et notes ;
@@ -135,7 +135,7 @@ def _reponse(demander: Callable[[str], str | None], question: str) -> str:
 
 def _numero(demander: Callable[[str], str | None]) -> str | None:
     """Le numéro tapé (espacé par deux), « » s'il n'y en a pas, None après trois réponses illisibles."""
-    question = "Téléphone (Entrée s'il n'y en a pas · q pour arrêter) : "
+    question = "Numéro de téléphone vu sur Google Maps (Entrée s'il n'y en a pas · q pour arrêter) : "
     for _ in range(3):
         texte = _reponse(demander, question)
         if not texte:
@@ -158,6 +158,36 @@ def _oui_non(demander: Callable[[str], str | None], question: str) -> bool | Non
     return None
 
 
+def _mode_emploi(nombre: int, navigateur: bool) -> list[str]:
+    ouverture = (
+        "Google Maps s'ouvre tout seul dans ton navigateur (sinon : Ctrl+clic sur le lien affiché)."
+        if navigateur
+        else "Ctrl+clic sur le lien affiché : Google Maps s'ouvre dans ton navigateur."
+    )
+    return [
+        f"{nombre} entreprise(s) à vérifier. Compte 1 à 2 minutes chacune : fais-en 10 à 20 par jour.",
+        "",
+        "Pour chaque entreprise :",
+        f"  1. {ouverture}",
+        "     Plusieurs résultats : clique sur celui qui a le même nom, dans la même ville.",
+        "  2. Sur sa fiche Google, regarde son numéro de téléphone, et s'il a un site (« Site Web »).",
+        "  3. Reviens dans cette fenêtre (clique dedans), tape le numéro, puis la touche Entrée.",
+        "     Pas de fiche, ou pas de numéro : appuie seulement sur Entrée.",
+        "  4. S'il a un site, ouvre-le et dis s'il est correct :",
+        "     o = récent et lisible · n = vieux, cassé, ou simple page Facebook ou PagesJaunes.",
+        "Chaque réponse est enregistrée tout de suite. Pour arrêter : tape q, puis Entrée.",
+    ]
+
+
+def _ouvrir(ouvrir: Callable[[str], bool] | None, lien: str) -> bool:
+    if ouvrir is None:
+        return False
+    try:
+        return bool(ouvrir(lien))
+    except Exception:  # un navigateur qui refuse de s'ouvrir n'arrête pas la vérification
+        return False
+
+
 def _ajouter_note(fichier: FichierProspects, ligne: list[str], note: str) -> None:
     avant = fichier.valeur(ligne, "notes")
     fichier.changer(ligne, "notes", f"{avant} ; {note}" if avant else note)
@@ -169,8 +199,14 @@ def trier(
     afficher: Callable[[str], None] = print,
     maintenant: datetime | None = None,
     dossier_sauvegardes: Path | None = None,
+    ouvrir: Callable[[str], bool] | None = None,
 ) -> Bilan:
-    """Pose les questions pour chaque prospect « a_verifier » et enregistre après chacun."""
+    """Pose les questions pour chaque prospect « a_verifier » et enregistre après chacun.
+
+    `ouvrir` ouvre un lien dans le navigateur et renvoie False s'il n'y arrive pas. Quand il est
+    donné, un « Entrée pour commencer » suit le mode d'emploi : le navigateur passera devant la
+    fenêtre, il faut d'abord avoir le temps de lire.
+    """
     maintenant = maintenant or datetime.now()
     jour = maintenant.strftime("%d/%m/%Y")
     fichier = FichierProspects(chemin)
@@ -179,14 +215,28 @@ def trier(
     if not a_voir:
         return bilan
     fichier.verifier_ecriture()
+    for texte in _mode_emploi(len(a_voir), ouvrir is not None):
+        afficher(texte)
+    if ouvrir is not None:
+        try:
+            _reponse(demander, "Appuie sur Entrée pour commencer (q pour arrêter) : ")
+        except _Arret:
+            return bilan
     for rang, ligne in enumerate(a_voir, 1):
-        entreprise = fichier.valeur(ligne, "entreprise") or "(nom absent)"
+        entreprise = fichier.valeur(ligne, "entreprise")
+        metier = fichier.valeur(ligne, "metier")
         ville = fichier.valeur(ligne, "ville")
-        details = " · ".join(x for x in (entreprise, fichier.valeur(ligne, "metier"), ville) if x)
+        details = " · ".join(x for x in (entreprise or "(nom absent)", metier, ville) if x)
         afficher("")
         afficher(f"[{rang}/{len(a_voir)}] {details}")
-        afficher("  Ctrl+clic pour l'ouvrir dans Google Maps :")
-        afficher("  " + lien_google_maps(entreprise, ville))
+        if adresse := fichier.valeur(ligne, "adresse"):
+            afficher(f"  Adresse déclarée : {adresse}")
+        lien = lien_google_maps(entreprise, metier, ville)  # le métier aide Google à trouver un nom de personne
+        if _ouvrir(ouvrir, lien):
+            afficher("  Google Maps est ouvert dans ton navigateur. Sinon, Ctrl+clic sur ce lien :")
+        else:
+            afficher("  Ctrl+clic pour l'ouvrir dans Google Maps :")
+        afficher("  " + lien)
         try:
             numero = _numero(demander)
             if numero is None:
@@ -196,9 +246,11 @@ def trier(
             if not numero:
                 statut, site, note = "ecarte", "", f"Écarté le {jour} : pas de numéro sur Google Maps"
             else:
-                site = _reponse(demander, "Son site internet actuel (adresse, ou Entrée s'il n'en a pas) : ")
+                site = _reponse(
+                    demander, "Son site, s'il en a un sur sa fiche (tape ou colle son adresse, sinon Entrée) : "
+                )
                 correct = (
-                    _oui_non(demander, "Ce site est-il récent et facile à lire sur téléphone ? (o/n) : ")
+                    _oui_non(demander, "Ce site est-il récent et facile à lire ? (o = oui · n = non) : ")
                     if site
                     else False
                 )

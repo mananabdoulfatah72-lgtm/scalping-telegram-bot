@@ -36,7 +36,7 @@
      ```
      uv run equerre tri
      ```
-     - Pour chaque prospect, la commande affiche un lien Google Maps (Ctrl+clic), puis demande son téléphone et son site actuel.
+     - Pour chaque prospect, la commande ouvre Google Maps dans ton navigateur, ou affiche le lien à ouvrir par Ctrl+clic. Elle demande ensuite le numéro et le site lus sur sa fiche. Tu consultes Google Maps toi-même, aucun robot ne le copie.
      - Elle passe le statut à `a_contacter`, ou à `ecarte` s'il n'a pas de numéro ou déjà un site correct, avec la raison dans les notes.
      - Tout est enregistré au fur et à mesure ; `q` arrête, et la fois suivante reprend où tu en étais. Une copie du fichier d'avant est gardée dans `suivi/sauvegardes/`.
    - Au premier contact, dis où tu as trouvé ses coordonnées (« l'annuaire des entreprises » ou « votre fiche Google »). C'est une obligation d'information du RGPD (article 14). Si la personne ne veut plus être contactée, passe-la en `ne_pas_recontacter`.
