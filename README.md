@@ -4,16 +4,17 @@ Chaque robot suit un compte **virtuel** de 50 000 $ : aucun ordre reel, aucun ar
 
 | Robot | Ce qu'il fait | Demarre le | Solde virtuel | Dernier jour | Depuis le depart | Detail |
 |---|---|---|---|---|---|---|
-| Melange tendance + achat | futures, 19 marches, garde la nuit | 2026-09-25 | 48,181 $ | +75 $ (2026-12-18) | -1,819 $ | [detail](tendance/robot/TABLEAU_DE_BORD.md) |
-| Tendance seule | futures, 19 marches, garde la nuit | 2026-09-25 | 51,716 $ | +268 $ (2026-12-18) | +1,716 $ | [detail](tendance/robot/TABLEAU_DE_BORD.md) |
+| Melange tendance + achat | futures, 19 marches, garde la nuit | 2026-09-25 | 48,066 $ | -115 $ (2026-12-21) | -1,934 $ | [detail](tendance/robot/TABLEAU_DE_BORD.md) |
+| Tendance seule | futures, 19 marches, garde la nuit | 2026-09-25 | 51,304 $ | -412 $ (2026-12-21) | +1,304 $ | [detail](tendance/robot/TABLEAU_DE_BORD.md) |
 | Version 7 | 5 actions technologie par mois, 50 % investi | 2026-09-29 | 41,177 $ | +383 $ (2026-12-18) | -8,823 $ | [detail](version7/robot/TABLEAU_DE_BORD.md) |
-| Zone de bruit + challenge Phidias 50K | Nasdaq MNQ, intraday | 2026-09-28 | 50,750 $ (finance n°2) | +897 $ (2026-12-17) | +2,786 $ | [detail](zone/robot/TABLEAU_DE_BORD.md) |
+| Zone de bruit + challenge Phidias 50K | Nasdaq MNQ, intraday | 2026-09-28 | 51,216 $ (finance n°2) | +466 $ (2026-12-18) | +3,253 $ | [detail](zone/robot/TABLEAU_DE_BORD.md) |
 
 ## Resultat de chaque jour ($)
 
 | Date | Melange tendance + achat | Tendance seule | Version 7 | Zone de bruit + challenge Phidias 50K |
 |---|---|---|---|---|
-| 2026-12-18 | +75 | +268 | +383 |  |
+| 2026-12-21 | -115 | -412 |  |  |
+| 2026-12-18 | +75 | +268 | +383 | +466 |
 | 2026-12-17 | -124 | -637 | +629 | +897 |
 | 2026-12-16 | +168 | +316 | +151 | +0 |
 | 2026-12-15 | +27 | +108 | -220 | +0 |
@@ -27,7 +28,6 @@ Chaque robot suit un compte **virtuel** de 50 000 $ : aucun ordre reel, aucun ar
 | 2026-12-03 | +36 | +140 | +236 | +2 |
 | 2026-12-02 | +29 | -41 | +39 | +0 |
 | 2026-12-01 | +21 | +225 | +50 | +0 |
-| 2026-11-30 | +65 | +460 | +361 | +0 |
 
 Pour juger un robot, il faut plusieurs mois : des jours et des semaines negatifs sont normaux. Le detail de chaque robot compare son resultat a ce que donnait son historique.
 
