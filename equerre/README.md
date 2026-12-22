@@ -1,4 +1,4 @@
-# Site d'Équerre
+# Site pour tous
 
 **Le site internet des artisans : un prix clair, sans engagement.**
 

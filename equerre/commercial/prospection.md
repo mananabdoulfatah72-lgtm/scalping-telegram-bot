@@ -90,7 +90,7 @@ Objet : Une maquette de site pour [Nom de l'entreprise] ?
 >
 > Je peux vous appeler en fin de journée cette semaine ?
 >
-> [Prénom Nom] — Site d'Équerre — [téléphone]
+> [Prénom Nom] — Site pour tous — [téléphone]
 >
 > *Vous ne souhaitez plus recevoir de message de ma part ? Répondez simplement « stop » : je ne vous recontacterai plus.*
 

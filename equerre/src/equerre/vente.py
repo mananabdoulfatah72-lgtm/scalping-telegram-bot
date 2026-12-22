@@ -1,4 +1,4 @@
-"""Page de vente de l'offre Site d'Équerre, avec les démonstrations intégrées."""
+"""Page de vente de l'offre Site pour tous, avec les démonstrations intégrées."""
 
 from __future__ import annotations
 

@@ -3,7 +3,7 @@
 # un fichier qui n'est jamais envoyé sur GitHub (voir vente/identite.exemple.toml).
 
 [marque]
-nom = "Site d'Équerre"
+nom = "Site pour tous"
 accroche = "Le site internet des artisans : un prix clair, sans engagement."
 
 [offre]

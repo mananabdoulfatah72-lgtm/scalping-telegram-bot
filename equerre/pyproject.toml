@@ -1,7 +1,7 @@
 [project]
 name = "equerre"
 version = "0.1.0"
-description = "Site d'Équerre : générateur de sites internet pour artisans (statiques, rapides, en règle)"
+description = "Site pour tous : générateur de sites internet pour artisans (statiques, rapides, en règle)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

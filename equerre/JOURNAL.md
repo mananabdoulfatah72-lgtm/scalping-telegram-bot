@@ -1,4 +1,4 @@
-# Journal de bord — Site d'Équerre
+# Journal de bord — Site pour tous
 
 Ce journal sépare toujours ce qui est **fait et vérifié**, ce qui est **écrit mais pas encore vérifié**, et ce qui est **à faire**. Aucun prospect n'est inscrit ici tant qu'il n'a pas réellement été contacté. Aucune vente n'est inscrite tant qu'elle n'a pas réellement été signée.
 
@@ -52,7 +52,7 @@ Ce journal sépare toujours ce qui est **fait et vérifié**, ce qui est **écri
 - Le **guide de mise en ligne Cloudflare** : les menus décrits peuvent avoir changé de nom.
 
 ### À vérifier avant la première vente
-- [ ] Marque « Site d'Équerre » sur data.inpi.fr, et domaine disponible.
+- [ ] Marque « Site pour tous » sur data.inpi.fr, et domaine disponible (nom choisi le 22/12/2026 à la place de « Site d'Équerre »).
 - [ ] Classement BNC ou BIC de l'activité à l'immatriculation (il change le taux des cotisations).
 - [ ] Conditions d'utilisation de l'offre gratuite de Cloudflare pour un usage professionnel.
 - [ ] Prix exact d'un domaine .fr chez le bureau d'enregistrement choisi.
@@ -187,6 +187,33 @@ Ce journal sépare toujours ce qui est **fait et vérifié**, ce qui est **écri
 2. **Toi, cette semaine** : `uv run equerre tri`, 10 à 20 prospects par jour. **En dehors des heures de collecte FLUXES.**
 3. **Toi, à partir du lundi 4 janvier** : appeler les prospects `a_contacter` avec le script de `commercial/prospection.md`.
 4. **Toi et moi** : une maquette pour chaque appel positif (`equerre maquette`), puis corrections d'après les vraies réponses.
+
+## 22/12/2026 (suite 4) — Nouveau nom : « Site pour tous »
+
+### Décisions
+1. **L'offre s'appelle « Site pour tous »**, à la place de « Site d'Équerre ». C'est ton choix.
+   - Le nouveau nom s'affiche sur la page de vente, les CGV, le bon de commande et les mentions légales.
+   - Il apparaît aussi en bas des sites des clients : « Réalisation : Site pour tous ». La formule « Site réalisé par Site pour tous » répétait le mot « site ».
+2. **L'outil garde son nom technique `equerre`** (dossier `equerre`, commandes `uv run equerre …`).
+   - Tes clients ne le voient jamais.
+   - Le renommer déplacerait le dossier lors du `git pull`, mais tes fichiers privés resteraient dans l'ancien : prospects, fiches clients, identité.
+3. **Logo inchangé** : une équerre, l'outil de l'artisan. Il reste cohérent avec la clientèle.
+
+### À vérifier avant d'imprimer ou d'acheter le domaine
+- [ ] « Site pour tous » sur data.inpi.fr : aucune marque identique ou proche pour des services de création de sites. C'est gratuit.
+- [ ] Disponibilité de `sitepourtous.fr`. Ne l'achète qu'une fois le SIRET obtenu : en attendant, l'adresse gratuite de Cloudflare (`….pages.dev`) suffit.
+- [ ] Un nom aussi courant est difficile à protéger comme marque. Il peut servir de nom commercial s'il ne gêne personne dans le même métier.
+- [x] Annuaire officiel des entreprises, interrogé le 22/12/2026 : aucune entreprise ne s'appelle exactement « Site pour tous ». Cela ne remplace pas la recherche de marque à l'INPI.
+
+### Prochaines étapes, dans l'ordre
+1. **Toi, cette semaine** : `git pull`, puis `uv run equerre tri`, 10 à 20 prospects par jour, **en dehors des heures de collecte FLUXES**.
+2. **Toi, cette semaine** : les vérifications d'avant création de la micro-entreprise, puis la déclaration gratuite sur le guichet unique (liste : `juridique/demarrage.md`).
+3. **Toi, dès le SIRET reçu** :
+   - remplir `vente/identite.toml` ;
+   - mettre la page de vente en ligne gratuitement (`docs/mise-en-ligne.md`, encore jamais essayé) ;
+   - créer la fiche Google gratuite de « Site pour tous ».
+4. **Toi, à partir du lundi 4 janvier** : appeler les prospects `a_contacter`.
+5. **Toi et moi** : une maquette pour chaque appel positif (`equerre maquette`).
 
 ## Fichiers du projet
 ```

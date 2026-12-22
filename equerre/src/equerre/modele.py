@@ -555,7 +555,7 @@ def lire(dossier: Path) -> tuple[Fiche | None, list[Probleme]]:
         hebergeur = HEBERGEURS["cloudflare"]
 
     credit = lecteur.booleen(sit, "site", "credit", True)
-    credit_nom = lecteur.texte(sit, "site", "credit_nom", max_len=60) or "Site d'Équerre"
+    credit_nom = lecteur.texte(sit, "site", "credit_nom", max_len=60) or "Site pour tous"
     credit_url = lecteur.url(sit, "site", "credit_url")
 
     problemes = lecteur.problemes

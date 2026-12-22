@@ -99,7 +99,7 @@
     <div class="pied-bas">
       <span>© {{ annee }} {{ f.nom }}{% if f.statut == "EI" %} · {{ f.dirigeant }} EI{% endif %} · SIRET {{ f.siret_affiche }}</span>
       {% if f.credit %}
-      <span>Site réalisé par {% if f.credit_url %}<a href="{{ f.credit_url }}" rel="noopener">{{ f.credit_nom }}</a>{% else %}{{ f.credit_nom }}{% endif %}</span>
+      <span>Réalisation : {% if f.credit_url %}<a href="{{ f.credit_url }}" rel="noopener">{{ f.credit_nom }}</a>{% else %}{{ f.credit_nom }}{% endif %}</span>
       {% endif %}
     </div>
   </div>

@@ -391,7 +391,7 @@ def cmd_prospects(args) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     _console_utf8()
-    p = argparse.ArgumentParser(prog="equerre", description="Site d'Équerre : sites internet pour artisans.")
+    p = argparse.ArgumentParser(prog="equerre", description="Site pour tous : sites internet pour artisans (outil equerre).")
     p.add_argument("--version", action="version", version=f"equerre {__version__}")
     sp = p.add_subparsers(dest="commande", required=True, metavar="commande")
 

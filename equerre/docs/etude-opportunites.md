@@ -56,7 +56,7 @@ B devient une **option à vendre en plus** aux clients de A, plus tard. C reste 
 
 ## 5. Le produit, précisément
 
-- **Nom provisoire : « Site d'Équerre »**, avec l'accroche « Le site internet des artisans : un prix clair, sans engagement ». L'équerre est l'outil de l'artisan, et « d'équerre » veut dire « en ordre, bien fait ». Aucune agence web de ce nom n'est apparue dans la recherche. Avant tout achat : recherche de marque sur data.inpi.fr et disponibilité du domaine (par exemple sitedequerre.fr), **à vérifier**.
+- **Nom provisoire : « Site d'Équerre »** (remplacé le 22/12/2026 par « Site pour tous »), avec l'accroche « Le site internet des artisans : un prix clair, sans engagement ». L'équerre est l'outil de l'artisan, et « d'équerre » veut dire « en ordre, bien fait ». Aucune agence web de ce nom n'est apparue dans la recherche. Avant tout achat : recherche de marque sur data.inpi.fr et disponibilité du domaine (par exemple sitedequerre.fr), **à vérifier**.
 - **Identité** : encre #1C2B39, ocre #E3A72F, papier #FAF7F2, logo en forme d'équerre graduée.
 - **Client idéal** : voir [commercial/client-ideal.md](../commercial/client-ideal.md).
 - **L'offre** :
