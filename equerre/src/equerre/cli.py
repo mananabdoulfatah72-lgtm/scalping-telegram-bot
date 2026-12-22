@@ -189,10 +189,27 @@ def _chemin_court(chemin: Path) -> str:
     return f'"{texte}"' if " " in texte else texte
 
 
+def _oublier_touches_tapees_d_avance() -> None:
+    """Vide les touches tapées avant la question : un Entrée pendant l'attente ne doit pas y répondre."""
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            while msvcrt.kbhit():
+                msvcrt.getwch()
+        else:
+            import termios
+
+            termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
+    except Exception:  # console inhabituelle : la question est posée quand même
+        pass
+
+
 def _demander(question: str) -> str | None:
     """Pose une question dans la console. None s'il n'y a personne pour répondre (pas de clavier)."""
     if sys.stdin is None or not sys.stdin.isatty():
         return None
+    _oublier_touches_tapees_d_avance()
     try:
         return input(question).strip()
     except (EOFError, KeyboardInterrupt):

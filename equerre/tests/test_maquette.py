@@ -23,6 +23,7 @@ from equerre.maquette import (
     chercher_prospect,
     ecrire,
     fiche_annuaire,
+    lien_google_maps,
     nom_de_dossier,
     preparer,
     statut_de,
@@ -223,22 +224,30 @@ def test_telephone_demande_au_clavier():
 
         return demander, questions
 
-    # Numéro absent : la commande le demande, puis rappelle de le noter dans le fichier.
+    lien = "https://www.google.com/maps/search/?api=1&query=Plomberie+de+l%27Exemple+35000+Rennes"
+    assert lien_google_maps("Plomberie de l'Exemple", "35000", "Rennes") == lien
+    # Numéro absent : la commande le demande avec un lien pour le trouver, puis rappelle de le noter.
     demander, questions = clavier("01 23 45 67 87")
     prep = preparer(entreprise(), {"siren": "100000001"}, aujourd_hui=JOUR, demander_telephone=demander)
     assert prep.remplissage.telephone == "01 23 45 67 87" and len(questions) == 1
+    assert "Il manque le téléphone de ce prospect : Plomberie de l'Exemple, Rennes." in questions[0]
+    assert lien in questions[0]
     assert any("note-le aussi dans la colonne telephone" in a for a in prep.alertes)
     # Texte recopié à la place du numéro : il est cité, puis une réponse invalide est redemandée.
     demander, questions = clavier("pas encore", "0123456786")
     prep = preparer(entreprise(), None, telephone="LE_NUMERO", aujourd_hui=JOUR, demander_telephone=demander)
     assert prep.remplissage.telephone == "01 23 45 67 86"
     assert "« LE_NUMERO » n'est pas un numéro" in questions[0] and "10 chiffres" in questions[1]
-    # Entrée seule, pas de clavier ou trois réponses fausses : rien n'est inventé.
-    for reponses in (("",), (None,), ("a", "b", "c", "0123456785")):
+    # Un Entrée tapé d'avance ne répond pas à la première question : elle est reposée.
+    demander, questions = clavier("", "0123456783")
+    prep = preparer(entreprise(), None, aujourd_hui=JOUR, demander_telephone=demander)
+    assert prep.remplissage.telephone == "01 23 45 67 83" and "Aucun numéro tapé" in questions[1]
+    # Entrée deux fois, pas de clavier, réponse fausse puis Entrée, trois réponses fausses : rien n'est inventé.
+    for reponses, n in ((("", ""), 2), ((None,), 1), (("x", ""), 2), (("a", "b", "c", "0123456785"), 3)):
         demander, questions = clavier(*reponses)
-        with pytest.raises(ErreurMaquette, match="il me faut le numéro"):
+        with pytest.raises(ErreurMaquette, match="il me faut le numéro") as erreur:
             preparer(entreprise(), None, aujourd_hui=JOUR, demander_telephone=demander)
-        assert len(questions) == min(len(reponses), 3)
+        assert len(questions) == n and lien in str(erreur.value)
     # Numéro valable déjà connu : aucune question.
     demander, questions = clavier()
     assert preparer(entreprise(), {"telephone": "0123456789"}, aujourd_hui=JOUR, demander_telephone=demander)

@@ -344,45 +344,64 @@ def _metier(option: str | None, ligne: dict[str, str], r: dict) -> Metier:
     )
 
 
+def lien_google_maps(*morceaux: str) -> str:
+    """Lien qui ouvre une recherche dans Google Maps (format public « Maps URLs », sans clé ni compte)."""
+    texte = " ".join(m for m in morceaux if m)
+    return "https://www.google.com/maps/search/?" + urlencode({"api": 1, "query": texte})
+
+
 def _telephone(
     option: str | None,
     ligne: dict[str, str],
     siren: str,
     alertes: list[str],
     demander: Callable[[str], str | None] | None = None,
+    qui: str = "",
+    lien: str = "",
 ) -> str:
     """Le numéro du prospect : option, sinon fichier, sinon demandé au clavier. Jamais inventé.
 
     « demander » pose une question et renvoie la réponse, ou None s'il n'y a personne pour répondre.
-    Aucun exemple chiffré n'est proposé : il pourrait être recopié tel quel.
+    Une réponse vide à la première question est redemandée (touche Entrée tapée d'avance) ; ensuite,
+    elle annule. Aucun exemple chiffré n'est proposé : il pourrait être recopié tel quel.
     """
-    question = "Téléphone du prospect, tel qu'affiché sur sa fiche Google Maps (Entrée pour annuler) : "
+    entete = f"Il manque le téléphone de ce prospect : {qui}.\n" if qui else ""
+    if lien:
+        entete += f"  Pour le trouver, Ctrl+clic sur ce lien (Google Maps) :\n  {lien}\n"
+    question = entete + "Tape le numéro puis Entrée : "
     if option:
         numero = normaliser_telephone(option)
         if numero is None and demander is None:
             raise ErreurMaquette(f"numéro invalide : « {option} » (il faut les 10 chiffres du numéro du prospect).")
         if numero is None:
-            question = f"« {option} » n'est pas un numéro. Tape le numéro du prospect (Entrée pour annuler) : "
+            question = f"« {option} » n'est pas un numéro.\n" + question
     else:
         note = ligne.get("telephone", "")
         numero = normaliser_telephone(note) if note else None
         if note and numero is None:
             alertes.append(f"Téléphone du fichier illisible, ignoré : « {note} ».")
-    essais = 0
-    while numero is None and demander is not None and essais < 3:
-        essais += 1
+    premiere, invalides = True, 0
+    while numero is None and demander is not None and invalides < 3:
         reponse = demander(question)
+        if reponse is None:
+            break  # personne pour répondre
         if not reponse:
-            break  # Entrée seule, ou pas de clavier
-        numero = normaliser_telephone(reponse)
-        if numero is None:
-            question = "Ce n'est pas un numéro : il faut ses 10 chiffres. Réessaie (Entrée pour annuler) : "
-        elif ligne and not normaliser_telephone(ligne.get("telephone", "")):
-            alertes.append("Téléphone tapé à la main : note-le aussi dans la colonne telephone de prospects.csv.")
+            if not premiere:
+                break  # Entrée seule, la question sous les yeux : annulé
+            question = "Aucun numéro tapé. Tape-le puis Entrée, ou Entrée encore une fois pour annuler : "
+        else:
+            numero = normaliser_telephone(reponse)
+            if numero is None:
+                invalides += 1
+                question = "Ce n'est pas un numéro : il faut ses 10 chiffres. Réessaie, ou Entrée seule pour annuler : "
+            elif ligne and not normaliser_telephone(ligne.get("telephone", "")):
+                alertes.append("Téléphone tapé à la main : note-le aussi dans la colonne telephone de prospects.csv.")
+        premiere = False
     if numero is None:
         raise ErreurMaquette(
             "il me faut le numéro de téléphone du prospect (celui que tu as appelé) : la maquette l'affiche.\n"
-            f"  Relance « uv run equerre maquette {siren} » et tape le numéro quand la commande le demande,\n"
+            + (f"  Pour le trouver : {lien}\n" if lien else "")
+            + f"  Relance « uv run equerre maquette {siren} » et tape le numéro quand la commande le demande,\n"
             "  ou note-le d'abord dans la colonne telephone de prospects.csv."
         )
     return " ".join(numero[i : i + 2] for i in range(0, 10, 2))
@@ -441,11 +460,14 @@ def preparer(
         alertes.append("L'annuaire masque une partie des informations : complète la fiche avec le client.")
 
     m = _metier(metier, ligne, r)
-    tel = _telephone(telephone, ligne, siren, alertes, demander_telephone)
-    mail = _email(email, ligne, alertes)
-
     nom = nom_du_site(r)
     rue, code_postal, ville = adresse_du_siege(siege)
+    qui = ", ".join(x for x in (nom, ville) if x)
+    tel = _telephone(
+        telephone, ligne, siren, alertes, demander_telephone, qui, lien_google_maps(nom, code_postal, ville)
+    )
+    mail = _email(email, ligne, alertes)
+
     if not (rue and code_postal and ville):
         alertes.append("Adresse du siège incomplète dans l'annuaire : à compléter avec le client.")
     creation = str(r.get("date_creation") or "")[:4]
