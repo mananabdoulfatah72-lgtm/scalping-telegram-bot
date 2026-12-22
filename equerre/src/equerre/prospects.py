@@ -64,7 +64,10 @@ DEPARTEMENT = re.compile(r"^(0[1-9]|1\d|2[1-9]|[3-8]\d|9[0-5]|2A|2B|97[1-6])$")
 CODE_POSTAL = re.compile(r"^\d{5}$")
 SIREN = re.compile(r"(?<!\d)\d{9}(?!\d)")
 SIRET = re.compile(r"(?<!\d)(\d{9})\d{5}(?!\d)")
-PETITS_MOTS = {"de", "du", "des", "la", "le", "les", "et", "en", "sur", "sous", "aux", "au", "a", "à"}
+# En minuscules hors début : prépositions, et articles placés juste après une préposition
+# (« Plomberie de la Vilaine », « Saint-Jacques-de-la-Lande », mais « Camille Le Gall »).
+PREPOSITIONS = {"de", "du", "des", "à", "a", "au", "aux", "sur", "sous", "en", "lès", "lez", "et"}
+ARTICLES = {"le", "la", "les"}
 SIGLES = {"sarl", "sas", "sasu", "eurl", "sa", "snc", "scop", "sci", "eirl", "ei"}
 PROTEGE = "[PROTÉGÉ]"
 VOYELLES = set("aeiouyàâäéèêëîïôöûüù")
@@ -99,20 +102,62 @@ class Resultat:
     codes: list[str] = field(default_factory=list)
 
 
+def _partie(p: str, debut: bool, apres_preposition: bool) -> str:
+    """Casse d'un morceau de mot (sans ponctuation autour ni trait d'union)."""
+    if not p:
+        return p
+    if p in SIGLES or (len(p) <= 4 and p.isalpha() and not VOYELLES & set(p)):
+        return p.upper()  # forme juridique ou sigle sans voyelle : SARL, BTP, JB…
+    if re.fullmatch(r"(?:[^\W\d_]\.){2,}[^\W\d_]?", p):
+        return p.upper()  # sigle à points : C.P.L.
+    if not debut and (p in PREPOSITIONS or (p in ARTICLES and apres_preposition)):
+        return p
+    tete, apostrophe, reste = p.partition("'")
+    if apostrophe and reste and tete in ("l", "d"):
+        minuscule = not debut and (tete == "d" or apres_preposition)
+        return f"{tete if minuscule else tete.upper()}'{reste[:1].upper()}{reste[1:]}"
+    return p[:1].upper() + p[1:]
+
+
 def casse(texte: str) -> str:
     """« PLOMBERIE DE L'OUEST SARL » → « Plomberie de l'Ouest SARL » (lisibilité dans Excel)."""
-    mots = []
-    for i, mot in enumerate(texte.strip().lower().split()):
-        if mot in SIGLES or (len(mot) <= 4 and mot.isalpha() and not VOYELLES & set(mot)):
-            mots.append(mot.upper())  # forme juridique ou sigle sans voyelle : BTP, JB…
-        elif i and mot in PETITS_MOTS:
-            mots.append(mot)
-        elif "'" in mot and mot.partition("'")[0] in ("l", "d") and i:
-            tete, _, reste = mot.partition("'")
-            mots.append(f"{tete}'{reste[:1].upper()}{reste[1:]}")
-        else:
-            mots.append("-".join(m[:1].upper() + m[1:] for m in mot.split("-")))
-    return " ".join(mots)
+    sortie: list[str] = []
+    precedent = ""
+    for i, mot in enumerate(texte.replace("’", "'").strip().lower().split()):
+        avant, coeur, apres = re.fullmatch(r"([^\w']*)(.*?)([^\w']*)", mot).groups()
+        debut = i == 0 or "(" in avant  # début du nom ou d'une parenthèse
+        morceaux = []
+        for j, morceau in enumerate(coeur.split("-")):
+            morceaux.append(_partie(morceau, debut and j == 0, precedent in PREPOSITIONS))
+            precedent = morceau
+        sortie.append(avant + "-".join(morceaux) + apres)
+    return " ".join(sortie)
+
+
+def _sans_doublons(nom: str) -> str:
+    """Retire les parenthèses qui répètent le nom : « Dominique Exemple (Exemple) »,
+    « Etablissement Exemple (EURL Etablissement Exemple) »."""
+    if re.search(r"\([^()]*\(", nom) or nom.count("(") != nom.count(")"):
+        return nom  # parenthèses imbriquées ou déséquilibrées : on ne touche à rien
+    dehors = re.sub(r"\s*\([^()]*\)", "", nom).strip()
+    if not dehors:
+        return nom
+
+    def mots(t: str) -> list[str]:
+        return re.findall(r"[^\W_]+", t.lower())
+
+    def sans_forme(t: str) -> list[str]:
+        return [m for m in mots(t) if m not in SIGLES]
+
+    gardes: list[str] = []
+    for groupe in re.findall(r"\(([^()]*)\)", nom):
+        m = mots(groupe)
+        if not m or (len(m) == 1 and m[0] in mots(dehors)):
+            continue
+        if sans_forme(groupe) == sans_forme(dehors) or any(sans_forme(groupe) == sans_forme(g) for g in gardes):
+            continue
+        gardes.append(groupe.strip())
+    return dehors + "".join(f" ({g})" for g in gardes)
 
 
 def construire_url(naf: list[str], departement: str | None, codes_postaux: list[str], page: int) -> str:
@@ -191,8 +236,9 @@ def _nom(r: dict) -> str:
     enseignes = [str(e).strip() for e in (siege.get("liste_enseignes") or []) if e]
     principal = enseignes[0] if enseignes else str(siege.get("nom_commercial") or "").strip()
     if principal and principal.upper() not in base.upper():
-        return f"{casse(principal)} ({casse(base)})"
-    return casse(base)
+        # L'enseigne d'abord, sauf si le nom officiel a déjà ses parenthèses (pas d'imbrication).
+        base = f"{base} ({principal})" if "(" in base else f"{principal} ({base})"
+    return _sans_doublons(casse(base))
 
 
 def _dirigeant(r: dict) -> str:

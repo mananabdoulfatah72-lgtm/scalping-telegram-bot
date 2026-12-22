@@ -85,13 +85,21 @@ Ce journal sépare toujours ce qui est **fait et vérifié**, ce qui est **écri
   - les données réelles de l'essai ont été effacées. Aucune n'est dans le dépôt : les tests n'utilisent que des entreprises imaginaires.
 - **Correspondance des codes NAF 2025 mesurée dans l'annuaire**, qui donne encore les deux codes jusqu'au 31/12/2026. Sur un échantillon de 50 à 75 entreprises par métier, 85 à 100 % passent dans le code retenu, et 72 % pour les maçons. Le tableau est dans `src/equerre/prospects.py`.
 - **L'annuaire refuse une requête qui mélange anciens et nouveaux codes** (erreur 400, observée). L'outil essaie donc une série, puis l'autre. Le cas « l'annuaire a basculé » est simulé dans les tests, pas encore observé.
-- **67 tests automatiques réussis**, sous Python 3.14 et 3.13.
+- **Vérifié sur ton PC Windows** : `git pull`, puis `equerre prospects … --apercu` donnent le même résultat que mon essai (1 708 entreprises, mêmes exclusions).
+- **Défauts d'affichage repérés sur cette sortie réelle, puis corrigés** :
+  - minuscule après une parenthèse ;
+  - noms répétés entre parenthèses ;
+  - villes à trait d'union (« -du- », « -sur- ») ;
+  - sigles à points.
+
+  Les accents manquent dans les noms et les villes, parce que l'annuaire les stocke ainsi : ce n'est pas corrigeable sans autre source.
+- **69 tests automatiques réussis**, sous Python 3.14 et 3.13.
 
 ### Écrit, mais pas encore vérifié
 - **Texte officiel du formulaire de rétractation.** Légifrance bloque les accès automatiques (page anti-robot). La marche à suivre est dans [juridique/contrats.md](juridique/contrats.md).
 - **CGV** : pas encore relues par un juriste.
 - **Comportement réel de l'annuaire après le 1er janvier 2027** : inconnu. L'outil s'adapte seul si l'annuaire refuse les anciens codes ou ne trouve plus rien avec.
-- **`equerre prospects` et `equerre contrat` sur ton PC Windows**, y compris l'ouverture du fichier CSV dans Excel.
+- **Sur ton PC Windows** : l'écriture du fichier de prospects, son ouverture dans Excel, et `equerre contrat`.
 
 ### Prochaines étapes, dans l'ordre
 1. **Toi** : installer et essayer l'outil (README), puis lancer `equerre prospects --apercu` sur ton département. **En dehors des heures de collecte FLUXES.**
@@ -116,5 +124,5 @@ equerre/
 ├── juridique/          demarrage.md, contrats.md
 ├── suivi/              LISEZMOI.md (les CSV réels restent sur ton PC)
 ├── clients/            LISEZMOI.md (les dossiers clients restent sur ton PC)
-└── tests/              67 tests
+└── tests/              69 tests
 ```

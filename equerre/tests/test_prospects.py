@@ -95,6 +95,25 @@ def test_casse():
     assert casse("JB EXEMPLE BTP") == "JB Exemple BTP" and casse("LYS DE L'ILE") == "Lys de l'Ile"
 
 
+def test_casse_noms_et_villes():
+    assert casse("SAINT-EXEMPLE-DE-LA-LANDE") == "Saint-Exemple-de-la-Lande"
+    assert casse("LA ROCHE-SUR-EXEMPLE") == "La Roche-sur-Exemple"
+    assert casse("C.P.L.") == "C.P.L."
+    assert casse("CAMILLE LE EXEMPLE") == "Camille Le Exemple"
+    assert casse("PLOMBERIE DE LA VILAINE") == "Plomberie de la Vilaine"
+    assert casse("DOMINIQUE EXEMPLE (A VOS PROJETS) (EURL TEST)") == "Dominique Exemple (A Vos Projets) (EURL Test)"
+
+
+def test_nom_sans_repetitions():
+    def nom(nom_complet: str, enseigne: str | None = None) -> str:
+        return mod._nom({"nom_complet": nom_complet, "siege": {"liste_enseignes": [enseigne] if enseigne else None}})
+
+    assert nom("DOMINIQUE EXEMPLE (EXEMPLE) (EXEMPLE CREATIONS)") == "Dominique Exemple (Exemple Creations)"
+    assert nom("ETABLISSEMENT EXEMPLE (EURL ETABLISSEMENT EXEMPLE)") == "Etablissement Exemple"
+    assert nom("SARL EXEMPLE", "EXEMPLE ET FILS") == "Exemple et Fils (SARL Exemple)"
+    assert nom("CAMILLE TEST (TEST)", "TEST ENERGIES") == "Camille Test (Test Energies)"
+
+
 def test_filtres_et_motifs():
     pages = [[
         entreprise("100000001"),
