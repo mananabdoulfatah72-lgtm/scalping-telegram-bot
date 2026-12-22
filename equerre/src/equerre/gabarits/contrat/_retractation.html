@@ -1,0 +1,26 @@
+{# Informations sur la rétractation et formulaire type, d'après les modèles annexés au Code de la consommation.
+   Texte à confronter à la version en vigueur sur Légifrance (voir juridique/contrats.md). Variables : p, h, prestation. #}
+<div class="retractation">
+<h{{ h }}>Informations sur le droit de rétractation</h{{ h }}>
+<p>Vous avez le droit de vous rétracter du présent contrat sans donner de motif dans un délai de quatorze jours.</p>
+<p>Le délai de rétractation expire quatorze jours après le jour de la conclusion du contrat.</p>
+<p>Pour exercer le droit de rétractation, vous devez nous notifier ({{ p.nom_complet }}, {{ p.adresse }}, {{ p.code_postal }} {{ p.ville }}, téléphone {{ p.telephone_affiche }}, e-mail {{ p.email }}) votre décision de rétractation du présent contrat au moyen d'une déclaration dénuée d'ambiguïté (par exemple, lettre envoyée par la poste ou courrier électronique). Vous pouvez utiliser le modèle de formulaire de rétractation ci-dessous mais ce n'est pas obligatoire.</p>
+<p>Pour que le délai de rétractation soit respecté, il suffit que vous transmettiez votre communication relative à l'exercice du droit de rétractation avant l'expiration du délai de rétractation.</p>
+<p><strong>Effets de la rétractation.</strong> En cas de rétractation de votre part du présent contrat, nous vous rembourserons tous les paiements reçus de vous sans retard excessif et, en tout état de cause, au plus tard quatorze jours à compter du jour où nous sommes informés de votre décision de rétractation du présent contrat. Nous procéderons au remboursement en utilisant le même moyen de paiement que celui que vous aurez utilisé pour la transaction initiale, sauf si vous convenez expressément d'un moyen différent ; en tout état de cause, ce remboursement n'occasionnera pas de frais pour vous.</p>
+<p>Si vous avez demandé que la prestation commence pendant le délai de rétractation, vous ne nous devrez aucune somme en cas de rétractation : nous renonçons au paiement proportionnel que la loi nous permettrait de vous demander.</p>
+
+<div class="formulaire">
+<h{{ h }}>Formulaire de rétractation</h{{ h }}>
+<p class="petit">Pour un client professionnel, « consommateur » désigne l'entreprise cliente (article L221-3 du Code de la consommation).</p>
+<p>(Veuillez compléter et renvoyer le présent formulaire uniquement si vous souhaitez vous rétracter du contrat.)</p>
+<p>— À l'attention de {{ p.nom_complet }}, {{ p.adresse }}, {{ p.code_postal }} {{ p.ville }}, {{ p.email }} :</p>
+<p>— Je/nous (*) vous notifie/notifions (*) par la présente ma/notre (*) rétractation du contrat portant sur la vente du bien (*)/pour la prestation de services (*) ci-dessous :</p>
+<p class="ligne">{{ prestation }}</p>
+<p>— Commandé le (*)/reçu le (*) :</p>
+<p>— Nom du (des) consommateur(s) :</p>
+<p>— Adresse du (des) consommateur(s) :</p>
+<p>— Signature du (des) consommateur(s) (uniquement en cas de notification du présent formulaire sur papier) :</p>
+<p>— Date :</p>
+<p class="petit">(*) Rayez la mention inutile.</p>
+</div>
+</div>

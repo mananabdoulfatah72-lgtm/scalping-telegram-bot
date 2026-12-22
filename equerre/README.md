@@ -74,6 +74,26 @@ Tant que la fiche contient `demo = "maquette"`, le site est une **maquette** :
 
 C'est ce que tu montres à un prospect.
 
+## Trouver des prospects dans ta zone
+
+L'outil interroge l'annuaire officiel des entreprises (service public, gratuit) et ajoute dans `suivi\prospects.csv` les artisans de ta zone qui correspondent au client idéal :
+- entreprise active, de 0 à 5 salariés ;
+- créée depuis au moins 2 ans ;
+- siège dans ta zone.
+
+Les entreprises qui ont refusé la prospection sont exclues automatiquement. Il y a deux registres : la « diffusion partielle » de l'Insee et l'opposition inscrite au registre national des entreprises (RNE). Lors de l'essai réel, environ **une sur trois** avait refusé.
+```
+uv run equerre prospects --metier plombier,electricien --departement 35 --apercu
+```
+`--apercu` affiche la liste sans rien écrire. Relance sans `--apercu` pour ajouter les lignes, avec le statut `a_verifier`. Tu peux aussi viser des communes précises, par exemple `--code-postal 35000,35200`. L'annuaire ne donne ni téléphone ni e-mail : cherche chaque entreprise sur Google Maps et suis [commercial/prospection.md](commercial/prospection.md).
+
+## Faire signer un client
+
+```
+uv run equerre contrat clients\plomberie-dupont
+```
+La commande prépare le bon de commande prérempli, les CGV, et les informations et le formulaire de rétractation, à imprimer en 2 exemplaires. **Lis d'abord [juridique/contrats.md](juridique/contrats.md)** : le modèle n'est pas encore relu par un juriste.
+
 ## Ta page de vente
 
 1. Copie `vente\identite.exemple.toml` en `vente\identite.toml`, puis remplis-le après la création de ta micro-entreprise : nom, SIRET, téléphone… Ce fichier n'est jamais envoyé sur GitHub.

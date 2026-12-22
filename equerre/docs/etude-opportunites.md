@@ -62,7 +62,7 @@ B devient une **option à vendre en plus** aux clients de A, plus tard. C reste 
 - **L'offre** :
   - 39 €/mois, ou 390 €/an ;
   - mise en service offerte, rien à payer avant la mise en ligne ;
-  - sans engagement, un mois de préavis ;
+  - sans engagement : arrêt possible à tout moment, effectif à la fin du mois en cours ;
   - le nom de domaine est au nom du client ;
   - les fichiers du site sont cédés après 12 mois, ou avant pour 190 €.
 - **Compris dans l'offre** :

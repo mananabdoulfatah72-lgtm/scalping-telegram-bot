@@ -16,8 +16,9 @@ from pathlib import Path
 
 FICHIERS: dict[str, list[str]] = {
     "prospects.csv": [
-        "date_ajout", "entreprise", "metier", "ville", "source", "site_actuel", "telephone",
-        "email", "statut", "date_dernier_contact", "prochaine_action", "date_prochaine_action", "notes",
+        "date_ajout", "entreprise", "metier", "ville", "adresse", "siren", "creation", "effectif", "source",
+        "site_actuel", "telephone", "email", "statut", "date_dernier_contact", "prochaine_action",
+        "date_prochaine_action", "notes",
     ],
     "ventes.csv": [
         "date_signature", "client", "formule", "prix_mensuel", "date_mise_en_ligne",
@@ -27,7 +28,7 @@ FICHIERS: dict[str, list[str]] = {
     "couts.csv": ["date", "libelle", "montant", "recurrence", "notes"],
 }
 STATUTS = [
-    "a_contacter", "contacte", "interesse", "maquette_envoyee", "signe", "refus", "ne_pas_recontacter",
+    "a_verifier", "a_contacter", "contacte", "interesse", "maquette_envoyee", "signe", "refus", "ne_pas_recontacter",
 ]
 CONTACTES = {"contacte", "interesse", "maquette_envoyee", "signe", "refus", "ne_pas_recontacter"}
 INTERESSES = {"interesse", "maquette_envoyee", "signe"}

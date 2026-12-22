@@ -21,6 +21,18 @@ from .modele import MARQUEUR, lire, normaliser_telephone, siret_valide
 
 CHAMPS_IDENTITE = ("nom_complet", "siret", "adresse", "code_postal", "ville", "telephone", "email", "domaine")
 A_COMPLETER = "[À compléter]"
+# Valeurs du fichier identite.exemple.toml : recopiées telles quelles, elles comptent comme absentes.
+EXEMPLES_IDENTITE = {
+    "nom_complet": "Prénom Nom",
+    "siret": "12345678900000",
+    "adresse": "Adresse professionnelle (ou de domiciliation)",
+    "code_postal": "00000",
+    "ville": "Ville",
+    "telephone": "06 00 00 00 00",
+    "email": "contact@votre-domaine.fr",
+    "domaine": "votre-domaine.fr",
+    "zone": "Ville et alentours (30 km)",
+}
 
 LOGO = (
     '<svg class="logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">'
@@ -46,7 +58,7 @@ def lire_identite(dossier: Path) -> tuple[dict[str, str], list[str]]:
     manques: list[str] = []
     for cle in CHAMPS_IDENTITE + ("zone",):
         v = str(donnees.get(cle, "")).strip()
-        if not v or MARQUEUR.search(v) or v in ("Prénom Nom", "12345678900000", "00000"):
+        if not v or MARQUEUR.search(v) or v == EXEMPLES_IDENTITE.get(cle):
             if cle != "zone":
                 manques.append(cle)
             v = A_COMPLETER
@@ -102,10 +114,17 @@ def generer_vente(dossier: Path, sortie: Path, aujourd_hui: date | None = None) 
         "date_maj": aujourd_hui,
         "url": f"https://{domaine}/" if domaine else "",
     }
+    from .contrat import (
+        contexte_juridique,  # import tardif : contrat dépend de ce module
+    )
+
+    contexte.update(contexte_juridique(racine))
+    contexte["prestation"] = "Création, hébergement et maintenance d'un site internet (bon de commande n° ……………)"
     pages = {
         "index.html": "vente/index.html",
         "mentions-legales.html": "vente/mentions-legales.html",
         "confidentialite.html": "vente/confidentialite.html",
+        "cgv.html": "vente/cgv.html",
     }
     for fichier, gabarit in pages.items():
         html = env.get_template(gabarit).render(**contexte, fichier=fichier)

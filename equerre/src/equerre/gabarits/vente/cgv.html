@@ -1,0 +1,13 @@
+{% extends "vente/base.html" %}
+{% block titre %}Conditions générales de vente | {{ marque.nom }}{% endblock %}
+{% block description %}Conditions générales de vente de l'offre {{ marque.nom }} : prix, durée, résiliation, nom de domaine, rétractation.{% endblock %}
+{% block contenu %}
+<section class="section">
+  <div class="conteneur texte">
+    <h1>Conditions générales de vente</h1>
+    <p><small>Version du {{ o.version_cgv }}. Elles sont jointes à chaque bon de commande.</small></p>
+    {% with h = 2 %}{% include "contrat/_cgv.html" %}{% endwith %}
+    {% with h = 2 %}{% include "contrat/_retractation.html" %}{% endwith %}
+  </div>
+</section>
+{% endblock %}

@@ -10,6 +10,7 @@ Lance `uv run equerre suivi` : la commande crée ici quatre fichiers que tu peux
 | `couts.csv` | dépense | tu paies quelque chose (domaine, cartes de visite…) |
 
 Statuts possibles d'un prospect :
+- `a_verifier` : ajouté par `equerre prospects`, téléphone et site encore à vérifier
 - `a_contacter`
 - `contacte`
 - `interesse`

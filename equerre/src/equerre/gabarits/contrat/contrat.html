@@ -1,0 +1,103 @@
+{% macro champ(valeur) %}{% if valeur %}{{ valeur }}{% else %}<span class="vide">…………………………………</span>{% endif %}{% endmacro %}
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bon de commande {{ numero }} — {{ c.nom or "client" }}</title>
+<style>
+{{ css | safe }}
+</style>
+</head>
+<body>
+{% if brouillon %}
+<p class="brouillon">MODÈLE — NE PAS FAIRE SIGNER : informations du prestataire à compléter dans vente/identite.toml ({{ manques | join(", ") }}).</p>
+{% endif %}
+<main>
+<header class="entete">
+  <div><strong>{{ nom_marque }}</strong><br>{{ p.nom_complet }}{% if p.statut == "EI" %} EI{% endif %}</div>
+  <div class="droite">Bon de commande n° {{ numero }}<br>Établi le {{ date_document }}</div>
+</header>
+
+<h1>Bon de commande : site internet en abonnement</h1>
+
+<div class="parties">
+  <section>
+    <h2>Le prestataire</h2>
+    <p>{{ p.nom_complet }}, {{ statut_long }}<br>
+    Nom commercial : {{ nom_marque }}<br>
+    {{ p.adresse }}, {{ p.code_postal }} {{ p.ville }}<br>
+    SIRET : {{ siret_p }}<br>
+    Téléphone : {{ p.telephone_affiche }}<br>
+    E-mail : {{ p.email }}</p>
+  </section>
+  <section>
+    <h2>Le client</h2>
+    <p>Entreprise : {{ champ(c.nom) }}<br>
+    Forme : {{ champ(c.statut) }}{% if c.est_societe %}, capital : {{ champ(c.capital) }}, immatriculation : {{ champ(c.immatriculation) }}{% endif %}<br>
+    SIRET : {{ champ(c.siret) }}<br>
+    Adresse : {{ champ(c.adresse) }}<br>
+    Représenté par : {{ champ(c.dirigeant) }}, en qualité de ……………………<br>
+    Téléphone : {{ champ(c.telephone) }}<br>
+    E-mail : {{ champ(c.email) }}<br>
+    Effectif : ☐ 0 à 5 salariés &nbsp; ☐ plus de 5 salariés</p>
+  </section>
+</div>
+
+<h2>Formule choisie</h2>
+<p class="formules">☐ Mensuelle : <strong>{{ o.prix_mensuel }} € par mois</strong>, sans durée minimale &nbsp;&nbsp; ☐ Annuelle : <strong>{{ o.prix_annuel }} € par an</strong></p>
+<p>Mise en service offerte. {% if p.franchise_tva %}TVA non applicable, art. 293 B du CGI.{% else %}Prix hors taxes, TVA en sus.{% endif %}</p>
+<p>Nom de domaine : <strong>{{ champ(c.domaine) }}</strong>, enregistré au nom du client.</p>
+<div class="deux">
+  <div>
+    <h3>Compris</h3>
+    <ul>
+{% for x in o.inclus %}
+      <li>{{ x }}</li>
+{% endfor %}
+    </ul>
+  </div>
+  <div>
+    <h3>Non compris</h3>
+    <ul>
+{% for x in o.non_inclus %}
+      <li>{{ x }}</li>
+{% endfor %}
+    </ul>
+    <p>Travaux non compris : sur devis, {{ o.tarif_horaire }} € de l'heure.</p>
+  </div>
+</div>
+
+<h2>Délais et paiement</h2>
+<ul>
+  <li>Mise en ligne : sous {{ o.delai_mise_en_ligne_jours }} jours après réception de tous les éléments, une fois le site validé par le client.</li>
+  <li>Première facture : après la validation du site en ligne, et jamais avant le 8<sup>e</sup> jour suivant la signature. Paiement par virement sous {{ o.delai_paiement_jours }} jours.</li>
+  <li>Résiliation : à tout moment, par simple e-mail. Elle prend effet à la fin du mois en cours.</li>
+  <li>Rétractation : pendant 14 jours après la signature, sans frais ni justification (formulaire joint).</li>
+</ul>
+
+<h2>Choix du client</h2>
+<p>☐ Je demande que la création du site commence dès maintenant, avant la fin du délai de rétractation. Je reste libre de me rétracter pendant 14 jours, sans rien devoir.</p>
+<p>☐ J'accepte que mon site figure parmi les exemples présentés par le prestataire. Je peux retirer cet accord à tout moment.</p>
+
+<p class="encadre">Le client reconnaît avoir reçu, avant de signer, les conditions générales de vente (version du {{ o.version_cgv }}), les informations sur le droit de rétractation et le formulaire de rétractation joints au présent bon de commande, et les accepter.</p>
+<p>Lieu de signature : ☐ dans les locaux du client &nbsp; ☐ à distance &nbsp; ☐ autre : ……………………</p>
+<p>Fait à …………………………, le ……/……/…………, en deux exemplaires.</p>
+<div class="signatures">
+  <div>Le client<br><small>Nom, qualité, cachet et mention « Bon pour accord »</small><div class="cadre"></div></div>
+  <div>Le prestataire<br><small>{{ p.nom_complet }}</small><div class="cadre"></div></div>
+</div>
+
+<section class="saut">
+<h2>Conditions générales de vente</h2>
+<p class="petit">Version du {{ o.version_cgv }}</p>
+{% with h = 3 %}{% include "contrat/_cgv.html" %}{% endwith %}
+</section>
+
+<section class="saut">
+{% with h = 2 %}{% include "contrat/_retractation.html" %}{% endwith %}
+</section>
+</main>
+</body>
+</html>

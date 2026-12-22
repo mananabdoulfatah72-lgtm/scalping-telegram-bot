@@ -21,6 +21,22 @@
   - le fichier `suivi/prospects.csv` reste sur ton PC et n'est jamais envoyé sur GitHub.
 
 ## Trouver des prospects vérifiables
+0. **Le plus rapide : l'outil.**
+   ```
+   uv run equerre prospects --metier plombier --departement 35 --apercu
+   ```
+   - Il interroge l'annuaire officiel et ajoute dans `suivi/prospects.csv` les artisans actifs, de 0 à 5 salariés, créés depuis au moins 2 ans.
+   - Il **exclut les entreprises qui ont refusé la prospection**. Leurs données ne doivent pas servir à démarcher. Le refus apparaît de deux façons :
+     - la « diffusion partielle » de l'Insee (articles R123-232-1 et A123-96 du Code de commerce) ;
+     - l'opposition inscrite au registre national des entreprises (article R123-320 du Code de commerce, article 21 du RGPD).
+
+     Lors de l'essai réel du 22/12/2026, environ **une entreprise sur trois** avait fait opposition. **Ne contacte donc jamais une entreprise trouvée ailleurs sans vérifier ce point** : sur l'annuaire en ligne, la fiche de l'entreprise l'indique.
+   - Les codes d'activité changent le 1er janvier 2027 (nouvelle nomenclature NAF 2025). L'outil connaît les deux séries et choisit seul celle que l'annuaire accepte.
+   - Ensuite, pour chaque ligne :
+     - vérifie l'entreprise sur Google Maps ;
+     - note son téléphone et si elle a un site ;
+     - passe le statut à `a_contacter`, ou supprime la ligne si l'entreprise ne correspond pas.
+   - Au premier contact, dis où tu as trouvé ses coordonnées (« l'annuaire des entreprises » ou « votre fiche Google »). C'est une obligation d'information du RGPD (article 14). Si la personne ne veut plus être contactée, passe-la en `ne_pas_recontacter`.
 1. **Annuaire officiel** : [annuaire-entreprises.data.gouv.fr](https://annuaire-entreprises.data.gouv.fr).
    - Cherche par métier et par commune. Exemples : « plombier Bruz », « électricien Cesson ».
    - L'annuaire confirme que l'entreprise est **active**, avec son SIRET et sa date de création.

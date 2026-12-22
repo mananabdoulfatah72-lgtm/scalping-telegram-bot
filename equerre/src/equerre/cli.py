@@ -185,6 +185,87 @@ def cmd_vente(args) -> None:
     print(f"✓ Page de vente générée : {rapport.sortie} · {rapport.fichiers} fichiers · {etat}")
 
 
+def cmd_contrat(args) -> None:
+    from .contrat import ContratImpossible, generer_contrat
+
+    try:
+        chemin, manques = generer_contrat(Path(args.dossier), RACINE)
+    except ContratImpossible as e:
+        sys.exit(f"✗ {e}")
+    print(f"✓ Bon de commande, CGV et formulaire de rétractation : {chemin}")
+    if manques:
+        print(f"! MODÈLE À NE PAS FAIRE SIGNER : complète vente/identite.toml ({', '.join(manques)})")
+    print("  Imprime-le en 2 exemplaires (Ctrl+P), ou enregistre-le en PDF depuis la fenêtre d'impression.")
+    print("  Rappel : modèle de CGV non relu par un juriste ; voir juridique/contrats.md avant la première signature.")
+    if not args.sans_navigateur:
+        webbrowser.open(chemin.resolve().as_uri())
+
+
+def cmd_prospects(args) -> None:
+    from datetime import date
+
+    from .prospects import (
+        CODE_POSTAL,
+        DEPARTEMENT,
+        NAF_PAR_METIER,
+        ErreurAnnuaire,
+        ajouter_au_fichier,
+        chercher,
+        sirens_connus,
+    )
+
+    metiers = [m.strip().lower() for m in (args.metier or "").split(",") if m.strip()]
+    inconnus = [m for m in metiers if m not in NAF_PAR_METIER]
+    if inconnus:
+        sys.exit(f"✗ métier inconnu : {', '.join(inconnus)}. Possibles : {', '.join(NAF_PAR_METIER)}")
+    naf = [c.strip().upper() for c in (args.naf or "").split(",") if c.strip()]
+    if not metiers and not naf:
+        sys.exit("✗ indique au moins un métier, par exemple : --metier plombier")
+    departement = (args.departement or "").strip().upper() or None
+    if departement and departement.isdigit() and len(departement) == 1:
+        departement = "0" + departement
+    codes_postaux = [c.strip() for c in (args.code_postal or "").split(",") if c.strip()]
+    if not departement and not codes_postaux:
+        sys.exit("✗ indique une zone : --departement 35 ou --code-postal 35000,35200")
+    if departement and not DEPARTEMENT.match(departement):
+        sys.exit(f"✗ département invalide : {departement} (exemples : 35, 06, 2A, 974)")
+    mauvais = [c for c in codes_postaux if not CODE_POSTAL.match(c)]
+    if mauvais:
+        sys.exit(f"✗ code postal invalide : {', '.join(mauvais)}")
+    fichier = Path(args.fichier) if args.fichier else RACINE / "suivi" / "prospects.csv"
+    aujourd_hui = date.today()
+    try:
+        res = chercher(
+            metiers, departement, codes_postaux, args.max, sirens_connus(fichier),
+            aujourd_hui=aujourd_hui, anciennete_min=args.anciennete, naf_libres=naf,
+        )
+    except ErreurAnnuaire as e:
+        sys.exit(f"✗ {e}")
+    print(
+        f"Annuaire des entreprises : {res.total_annuaire} entreprise(s) active(s) de 0 à 5 salariés"
+        f" (codes {', '.join(res.codes)}) · {res.pages_lues} page(s) lue(s)"
+    )
+    if res.exclus:
+        print("Écartées : " + " · ".join(f"{n} {motif}" for motif, n in res.exclus.most_common()))
+    if not res.ajoutes:
+        print("Aucun nouveau prospect. Élargis la zone (--departement) ou ajoute un métier.")
+        return
+    print(f"\n{len(res.ajoutes)} nouveau(x) prospect(s) :")
+    for p in res.ajoutes:
+        annee = p.creation.year if p.creation else "?"
+        print(f"  - {p.entreprise} · {p.metier} · {p.ville} · depuis {annee} · {p.effectif}")
+    if args.apercu:
+        print("\nAperçu seulement : rien n'a été écrit (retire --apercu pour les ajouter).")
+        return
+    try:
+        n = ajouter_au_fichier(fichier, res.ajoutes, aujourd_hui)
+    except ErreurAnnuaire as e:
+        sys.exit(f"✗ {e}")
+    print(f"\n✓ {n} ligne(s) ajoutée(s) à {fichier} avec le statut « a_verifier ».")
+    print("  Pour chacune : cherche l'entreprise sur Google Maps, note son téléphone et si elle a un site,")
+    print("  puis passe le statut à « a_contacter » (ou supprime la ligne). Règles : commercial/prospection.md")
+
+
 def main(argv: list[str] | None = None) -> None:
     _console_utf8()
     p = argparse.ArgumentParser(prog="equerre", description="Site d'Équerre : sites internet pour artisans.")
@@ -221,6 +302,22 @@ def main(argv: list[str] | None = None) -> None:
     a = sp.add_parser("suivi", help="tableau de bord : prospects, ventes, coûts, revenus encaissés")
     a.add_argument("dossier", nargs="?", help="dossier des fichiers CSV (par défaut : suivi/)")
     a.set_defaults(fn=cmd_suivi)
+
+    a = sp.add_parser("prospects", help="trouver des artisans de ta zone dans l'annuaire officiel des entreprises")
+    a.add_argument("--metier", help="un ou plusieurs métiers séparés par des virgules : plombier,electricien")
+    a.add_argument("--departement", help="exemple : 35")
+    a.add_argument("--code-postal", help="un ou plusieurs codes postaux : 35000,35200")
+    a.add_argument("--max", type=int, default=30, help="nombre maximum de nouveaux prospects (30 par défaut)")
+    a.add_argument("--anciennete", type=int, default=2, help="ancienneté minimale en années (2 par défaut)")
+    a.add_argument("--naf", help="codes d'activité supplémentaires, par exemple 43.91A (facultatif)")
+    a.add_argument("--fichier", help="fichier de prospects (par défaut : suivi/prospects.csv)")
+    a.add_argument("--apercu", action="store_true", help="afficher sans rien écrire")
+    a.set_defaults(fn=cmd_prospects)
+
+    a = sp.add_parser("contrat", help="préparer le bon de commande, les CGV et le formulaire de rétractation d'un client")
+    a.add_argument("dossier")
+    a.add_argument("--sans-navigateur", action="store_true")
+    a.set_defaults(fn=cmd_contrat)
 
     a = sp.add_parser("vente", help="fabriquer la page de vente de l'offre (dossier vente/)")
     a.set_defaults(fn=cmd_vente)

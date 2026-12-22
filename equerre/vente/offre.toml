@@ -12,6 +12,9 @@ prix_annuel = 390
 rachat_avant_12_mois = 190
 delai_maquette_heures = 48
 delai_mise_en_ligne_jours = 7
+tarif_horaire = 40            # travaux non compris, sur devis accepté
+delai_paiement_jours = 10     # factures payables par virement sous 10 jours
+version_cgv = "22/12/2026"    # à changer à chaque modification des CGV
 
 inclus = [
   "Un site de 4 à 6 pages, pensé d'abord pour le téléphone",
@@ -56,7 +59,7 @@ texte = "Vous validez, on publie. Vous ne payez qu'à partir de ce moment-là."
 
 [[faq]]
 question = "Je m'engage pour combien de temps ?"
-reponse = "Aucune durée minimale. Vous pouvez arrêter chaque mois, avec un mois de préavis. Le nom de domaine est à votre nom : vous le gardez."
+reponse = "Aucune durée minimale. Vous arrêtez quand vous voulez, par simple e-mail : l'abonnement s'arrête à la fin du mois en cours, déjà payé. Le nom de domaine est à votre nom : vous le gardez."
 
 [[faq]]
 question = "Je paie quand ?"
@@ -80,7 +83,7 @@ reponse = "Elles ne sont pas comprises. Nous vous indiquons une solution simple,
 
 [[faq]]
 question = "Puis-je changer d'avis après avoir signé ?"
-reponse = "Oui. Si vous signez chez vous ou sur un chantier et que votre entreprise compte 5 salariés au plus, vous avez 14 jours pour vous rétracter, sans frais. Et de toute façon, rien n'est payé avant la mise en ligne."
+reponse = "Oui : vous avez 14 jours après la signature pour vous rétracter, sans frais et sans justification, quel que soit le lieu de signature. Et de toute façon, rien n'est payé avant la mise en ligne."
 
 [[exemples]]
 dossier = "plomberie-aubepine"

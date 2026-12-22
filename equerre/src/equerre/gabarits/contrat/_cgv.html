@@ -1,0 +1,122 @@
+{# Conditions générales de vente. Variables : p (prestataire), o (offre), nom_marque, siret_p, statut_long, h (niveau des titres d'article). #}
+<div class="cgv">
+<h{{ h }}>1. Objet</h{{ h }}>
+<p>Les présentes conditions générales de vente (CGV) s'appliquent aux prestations de création, d'hébergement et de maintenance de sites internet vendues sous le nom « {{ nom_marque }} » à des clients professionnels, qui agissent pour les besoins de leur activité. Elles prévalent sur tout autre document du client, sauf accord écrit contraire. Le contrat est formé par la signature du bon de commande, qui renvoie aux présentes CGV dans leur version du {{ o.version_cgv }}.</p>
+
+<h{{ h }}>2. Le prestataire</h{{ h }}>
+<p>{{ p.nom_complet }}, {{ statut_long }}, nom commercial « {{ nom_marque }} », SIRET {{ siret_p }}, {{ p.adresse }}, {{ p.code_postal }} {{ p.ville }}. Téléphone : {{ p.telephone_affiche }}. E-mail : {{ p.email }}.</p>
+
+<h{{ h }}>3. Le service</h{{ h }}>
+<p>Le prestataire réalise et met en ligne le site internet du client, puis l'héberge et le maintient pendant toute la durée du contrat.</p>
+<p>Sont compris :</p>
+<ul>
+{% for x in o.inclus %}
+  <li>{{ x }}</li>
+{% endfor %}
+</ul>
+<p>Ne sont pas compris :</p>
+<ul>
+{% for x in o.non_inclus %}
+  <li>{{ x }}</li>
+{% endfor %}
+</ul>
+<p>Le temps de modification compris chaque mois ne se reporte pas d'un mois sur l'autre. Les travaux non compris font l'objet d'un devis préalable, sur la base de {{ o.tarif_horaire }} € de l'heure, et ne sont réalisés qu'après accord écrit du client.</p>
+
+<h{{ h }}>4. Commande, maquette et mise en ligne</h{{ h }}>
+<p>La maquette présentée avant la commande est gratuite et n'engage pas le client. Après la signature, le client transmet les éléments nécessaires : textes, photos et informations légales. Le prestataire met le site en ligne dans un délai indicatif de {{ o.delai_mise_en_ligne_jours }} jours après leur réception complète, une fois le site validé par le client. Le prestataire relie le site à la fiche d'établissement Google du client lorsque celui-ci lui en donne l'accès.</p>
+
+<h{{ h }}>5. Durée et résiliation</h{{ h }}>
+<p><strong>Formule mensuelle.</strong> Le contrat est conclu sans durée minimale, par périodes d'un mois à compter de la mise en ligne. Le client peut le résilier à tout moment, par courriel ou par courrier. La résiliation prend effet à la fin de la période mensuelle en cours, déjà payée, sans frais ni remboursement.</p>
+<p><strong>Formule annuelle.</strong> Le contrat est conclu pour douze mois à compter de la mise en ligne. Il se renouvelle par périodes de douze mois, sauf résiliation. Le client peut le résilier à tout moment, et la résiliation prend effet à la fin du mois en cours. Les mois commencés sont alors décomptés au prix de la formule mensuelle, et le solde est remboursé au client sous quatorze jours. Exemple : en cas de résiliation au cours du 5<sup>e</sup> mois, 5 × {{ o.prix_mensuel }} € = {{ 5 * o.prix_mensuel }} € sont décomptés et {{ o.prix_annuel - 5 * o.prix_mensuel }} € sont remboursés.</p>
+<p><strong>Résiliation par le prestataire.</strong> Le prestataire peut mettre fin au contrat en prévenant le client par écrit au moins deux mois à l'avance. Dans ce cas, il lui remet gratuitement les fichiers de son site, quelle que soit la durée écoulée.</p>
+<p><strong>Manquement grave.</strong> En cas de manquement grave de l'une des parties, notamment un défaut de paiement, l'autre partie peut résilier le contrat quinze jours après une mise en demeure restée sans effet.</p>
+<p><strong>Fin du contrat.</strong> Quelle qu'en soit la cause :</p>
+<ul>
+  <li>le site est retiré de l'hébergement ;</li>
+  <li>le prestataire communique au client, sur demande et sans frais, le code de transfert du nom de domaine ; celui-ci reste enregistré au nom du client jusqu'à son échéance déjà payée ;</li>
+  <li>les fichiers du site sont remis dans les conditions de l'article 9.</li>
+</ul>
+
+<h{{ h }}>6. Prix, facturation et paiement</h{{ h }}>
+<p><strong>Prix.</strong> Formule mensuelle : {{ o.prix_mensuel }} € par mois. Formule annuelle : {{ o.prix_annuel }} € par an. La mise en service est offerte. {% if p.franchise_tva %}TVA non applicable, art. 293 B du CGI.{% else %}Prix hors taxes, TVA au taux en vigueur en sus.{% endif %}</p>
+<p><strong>Facturation.</strong> La première facture est émise après la validation du site en ligne par le client, et jamais avant le huitième jour suivant la signature du bon de commande. Chaque période, mensuelle ou annuelle, est ensuite facturée à son début.</p>
+<p><strong>Paiement.</strong> Par virement, dans les {{ o.delai_paiement_jours }} jours suivant la date de la facture. Aucun escompte n'est accordé en cas de paiement anticipé.</p>
+<p><strong>Retard de paiement.</strong> Tout retard entraîne de plein droit :</p>
+<ul>
+  <li>des pénalités au taux d'intérêt appliqué par la Banque centrale européenne à son opération de refinancement la plus récente, majoré de 10 points ;</li>
+  <li>une indemnité forfaitaire de 40 € pour frais de recouvrement (articles L441-10 et D441-5 du Code de commerce).</li>
+</ul>
+<p>Après une mise en demeure restée sans effet pendant quinze jours, le prestataire peut suspendre l'affichage du site jusqu'au paiement.</p>
+<p><strong>Évolution des prix.</strong> Le prestataire peut modifier ses prix pour l'avenir en prévenant le client par écrit au moins deux mois à l'avance. Le client peut alors résilier sans frais avant l'application du nouveau prix.</p>
+
+<h{{ h }}>7. Nom de domaine</h{{ h }}>
+<p>Le client choisit le nom de domaine et s'assure qu'il ne porte pas atteinte aux droits d'un tiers (marques, dénominations). Le domaine est enregistré au nom du client, qui en est le titulaire, auprès d'un bureau d'enregistrement choisi par le prestataire. Le prestataire le renouvelle tant que le contrat est en cours. Le client peut obtenir à tout moment, sur simple demande, le code permettant de le transférer chez le prestataire de son choix.</p>
+
+<h{{ h }}>8. Hébergement et disponibilité</h{{ h }}>
+<p>Le site est hébergé par un prestataire technique choisi par le prestataire : à la date des présentes, Cloudflare, Inc., aux États-Unis. Le prestataire est tenu d'une obligation de moyens. Il fait le nécessaire, dans la mesure du raisonnable, pour que le site soit accessible et sécurisé, mais ne peut pas garantir qu'il le soit sans interruption. Il conserve les éléments sources du site (textes, photos, réglages) pour pouvoir le reconstruire à tout moment.</p>
+
+<h{{ h }}>9. Propriété intellectuelle et fichiers du site</h{{ h }}>
+<p><strong>Contenus du client.</strong> Le client conserve tous ses droits sur les textes, photos, logos et marques qu'il fournit. Il garantit en être titulaire ou être autorisé à les utiliser. Il autorise le prestataire à les reproduire et à les adapter pour réaliser et afficher le site pendant la durée du contrat.</p>
+<p><strong>Outils du prestataire.</strong> Le prestataire conserve la propriété de ses outils, de ses modèles de mise en page et de son savoir-faire.</p>
+<p><strong>Remise des fichiers.</strong> Le prestataire remet au client, sur demande, les fichiers de son site (pages, feuille de style, images) :</p>
+<ul>
+  <li>gratuitement, après douze mois d'abonnement payés ;</li>
+  <li>contre paiement de {{ o.rachat_avant_12_mois }} €, avant ce terme.</li>
+</ul>
+<p>Il concède alors au client, à titre non exclusif, le droit de reproduire, de représenter, d'adapter et de modifier ces fichiers pour les besoins de sa propre activité. Ce droit vaut sur tout support numérique, pour le monde entier et pour toute la durée des droits d'auteur. Il ne permet ni de revendre ni de céder les modèles de mise en page à un tiers.</p>
+
+<h{{ h }}>10. Obligations du client</h{{ h }}>
+<ul>
+  <li>Le client fournit des informations exactes et à jour, et en reste responsable : coordonnées, numéro SIRET, assurances, qualifications et labels, prix et services annoncés.</li>
+  <li>S'il vend à des particuliers, il doit adhérer à un dispositif de médiation de la consommation et en communiquer les coordonnées pour qu'elles figurent sur son site (articles L612-1 et L616-1 du Code de la consommation).</li>
+  <li>Il signale au prestataire tout changement de ces informations.</li>
+  <li>Il ne demande la publication d'aucun contenu illicite ou portant atteinte aux droits d'un tiers.</li>
+</ul>
+
+<h{{ h }}>11. Données personnelles</h{{ h }}>
+<p><strong>Coordonnées du client.</strong> Le prestataire traite les coordonnées professionnelles du client et de ses interlocuteurs pour exécuter le contrat, facturer et gérer la relation commerciale. Les bases légales sont l'exécution du contrat et le respect des obligations légales. Ces données sont conservées pendant le contrat puis trois ans, et dix ans pour les pièces comptables.</p>
+<p><strong>Droits.</strong> Le client peut exercer ses droits d'accès, de rectification, d'effacement, de limitation et d'opposition en écrivant au prestataire. Il peut aussi adresser une réclamation à la CNIL.</p>
+<p><strong>Visiteurs du site.</strong> Pour les données des visiteurs du site du client, le prestataire agit comme sous-traitant du client, dans les conditions de l'annexe « Protection des données ».</p>
+
+<h{{ h }}>12. Responsabilité</h{{ h }}>
+<p>Le prestataire est tenu d'une obligation de moyens. Sauf faute lourde ou intentionnelle, sa responsabilité est limitée au montant payé par le client au titre du contrat pendant les douze mois précédant le fait dommageable. Le prestataire ne répond pas :</p>
+<ul>
+  <li>des dommages indirects (perte de chiffre d'affaires, de clientèle ou d'image) ;</li>
+  <li>du contenu fourni par le client ;</li>
+  <li>des interruptions dues aux prestataires techniques ou aux réseaux.</li>
+</ul>
+<p>Aucun classement dans les moteurs de recherche ne peut être garanti.</p>
+
+<h{{ h }}>13. Force majeure</h{{ h }}>
+<p>Aucune partie n'est responsable d'un manquement causé par un événement de force majeure au sens de l'article 1218 du Code civil. Si l'empêchement dure plus d'un mois, chaque partie peut résilier le contrat sans indemnité.</p>
+
+<h{{ h }}>14. Droit de rétractation</h{{ h }}>
+<p><strong>Délai.</strong> Le client dispose de quatorze jours à compter de la signature du bon de commande pour se rétracter, sans avoir à se justifier ni à supporter de frais.</p>
+<p><strong>Qui en bénéficie.</strong> La loi prévoit ce droit pour les contrats conclus hors établissement avec un professionnel qui emploie cinq salariés au plus, lorsque l'objet du contrat n'entre pas dans le champ de son activité principale (article L221-3 du Code de la consommation). Le prestataire l'accorde à tous ses clients, quel que soit le lieu de signature.</p>
+<p><strong>Comment l'exercer.</strong> Le client envoie, avant l'expiration du délai, le formulaire de rétractation joint ou toute autre déclaration sans ambiguïté, par courrier ou par courriel.</p>
+<p><strong>Effets.</strong> Le client ne doit alors aucune somme, même si la création du site a commencé à sa demande pendant le délai. Le prestataire rembourse tout paiement reçu dans les quatorze jours. Aucun paiement n'est demandé ni reçu avant le huitième jour suivant la signature (article L221-10 du même code).</p>
+
+<h{{ h }}>15. Références</h{{ h }}>
+<p>Le prestataire ne présente le site du client parmi ses exemples qu'avec son accord, donné sur le bon de commande et révocable à tout moment.</p>
+
+<h{{ h }}>16. Droit applicable et litiges</h{{ h }}>
+<p>Les présentes conditions sont soumises au droit français. En cas de difficulté, les parties cherchent d'abord une solution amiable : le client écrit au prestataire, qui lui répond sous quinze jours. Les parties peuvent aussi recourir gratuitement au Médiateur des entreprises. À défaut d'accord, le litige est porté devant la juridiction compétente selon les règles de droit commun.</p>
+
+<h{{ h }}>Annexe : protection des données (article 28 du RGPD)</h{{ h }}>
+<p><strong>Objet et durée.</strong> Le prestataire héberge et maintient le site du client pendant la durée du contrat. À ce titre, il traite des données pour le compte du client, qui est responsable du traitement :</p>
+<ul>
+  <li>les données de connexion techniques des visiteurs du site (adresse IP, date, pages demandées), traitées par l'hébergeur pour acheminer et protéger le site ;</li>
+  <li>si un formulaire de contact est installé, les données que les visiteurs y saisissent (identité, coordonnées, message).</li>
+</ul>
+<p><strong>Engagements du prestataire.</strong> Le prestataire :</p>
+<ul>
+  <li>ne traite ces données que sur instruction documentée du client, notamment les présentes ;</li>
+  <li>en préserve la confidentialité et protège ses comptes d'accès par une double authentification ;</li>
+  <li>en assure la sécurité : site sans base de données ni traceurs, connexions chiffrées (HTTPS) ;</li>
+  <li>aide le client à répondre aux demandes des personnes concernées ;</li>
+  <li>l'informe de toute violation de données sans délai, et au plus tard 48 heures après en avoir eu connaissance ;</li>
+  <li>tient à sa disposition les informations nécessaires pour démontrer le respect de ces obligations.</li>
+</ul>
+<p><strong>Sous-traitants ultérieurs autorisés.</strong> Il s'agit de l'hébergeur (à la date des présentes : Cloudflare, Inc., États-Unis), du bureau d'enregistrement du nom de domaine et, le cas échéant, du service de formulaire choisi avec le client. Les transferts hors de l'Union européenne sont encadrés par les garanties prévues par le RGPD : décision d'adéquation ou clauses contractuelles types. Le prestataire informe le client de tout changement de sous-traitant ; le client peut s'y opposer en résiliant le contrat.</p>
+<p><strong>Fin du contrat.</strong> Le prestataire supprime les données traitées pour le compte du client dans les trois mois, sauf obligation légale de les conserver.</p>
+</div>

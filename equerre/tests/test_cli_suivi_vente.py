@@ -84,6 +84,9 @@ def test_page_de_vente_brouillon_puis_complete(tmp_path):
     index = (site / "index.html").read_text(encoding="utf-8")
     assert "noindex" in index and "Brouillon" in index
     assert (site / "exemples" / "plomberie-aubepine" / "index.html").is_file()
+    cgv = (site / "cgv.html").read_text(encoding="utf-8")
+    assert "Conditions générales de vente" in cgv and "Formulaire de rétractation" in cgv
+    assert 'href="cgv.html"' in index
     (projet / "vente" / "identite.toml").write_text(
         f'nom_complet = "Sam Vendeur"\nsiret = "{SIRET}"\nadresse = "2 rue du Test"\ncode_postal = "35000"\n'
         'ville = "Rennes"\ntelephone = "06 11 22 33 44"\nemail = "contact@vendeur.fr"\ndomaine = "vendeur.fr"\n'

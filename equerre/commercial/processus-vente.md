@@ -9,7 +9,7 @@
 3. **Rendez-vous de présentation**, idéalement en face à face, en montrant la maquette sur téléphone :
    - corrige en direct ce qui ne va pas ;
    - remplis avec lui la [fiche de renseignements](fiche-renseignements.md) : SIRET, médiateur, horaires, photos.
-4. **Signature** du bon de commande avec les conditions générales. Le **modèle de CGV et de bon de commande est la prochaine étape du projet** : ne fais pas signer sans lui.
+4. **Signature** du bon de commande, avec les conditions générales et le formulaire de rétractation : `uv run equerre contrat clients/nom`. Imprime le document en 2 exemplaires. Lis d'abord [juridique/contrats.md](../juridique/contrats.md) : le modèle doit être relu par un juriste avant la première signature.
    - Si tu signes **chez le client** (atelier, domicile, chantier) et que son entreprise compte **5 salariés au plus**, la loi lui donne :
      - **14 jours pour se rétracter** : remets-lui le formulaire de rétractation ;
      - **aucun paiement avant 7 jours** (articles L221-3 et L221-10 du Code de la consommation).
@@ -19,7 +19,7 @@
    - mets `demo = false` dans la fiche, puis `uv run equerre zip clients/nom` ;
    - publie, en suivant [docs/mise-en-ligne.md](../docs/mise-en-ligne.md) ;
    - relie la fiche Google du client à son site.
-6. **Validation par le client**, puis **première facture** :
+6. **Validation par le client**, puis **première facture**, jamais avant le 8e jour après la signature :
    - inscris la vente dans `suivi/ventes.csv`, avec le prix et la date de renouvellement du domaine ;
    - inscris chaque paiement reçu dans `suivi/encaissements.csv`.
 7. **Suivi mensuel** :
