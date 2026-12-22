@@ -104,6 +104,18 @@ METIERS: dict[str, Metier] = {
             ),
         ),
         Metier(
+            "charpentier",
+            "Charpentier",
+            "HomeAndConstructionBusiness",
+            "toit",
+            (
+                ("Charpente traditionnelle", "Conception et pose de charpentes en bois, en construction neuve comme en rénovation."),
+                ("Rénovation de charpente", "Diagnostic, renforcement et remplacement des pièces de bois abîmées."),
+                ("Extensions à ossature bois", "Agrandissements, surélévations et constructions à ossature bois."),
+                ("Carports et auvents", "Abris de voiture, auvents et préaux en bois sur mesure."),
+            ),
+        ),
+        Metier(
             "macon",
             "Maçon",
             "GeneralContractor",

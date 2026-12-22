@@ -5,7 +5,7 @@
   <div class="conteneur">
     <div class="hero-in">
       <p class="hero-sur">{{ f.nom }}</p>
-      <h1>{{ f.metier_libelle }} à {{ f.ville }}</h1>
+      <h1>{{ f.metier_libelle }} {{ f.a_ville }}</h1>
       {% if f.slogan %}<p class="hero-slogan">{{ f.slogan }}</p>{% endif %}
       <div class="hero-actions">
         {{ m.appel("btn btn-accent", "Appeler le " ~ tel) }}
@@ -24,7 +24,7 @@
   <div class="conteneur">
     <div class="titre-section">
       <h2>Nos services</h2>
-      <p>{{ f.nom }} intervient à {{ f.ville }} et dans les communes voisines.</p>
+      <p>{{ f.nom }} intervient {{ f.a_ville }} et dans les communes voisines.</p>
     </div>
     <div class="grille">
       {% for s in f.services %}
@@ -60,7 +60,7 @@
     </div>
     <ul class="faits">
       {% if f.annee_creation %}<li>{{ m.icone("calendrier") }}Au service de nos clients depuis {{ f.annee_creation }}</li>{% endif %}
-      <li>{{ m.icone("lieu") }}Basés à {{ f.ville }} ({{ f.code_postal[:2] }})</li>
+      <li>{{ m.icone("lieu") }}Basés {{ f.a_ville }} ({{ f.code_postal[:2] }})</li>
       {% if f.assurance %}<li>{{ m.icone("bouclier") }}Assurance décennale</li>{% endif %}
       {% if f.devis_gratuit %}<li>{{ m.icone("devis") }}Devis gratuit et sans engagement</li>{% endif %}
       {% if f.urgence %}<li>{{ m.icone("horloge") }}{{ f.urgence }}</li>{% endif %}
@@ -94,7 +94,7 @@
   <div class="conteneur">
     <div class="titre-section">
       <h2>Zone d'intervention</h2>
-      <p>{% if f.rayon_km %}Dans un rayon de {{ f.rayon_km }} km autour de {{ f.ville }}, notamment :{% else %}Nous intervenons notamment à :{% endif %}</p>
+      <p>{% if f.rayon_km %}Dans un rayon de {{ f.rayon_km }} km autour {{ f.de_ville }}, notamment :{% else %}Nous intervenons notamment à :{% endif %}</p>
     </div>
     <ul class="communes">
       {% for v in f.zone_villes %}<li>{{ v }}</li>{% endfor %}

@@ -16,7 +16,7 @@ from . import __version__
 from .generateur import MARQUE_SORTIE, SiteInvalide, SortieRefusee, generer
 from .metiers import METIERS
 from .modele import FICHIER, lire
-from .modele_fiche import fiche_vierge
+from .modele_fiche import LISEZMOI_PHOTOS, fiche_vierge
 
 RACINE = Path(__file__).resolve().parents[2]
 
@@ -71,12 +71,7 @@ def cmd_nouveau(args) -> None:
         raise SystemExit(1)
     (dossier / "photos").mkdir(parents=True, exist_ok=True)
     (dossier / FICHIER).write_text(fiche_vierge(m), encoding="utf-8")
-    (dossier / "photos" / "LISEZMOI.txt").write_text(
-        "Mettez ici les photos du client (JPG, PNG ou WEBP) : chantiers, logo.\n"
-        "Uniquement des photos qui appartiennent au client ou dont il a les droits.\n"
-        "Les informations cachées des photos (position GPS, appareil) sont supprimées à la génération.\n",
-        encoding="utf-8",
-    )
+    (dossier / "photos" / "LISEZMOI.txt").write_text(LISEZMOI_PHOTOS, encoding="utf-8")
     print(f"✓ Dossier créé : {dossier}\n  Remplissez {dossier / FICHIER} puis lancez : uv run equerre verifier {dossier}")
 
 
@@ -183,6 +178,68 @@ def cmd_vente(args) -> None:
     rapport, brouillon = generer_vente(dossier, dossier / "site")
     etat = "BROUILLON (mentions à compléter, non indexé)" if brouillon else "prête à publier"
     print(f"✓ Page de vente générée : {rapport.sortie} · {rapport.fichiers} fichiers · {etat}")
+
+
+def _chemin_court(chemin: Path) -> str:
+    """Chemin relatif au dossier courant quand c'est possible, entre guillemets s'il contient un espace."""
+    try:
+        texte = str(chemin.resolve().relative_to(Path.cwd().resolve()))
+    except ValueError:
+        texte = str(chemin)
+    return f'"{texte}"' if " " in texte else texte
+
+
+def cmd_maquette(args) -> None:
+    from .maquette import (
+        ErreurMaquette,
+        chercher_prospect,
+        ecrire,
+        fiche_annuaire,
+        preparer,
+        siren_affiche,
+    )
+    from .prospects import ErreurAnnuaire
+
+    fichier = Path(args.fichier) if args.fichier else RACINE / "suivi" / "prospects.csv"
+    try:
+        siren, ligne = chercher_prospect(fichier, args.prospect)
+        print(f"Annuaire des entreprises : lecture de la fiche du SIREN {siren_affiche(siren)}…")
+        r = fiche_annuaire(siren)
+        prep = preparer(r, ligne, metier=args.metier, telephone=args.telephone, email=args.email)
+        dossier = Path(args.dossier) if args.dossier else RACINE / "clients" / prep.dossier
+        chemin = ecrire(dossier, prep)
+    except (ErreurMaquette, ErreurAnnuaire) as exc:
+        print(f"✗ {exc}")
+        raise SystemExit(1) from None
+
+    f = prep.remplissage
+    depuis = f" · créée en {f.annee_creation}" if f.annee_creation else ""
+    print(f"\n✓ Maquette préparée : {chemin}")
+    print(f"  {f.nom} · {prep.metier.libelle} · {f.ville} · {f.statut} · SIRET {f.siret}{depuis}")
+    if ligne is None:
+        print(f"  (entreprise absente de {fichier.name} : pense à l'y noter pour le suivi)")
+    if prep.alertes:
+        print("\nÀ faire :")
+        for alerte in prep.alertes:
+            print(f"  • {alerte}")
+
+    fiche, problemes = lire(dossier)
+    if fiche is None:
+        print("\nLa maquette ne peut pas encore être affichée :")
+        _afficher_problemes([p for p in problemes if p.niveau == "erreur"])
+        print(f"Corrige ces lignes dans {chemin}, puis : uv run equerre apercu {_chemin_court(dossier)}")
+        raise SystemExit(1)
+    restants = sorted({p.champ for p in problemes if "COMPLÉTER" in p.message})
+    if restants:
+        print("\nEncore « [À COMPLÉTER] » (visible sur la maquette) : " + ", ".join(restants))
+    print(
+        "\nEnsuite :\n"
+        f"  1. Ouvre la fiche : notepad {_chemin_court(chemin)}\n"
+        f"     - l'annuaire écrit sans accents (ici « {f.ville} ») : Ctrl+H corrige partout d'un coup ;\n"
+        "     - relis les textes proposés : la liste de ce que le client doit valider est en haut.\n"
+        f"  2. Regarde la maquette : uv run equerre apercu {_chemin_court(dossier)}\n"
+        "  3. Quand tu l'as montrée au prospect : statut maquette_envoyee dans prospects.csv."
+    )
 
 
 def cmd_contrat(args) -> None:
@@ -313,6 +370,15 @@ def main(argv: list[str] | None = None) -> None:
     a.add_argument("--fichier", help="fichier de prospects (par défaut : suivi/prospects.csv)")
     a.add_argument("--apercu", action="store_true", help="afficher sans rien écrire")
     a.set_defaults(fn=cmd_prospects)
+
+    a = sp.add_parser("maquette", help="préparer la maquette d'un prospect intéressé, pré-remplie depuis l'annuaire")
+    a.add_argument("prospect", help="SIREN (9 chiffres) ou une partie du nom noté dans prospects.csv")
+    a.add_argument("--telephone", help="numéro du prospect, s'il n'est pas noté dans prospects.csv")
+    a.add_argument("--email", help="e-mail du prospect, s'il n'est pas noté dans prospects.csv")
+    a.add_argument("--metier", help="métier du site, si l'annuaire ne suffit pas : " + ", ".join(METIERS))
+    a.add_argument("--fichier", help="fichier de prospects (par défaut : suivi/prospects.csv)")
+    a.add_argument("--dossier", help="dossier de la maquette (par défaut : clients/nom-de-l-entreprise)")
+    a.set_defaults(fn=cmd_maquette)
 
     a = sp.add_parser("contrat", help="préparer le bon de commande, les CGV et le formulaire de rétractation d'un client")
     a.add_argument("dossier")

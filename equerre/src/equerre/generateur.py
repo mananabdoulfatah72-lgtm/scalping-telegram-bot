@@ -99,18 +99,18 @@ def initiales(nom: str) -> str:
 def pages_du_site(f: Fiche) -> list[Page]:
     metier = minuscule_initiale(f.metier_libelle)
     services = ", ".join(minuscule_initiale(s.titre) for s in f.services[:3])
-    description = f"{f.nom}, {metier} à {f.ville} et alentours : {services}."
+    description = f"{f.nom}, {metier} {f.a_ville} et alentours : {services}."
     if f.devis_gratuit:
         description += " Devis gratuit."
     description += f" Tél. {f.telephone_affiche}"
     pages = [
-        Page("accueil", "index.html", "Accueil", f"{f.metier_libelle} à {f.ville} | {f.nom}", couper(description, 158)),
+        Page("accueil", "index.html", "Accueil", f"{f.metier_libelle} {f.a_ville} | {f.nom}", couper(description, 158)),
         Page(
             "services",
             "services.html",
             "Services",
-            f"Services de {metier} à {f.ville} | {f.nom}",
-            couper(f"Les services de {f.nom}, {metier} à {f.ville} : {services}.", 158),
+            f"Services de {metier} {f.a_ville} | {f.nom}",
+            couper(f"Les services de {f.nom}, {metier} {f.a_ville} : {services}.", 158),
         ),
     ]
     if f.realisations:
@@ -119,8 +119,8 @@ def pages_du_site(f: Fiche) -> list[Page]:
                 "realisations",
                 "realisations.html",
                 "Réalisations",
-                f"Réalisations | {f.nom}, {metier} à {f.ville}",
-                couper(f"Quelques chantiers réalisés par {f.nom}, {metier} à {f.ville} et alentours.", 158),
+                f"Réalisations | {f.nom}, {metier} {f.a_ville}",
+                couper(f"Quelques chantiers réalisés par {f.nom}, {metier} {f.a_ville} et alentours.", 158),
             )
         )
     pages += [
@@ -128,8 +128,8 @@ def pages_du_site(f: Fiche) -> list[Page]:
             "contact",
             "contact.html",
             "Contact",
-            f"Contact et devis | {f.nom}, {metier} à {f.ville}",
-            couper(f"Contactez {f.nom}, {metier} à {f.ville} : téléphone {f.telephone_affiche}, adresse et horaires.", 158),
+            f"Contact et devis | {f.nom}, {metier} {f.a_ville}",
+            couper(f"Contactez {f.nom}, {metier} {f.a_ville} : téléphone {f.telephone_affiche}, adresse et horaires.", 158),
         ),
         Page("mentions", "mentions-legales.html", "Mentions légales", f"Mentions légales | {f.nom}", f"Mentions légales du site de {f.nom}.", nav=False),
         Page(

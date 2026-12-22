@@ -98,6 +98,7 @@ def test_casse():
 def test_casse_noms_et_villes():
     assert casse("SAINT-EXEMPLE-DE-LA-LANDE") == "Saint-Exemple-de-la-Lande"
     assert casse("LA ROCHE-SUR-EXEMPLE") == "La Roche-sur-Exemple"
+    assert casse("EXEMPLE-LES-BAINS") == "Exemple-les-Bains" and casse("PONT-L'EXEMPLE") == "Pont-l'Exemple"
     assert casse("C.P.L.") == "C.P.L."
     assert casse("CAMILLE LE EXEMPLE") == "Camille Le Exemple"
     assert casse("PLOMBERIE DE LA VILAINE") == "Plomberie de la Vilaine"

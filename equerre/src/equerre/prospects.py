@@ -128,7 +128,8 @@ def casse(texte: str) -> str:
         debut = i == 0 or "(" in avant  # début du nom ou d'une parenthèse
         morceaux = []
         for j, morceau in enumerate(coeur.split("-")):
-            morceaux.append(_partie(morceau, debut and j == 0, precedent in PREPOSITIONS))
+            # Après un trait d'union, l'article reste en minuscules : « Soultz-les-Bains », « Pont-l'Abbé ».
+            morceaux.append(_partie(morceau, debut and j == 0, precedent in PREPOSITIONS or j > 0))
             precedent = morceau
         sortie.append(avant + "-".join(morceaux) + apres)
     return " ".join(sortie)

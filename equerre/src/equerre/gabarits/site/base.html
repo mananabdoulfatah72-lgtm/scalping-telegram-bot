@@ -71,7 +71,7 @@
     <div class="pied-grille">
       <div>
         <h2>{{ f.nom }}</h2>
-        <p>{{ f.metier_libelle }} à {{ f.ville }} et alentours.<br>{{ f.adresse }}, {{ f.code_postal }} {{ f.ville }}</p>
+        <p>{{ f.metier_libelle }} {{ f.a_ville }} et alentours.<br>{{ f.adresse }}, {{ f.code_postal }} {{ f.ville }}</p>
         <p>{% if lien_tel %}<a href="{{ lien_tel }}">{{ tel }}</a>{% else %}{{ tel }}{% endif %} · {{ m.courriel() }}</p>
       </div>
       <div>

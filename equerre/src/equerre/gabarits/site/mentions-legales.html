@@ -10,8 +10,12 @@
     <p><strong>{{ f.nom }}</strong>, {{ f.statut }} au capital de {{ f.capital }}<br>
     Siège social : {{ f.adresse }}, {{ f.code_postal }} {{ f.ville }}<br>
     {{ f.immatriculation }}<br>
-    {% else %}
+    {% elif f.statut == "EI" %}
     <p><strong>{{ f.nom }}</strong> — {{ f.dirigeant }}, entrepreneur individuel (EI)<br>
+    Adresse : {{ f.adresse }}, {{ f.code_postal }} {{ f.ville }}<br>
+    {% if f.immatriculation %}{{ f.immatriculation }}<br>{% endif %}
+    {% else %}
+    <p><strong>{{ f.nom }}</strong><br>
     Adresse : {{ f.adresse }}, {{ f.code_postal }} {{ f.ville }}<br>
     {% if f.immatriculation %}{{ f.immatriculation }}<br>{% endif %}
     {% endif %}

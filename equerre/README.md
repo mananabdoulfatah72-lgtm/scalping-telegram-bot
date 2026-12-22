@@ -45,7 +45,7 @@ Toutes les commandes se lancent depuis `C:\FLUXES\equerre`.
 
 1. **Créer sa fiche**. Métiers possibles :
    - plombier, chauffagiste, electricien, menuisier, peintre, carreleur ;
-   - couvreur, macon, paysagiste, serrurier, plaquiste, autre.
+   - couvreur, charpentier, macon, paysagiste, serrurier, plaquiste, autre.
    ```
    uv run equerre nouveau clients\plomberie-dupont --metier plombier
    ```
@@ -86,6 +86,30 @@ Les entreprises qui ont refusé la prospection sont exclues automatiquement. Il 
 uv run equerre prospects --metier plombier,electricien --departement 35 --apercu
 ```
 `--apercu` affiche la liste sans rien écrire. Relance sans `--apercu` pour ajouter les lignes, avec le statut `a_verifier`. Tu peux aussi viser des communes précises, par exemple `--code-postal 35000,35200`. L'annuaire ne donne ni téléphone ni e-mail : cherche chaque entreprise sur Google Maps et suis [commercial/prospection.md](commercial/prospection.md).
+
+## Préparer la maquette d'un prospect intéressé
+
+Après un appel positif, une seule commande prépare sa fiche, déjà remplie. Remplace `123456789` par son numéro SIREN (colonne `siren` de `suivi\prospects.csv`) :
+```
+uv run equerre maquette 123456789
+```
+Une partie de son nom suffit aussi, par exemple `uv run equerre maquette "plomberie dupont"`.
+
+La commande lit la fiche à jour de l'entreprise dans l'annuaire officiel, puis crée `clients\nom-de-l-entreprise\site.toml` :
+- **déjà rempli** : nom, métier, adresse, SIRET, forme juridique, année de création, dirigeant, mention RGE si l'annuaire l'indique ;
+- **tiré de ton fichier** : le téléphone et l'e-mail, si tu les as notés ;
+- **proposé, à faire valider par le client** : slogan, présentation, services, atouts, horaires, communes desservies. La liste est en haut de la fiche.
+
+Ce qu'elle ne fait jamais :
+- **inventer un numéro** : sans téléphone, elle s'arrête et te dit comment l'ajouter, par exemple `--telephone "06 12 34 56 78"` ;
+- **remplacer une fiche existante**, ni modifier `prospects.csv` ;
+- **inventer un e-mail** : sans e-mail connu, la maquette affiche une adresse provisoire, et la mise en ligne est refusée tant qu'elle reste.
+
+Ensuite, la commande affiche les deux étapes, avec le bon chemin :
+1. Ouvre la fiche dans le Bloc-notes et corrige les accents : l'annuaire écrit tout sans accents. Ctrl+H remplace un mot partout d'un coup.
+2. Regarde la maquette avec `uv run equerre apercu clients\nom-de-l-entreprise`.
+
+Si l'entreprise est absente de l'annuaire, crée une fiche vide avec `equerre nouveau` (voir plus haut) et remplis-la à la main.
 
 ## Faire signer un client
 

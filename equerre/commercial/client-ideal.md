@@ -1,7 +1,7 @@
 # Client idéal
 
 ## Qui
-- **Artisan du bâtiment** : plombier, chauffagiste, électricien, menuisier, peintre, carreleur, couvreur, maçon, paysagiste, serrurier, plaquiste.
+- **Artisan du bâtiment** : plombier, chauffagiste, électricien, menuisier, peintre, carreleur, couvreur, charpentier, maçon, paysagiste, serrurier, plaquiste.
 - **0 à 5 salariés**, installé depuis **au moins 2 ans** (il a des clients et une réputation à montrer).
 - **Dans un rayon de 30 km** autour de chez toi : tu peux passer le voir et il connaît les communes que tu cites.
 - Celui qui décide : l'artisan lui-même, et souvent son conjoint qui gère l'administratif. Parle aux deux si possible.

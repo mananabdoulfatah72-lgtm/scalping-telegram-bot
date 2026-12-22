@@ -175,6 +175,14 @@ class Fiche:
         return self.siret[:9]
 
     @property
+    def a_ville(self) -> str:
+        return a_la_ville(self.ville)
+
+    @property
+    def de_ville(self) -> str:
+        return de_la_ville(self.ville)
+
+    @property
     def est_societe(self) -> bool:
         return self.statut in STATUTS_SOCIETE
 
@@ -198,9 +206,40 @@ def luhn(chiffres: str) -> bool:
 def siret_valide(siret: str) -> bool:
     if not re.fullmatch(r"\d{14}", siret):
         return False
-    if siret.startswith("356000000"):  # établissements de La Poste : règle particulière
-        return sum(int(c) for c in siret) % 5 == 0
+    if siret.startswith("356000000"):
+        # La Poste : ses établissements suivent la règle « somme des chiffres multiple de 5 »,
+        # mais pas son siège (356 000 000 00048), qui suit la clé de Luhn comme les autres.
+        return luhn(siret) or sum(int(c) for c in siret) % 5 == 0
     return luhn(siret)
+
+
+def a_la_ville(ville: str) -> str:
+    """« Lyon » → « à Lyon » ; « Le Mans » → « au Mans » ; « Les Sables-d'Olonne » → « aux Sables-d'Olonne »."""
+    if ville.startswith("Le "):
+        return "au " + ville[3:]
+    if ville.startswith("Les "):
+        return "aux " + ville[4:]
+    return "à " + ville
+
+
+def de_la_ville(ville: str) -> str:
+    """« Lyon » → « de Lyon » ; « Le Mans » → « du Mans » ; « Angers » → « d'Angers »."""
+    if ville.startswith("Le "):
+        return "du " + ville[3:]
+    if ville.startswith("Les "):
+        return "des " + ville[4:]
+    if ville[:1].upper() in "AEIOUYÀÂÉÈÊËÎÏÔÛÙ":
+        return "d'" + ville
+    return "de " + ville
+
+
+def domaine_reserve(email: str) -> bool:
+    """Adresse sur un domaine réservé (RFC 2606 et 6761) : provisoire, jamais celle d'un vrai client."""
+    domaine = email.rsplit("@", 1)[-1].lower().rstrip(".")
+    reserves = ("example", "invalid", "test", "localhost")
+    return domaine in reserves or domaine.endswith(tuple("." + r for r in reserves)) or domaine in {
+        "example.com", "example.net", "example.org"
+    }
 
 
 def normaliser_telephone(brut: str) -> str | None:
@@ -383,6 +422,8 @@ def lire(dossier: Path) -> tuple[Fiche | None, list[Probleme]]:
     email = lecteur.texte(con, "contact", "email", requis=True)
     if email and not COURRIEL.match(email):
         lecteur.erreur("contact.email", "adresse e-mail invalide")
+    elif email and demo != "fictive" and domaine_reserve(email):
+        lecteur.bloquant_hors_demo("contact.email", "adresse provisoire : remplacez-la par la vraie adresse du client")
     adresse = lecteur.texte(con, "contact", "adresse", requis=True, max_len=120)
     code_postal = lecteur.texte(con, "contact", "code_postal", requis=True)
     if code_postal and not re.fullmatch(r"\d{5}", code_postal):

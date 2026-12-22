@@ -6,7 +6,7 @@
 <section class="section">
   <div class="conteneur texte">
     <h2>Responsable du traitement</h2>
-    <p>{{ f.nom }}{% if not f.est_societe %} ({{ f.dirigeant }}, EI){% endif %}, {{ f.adresse }}, {{ f.code_postal }} {{ f.ville }}. Contact : {{ m.courriel() }}.</p>
+    <p>{{ f.nom }}{% if f.statut == "EI" %} ({{ f.dirigeant }}, EI){% endif %}, {{ f.adresse }}, {{ f.code_postal }} {{ f.ville }}. Contact : {{ m.courriel() }}.</p>
 
     <h2>Données collectées et finalités</h2>
     <ul>

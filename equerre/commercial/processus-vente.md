@@ -2,10 +2,12 @@
 
 1. **Prospect intéressé** : passe le statut à `interesse` dans `suivi/prospects.csv`.
 2. **Maquette** (moins de 48 h) :
-   - `uv run equerre nouveau clients/nom --metier …` ;
-   - remplis la fiche avec ses informations publiques ;
+   - `uv run equerre maquette <SIREN>` : la fiche est préremplie depuis l'annuaire officiel. Il faut le téléphone du prospect, noté dans `suivi/prospects.csv` ou donné avec `--telephone` ;
+   - corrige les accents et relis ce qui est proposé : la liste est en haut de la fiche ;
    - lance `uv run equerre apercu clients/nom` ;
    - statut `maquette_envoyee`.
+
+   Entreprise absente de l'annuaire : `uv run equerre nouveau clients/nom --metier …`, puis remplis la fiche à la main.
 3. **Rendez-vous de présentation**, idéalement en face à face, en montrant la maquette sur téléphone :
    - corrige en direct ce qui ne va pas ;
    - remplis avec lui la [fiche de renseignements](fiche-renseignements.md) : SIRET, médiateur, horaires, photos.

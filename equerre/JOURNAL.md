@@ -78,14 +78,14 @@ Ce journal sépare toujours ce qui est **fait et vérifié**, ce qui est **écri
   - Un bandeau « MODÈLE — NE PAS FAIRE SIGNER » reste affiché tant que ton identité est incomplète.
 - **CGV en ligne** sur la page de vente (`cgv.html`), avec un lien dans le pied de page.
 - **`equerre prospects` essayé sur le VRAI annuaire**, le 22/12/2026 :
-  - plombiers et électriciens d'Ille-et-Vilaine : 1 708 entreprises actives de 0 à 5 salariés ;
+  - plombiers et électriciens du département pris en exemple dans le README : 1 708 entreprises actives de 0 à 5 salariés ;
   - 2 passages de 30 : 60 lignes, 60 SIREN différents, aucun doublon au second passage ;
   - motifs d'exclusion relevés : **63 oppositions à la prospection (RNE) sur 188 entreprises examinées**, soit environ une sur trois, puis 31 sièges hors zone, 2 entreprises trop récentes, 2 diffusions partielles ;
   - recherche par code postal et mode aperçu (rien n'est écrit) : corrects ;
   - les données réelles de l'essai ont été effacées. Aucune n'est dans le dépôt : les tests n'utilisent que des entreprises imaginaires.
 - **Correspondance des codes NAF 2025 mesurée dans l'annuaire**, qui donne encore les deux codes jusqu'au 31/12/2026. Sur un échantillon de 50 à 75 entreprises par métier, 85 à 100 % passent dans le code retenu, et 72 % pour les maçons. Le tableau est dans `src/equerre/prospects.py`.
 - **L'annuaire refuse une requête qui mélange anciens et nouveaux codes** (erreur 400, observée). L'outil essaie donc une série, puis l'autre. Le cas « l'annuaire a basculé » est simulé dans les tests, pas encore observé.
-- **Vérifié sur ton PC Windows** : `git pull`, puis `equerre prospects … --apercu` donnent le même résultat que mon essai (1 708 entreprises, mêmes exclusions).
+- **Vérifié sur ton PC Windows** : `git pull`, puis la commande d'exemple du README donnent le même résultat que mon essai (1 708 entreprises, mêmes exclusions).
 - **Défauts d'affichage repérés sur cette sortie réelle, puis corrigés** :
   - minuscule après une parenthèse ;
   - noms répétés entre parenthèses ;
@@ -109,12 +109,50 @@ Ce journal sépare toujours ce qui est **fait et vérifié**, ce qui est **écri
 3. **Toi** : comparer le formulaire de rétractation avec Légifrance, et faire relire les CGV (permanence CCI ou CMA, ou avocat).
 4. **Toi et moi** : premiers appels, puis corrections de l'offre et de l'outil d'après les vraies réponses.
 
+## 22/12/2026 (suite 2) — Maquette pré-remplie
+
+### Décisions
+1. **Maquette préparée en une commande** : `equerre maquette <SIREN>`. Le processus de vente promet une maquette en moins de 48 h ; la fiche vide de `equerre nouveau` demandait de tout recopier à la main.
+2. **Rien n'est inventé.**
+   - Les faits viennent de la fiche à jour de l'entreprise dans l'annuaire officiel : nom, forme juridique, SIRET du siège, adresse, année de création, dirigeant, mention RGE.
+   - Le téléphone et l'e-mail viennent de ton fichier de prospects. Sans téléphone, pas de maquette. Sans e-mail, une adresse provisoire s'affiche, et la mise en ligne est refusée tant qu'elle reste.
+3. **Textes proposés limités aux faits.**
+   - Présentation : « entreprise de plomberie créée en 2015, installée à … ».
+   - Slogan : les services proposés.
+   - Atout RGE : seulement si l'annuaire l'indique.
+
+   Tout ce que le client doit valider est listé en tête de la fiche.
+4. **Métier « charpentier »** ajouté au générateur de sites. Il existait déjà dans `equerre prospects`.
+
+### Fait et vérifié (dans le conteneur de développement, sous Linux)
+- **Commande essayée sur le VRAI annuaire**, avec le SIREN public de La Poste (ce n'est pas un prospect) : fiche lue, SIRET du siège, forme juridique et adresse repris, maquette affichable.
+- **Essayée sur 50 artisans réels** d'un échantillon, lus une fois dans l'annuaire, rien de conservé ni de publié :
+  - 44 maquettes affichables du premier coup ;
+  - SIRET trouvé 50 fois sur 50, dirigeant 47 fois ;
+  - les 6 autres sont des sociétés étrangères dont le siège est hors de France. `equerre prospects` les écarte déjà (« siège hors de la zone ») ; la commande demande alors l'adresse au client.
+- **Maquette générée et regardée à l'écran**, avec une entreprise imaginaire : titre, services, atouts et présentation corrects.
+- **Défauts trouvés en chemin, puis corrigés.** Ils existaient avant cette commande :
+  - le site écrivait « Plombier à Le Mans » ; il écrit maintenant « au Mans », « aux Sables-d'Olonne », « autour d'Angers » ;
+  - une forme juridique « autre » s'affichait comme « entrepreneur individuel » dans les mentions légales ;
+  - le SIRET du siège de La Poste était refusé, à cause d'une règle particulière mal appliquée ;
+  - après un trait d'union, l'article garde sa minuscule : « …-les-Bains », « Pont-l'… ».
+- **82 tests automatiques réussis**, sous Python 3.14 et 3.13. Ils n'utilisent que des entreprises imaginaires.
+
+### Écrit, mais pas encore vérifié
+- **`equerre maquette` sur ton PC Windows** : chemins affichés, ouverture dans le Bloc-notes.
+- **Accents** : l'annuaire écrit les noms sans accents. La commande le signale et donne la méthode (Ctrl+H dans le Bloc-notes), mais ne corrige pas seule.
+
+### Prochaines étapes, dans l'ordre
+1. **Toi** : `git pull`, puis écrire ta liste de prospects (`equerre prospects` sans `--apercu`) et vérifier les fiches sur Google Maps. **En dehors des heures de collecte FLUXES.**
+2. **Toi** : après chaque appel positif, `uv run equerre maquette <SIREN>`, puis `uv run equerre apercu …`.
+3. La suite ne change pas : micro-entreprise, relecture des CGV, premiers rendez-vous.
+
 ## Fichiers du projet
 ```
 equerre/
 ├── README.md, JOURNAL.md, pyproject.toml, uv.lock, .gitignore
 ├── src/equerre/        outil : cli, modele, generateur, images, horaires, themes, icones,
-│   │                   metiers, modele_fiche, suivi, vente, contrat, prospects
+│   │                   metiers, modele_fiche, suivi, vente, contrat, prospects, maquette
 │   └── gabarits/       site/ (site client), vente/ (page de vente, CGV),
 │                       contrat/ (bon de commande, CGV, rétractation)
 ├── demos/              3 entreprises fictives (site.toml)
@@ -124,5 +162,5 @@ equerre/
 ├── juridique/          demarrage.md, contrats.md
 ├── suivi/              LISEZMOI.md (les CSV réels restent sur ton PC)
 ├── clients/            LISEZMOI.md (les dossiers clients restent sur ton PC)
-└── tests/              69 tests
+└── tests/              82 tests
 ```

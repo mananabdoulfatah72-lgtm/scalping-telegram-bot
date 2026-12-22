@@ -60,6 +60,9 @@ def test_siret():
     faux = SIRET[:-1] + str((int(SIRET[-1]) + 1) % 10)
     assert not siret_valide(faux)
     assert not siret_valide("123")
+    # La Poste : le siège suit la clé de Luhn, les autres établissements la somme multiple de 5.
+    assert siret_valide("35600000000048") and siret_valide("35600000000001")
+    assert not siret_valide("35600000000002")
 
 
 def test_texte_a_completer_bloque_en_production(client):

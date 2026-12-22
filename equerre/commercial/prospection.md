@@ -48,10 +48,14 @@
 Objectif de la première semaine : **30 prospects notés, 3 maquettes préparées**.
 
 ## La maquette personnalisée : ton meilleur argument
-1. Pour un prospect intéressant, crée le dossier et remplis la fiche avec ses **informations publiques** : nom, métier, commune, services visibles sur sa fiche :
+1. Pour un prospect intéressé, prépare la fiche en une commande, avec son SIREN noté dans `suivi/prospects.csv` :
    ```
-   uv run equerre nouveau clients/nom-du-prospect --metier plombier
+   uv run equerre maquette 123456789
    ```
+   - Elle reprend ses **informations publiques** de l'annuaire officiel et le téléphone que tu as noté.
+   - Relis les textes proposés et corrige les accents.
+   - Si l'annuaire indique une **opposition à la prospection**, la commande te prévient : ne continue que si c'est l'entreprise qui t'a demandé la maquette.
+   - Entreprise absente de l'annuaire : `uv run equerre nouveau clients/nom-du-prospect --metier plombier`, puis remplis la fiche à la main.
 2. Laisse `demo = "maquette"` : le site porte alors un bandeau « Maquette », n'est pas indexé par Google, et ses liens d'appel sont désactivés.
 3. Montre-la **sur ton téléphone**, en face à face, ou envoie des captures d'écran. **Ne publie jamais une maquette** à une adresse publique comme si c'était son site.
 4. S'il ne donne pas suite, **supprime la maquette**.
