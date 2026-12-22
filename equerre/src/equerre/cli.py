@@ -205,9 +205,13 @@ def _oublier_touches_tapees_d_avance() -> None:
         pass
 
 
+def _console_interactive() -> bool:
+    return sys.stdin is not None and sys.stdin.isatty()
+
+
 def _demander(question: str) -> str | None:
     """Pose une question dans la console. None s'il n'y a personne pour répondre (pas de clavier)."""
-    if sys.stdin is None or not sys.stdin.isatty():
+    if not _console_interactive():
         return None
     _oublier_touches_tapees_d_avance()
     try:
@@ -215,6 +219,38 @@ def _demander(question: str) -> str | None:
     except (EOFError, KeyboardInterrupt):
         print()
         return None
+
+
+def cmd_tri(args) -> None:
+    from .tri import ErreurTri, trier
+
+    fichier = Path(args.fichier) if args.fichier else RACINE / "suivi" / "prospects.csv"
+    if not _console_interactive():
+        sys.exit("✗ cette commande pose des questions : lance-la directement dans PowerShell.")
+    print(f"Vérification des prospects « a_verifier » de {_chemin_court(fichier)}, un par un.")
+    print("Pour chacun : ouvre le lien, puis réponds. Tout est enregistré au fur et à mesure ; q pour arrêter.")
+    try:
+        b = trier(fichier, _demander)
+    except ErreurTri as e:
+        sys.exit(f"✗ {e}")
+    print()
+    if not b.a_verifier:
+        print(f"Aucun prospect « a_verifier » dans {fichier.name}.")
+        print("  Pour en trouver d'autres : uv run equerre prospects --metier plombier --departement 35")
+        return
+    if not b.verifies:
+        print("Rien n'a été modifié.")
+    else:
+        print(
+            f"✓ {b.verifies} prospect(s) vérifié(s) : {b.a_contacter} à contacter, {b.ecartes} écarté(s). "
+            f"Il en reste {b.restants} à vérifier."
+        )
+        if b.sauvegarde:
+            print(f"  Copie de ton fichier d'avant : {_chemin_court(b.sauvegarde)}")
+    if b.restants:
+        print("  Pour continuer plus tard : uv run equerre tri")
+    if b.a_contacter:
+        print("Ensuite : appelle les prospects « a_contacter », avec le script de commercial\\prospection.md.")
 
 
 def cmd_maquette(args) -> None:
@@ -400,6 +436,10 @@ def main(argv: list[str] | None = None) -> None:
     a.add_argument("--fichier", help="fichier de prospects (par défaut : suivi/prospects.csv)")
     a.add_argument("--apercu", action="store_true", help="afficher sans rien écrire")
     a.set_defaults(fn=cmd_prospects)
+
+    a = sp.add_parser("tri", help="vérifier les prospects un par un : numéro, site actuel, à contacter ou non")
+    a.add_argument("--fichier", help="fichier de prospects (par défaut : suivi/prospects.csv)")
+    a.set_defaults(fn=cmd_tri)
 
     a = sp.add_parser("maquette", help="préparer la maquette d'un prospect intéressé, pré-remplie depuis l'annuaire")
     a.add_argument("prospect", help="SIREN (9 chiffres) ou une partie du nom noté dans prospects.csv")

@@ -32,10 +32,13 @@
 
      Lors de l'essai réel du 22/12/2026, environ **une entreprise sur trois** avait fait opposition. **Ne contacte donc jamais une entreprise trouvée ailleurs sans vérifier ce point** : sur l'annuaire en ligne, la fiche de l'entreprise l'indique.
    - Les codes d'activité changent le 1er janvier 2027 (nouvelle nomenclature NAF 2025). L'outil connaît les deux séries et choisit seul celle que l'annuaire accepte.
-   - Ensuite, pour chaque ligne :
-     - vérifie l'entreprise sur Google Maps ;
-     - note son téléphone et si elle a un site ;
-     - passe le statut à `a_contacter`, ou supprime la ligne si l'entreprise ne correspond pas.
+   - Ensuite, vérifie-les un par un, sans tableur :
+     ```
+     uv run equerre tri
+     ```
+     - Pour chaque prospect, la commande affiche un lien Google Maps (Ctrl+clic), puis demande son téléphone et son site actuel.
+     - Elle passe le statut à `a_contacter`, ou à `ecarte` s'il n'a pas de numéro ou déjà un site correct, avec la raison dans les notes.
+     - Tout est enregistré au fur et à mesure ; `q` arrête, et la fois suivante reprend où tu en étais. Une copie du fichier d'avant est gardée dans `suivi/sauvegardes/`.
    - Au premier contact, dis où tu as trouvé ses coordonnées (« l'annuaire des entreprises » ou « votre fiche Google »). C'est une obligation d'information du RGPD (article 14). Si la personne ne veut plus être contactée, passe-la en `ne_pas_recontacter`.
 1. **Annuaire officiel** : [annuaire-entreprises.data.gouv.fr](https://annuaire-entreprises.data.gouv.fr).
    - Cherche par métier et par commune. Exemples : « plombier Bruz », « électricien Cesson ».

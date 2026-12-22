@@ -163,12 +163,37 @@ Ce journal sépare toujours ce qui est **fait et vérifié**, ce qui est **écri
 3. **Toi** : après chaque appel positif, `uv run equerre maquette <SIREN>`.
 4. La suite ne change pas : micro-entreprise, relecture des CGV, premiers rendez-vous.
 
+## 22/12/2026 (suite 3) — Vérifier les prospects sans tableur
+
+### Décisions
+1. **La maquette attend un appel positif.** L'étape qui peut rapporter maintenant est la vérification des prospects, puis les appels.
+2. **Vérification guidée : `equerre tri`.**
+   - Pour chaque prospect « a_verifier », la commande donne un lien Google Maps, puis demande le téléphone et le site actuel.
+   - Elle évite Excel, qui peut abîmer le fichier : encodage changé à l'enregistrement, fichier verrouillé.
+3. **Nouveau statut `ecarte`** : prospect écarté avant tout contact, la raison étant notée (pas de numéro, ou déjà un site correct).
+4. **Aucun numéro inventé** : après trois réponses illisibles, le prospect reste « a_verifier ».
+
+### Fait et vérifié (dans le conteneur de développement, sous Linux)
+- **Essai dans un vrai terminal**, avec un fichier imaginaire : un Entrée tapé trop tôt est ignoré, les réponses sont enregistrées, une copie du fichier d'avant est faite, et le prospect suivant reste à vérifier après `q`.
+- **Tests** : seules les cases vérifiées changent ; la marque UTF-8, le séparateur et l'ordre des lignes sont gardés ; reprise après un arrêt ; ancien fichier à virgules ; fichier verrouillé ; fichier enregistré hors UTF-8 par Excel.
+- **89 tests automatiques réussis**, sous Python 3.14 et 3.13.
+- **Adresse du guichet unique corrigée** dans `juridique/demarrage.md` : `formalites.entreprise.gouv.fr`, sans « s ». Je n'ai pas pu ouvrir le site depuis le conteneur de développement, dont l'accès réseau est limité.
+
+### Écrit, mais pas encore vérifié
+- **`equerre tri` sur ton PC Windows** : Ctrl+clic sur le lien, enregistrement dans ton vrai fichier.
+
+### Prochaines étapes, dans l'ordre
+1. **Toi, cette semaine** : déclarer la micro-entreprise sur le guichet unique. C'est gratuit, et il faut environ 15 jours pour obtenir le SIRET : sans lui, pas de signature.
+2. **Toi, cette semaine** : `uv run equerre tri`, 10 à 20 prospects par jour. **En dehors des heures de collecte FLUXES.**
+3. **Toi, à partir du lundi 4 janvier** : appeler les prospects `a_contacter` avec le script de `commercial/prospection.md`.
+4. **Toi et moi** : une maquette pour chaque appel positif (`equerre maquette`), puis corrections d'après les vraies réponses.
+
 ## Fichiers du projet
 ```
 equerre/
 ├── README.md, JOURNAL.md, pyproject.toml, uv.lock, .gitignore
 ├── src/equerre/        outil : cli, modele, generateur, images, horaires, themes, icones,
-│   │                   metiers, modele_fiche, suivi, vente, contrat, prospects, maquette
+│   │                   metiers, modele_fiche, suivi, vente, contrat, prospects, maquette, tri
 │   └── gabarits/       site/ (site client), vente/ (page de vente, CGV),
 │                       contrat/ (bon de commande, CGV, rétractation)
 ├── demos/              3 entreprises fictives (site.toml)
@@ -178,5 +203,5 @@ equerre/
 ├── juridique/          demarrage.md, contrats.md
 ├── suivi/              LISEZMOI.md (les CSV réels restent sur ton PC)
 ├── clients/            LISEZMOI.md (les dossiers clients restent sur ton PC)
-└── tests/              83 tests
+└── tests/              89 tests
 ```

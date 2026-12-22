@@ -3,7 +3,7 @@
 **Ce document n'est pas un conseil juridique.** Il rassemble les règles trouvées dans des sources officielles ou sérieuses le 22/12/2026. Chaque point marqué **à vérifier** doit être confirmé sur le site officiel indiqué, ou auprès de la CCI, de la CMA, de l'Urssaf ou d'un expert-comptable.
 
 ## Avant la première facture
-- [ ] **Créer la micro-entreprise**, gratuitement, sur le guichet unique [formalites.entreprises.gouv.fr](https://formalites.entreprises.gouv.fr). Méfie-toi des sites qui font payer cette démarche. Tu obtiens un SIRET.
+- [ ] **Créer la micro-entreprise**, gratuitement, sur le guichet unique [formalites.entreprise.gouv.fr](https://formalites.entreprise.gouv.fr) (géré par l'INPI). Méfie-toi des sites qui font payer cette démarche. Tu obtiens un SIRET.
 - [ ] **Décrire l'activité** : « création et maintenance de sites internet ». Le classement (BNC ou BIC) fixe le taux des cotisations, **à vérifier** à l'immatriculation :
   - BNC : 25,6 % du chiffre d'affaires en 2026 ;
   - BIC prestations de services : 21,2 % ;

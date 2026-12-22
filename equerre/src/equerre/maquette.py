@@ -40,6 +40,7 @@ from .prospects import (
     SIREN,
     SIRET,
     casse,
+    lien_google_maps,
     obtenir_json,
     sigle_en_majuscules,
 )
@@ -342,12 +343,6 @@ def _metier(option: str | None, ligne: dict[str, str], r: dict) -> Metier:
     raise ErreurMaquette(
         f"métier non reconnu (code d'activité {code}). Relance avec --metier, choix : " + ", ".join(METIERS_SITE)
     )
-
-
-def lien_google_maps(*morceaux: str) -> str:
-    """Lien qui ouvre une recherche dans Google Maps (format public « Maps URLs », sans clé ni compte)."""
-    texte = " ".join(m for m in morceaux if m)
-    return "https://www.google.com/maps/search/?" + urlencode({"api": 1, "query": texte})
 
 
 def _telephone(

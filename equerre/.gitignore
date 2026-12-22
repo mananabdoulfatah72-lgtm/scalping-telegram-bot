@@ -6,6 +6,7 @@ vente/identite.toml
 # Suivi réel (prospects, ventes, coûts) : jamais dans le dépôt
 suivi/*.csv
 !suivi/*.exemple.csv
+suivi/sauvegardes/
 # Sorties générées
 demos/*/site/
 demos/*/*.zip

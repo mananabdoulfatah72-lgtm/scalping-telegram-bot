@@ -162,6 +162,12 @@ def _sans_doublons(nom: str) -> str:
     return dehors + "".join(f" ({g})" for g in gardes)
 
 
+def lien_google_maps(*morceaux: str) -> str:
+    """Lien qui ouvre une recherche dans Google Maps (format public « Maps URLs », sans clé ni compte)."""
+    texte = " ".join(m for m in morceaux if m)
+    return "https://www.google.com/maps/search/?" + urllib.parse.urlencode({"api": 1, "query": texte})
+
+
 def construire_url(naf: list[str], departement: str | None, codes_postaux: list[str], page: int) -> str:
     params: dict[str, str | int] = {
         "activite_principale": ",".join(naf),

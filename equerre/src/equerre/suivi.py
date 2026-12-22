@@ -28,7 +28,8 @@ FICHIERS: dict[str, list[str]] = {
     "couts.csv": ["date", "libelle", "montant", "recurrence", "notes"],
 }
 STATUTS = [
-    "a_verifier", "a_contacter", "contacte", "interesse", "maquette_envoyee", "signe", "refus", "ne_pas_recontacter",
+    "a_verifier", "a_contacter", "ecarte", "contacte", "interesse", "maquette_envoyee", "signe", "refus",
+    "ne_pas_recontacter",
 ]
 CONTACTES = {"contacte", "interesse", "maquette_envoyee", "signe", "refus", "ne_pas_recontacter"}
 INTERESSES = {"interesse", "maquette_envoyee", "signe"}

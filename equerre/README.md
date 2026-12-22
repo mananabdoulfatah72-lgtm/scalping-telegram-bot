@@ -85,7 +85,16 @@ Les entreprises qui ont refusé la prospection sont exclues automatiquement. Il 
 ```
 uv run equerre prospects --metier plombier,electricien --departement 35 --apercu
 ```
-`--apercu` affiche la liste sans rien écrire. Relance sans `--apercu` pour ajouter les lignes, avec le statut `a_verifier`. Tu peux aussi viser des communes précises, par exemple `--code-postal 35000,35200`. L'annuaire ne donne ni téléphone ni e-mail : cherche chaque entreprise sur Google Maps et suis [commercial/prospection.md](commercial/prospection.md).
+`--apercu` affiche la liste sans rien écrire. Relance sans `--apercu` pour ajouter les lignes, avec le statut `a_verifier`. Tu peux aussi viser des communes précises, par exemple `--code-postal 35000,35200`. L'annuaire ne donne ni téléphone ni e-mail. Vérifie ensuite tes prospects un par un, sans tableur :
+```
+uv run equerre tri
+```
+- Pour chacun, la commande affiche un lien Google Maps : Ctrl+clic pour l'ouvrir.
+- Elle demande son téléphone, puis son site actuel. Entrée seule veut dire « il n'y en a pas ».
+- Elle classe le prospect : `a_contacter`, ou `ecarte` s'il n'a pas de numéro ou déjà un site correct.
+- Tout est enregistré au fur et à mesure. `q` arrête, et la fois suivante reprend où tu en étais. Une copie de ton fichier d'avant est gardée dans `suivi\sauvegardes\`.
+
+Ensuite, appelle les prospects `a_contacter` avec le script de [commercial/prospection.md](commercial/prospection.md).
 
 ## Préparer la maquette d'un prospect intéressé
 
