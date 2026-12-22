@@ -243,9 +243,11 @@ def cmd_tri(args) -> None:
     except ErreurTri as e:
         sys.exit(f"✗ {e}")
     print()
+    reprise = "uv run equerre tri" + (f" --fichier {args.fichier}" if args.fichier else "")
     if not b.a_verifier:
         print(f"Aucun prospect « a_verifier » dans {fichier.name}.")
-        print("  Pour en trouver d'autres : uv run equerre prospects --metier plombier --departement 35")
+        if not args.fichier:
+            print("  Pour en trouver d'autres : uv run equerre prospects --metier plombier --departement 35")
         return
     if not b.verifies:
         print("Rien n'a été modifié.")
@@ -257,9 +259,14 @@ def cmd_tri(args) -> None:
         if b.sauvegarde:
             print(f"  Copie de ton fichier d'avant : {_chemin_court(b.sauvegarde)}")
     if b.restants:
-        print("  Pour continuer plus tard : uv run equerre tri")
+        print(f"  Pour continuer plus tard : {reprise}")
     if b.a_contacter:
-        print("Ensuite : appelle les prospects « a_contacter », avec le script de commercial\\prospection.md.")
+        from .pays import pays_de
+
+        if args.fichier and pays_de(Path(args.fichier).stem.removeprefix("prospects-")):
+            print("Ensuite : avant d'appeler à l'étranger, lis docs\\test-djibouti.md (prix, appels, ce qui reste à adapter).")
+        else:
+            print("Ensuite : appelle les prospects « a_contacter », avec le script de commercial\\prospection.md.")
 
 
 def cmd_maquette(args) -> None:

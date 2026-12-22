@@ -157,6 +157,8 @@ def test_ancien_fichier_et_erreurs(tmp_path):
     assert lire_csv(chemin)[0]["site_actuel"] == "aucun" and len(list((tmp_path / "copies").iterdir())) == 1
     with pytest.raises(ErreurTri, match="introuvable"):
         trier(tmp_path / "absent.csv", clavier()[0])
+    with pytest.raises(ErreurTri, match="prospects_overture.py --pays djibouti"):
+        trier(tmp_path / "prospects-djibouti.csv", clavier()[0])
     (tmp_path / "ansi.csv").write_bytes("entreprise;statut\nÉlec Exemple;a_verifier\n".encode("cp1252"))
     with pytest.raises(ErreurTri, match="CSV UTF-8"):
         trier(tmp_path / "ansi.csv", clavier()[0])
@@ -195,3 +197,65 @@ def test_commande_tri(tmp_path, monkeypatch, capsys):
     main(["tri", "--fichier", str(chemin)])
     main(["tri", "--fichier", str(chemin)])
     assert "Aucun prospect « a_verifier »" in capsys.readouterr().out
+
+
+def test_prospects_de_djibouti(tmp_path):
+    from equerre.pays import COLONNES, PAYS
+    from equerre.prospects import lien_google_maps
+    from equerre.tri import numero_lisible
+
+    def ligne(**champs: str) -> str:
+        base = dict.fromkeys(COLONNES, "")
+        base.update(date_ajout="22/12/2026", source="Overture Maps 2026-12-16.0", statut="a_verifier", pays="Djibouti")
+        base.update(champs)
+        return ";".join(base[c] for c in COLONNES)
+
+    chemin = fichier(tmp_path, [
+        ligne(entreprise="Hôtel Exemple", metier="Hôtel", ville="Djibouti", adresse="Rue de l'Exemple",
+              telephone="+253 21 00 00 01", facebook="https://www.facebook.com/100000000000001"),
+        ligne(entreprise="Café Exemple", metier="Café", ville="Arta", telephone="+253 21 00 00 03"),
+        ligne(entreprise="Garage Exemple", metier="Garage, services auto", ville="Djibouti"),
+    ], entete=";".join(COLONNES))
+    ecrit: list[str] = []
+    demander, questions = clavier(
+        "", "",  # 1 : Entrée garde le numéro connu, pas de site → à contacter
+        "0",  # 2 : 0 = aucun numéro retenu → écarté
+        "01 23 45 67 89", "77 00 00 05", "www.garage.example", "n",  # 3 : numéro français refusé, puis 8 chiffres
+    )
+    b = trier(chemin, demander, ecrit.append, MAINTENANT)
+    assert (b.a_contacter, b.ecartes, b.restants) == (2, 1, 0)
+    lignes = {li["entreprise"]: li for li in lire_csv(chemin)}
+    assert lignes["Hôtel Exemple"]["statut"] == "a_contacter" and lignes["Hôtel Exemple"]["telephone"] == "+253 21 00 00 01"
+    assert lignes["Café Exemple"]["statut"] == "ecarte" and lignes["Café Exemple"]["telephone"] == "+253 21 00 00 03"
+    assert "numéro des données ouvertes non retenu" in lignes["Café Exemple"]["notes"]
+    assert lignes["Garage Exemple"]["telephone"] == "+253 77 00 00 05" and lignes["Garage Exemple"]["statut"] == "a_contacter"
+    assert lignes["Hôtel Exemple"]["facebook"].endswith("100000000000001") and lignes["Garage Exemple"]["pays"] == "Djibouti"
+    # Écran : le pays dans l'en-tête et dans la recherche Google Maps, la page Facebook, l'adresse.
+    assert "[1/3] Hôtel Exemple · Hôtel · Djibouti" in ecrit and "[2/3] Café Exemple · Café · Arta · Djibouti" in ecrit
+    assert "  https://www.google.com/maps/search/?api=1&query=Caf%C3%A9+Exemple+Arta+Djibouti" in ecrit
+    assert "  " + lien_google_maps("Hôtel Exemple", "Djibouti") in ecrit
+    assert "  Page Facebook : https://www.facebook.com/100000000000001" in ecrit and "  Adresse : Rue de l'Exemple" in ecrit
+    assert any("Entrée le garde, 0 = aucun numéro" in li for li in ecrit) and any("page Facebook" in li for li in ecrit)
+    assert questions[0] == "Numéro (Entrée = garder +253 21 00 00 01 · 0 = aucun · q pour arrêter) : "
+    assert "Ce n'est pas un numéro de Djibouti : il faut ses 8 chiffres." in questions[4]
+    assert numero_lisible("0123456789") == "01 23 45 67 89" and numero_lisible("+253 77 00 00 05", PAYS["djibouti"]) == "+253 77 00 00 05"
+
+
+def test_commande_tri_sur_un_fichier_de_djibouti(tmp_path, monkeypatch, capsys):
+    from equerre.pays import COLONNES
+
+    base = dict.fromkeys(COLONNES, "")
+    base.update(entreprise="Hôtel Exemple", ville="Djibouti", pays="Djibouti", telephone="+253 21 00 00 01", statut="a_verifier")
+    chemin = tmp_path / "prospects-djibouti.csv"
+    chemin.write_text(";".join(COLONNES) + "\r\n" + ";".join(base[c] for c in COLONNES) + "\r\n", encoding="utf-8-sig")
+    autre = dict(base, entreprise="Café Exemple", telephone="")
+    with chemin.open("a", encoding="utf-8", newline="") as f:
+        f.write(";".join(autre[c] for c in COLONNES) + "\r\n")
+    monkeypatch.setattr(cli, "_console_interactive", lambda: True)
+    monkeypatch.setattr(cli, "_ouvrir_dans_navigateur", lambda lien: True)
+    reponses = iter(["", "", "", "q"])  # commencer, garder le numéro, pas de site, puis arrêter
+    monkeypatch.setattr(cli, "_demander", lambda question: next(reponses))
+    main(["tri", "--fichier", str(chemin)])
+    sortie = capsys.readouterr().out
+    assert f"Pour continuer plus tard : uv run equerre tri --fichier {chemin}" in sortie
+    assert "docs\\test-djibouti.md" in sortie and "commercial\\prospection.md" not in sortie

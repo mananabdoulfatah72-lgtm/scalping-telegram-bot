@@ -97,6 +97,13 @@ uv run equerre tri
 
 Ensuite, appelle les prospects `a_contacter` avec le script de [commercial/prospection.md](commercial/prospection.md).
 
+### Prospects à l'étranger (test : Djibouti)
+Djibouti n'a pas d'annuaire public des entreprises comme la France. La liste vient donc des données ouvertes d'Overture Maps. Mode d'emploi, limites et critères de décision : [docs/test-djibouti.md](docs/test-djibouti.md).
+```
+uv run outils/prospects_overture.py --pays djibouti
+uv run equerre tri --fichier suivi\prospects-djibouti.csv
+```
+
 ## Préparer la maquette d'un prospect intéressé
 
 Après un appel positif, une seule commande prépare sa fiche, déjà remplie. Remplace `123456789` par son numéro SIREN (colonne `siren` de `suivi\prospects.csv`) :

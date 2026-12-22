@@ -24,6 +24,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .modele import normaliser_telephone
+from .pays import Pays, numero_international, pays_de
 from .prospects import lien_google_maps
 
 A_VERIFIER = "a_verifier"
@@ -68,7 +69,13 @@ class FichierProspects:
         try:
             brut = chemin.read_bytes()
         except FileNotFoundError:
-            raise ErreurTri(f"fichier introuvable : {chemin}. Lance d'abord « uv run equerre prospects ».") from None
+            pays = pays_de(chemin.stem.removeprefix("prospects-"))
+            conseil = (
+                f"Mets-y le fichier reçu, ou crée-le avec « uv run outils/prospects_overture.py --pays {pays.nom.lower()} »"
+                if pays
+                else "Lance d'abord « uv run equerre prospects »"
+            )
+            raise ErreurTri(f"fichier introuvable : {chemin}. {conseil}.") from None
         except PermissionError:
             raise ErreurTri(f"impossible de lire {chemin.name} : {FERME_EXCEL}.") from None
         self.bom = brut.startswith(codecs.BOM_UTF8)
@@ -133,17 +140,36 @@ def _reponse(demander: Callable[[str], str | None], question: str) -> str:
     return texte.strip()
 
 
-def _numero(demander: Callable[[str], str | None]) -> str | None:
-    """Le numéro tapé (espacé par deux), « » s'il n'y en a pas, None après trois réponses illisibles."""
-    question = "Numéro de téléphone vu sur Google Maps (Entrée s'il n'y en a pas · q pour arrêter) : "
+def numero_lisible(texte: str, pays: Pays | None = None) -> str:
+    """Le numéro au format lisible, ou « » s'il n'est pas valable (en France sans pays précisé)."""
+    if pays is not None:
+        return numero_international(texte, pays)
+    numero = normaliser_telephone(texte)
+    return " ".join(numero[i : i + 2] for i in range(0, 10, 2)) if numero else ""
+
+
+def _numero(demander: Callable[[str], str | None], connu: str = "", pays: Pays | None = None) -> str | None:
+    """Le numéro retenu, « » s'il n'y en a pas, None après trois réponses illisibles.
+
+    Sans numéro connu, Entrée seule veut dire « aucun numéro ». Avec un numéro déjà connu (données
+    ouvertes), Entrée seule le garde et 0 veut dire « aucun ».
+    """
+    longueur = f"{pays.chiffres} chiffres" if pays else "10 chiffres"
+    if connu:
+        question = f"Numéro (Entrée = garder {connu} · 0 = aucun · q pour arrêter) : "
+        encore = f"Réessaie, Entrée pour garder {connu}, ou 0 s'il n'y en a pas : "
+    else:
+        question = "Numéro de téléphone vu sur Google Maps (Entrée s'il n'y en a pas · q pour arrêter) : "
+        encore = "Réessaie, ou Entrée s'il n'y en a pas : "
     for _ in range(3):
         texte = _reponse(demander, question)
         if not texte:
+            return connu
+        if texte == "0":
             return ""
-        numero = normaliser_telephone(texte)
-        if numero:
-            return " ".join(numero[i : i + 2] for i in range(0, 10, 2))
-        question = "Ce n'est pas un numéro : il faut ses 10 chiffres. Réessaie, ou Entrée s'il n'y en a pas : "
+        if numero := numero_lisible(texte, pays):
+            return numero
+        question = f"Ce n'est pas un numéro{' de ' + pays.nom if pays else ''} : il faut ses {longueur}. {encore}"
     return None
 
 
@@ -158,7 +184,7 @@ def _oui_non(demander: Callable[[str], str | None], question: str) -> bool | Non
     return None
 
 
-def _mode_emploi(nombre: int, navigateur: bool) -> list[str]:
+def _mode_emploi(nombre: int, navigateur: bool, numeros_connus: bool = False, facebook: bool = False) -> list[str]:
     ouverture = (
         "Google Maps s'ouvre tout seul dans ton navigateur (sinon : Ctrl+clic sur le lien affiché)."
         if navigateur
@@ -173,6 +199,12 @@ def _mode_emploi(nombre: int, navigateur: bool) -> list[str]:
         "  2. Sur sa fiche Google, regarde son numéro de téléphone, et s'il a un site (« Site Web »).",
         "  3. Reviens dans cette fenêtre (clique dedans), tape le numéro, puis la touche Entrée.",
         "     Pas de fiche, ou pas de numéro : appuie seulement sur Entrée.",
+        *(
+            ["     Numéro déjà connu (affiché dans la question) : Entrée le garde, 0 = aucun numéro."]
+            if numeros_connus
+            else []
+        ),
+        *(["     Pas de fiche Google ? Ctrl+clic sur sa page Facebook, si elle est affichée."] if facebook else []),
         "  4. S'il a un site, ouvre-le et dis s'il est correct :",
         "     o = récent et lisible · n = vieux, cassé, ou simple page Facebook ou PagesJaunes.",
         "Chaque réponse est enregistrée tout de suite. Pour arrêter : tape q, puis Entrée.",
@@ -215,7 +247,9 @@ def trier(
     if not a_voir:
         return bilan
     fichier.verifier_ecriture()
-    for texte in _mode_emploi(len(a_voir), ouvrir is not None):
+    connus = any(fichier.valeur(li, "telephone") for li in a_voir)
+    avec_facebook = any(fichier.valeur(li, "facebook") for li in a_voir)
+    for texte in _mode_emploi(len(a_voir), ouvrir is not None, connus, avec_facebook):
         afficher(texte)
     if ouvrir is not None:
         try:
@@ -226,25 +260,35 @@ def trier(
         entreprise = fichier.valeur(ligne, "entreprise")
         metier = fichier.valeur(ligne, "metier")
         ville = fichier.valeur(ligne, "ville")
-        details = " · ".join(x for x in (entreprise or "(nom absent)", metier, ville) if x)
+        nom_pays = fichier.valeur(ligne, "pays")
+        pays = pays_de(nom_pays)
+        en_plus = nom_pays if nom_pays and nom_pays.lower() != ville.lower() else ""  # Google cherche dans ce pays
+        details = " · ".join(x for x in (entreprise or "(nom absent)", metier, ville, en_plus) if x)
         afficher("")
         afficher(f"[{rang}/{len(a_voir)}] {details}")
         if adresse := fichier.valeur(ligne, "adresse"):
-            afficher(f"  Adresse déclarée : {adresse}")
-        lien = lien_google_maps(entreprise, metier, ville)  # le métier aide Google à trouver un nom de personne
+            nature = "déclarée " if fichier.valeur(ligne, "source").lower() == "annuaire" else ""
+            afficher(f"  Adresse {nature}: {adresse}")
+        if facebook := fichier.valeur(ligne, "facebook"):
+            afficher(f"  Page Facebook : {facebook}")
+        # En France, le métier aide Google à trouver une entreprise au nom de son dirigeant. Ailleurs, les
+        # noms viennent des pages des commerces et le métier traduit brouillerait la recherche.
+        lien = lien_google_maps(entreprise, "" if nom_pays else metier, ville, en_plus)
         if _ouvrir(ouvrir, lien):
             afficher("  Google Maps est ouvert dans ton navigateur. Sinon, Ctrl+clic sur ce lien :")
         else:
             afficher("  Ctrl+clic pour l'ouvrir dans Google Maps :")
         afficher("  " + lien)
         try:
-            numero = _numero(demander)
+            connu = fichier.valeur(ligne, "telephone")
+            numero = _numero(demander, connu, pays)
             if numero is None:
                 bilan.passes += 1
                 afficher("  → passé : il reste à vérifier.")
                 continue
             if not numero:
-                statut, site, note = "ecarte", "", f"Écarté le {jour} : pas de numéro sur Google Maps"
+                raison = "numéro des données ouvertes non retenu" if connu else "pas de numéro sur Google Maps"
+                statut, site, note = "ecarte", "", f"Écarté le {jour} : {raison}"
             else:
                 site = _reponse(
                     demander, "Son site, s'il en a un sur sa fiche (tape ou colle son adresse, sinon Entrée) : "

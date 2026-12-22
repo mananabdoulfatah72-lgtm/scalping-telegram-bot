@@ -234,20 +234,62 @@ Ce journal sépare toujours ce qui est **fait et vérifié**, ce qui est **écri
 ### Pas encore vérifié
 - L'ouverture réelle du navigateur sur Windows.
 
+## 22/12/2026 (suite 6) — Test d'un deuxième marché : Djibouti
+
+### Décision
+- **Tester Djibouti sans abandonner la France.** La liste française n'est pas touchée. Si le test n'est pas concluant, on revient aux prospects français.
+
+### Fait et vérifié
+1. **Source des prospects** : Djibouti n'a pas d'annuaire public des entreprises comparable à celui de la France. On utilise donc les données ouvertes d'**Overture Maps** (version du 16/12/2026).
+   - Licences ouvertes, usage commercial permis.
+   - À Djibouti, les lieux viennent surtout des pages Facebook des commerces.
+2. **`outils/prospects_overture.py`** : il lit seulement la zone du pays dans les 16 fichiers mondiaux (environ 60 Mo au lieu de 13 Go) et écrit `suivi/prospects-djibouti.csv`.
+   - Le fichier reste sur le PC et n'est jamais envoyé sur GitHub.
+   - Le script a ses propres dépendances (pyarrow) : l'outil principal reste léger.
+3. **Essai réel le 22/12/2026** : 1 246 lieux lus, dont 1 128 à Djibouti.
+   - **267 entreprises privées sans site indiqué**, dont 220 avec un numéro et 139 avec un e-mail.
+   - Écartés :
+     - 627 qui ne sont pas des entreprises privées (nature, administrations, écoles publiques…) ;
+     - 181 qui ont déjà un site ;
+     - 118 hors du pays ;
+     - 25 doublons ;
+     - 16 dont l'existence est peu probable ;
+     - 10 chaînes ;
+     - 2 commerces du camp militaire, inaccessibles.
+4. **`equerre tri --fichier suivi\prospects-djibouti.csv`** :
+   - Google Maps cherche l'entreprise à Djibouti (nom, ville, pays) ;
+   - la page Facebook est affichée ;
+   - le numéro déjà connu se garde avec Entrée, 0 veut dire « aucun » ;
+   - les numéros à 8 chiffres (+253) sont acceptés.
+   - Essayé dans un vrai terminal sur la vraie liste, avec un navigateur simulé.
+5. **98 tests** sur Python 3.14 et 3.13, dont 8 nouveaux, uniquement avec des entreprises imaginaires.
+
+### Pas encore vérifié
+- L'ouverture réelle du navigateur sur Windows, et le script lancé depuis le PC.
+- La part des « sans site indiqué » qui n'ont vraiment pas de site : c'est l'objet du test.
+
+### Pas prêt, à faire seulement si le test est bon
+- Le prix en francs Djibouti, un script d'appel adapté.
+- Le contrat, les CGV et les mentions légales adaptés au droit de Djibouti.
+- Le moyen de paiement.
+
+Détails et critères de décision : [docs/test-djibouti.md](docs/test-djibouti.md).
+
 ## Fichiers du projet
 ```
 equerre/
 ├── README.md, JOURNAL.md, pyproject.toml, uv.lock, .gitignore
 ├── src/equerre/        outil : cli, modele, generateur, images, horaires, themes, icones,
-│   │                   metiers, modele_fiche, suivi, vente, contrat, prospects, maquette, tri
+│   │                   metiers, modele_fiche, suivi, vente, contrat, prospects, maquette, tri, pays
 │   └── gabarits/       site/ (site client), vente/ (page de vente, CGV),
 │                       contrat/ (bon de commande, CGV, rétractation)
 ├── demos/              3 entreprises fictives (site.toml)
 ├── vente/              offre.toml (textes de l'offre), identite.exemple.toml, images/
-├── docs/               etude-opportunites.md, mise-en-ligne.md
+├── docs/               etude-opportunites.md, mise-en-ligne.md, test-djibouti.md
+├── outils/             prospects_overture.py (prospects hors de France, données ouvertes)
 ├── commercial/         client-ideal, prospection, processus-vente, fiche-renseignements
 ├── juridique/          demarrage.md, contrats.md
 ├── suivi/              LISEZMOI.md (les CSV réels restent sur ton PC)
 ├── clients/            LISEZMOI.md (les dossiers clients restent sur ton PC)
-└── tests/              90 tests
+└── tests/              98 tests
 ```
