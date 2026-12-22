@@ -1,0 +1,53 @@
+{% extends "site/base.html" %}
+{% block contenu %}
+<div class="entete-page">
+  <div class="conteneur">
+    <h1>Contact{% if f.devis_gratuit %} et devis gratuit{% endif %}</h1>
+    <p>Le plus rapide : un appel. Nous vous rappelons si nous sommes sur un chantier.</p>
+  </div>
+</div>
+<section class="section">
+  <div class="conteneur deux-col">
+    <div>
+      <ul class="coordonnees">
+        <li>{{ m.icone("telephone") }}<div><strong>Téléphone</strong>{% if lien_tel %}<a href="{{ lien_tel }}">{{ tel }}</a>{% else %}<span>{{ tel }}</span>{% endif %}</div></li>
+        <li>{{ m.icone("courriel") }}<div><strong>E-mail</strong>{{ m.courriel() }}</div></li>
+        <li>{{ m.icone("lieu") }}<div><strong>Adresse</strong><span>{{ f.adresse }}, {{ f.code_postal }} {{ f.ville }}</span>{% if lien_carte %}<br><a href="{{ lien_carte }}" rel="noopener">Voir sur la carte</a>{% endif %}</div></li>
+        {% if f.urgence %}<li>{{ m.icone("horloge") }}<div><strong>Urgences</strong><span>{{ f.urgence }}</span></div></li>{% endif %}
+      </ul>
+      {% if f.horaires %}
+      <h2>Horaires</h2>
+      <table class="horaires">
+        <tbody>
+          {% for jour, texte in jours %}
+          <tr><th scope="row">{{ jour }}</th><td>{{ texte or "—" }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+    <div class="carte">
+      {% if f.formulaire %}
+      <h2>Demande de {{ "devis" if f.devis_gratuit else "contact" }}</h2>
+      <form class="formulaire" action="{{ f.formulaire }}" method="post">
+        <label>Nom et prénom<input name="nom" autocomplete="name" required></label>
+        <label>Téléphone<input name="telephone" type="tel" autocomplete="tel" required></label>
+        <label>E-mail <span class="facultatif">(facultatif)</span><input name="email" type="email" autocomplete="email"></label>
+        <label>Commune des travaux<input name="commune" autocomplete="address-level2"></label>
+        <label>Votre demande<textarea name="message" required></textarea></label>
+        <div class="piege" aria-hidden="true"><label>Ne pas remplir<input name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
+        <p class="note">Vos informations servent uniquement à répondre à votre demande. Elles sont transmises par {{ f.formulaire_prestataire }}. Détails dans notre <a href="confidentialite.html">politique de confidentialité</a>.</p>
+        <button class="btn btn-principal" type="submit">Envoyer ma demande</button>
+      </form>
+      {% else %}
+      <h2>Parlons de votre projet</h2>
+      <p>Expliquez-nous votre besoin par téléphone ou par e-mail : nous vous répondons rapidement{% if f.devis_gratuit %} et le devis est gratuit{% endif %}.</p>
+      <div class="hero-actions">
+        {{ m.appel("btn btn-accent") }}
+        {% if lien_mail %}<a class="btn btn-principal" href="{{ lien_mail }}?subject=Demande%20de%20devis">{{ m.icone("courriel") }}<span>Écrire un e-mail</span></a>{% else %}<span class="btn btn-principal desactive" title="Lien d'e-mail désactivé dans la démonstration">{{ m.icone("courriel") }}<span>Écrire un e-mail</span></span>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

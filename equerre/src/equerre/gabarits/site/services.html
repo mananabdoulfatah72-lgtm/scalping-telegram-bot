@@ -1,0 +1,28 @@
+{% extends "site/base.html" %}
+{% block contenu %}
+<div class="entete-page">
+  <div class="conteneur">
+    <h1>Nos services de {{ metier_min }}</h1>
+    <p>{{ f.nom }} intervient à {{ f.ville }} et dans les communes voisines.</p>
+  </div>
+</div>
+<section class="section">
+  <div class="conteneur texte">
+    {% for s in f.services %}
+    <article class="service-detail" id="service-{{ loop.index }}">
+      <div class="pastille">{{ m.icone(s.icone) }}</div>
+      <div>
+        <h2>{{ s.titre }}</h2>
+        {% if s.description %}<p>{{ s.description }}</p>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+<section class="appel">
+  <div class="conteneur appel-in">
+    <div><h2>Parlons de votre projet</h2><p>{{ "Le devis est gratuit et sans engagement." if f.devis_gratuit else "Nous vous répondons rapidement." }}</p></div>
+    <div class="appel-actions">{{ m.appel("btn btn-accent") }}{{ m.bouton_devis("btn btn-contour") }}</div>
+  </div>
+</section>
+{% endblock %}

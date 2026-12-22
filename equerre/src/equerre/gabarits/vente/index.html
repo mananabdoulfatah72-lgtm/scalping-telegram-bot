@@ -1,0 +1,127 @@
+{% extends "vente/base.html" %}
+{% block contenu %}
+<section class="hero">
+  <div class="conteneur hero-in">
+    <div>
+      <p class="sur-titre">Sites internet pour artisans</p>
+      <h1>Votre site d'artisan, en ligne en {{ offre.offre.delai_mise_en_ligne_jours }} jours.</h1>
+      <p class="hero-texte"><strong>{{ offre.offre.prix_mensuel }} € par mois, nom de domaine et hébergement compris.</strong> Sans engagement. Vous ne payez qu'une fois le site en ligne et validé.</p>
+      <div class="actions">
+        <a class="btn btn-accent" href="#contact">Recevoir ma maquette gratuite</a>
+        <a class="btn btn-contour" href="#exemples">Voir des exemples</a>
+      </div>
+      <ul class="garanties">
+        <li>Nom de domaine à votre nom</li>
+        <li>Résiliable chaque mois</li>
+        <li>Mentions légales en règle</li>
+      </ul>
+    </div>
+    {% if apercu %}
+    <div class="telephone" aria-hidden="true">
+      <img src="{{ apercu.src }}" srcset="{{ apercu.srcset }}" sizes="300px" width="{{ apercu.largeur }}" height="{{ apercu.hauteur }}" alt="">
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="conteneur">
+    <h2>Vous vous reconnaissez ?</h2>
+    <div class="grille">
+      {% for p in offre.problemes %}
+      <article class="carte"><h3>{{ p.titre }}</h3><p>{{ p.texte }}</p></article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-papier" id="offre">
+  <div class="conteneur deux-col">
+    <div>
+      <h2>Ce qui est compris</h2>
+      <ul class="coches">
+        {% for i in offre.offre.inclus %}<li>{{ i }}</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="carte carte-sobre">
+      <h3>Ce qui n'est pas compris</h3>
+      <ul class="tirets">
+        {% for i in offre.offre.non_inclus %}<li>{{ i }}</li>{% endfor %}
+      </ul>
+      <p class="petit">Mieux vaut le savoir avant : pas de surprise sur la facture.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="conteneur">
+    <h2>Comment ça se passe</h2>
+    <ol class="etapes">
+      {% for e in offre.etapes %}
+      <li><span class="num">{{ loop.index }}</span><h3>{{ e.titre }}</h3><p>{{ e.texte }}</p></li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+{% if exemples %}
+<section class="section section-papier" id="exemples">
+  <div class="conteneur">
+    <h2>Des exemples</h2>
+    <p class="intro">Trois sites de démonstration pour des entreprises fictives. Le vôtre est fait avec vos services, votre secteur et vos photos.</p>
+    <div class="grille">
+      {% for ex in exemples %}
+      <a class="carte exemple" href="{{ ex.lien }}">
+        <span class="pastille-couleur pc-{{ loop.index }}"></span>
+        <h3>{{ ex.titre }}</h3>
+        <p>{{ ex.texte }}</p>
+        <span class="voir">Voir la démonstration →</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" id="tarif">
+  <div class="conteneur">
+    <h2>Un seul tarif, affiché</h2>
+    <div class="tarif">
+      <p class="prix"><span>{{ offre.offre.prix_mensuel }} €</span> par mois</p>
+      {% if id.franchise_tva %}<p class="petit">TVA non applicable, art. 293 B du CGI.</p>{% endif %}
+      <ul class="coches">
+        <li>Mise en service offerte</li>
+        <li>Rien à payer avant la mise en ligne</li>
+        <li>Sans engagement : un mois de préavis</li>
+        <li>Le nom de domaine reste à vous</li>
+        <li>Fichiers du site cédés après 12 mois, ou avant pour {{ offre.offre.rachat_avant_12_mois }} €</li>
+      </ul>
+      <p class="option">Ou {{ offre.offre.prix_annuel }} € par an, soit deux mois offerts.</p>
+      <a class="btn btn-accent" href="#contact">Recevoir ma maquette gratuite</a>
+    </div>
+  </div>
+</section>
+
+<section class="section section-papier" id="questions">
+  <div class="conteneur faq">
+    <h2>Vos questions</h2>
+    {% for q in offre.faq %}
+    <details class="question"><summary>{{ q.question }}</summary><p>{{ q.reponse }}</p></details>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section contact" id="contact">
+  <div class="conteneur contact-in">
+    <div>
+      <h2>Recevoir ma maquette gratuite</h2>
+      <p>Donnez-nous le nom de votre entreprise, votre métier et votre ville. Vous recevez une maquette sous {{ offre.offre.delai_maquette_heures }} heures, sans engagement.</p>
+      <p class="petit">Secteur : {{ id.zone }}</p>
+    </div>
+    <div class="contact-actions">
+      {% if id.telephone_lien %}<a class="btn btn-accent" href="{{ id.telephone_lien }}">Appeler le {{ id.telephone_affiche }}</a>{% else %}<span class="btn btn-accent">Téléphone {{ id.telephone_affiche }}</span>{% endif %}
+      {% if "@" in id.email %}<a class="btn btn-contour" href="mailto:{{ id.email }}?subject=Maquette%20gratuite">Écrire à {{ id.email }}</a>{% else %}<span class="btn btn-contour">E-mail {{ id.email }}</span>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

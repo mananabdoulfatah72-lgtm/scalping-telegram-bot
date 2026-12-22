@@ -1,0 +1,90 @@
+# DÉMONSTRATION — entreprise fictive. Nom, coordonnées et SIRET sont inventés.
+
+[entreprise]
+nom = "Atelier du Merisier"
+metier = "menuisier"
+slogan = "Menuiserie sur mesure : placards, escaliers, fenêtres et terrasses en bois."
+presentation = """
+L'Atelier du Merisier fabrique et pose des menuiseries sur mesure autour d'Annecy. Chaque pièce est dessinée avec le client, fabriquée à l'atelier puis posée sur place.
+
+Bois massif d'origine française quand c'est possible, finitions à l'huile ou au vernis, et des conseils honnêtes sur ce qui durera.
+"""
+annee_creation = 2009
+devis_gratuit = true
+statut = "EI"
+dirigeant = "Alex Exemple"
+siret = "000 000 000 00000"
+assurance_decennale = "Assureur fictif, contrat n° 0000 (démonstration)"
+clients_particuliers = true
+
+[contact]
+telephone = "01 23 45 67 89"
+email = "atelier@atelier-du-merisier.example"
+adresse = "3 chemin de l'Exemple"
+code_postal = "74000"
+ville = "Annecy"
+
+[horaires]
+lundi = "8h-12h, 14h-18h"
+mardi = "8h-12h, 14h-18h"
+mercredi = "8h-12h, 14h-18h"
+jeudi = "8h-12h, 14h-18h"
+vendredi = "8h-12h, 14h-17h"
+samedi = "sur rendez-vous"
+dimanche = "fermé"
+
+[zone]
+villes = ["Annecy", "Seynod", "Cran-Gevrier", "Épagny Metz-Tessy", "Sévrier", "Talloires-Montmin"]
+rayon_km = 30
+
+[[services]]
+titre = "Agencement intérieur"
+description = "Placards, dressings, bibliothèques et rangements dessinés pour votre intérieur."
+
+[[services]]
+titre = "Escaliers"
+description = "Création et rénovation d'escaliers en bois, droits, quart tournant ou hélicoïdaux."
+icone = "niveau"
+
+[[services]]
+titre = "Menuiseries extérieures"
+description = "Fenêtres, portes d'entrée et volets en bois, fabriqués sur mesure."
+icone = "maison"
+
+[[services]]
+titre = "Terrasses en bois"
+description = "Terrasses et platelages en bois durable, posés sur lambourdes."
+icone = "feuille"
+
+[[atouts]]
+titre = "Fabriqué à l'atelier"
+texte = "Vos meubles sont fabriqués sur place, pas commandés sur catalogue."
+
+[[atouts]]
+titre = "Bois choisis"
+texte = "Des essences adaptées à l'usage, intérieur ou extérieur."
+
+[[atouts]]
+titre = "Pose comprise"
+texte = "La personne qui fabrique est celle qui pose."
+
+[[realisations]]
+titre = "Dressing en chêne"
+lieu = "Annecy"
+
+[[realisations]]
+titre = "Escalier quart tournant"
+lieu = "Sévrier"
+
+[[realisations]]
+titre = "Terrasse en mélèze"
+lieu = "Talloires-Montmin"
+
+[[realisations]]
+titre = "Bibliothèque sous pente"
+lieu = "Seynod"
+
+[site]
+domaine = "atelier-du-merisier.example"
+theme = "brique"
+demo = "fictive"

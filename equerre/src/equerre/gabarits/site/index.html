@@ -1,0 +1,123 @@
+{% extends "site/base.html" %}
+{% block contenu %}
+<section class="hero">
+  {{ m.icone(f.metier.icone, "hero-deco") }}
+  <div class="conteneur">
+    <div class="hero-in">
+      <p class="hero-sur">{{ f.nom }}</p>
+      <h1>{{ f.metier_libelle }} à {{ f.ville }}</h1>
+      {% if f.slogan %}<p class="hero-slogan">{{ f.slogan }}</p>{% endif %}
+      <div class="hero-actions">
+        {{ m.appel("btn btn-accent", "Appeler le " ~ tel) }}
+        {{ m.bouton_devis("btn btn-contour") }}
+      </div>
+      {% if badges %}
+      <ul class="badges">
+        {% for b in badges %}<li>{{ m.icone("coche") }}{{ b }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="services">
+  <div class="conteneur">
+    <div class="titre-section">
+      <h2>Nos services</h2>
+      <p>{{ f.nom }} intervient à {{ f.ville }} et dans les communes voisines.</p>
+    </div>
+    <div class="grille">
+      {% for s in f.services %}
+      <article class="carte">
+        <div class="pastille">{{ m.icone(s.icone) }}</div>
+        <h3>{{ s.titre }}</h3>
+        {% if s.description %}<p>{{ s.description }}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    <a class="lien-suite" href="services.html">Le détail de nos services {{ m.icone("fleche") }}</a>
+  </div>
+</section>
+
+{% if f.atouts %}
+<section class="section section-alt">
+  <div class="conteneur">
+    <div class="titre-section"><h2>Pourquoi nous confier vos travaux</h2></div>
+    <ul class="atouts">
+      {% for a in f.atouts %}
+      <li>{{ m.icone("coche") }}<div><strong>{{ a.titre }}</strong>{% if a.texte %}<span>{{ a.texte }}</span>{% endif %}</div></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="conteneur deux-col">
+    <div>
+      <div class="titre-section"><h2>L'entreprise</h2></div>
+      {% for p in f.presentation | paragraphes %}<p>{{ p }}</p>{% endfor %}
+    </div>
+    <ul class="faits">
+      {% if f.annee_creation %}<li>{{ m.icone("calendrier") }}Au service de nos clients depuis {{ f.annee_creation }}</li>{% endif %}
+      <li>{{ m.icone("lieu") }}Basés à {{ f.ville }} ({{ f.code_postal[:2] }})</li>
+      {% if f.assurance %}<li>{{ m.icone("bouclier") }}Assurance décennale</li>{% endif %}
+      {% if f.devis_gratuit %}<li>{{ m.icone("devis") }}Devis gratuit et sans engagement</li>{% endif %}
+      {% if f.urgence %}<li>{{ m.icone("horloge") }}{{ f.urgence }}</li>{% endif %}
+    </ul>
+  </div>
+</section>
+
+{% if f.realisations %}
+<section class="section section-alt">
+  <div class="conteneur">
+    <div class="titre-section"><h2>Nos réalisations</h2><p>Quelques chantiers récents.</p></div>
+    <div class="galerie">
+      {% for r in f.realisations[:3] %}
+      {% set photo = photos[loop.index0] %}
+      <figure>
+        {% if photo %}
+        <img src="{{ photo.src }}" srcset="{{ photo.srcset }}" sizes="(max-width: 860px) 100vw, 360px" width="{{ photo.largeur }}" height="{{ photo.hauteur }}" alt="{{ r.titre }}{% if r.lieu %} à {{ r.lieu }}{% endif %}" loading="lazy" decoding="async">
+        {% else %}
+        <div class="photo-exemple">{{ m.icone("photo") }}<span>Photo du chantier<br>(exemple)</span></div>
+        {% endif %}
+        <figcaption><strong>{{ r.titre }}</strong>{% if r.lieu %}<span>{{ r.lieu }}</span>{% endif %}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    <a class="lien-suite" href="realisations.html">Toutes nos réalisations {{ m.icone("fleche") }}</a>
+  </div>
+</section>
+{% endif %}
+
+<section class="section{% if not f.realisations %} section-alt{% endif %}" id="zone">
+  <div class="conteneur">
+    <div class="titre-section">
+      <h2>Zone d'intervention</h2>
+      <p>{% if f.rayon_km %}Dans un rayon de {{ f.rayon_km }} km autour de {{ f.ville }}, notamment :{% else %}Nous intervenons notamment à :{% endif %}</p>
+    </div>
+    <ul class="communes">
+      {% for v in f.zone_villes %}<li>{{ v }}</li>{% endfor %}
+    </ul>
+    {% if f.lien_avis %}
+    <div class="bande-avis">
+      <p>{{ m.icone("etoile") }}Ce que nos clients disent de nous</p>
+      <a class="btn btn-principal" href="{{ f.lien_avis }}" rel="noopener">Lire les avis sur Google</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="appel">
+  <div class="conteneur appel-in">
+    <div>
+      <h2>Un projet, une question ?</h2>
+      <p>{{ "Appelez-nous ou demandez votre devis gratuit." if f.devis_gratuit else "Appelez-nous ou écrivez-nous." }}</p>
+    </div>
+    <div class="appel-actions">
+      {{ m.appel("btn btn-accent") }}
+      {{ m.bouton_devis("btn btn-contour") }}
+    </div>
+  </div>
+</section>
+{% endblock %}

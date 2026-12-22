@@ -1,0 +1,112 @@
+{% import "site/_macros.html" as m with context %}
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.titre }}</title>
+<meta name="description" content="{{ page.description }}">
+{% if demo %}
+<meta name="robots" content="noindex, nofollow">
+{% endif %}
+<link rel="canonical" href="{{ canonique(page.fichier) }}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="{{ f.nom }}">
+<meta property="og:title" content="{{ page.titre }}">
+<meta property="og:description" content="{{ page.description }}">
+<meta property="og:url" content="{{ canonique(page.fichier) }}">
+{% if image_partage %}
+<meta property="og:image" content="{{ f.url }}{{ image_partage }}">
+{% endif %}
+<meta name="theme-color" content="{{ couleurs.c }}">
+<link rel="icon" href="{{ prefixe }}favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{ prefixe }}{{ css }}">
+{% if page.cle == "accueil" %}
+<script type="application/ld+json">{{ json_ld | safe }}</script>
+{% endif %}
+</head>
+<body class="page-{{ page.cle }}">
+{{ sprite | safe }}
+<a class="evitement" href="#contenu">Aller au contenu</a>
+{% if demo == "fictive" %}
+<div class="bandeau-demo" role="note"><strong>Démonstration</strong> : entreprise fictive, coordonnées et SIRET inventés. Les liens d'appel et d'e-mail sont désactivés.</div>
+{% elif demo %}
+<div class="bandeau-demo" role="note"><strong>Maquette</strong> préparée pour {{ f.nom }} : non publiée, non officielle, à valider ensemble.</div>
+{% endif %}
+<header class="entete">
+  <div class="conteneur entete-in">
+    <a class="marque" href="{{ prefixe }}index.html">
+      {% if logo %}
+      <img src="{{ prefixe }}{{ logo.versions[0][0] }}" alt="{{ f.nom }}"{% if logo.largeur %} width="{{ (logo.largeur / 2) | round | int }}" height="{{ (logo.hauteur / 2) | round | int }}"{% endif %}>
+      {% else %}
+      <span class="monogramme" aria-hidden="true">{{ initiales }}</span><span class="marque-nom">{{ f.nom }}</span>
+      {% endif %}
+    </a>
+    <nav class="nav" aria-label="Menu principal">
+      <ul>
+        {% for p in pages_nav %}
+        <li><a href="{{ prefixe }}{{ p.fichier }}"{% if p.fichier == page.fichier %} aria-current="page"{% endif %}>{{ p.titre_nav }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+    {{ m.appel("btn btn-accent entete-tel") }}
+    <details class="menu-mobile">
+      <summary>{{ m.icone("menu") }}<span>Menu</span></summary>
+      <nav aria-label="Menu principal (mobile)">
+        <ul>
+          {% for p in pages_nav %}
+          <li><a href="{{ prefixe }}{{ p.fichier }}"{% if p.fichier == page.fichier %} aria-current="page"{% endif %}>{{ p.titre_nav }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </details>
+  </div>
+</header>
+<main id="contenu">
+{% block contenu %}{% endblock %}
+</main>
+<footer class="pied">
+  <div class="conteneur">
+    <div class="pied-grille">
+      <div>
+        <h2>{{ f.nom }}</h2>
+        <p>{{ f.metier_libelle }} à {{ f.ville }} et alentours.<br>{{ f.adresse }}, {{ f.code_postal }} {{ f.ville }}</p>
+        <p>{% if lien_tel %}<a href="{{ lien_tel }}">{{ tel }}</a>{% else %}{{ tel }}{% endif %} · {{ m.courriel() }}</p>
+      </div>
+      <div>
+        <h2>Navigation</h2>
+        <ul>
+          {% for p in pages_nav %}
+          <li><a href="{{ prefixe }}{{ p.fichier }}">{{ p.titre_nav }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div>
+        <h2>Informations</h2>
+        <ul>
+          <li><a href="{{ prefixe }}mentions-legales.html">Mentions légales</a></li>
+          <li><a href="{{ prefixe }}confidentialite.html">Confidentialité</a></li>
+          {% if f.lien_avis %}
+          <li><a href="{{ f.lien_avis }}" rel="noopener">Nos avis clients</a></li>
+          {% endif %}
+          {% for nom, url in f.reseaux.items() %}
+          <li><a href="{{ url }}" rel="noopener">{{ nom | capitalize }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="pied-bas">
+      <span>© {{ annee }} {{ f.nom }}{% if f.statut == "EI" %} · {{ f.dirigeant }} EI{% endif %} · SIRET {{ f.siret_affiche }}</span>
+      {% if f.credit %}
+      <span>Site réalisé par {% if f.credit_url %}<a href="{{ f.credit_url }}" rel="noopener">{{ f.credit_nom }}</a>{% else %}{{ f.credit_nom }}{% endif %}</span>
+      {% endif %}
+    </div>
+  </div>
+</footer>
+<div class="barre-mobile">
+  {{ m.appel("btn btn-accent", "Appeler") }}
+  <a class="btn btn-principal" href="{{ prefixe }}contact.html">{{ m.icone("devis") }}<span>{{ "Devis gratuit" if f.devis_gratuit else "Nous écrire" }}</span></a>
+</div>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{% extends "site/base.html" %}
+{% block contenu %}
+<div class="entete-page">
+  <div class="conteneur"><h1>Politique de confidentialité</h1><p>Comment vos données personnelles sont traitées sur ce site, conformément au RGPD.</p></div>
+</div>
+<section class="section">
+  <div class="conteneur texte">
+    <h2>Responsable du traitement</h2>
+    <p>{{ f.nom }}{% if not f.est_societe %} ({{ f.dirigeant }}, EI){% endif %}, {{ f.adresse }}, {{ f.code_postal }} {{ f.ville }}. Contact : {{ m.courriel() }}.</p>
+
+    <h2>Données collectées et finalités</h2>
+    <ul>
+      <li><strong>Demandes de contact et de devis</strong>{% if f.formulaire %} (formulaire, téléphone ou e-mail){% else %} (téléphone ou e-mail){% endif %} : nom, coordonnées et contenu de votre demande, utilisés uniquement pour vous répondre, établir un devis et suivre la relation commerciale. Base légale : mesures précontractuelles prises à votre demande et intérêt légitime de l'entreprise.</li>
+      <li><strong>Données techniques de connexion</strong> (adresse IP, date, page demandée) : traitées par l'hébergeur pour diffuser le site et le protéger contre les abus. Base légale : intérêt légitime.</li>
+    </ul>
+    <p>Ce site ne contient ni outil de mesure d'audience, ni publicité, ni bouton de réseau social intégré, et ne charge aucune ressource d'un autre site. Il ne dépose pas de cookie de suivi ; l'hébergeur peut utiliser des cookies techniques strictement nécessaires à la sécurité.</p>
+
+    <h2>Destinataires</h2>
+    <ul>
+      <li>{{ f.nom }}, seul destinataire de vos demandes.</li>
+      <li>L'hébergeur du site : {{ f.hebergeur.nom }}{% if f.hebergeur.hors_ue %}, établi aux États-Unis ; les transferts de données sont encadrés par le cadre de protection des données UE–États-Unis ou par des clauses contractuelles types de la Commission européenne{% endif %}.</li>
+      {% if f.formulaire %}<li>Le service d'envoi du formulaire : {{ f.formulaire_prestataire }}.</li>{% endif %}
+    </ul>
+    <p>Vos données ne sont ni vendues ni louées.</p>
+
+    <h2>Durée de conservation</h2>
+    <p>Les demandes de contact sont conservées au plus 3 ans après le dernier échange. Les documents comptables (devis acceptés, factures) sont conservés 10 ans, comme l'exige la loi.</p>
+
+    <h2>Vos droits</h2>
+    <p>Vous pouvez demander l'accès à vos données, leur rectification, leur effacement, la limitation du traitement, la portabilité, et vous opposer au traitement, en écrivant à {{ m.courriel() }}. Vous pouvez aussi adresser une réclamation à la CNIL (<a href="https://www.cnil.fr" rel="noopener">www.cnil.fr</a>).</p>
+    <p><small>Dernière mise à jour : {{ date_maj.strftime("%d/%m/%Y") }}</small></p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,89 @@
+# DÉMONSTRATION — entreprise fictive. Nom, coordonnées et SIRET sont inventés.
+
+[entreprise]
+nom = "Plomberie Aubépine"
+metier = "plombier"
+metier_libelle = "Plombier chauffagiste"
+slogan = "Dépannage, salle de bain et chauffe-eau à Rennes et dans un rayon de 25 km."
+presentation = """
+Plomberie Aubépine est une entreprise artisanale installée à Rennes. Elle intervient chez les particuliers comme chez les professionnels, pour un dépannage urgent comme pour une rénovation complète.
+
+Chaque chantier commence par un diagnostic sur place et un devis détaillé. Les travaux sont réalisés par l'artisan lui-même, qui reste votre seul interlocuteur du début à la fin.
+"""
+annee_creation = 2014
+devis_gratuit = true
+statut = "EI"
+dirigeant = "Camille Exemple"
+siret = "000 000 000 00000"
+assurance_decennale = "Assureur fictif, contrat n° 0000 (démonstration)"
+clients_particuliers = true
+
+[contact]
+telephone = "01 23 45 67 89"
+email = "contact@plomberie-aubepine.example"
+adresse = "12 rue de l'Exemple"
+code_postal = "35000"
+ville = "Rennes"
+urgence = "Dépannage du lundi au samedi"
+
+[horaires]
+lundi = "8h-12h, 13h30-18h"
+mardi = "8h-12h, 13h30-18h"
+mercredi = "8h-12h, 13h30-18h"
+jeudi = "8h-12h, 13h30-18h"
+vendredi = "8h-12h, 13h30-17h"
+samedi = "9h-12h"
+dimanche = "fermé"
+
+[zone]
+villes = ["Rennes", "Cesson-Sévigné", "Saint-Grégoire", "Bruz", "Chantepie", "Pacé", "Thorigné-Fouillard", "Betton"]
+rayon_km = 25
+
+[[services]]
+titre = "Dépannage plomberie"
+description = "Fuites, canalisations bouchées, robinetterie et WC : diagnostic et réparation, avec un prix annoncé avant l'intervention."
+
+[[services]]
+titre = "Rénovation de salle de bain"
+description = "Douche à l'italienne, baignoire, meuble vasque : de la dépose à la finition, une salle de bain refaite à neuf."
+
+[[services]]
+titre = "Chauffe-eau"
+description = "Remplacement et entretien de chauffe-eau électriques et thermodynamiques."
+icone = "flamme"
+
+[[services]]
+titre = "Recherche de fuite"
+description = "Localisation des fuites encastrées avec un minimum de dégâts."
+icone = "outil"
+
+[[atouts]]
+titre = "Un prix annoncé avant"
+texte = "Le devis détaillé est remis avant le début des travaux."
+
+[[atouts]]
+titre = "Un seul interlocuteur"
+texte = "L'artisan qui vous conseille est celui qui réalise le chantier."
+
+[[atouts]]
+titre = "Chantier propre"
+texte = "Protection des sols et nettoyage en fin d'intervention."
+
+[[realisations]]
+titre = "Salle de bain refaite à neuf"
+lieu = "Cesson-Sévigné"
+description = "Dépose de la baignoire, douche à l'italienne et meuble double vasque."
+
+[[realisations]]
+titre = "Chauffe-eau thermodynamique"
+lieu = "Bruz"
+description = "Remplacement d'un ancien ballon électrique de 200 litres."
+
+[[realisations]]
+titre = "Cuisine : alimentation et évacuation"
+lieu = "Rennes"
+
+[site]
+domaine = "plomberie-aubepine.example"
+theme = "ardoise"
+demo = "fictive"

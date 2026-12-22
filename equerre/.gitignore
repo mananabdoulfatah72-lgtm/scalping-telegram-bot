@@ -1,0 +1,16 @@
+# Données des vrais clients : jamais dans le dépôt (dépôt public)
+clients/*
+!clients/LISEZMOI.md
+# Identité personnelle pour la page de vente
+vente/identite.toml
+# Suivi réel (prospects, ventes, coûts) : jamais dans le dépôt
+suivi/*.csv
+!suivi/*.exemple.csv
+# Sorties générées
+demos/*/site/
+demos/*/*.zip
+vente/site/
+*.zip
+.venv/
+__pycache__/
+.pytest_cache/

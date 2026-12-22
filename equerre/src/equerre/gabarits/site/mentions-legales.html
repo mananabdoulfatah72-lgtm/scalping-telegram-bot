@@ -1,0 +1,53 @@
+{% extends "site/base.html" %}
+{% block contenu %}
+<div class="entete-page">
+  <div class="conteneur"><h1>Mentions légales</h1><p>Informations prévues par la loi pour la confiance dans l'économie numérique (LCEN).</p></div>
+</div>
+<section class="section">
+  <div class="conteneur texte">
+    <h2>Éditeur du site</h2>
+    {% if f.est_societe %}
+    <p><strong>{{ f.nom }}</strong>, {{ f.statut }} au capital de {{ f.capital }}<br>
+    Siège social : {{ f.adresse }}, {{ f.code_postal }} {{ f.ville }}<br>
+    {{ f.immatriculation }}<br>
+    {% else %}
+    <p><strong>{{ f.nom }}</strong> — {{ f.dirigeant }}, entrepreneur individuel (EI)<br>
+    Adresse : {{ f.adresse }}, {{ f.code_postal }} {{ f.ville }}<br>
+    {% if f.immatriculation %}{{ f.immatriculation }}<br>{% endif %}
+    {% endif %}
+    SIRET : {{ f.siret_affiche }}<br>
+    {% if f.tva_intracom %}TVA intracommunautaire : {{ f.tva_intracom }}<br>{% endif %}
+    Téléphone : {{ tel }}<br>
+    E-mail : {{ m.courriel() }}</p>
+
+    <h2>Directeur de la publication</h2>
+    <p>{{ f.dirigeant }}</p>
+
+    <h2>Hébergeur</h2>
+    <p>{{ f.hebergeur.nom }}<br>{{ f.hebergeur.adresse }}<br>Téléphone : {{ f.hebergeur.telephone }}</p>
+
+    {% if f.mediateur %}
+    <h2>Médiation de la consommation</h2>
+    <p>Conformément aux articles L611-1 et suivants du Code de la consommation, le client consommateur peut recourir gratuitement au médiateur de la consommation suivant, après une réclamation écrite restée sans solution :</p>
+    <p>{{ f.mediateur.nom }}{% if f.mediateur.adresse %}<br>{{ f.mediateur.adresse }}{% endif %}<br><a href="{{ f.mediateur.site }}" rel="noopener">{{ f.mediateur.site }}</a></p>
+    {% endif %}
+
+    {% if f.assurance %}
+    <h2>Assurance</h2>
+    <p>Assurance décennale : {{ f.assurance }}</p>
+    {% endif %}
+
+    <h2>Propriété intellectuelle</h2>
+    <p>Les textes et les photographies de ce site appartiennent à {{ f.nom }}, sauf mention contraire. Toute reproduction sans autorisation est interdite.</p>
+
+    <h2>Données personnelles</h2>
+    <p>Voir la <a href="confidentialite.html">politique de confidentialité</a>.</p>
+
+    {% if f.credit %}
+    <h2>Conception</h2>
+    <p>Site réalisé par {% if f.credit_url %}<a href="{{ f.credit_url }}" rel="noopener">{{ f.credit_nom }}</a>{% else %}{{ f.credit_nom }}{% endif %}.</p>
+    {% endif %}
+    <p><small>Dernière mise à jour : {{ date_maj.strftime("%d/%m/%Y") }}</small></p>
+  </div>
+</section>
+{% endblock %}

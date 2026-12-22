@@ -1,0 +1,74 @@
+# DÉMONSTRATION — entreprise fictive. Nom, coordonnées et SIRET sont inventés.
+
+[entreprise]
+nom = "Cormoran Électricité"
+metier = "electricien"
+slogan = "Dépannage, mise en conformité et rénovation électrique à Tours et alentours."
+presentation = """
+Cormoran Électricité intervient à Tours et dans l'agglomération pour les particuliers, les commerces et les petits bureaux.
+
+De la panne au tableau électrique à refaire, l'entreprise explique ce qu'elle fait, pourquoi, et combien cela coûte, avant de commencer.
+"""
+annee_creation = 2019
+devis_gratuit = true
+statut = "SARL"
+dirigeant = "Dominique Exemple"
+siret = "000 000 000 00000"
+capital = "5 000 €"
+immatriculation = "RCS fictif (démonstration)"
+assurance_decennale = "Assureur fictif, contrat n° 0000 (démonstration)"
+clients_particuliers = true
+
+[contact]
+telephone = "01 23 45 67 89"
+email = "bonjour@cormoran-electricite.example"
+adresse = "8 avenue de l'Exemple"
+code_postal = "37000"
+ville = "Tours"
+
+[horaires]
+lundi = "7h30-12h, 13h30-17h30"
+mardi = "7h30-12h, 13h30-17h30"
+mercredi = "7h30-12h, 13h30-17h30"
+jeudi = "7h30-12h, 13h30-17h30"
+vendredi = "7h30-12h, 13h30-16h30"
+samedi = "sur rendez-vous"
+dimanche = "fermé"
+
+[zone]
+villes = ["Tours", "Joué-lès-Tours", "Saint-Cyr-sur-Loire", "Saint-Pierre-des-Corps", "Chambray-lès-Tours", "La Riche"]
+rayon_km = 20
+
+[[services]]
+titre = "Dépannage électrique"
+description = "Disjonctions à répétition, prises ou éclairage en panne : recherche de la cause et réparation."
+
+[[services]]
+titre = "Mise en conformité"
+description = "Mise aux normes du tableau et de l'installation, par exemple avant une vente ou une location."
+icone = "bouclier"
+
+[[services]]
+titre = "Rénovation électrique"
+description = "Une pièce ou tout le logement : nouvelle installation, prises, éclairage et tableau."
+
+[[services]]
+titre = "Bornes de recharge"
+description = "Installation de bornes de recharge pour véhicules électriques, à la maison ou en entreprise."
+
+[[atouts]]
+titre = "Des explications claires"
+texte = "Vous savez ce qui est fait et pourquoi, avant de signer."
+
+[[atouts]]
+titre = "Ponctualité"
+texte = "Un créneau annoncé, un créneau tenu, ou un appel pour prévenir."
+
+[[atouts]]
+titre = "Travail soigné"
+texte = "Câblage propre, repéré, et un tableau lisible."
+
+[site]
+domaine = "cormoran-electricite.example"
+theme = "ocean"
+demo = "fictive"

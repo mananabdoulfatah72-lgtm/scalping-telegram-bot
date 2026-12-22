@@ -1,0 +1,98 @@
+# Contenu de la page de vente. Modifiable sans toucher au code.
+# Vos informations personnelles (nom, SIRET, téléphone…) vont dans vente/identite.toml,
+# un fichier qui n'est jamais envoyé sur GitHub (voir vente/identite.exemple.toml).
+
+[marque]
+nom = "Site d'Équerre"
+accroche = "Le site internet des artisans : un prix clair, sans engagement."
+
+[offre]
+prix_mensuel = 39
+prix_annuel = 390
+rachat_avant_12_mois = 190
+delai_maquette_heures = 48
+delai_mise_en_ligne_jours = 7
+
+inclus = [
+  "Un site de 4 à 6 pages, pensé d'abord pour le téléphone",
+  "Le nom de domaine en .fr, enregistré au nom de votre entreprise",
+  "L'hébergement sécurisé (HTTPS) et les mises à jour",
+  "Les mentions légales et la page de confidentialité, en règle",
+  "Les bases du référencement local : titres, descriptions, données pour Google, site rapide",
+  "La fiche Google de votre entreprise reliée au site",
+  "Vos modifications de textes et de photos : jusqu'à 30 minutes par mois",
+  "Aucune publicité, aucun traceur, aucun cookie publicitaire",
+]
+non_inclus = [
+  "Les adresses e-mail professionnelles",
+  "La vente en ligne (boutique)",
+  "La publicité payante",
+  "Les photos professionnelles",
+]
+
+[[problemes]]
+titre = "« On me trouve par le bouche-à-oreille »"
+texte = "C'est la meilleure source de clients. Mais la personne qui a eu votre nom vous cherche ensuite sur internet : sans site, elle risque d'appeler un concurrent mieux présenté."
+
+[[problemes]]
+titre = "« Mon site est vieux »"
+texte = "Illisible sur téléphone, lent, avec des informations dépassées : il fait fuir les clients au lieu de les faire appeler."
+
+[[problemes]]
+titre = "« Je suis engagé pour des années »"
+texte = "Certains contrats de location de site engagent pour 4 ans ou plus, à un prix élevé. Chez nous : aucune durée minimale."
+
+[[etapes]]
+titre = "On en parle 15 minutes"
+texte = "Par téléphone ou à votre atelier : votre métier, vos services, votre secteur."
+
+[[etapes]]
+titre = "Vous recevez une maquette gratuite"
+texte = "Sous 48 heures, à regarder sur votre téléphone. Sans engagement."
+
+[[etapes]]
+titre = "Le site est mis en ligne"
+texte = "Vous validez, on publie. Vous ne payez qu'à partir de ce moment-là."
+
+[[faq]]
+question = "Je m'engage pour combien de temps ?"
+reponse = "Aucune durée minimale. Vous pouvez arrêter chaque mois, avec un mois de préavis. Le nom de domaine est à votre nom : vous le gardez."
+
+[[faq]]
+question = "Je paie quand ?"
+reponse = "Rien avant la mise en ligne. La maquette est gratuite et vous n'êtes engagé à rien tant que vous ne l'avez pas validée."
+
+[[faq]]
+question = "Le site m'appartient-il ?"
+reponse = "Le nom de domaine, oui, dès le premier jour. Les fichiers du site vous sont cédés gratuitement après 12 mois d'abonnement, ou avant pour 190 €."
+
+[[faq]]
+question = "Est-ce que je serai premier sur Google ?"
+reponse = "Personne ne peut le garantir honnêtement. Nous faisons les bases correctement : titres, descriptions, données lisibles par Google, site rapide sur téléphone et fiche Google reliée. Le reste dépend de la concurrence près de chez vous et de vos avis clients."
+
+[[faq]]
+question = "Je n'ai pas de photos."
+reponse = "Des photos de vos chantiers prises au téléphone suffisent : nous les recadrons et les allégeons. Nous n'utilisons jamais de photos copiées sur internet."
+
+[[faq]]
+question = "Et les adresses e-mail professionnelles ?"
+reponse = "Elles ne sont pas comprises. Nous vous indiquons une solution simple, à souscrire à votre nom."
+
+[[faq]]
+question = "Puis-je changer d'avis après avoir signé ?"
+reponse = "Oui. Si vous signez chez vous ou sur un chantier et que votre entreprise compte 5 salariés au plus, vous avez 14 jours pour vous rétracter, sans frais. Et de toute façon, rien n'est payé avant la mise en ligne."
+
+[[exemples]]
+dossier = "plomberie-aubepine"
+titre = "Plombier chauffagiste"
+texte = "Dépannage, salle de bain, chauffe-eau."
+
+[[exemples]]
+dossier = "cormoran-electricite"
+titre = "Électricien"
+texte = "Dépannage, mise en conformité, bornes de recharge."
+
+[[exemples]]
+dossier = "atelier-du-merisier"
+titre = "Menuisier"
+texte = "Agencement, escaliers, terrasses."

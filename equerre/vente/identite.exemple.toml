@@ -1,0 +1,15 @@
+# Copiez ce fichier sous le nom identite.toml (même dossier) et remplissez-le.
+# identite.toml n'est jamais envoyé sur GitHub (.gitignore).
+# Tant qu'il manque, la page de vente est un BROUILLON non indexé.
+
+nom_complet = "Prénom Nom"
+statut = "EI"                 # entrepreneur individuel (micro-entreprise)
+siret = "12345678900000"
+adresse = "Adresse professionnelle (ou de domiciliation)"
+code_postal = "00000"
+ville = "Ville"
+telephone = "06 00 00 00 00"
+email = "contact@votre-domaine.fr"
+domaine = "votre-domaine.fr"  # sans https://
+zone = "Ville et alentours (30 km)"
+franchise_tva = true          # « TVA non applicable, art. 293 B du CGI »

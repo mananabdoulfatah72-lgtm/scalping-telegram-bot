@@ -1,0 +1,30 @@
+{% extends "site/base.html" %}
+{% block contenu %}
+<div class="entete-page">
+  <div class="conteneur">
+    <h1>Nos réalisations</h1>
+    <p>Quelques chantiers réalisés par {{ f.nom }} à {{ f.ville }} et alentours.</p>
+  </div>
+</div>
+<section class="section">
+  <div class="conteneur">
+    <div class="galerie">
+      {% for r in f.realisations %}
+      {% set photo = photos[loop.index0] %}
+      <figure>
+        {% if photo %}
+        <img src="{{ photo.src }}" srcset="{{ photo.srcset }}" sizes="(max-width: 860px) 100vw, 360px" width="{{ photo.largeur }}" height="{{ photo.hauteur }}" alt="{{ r.titre }}{% if r.lieu %} à {{ r.lieu }}{% endif %}" loading="lazy" decoding="async">
+        {% else %}
+        <div class="photo-exemple">{{ m.icone("photo") }}<span>Photo du chantier<br>(exemple)</span></div>
+        {% endif %}
+        <figcaption>
+          <strong>{{ r.titre }}</strong>
+          {% if r.lieu %}<span>{{ r.lieu }}</span>{% endif %}
+          {% if r.description %}<p>{{ r.description }}</p>{% endif %}
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% macro icone(nom, classe="ic") -%}
+<svg class="{{ classe }}" aria-hidden="true" focusable="false"><use href="#i-{{ nom }}"/></svg>
+{%- endmacro %}
+
+{% macro appel(classe, texte="") -%}
+{% if lien_tel -%}
+<a class="{{ classe }}" href="{{ lien_tel }}">{{ icone("telephone") }}<span>{{ texte or tel }}</span></a>
+{%- else -%}
+<span class="{{ classe }} desactive" title="Lien d'appel désactivé dans la démonstration">{{ icone("telephone") }}<span>{{ texte or tel }}</span></span>
+{%- endif %}
+{%- endmacro %}
+
+{% macro courriel(texte="") -%}
+{% if lien_mail %}<a href="{{ lien_mail }}">{{ texte or f.email }}</a>{% else %}<span>{{ texte or f.email }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro bouton_devis(classe) -%}
+<a class="{{ classe }}" href="{{ prefixe }}contact.html">{{ icone("devis") }}<span>{{ "Demander un devis gratuit" if f.devis_gratuit else "Nous écrire" }}</span></a>
+{%- endmacro %}

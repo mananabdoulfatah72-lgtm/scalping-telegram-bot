@@ -1,0 +1,233 @@
+"""Commandes : uv run equerre <commande> …"""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import http.server
+import socketserver
+import sys
+import threading
+import webbrowser
+import zipfile
+from pathlib import Path
+
+from . import __version__
+from .generateur import MARQUE_SORTIE, SiteInvalide, SortieRefusee, generer
+from .metiers import METIERS
+from .modele import FICHIER, lire
+from .modele_fiche import fiche_vierge
+
+RACINE = Path(__file__).resolve().parents[2]
+
+
+def _console_utf8() -> None:
+    for flux in (sys.stdout, sys.stderr):
+        try:
+            flux.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+        except (AttributeError, ValueError):
+            pass
+
+
+def _afficher_problemes(problemes) -> None:
+    for p in problemes:
+        print(("  ✗ " if p.niveau == "erreur" else "  ! ") + str(p))
+
+
+def _lire_ou_quitter(dossier: Path):
+    fiche, problemes = lire(dossier)
+    _afficher_problemes(problemes)
+    if fiche is None:
+        n = sum(p.niveau == "erreur" for p in problemes)
+        print(f"\n{n} erreur(s) à corriger dans {dossier / FICHIER}. Rien n'a été généré.")
+        raise SystemExit(1)
+    return fiche
+
+
+def _generer(dossier: Path, sortie: Path | None = None):
+    fiche = _lire_ou_quitter(dossier)
+    sortie = sortie or dossier / "site"
+    try:
+        rapport = generer(fiche, sortie)
+    except (SortieRefusee, SiteInvalide) as exc:
+        print(f"\n✗ {exc}")
+        raise SystemExit(1) from None
+    mode = {"fictive": "DÉMONSTRATION (entreprise fictive)", "maquette": "MAQUETTE (non indexée)"}.get(fiche.demo, "PRODUCTION")
+    print(
+        f"\n✓ Site généré : {rapport.sortie}\n"
+        f"  {len(rapport.pages)} pages, {rapport.fichiers} fichiers, {rapport.octets / 1024:.0f} Ko · mode {mode}"
+    )
+    return fiche, rapport
+
+
+def cmd_nouveau(args) -> None:
+    dossier = Path(args.dossier)
+    if (dossier / FICHIER).exists():
+        print(f"✗ {dossier / FICHIER} existe déjà : je ne l'écrase pas.")
+        raise SystemExit(1)
+    m = METIERS.get(args.metier)
+    if m is None:
+        print("✗ Métier inconnu. Choix : " + ", ".join(METIERS))
+        raise SystemExit(1)
+    (dossier / "photos").mkdir(parents=True, exist_ok=True)
+    (dossier / FICHIER).write_text(fiche_vierge(m), encoding="utf-8")
+    (dossier / "photos" / "LISEZMOI.txt").write_text(
+        "Mettez ici les photos du client (JPG, PNG ou WEBP) : chantiers, logo.\n"
+        "Uniquement des photos qui appartiennent au client ou dont il a les droits.\n"
+        "Les informations cachées des photos (position GPS, appareil) sont supprimées à la génération.\n",
+        encoding="utf-8",
+    )
+    print(f"✓ Dossier créé : {dossier}\n  Remplissez {dossier / FICHIER} puis lancez : uv run equerre verifier {dossier}")
+
+
+def cmd_verifier(args) -> None:
+    fiche = _lire_ou_quitter(Path(args.dossier))
+    print(f"✓ Fiche valide : {fiche.nom} ({fiche.metier_libelle}, {fiche.ville})")
+
+
+def cmd_generer(args) -> None:
+    _generer(Path(args.dossier), Path(args.sortie) if args.sortie else None)
+
+
+class _Gestionnaire(http.server.SimpleHTTPRequestHandler):
+    """Sert /contact comme /contact.html (comme l'hébergeur) et la page 404 du site."""
+
+    def send_head(self):  # noqa: D401
+        chemin = Path(self.translate_path(self.path))
+        if not chemin.exists() and chemin.with_suffix(".html").is_file():
+            self.path = self.path.split("?")[0] + ".html"
+        elif not chemin.exists():
+            page = Path(self.directory) / "404.html"
+            if page.is_file():
+                contenu = page.read_bytes()
+                self.send_response(404)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(contenu)))
+                self.end_headers()
+                return _Octets(contenu)
+        return super().send_head()
+
+    def log_message(self, format, *args):  # noqa: A002
+        pass
+
+
+class _Octets:
+    def __init__(self, contenu: bytes) -> None:
+        self.contenu = contenu
+
+    def read(self, *_):
+        c, self.contenu = self.contenu, b""
+        return c
+
+    def close(self) -> None:
+        pass
+
+
+def cmd_apercu(args) -> None:
+    _, rapport = _generer(Path(args.dossier))
+    gestionnaire = functools.partial(_Gestionnaire, directory=str(rapport.sortie))
+    for port in range(args.port, args.port + 20):
+        try:
+            serveur = socketserver.ThreadingTCPServer(("127.0.0.1", port), gestionnaire)
+            break
+        except OSError:
+            continue
+    else:
+        print("✗ Aucun port libre trouvé.")
+        raise SystemExit(1)
+    url = f"http://127.0.0.1:{port}/"
+    print(f"\nAperçu : {url}  (Ctrl+C pour arrêter)")
+    if not args.sans_navigateur:
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    try:
+        serveur.serve_forever()
+    except KeyboardInterrupt:
+        print("\nAperçu arrêté.")
+    finally:
+        serveur.server_close()
+
+
+def cmd_zip(args) -> None:
+    dossier = Path(args.dossier)
+    fiche, rapport = _generer(dossier)
+    if fiche.demo == "fictive":
+        print("! Démonstration fictive : ce ZIP sert à montrer un exemple, pas à publier un vrai site.")
+    archive = dossier / f"{dossier.resolve().name}-site.zip"
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(rapport.sortie.rglob("*")):
+            if f.is_file() and f.name != MARQUE_SORTIE:
+                z.write(f, f.relative_to(rapport.sortie).as_posix())
+    print(f"✓ Archive prête à déposer chez l'hébergeur : {archive}")
+
+
+def cmd_demos(args) -> None:
+    dossiers = sorted(p.parent for p in (RACINE / "demos").glob(f"*/{FICHIER}"))
+    if not dossiers:
+        print("Aucune démo trouvée dans demos/.")
+        return
+    for d in dossiers:
+        print(f"\n— {d.name}")
+        _generer(d)
+
+
+def cmd_suivi(args) -> None:
+    from .suivi import afficher
+
+    afficher(Path(args.dossier) if args.dossier else RACINE / "suivi")
+
+
+def cmd_vente(args) -> None:
+    from .vente import generer_vente
+
+    dossier = RACINE / "vente"
+    rapport, brouillon = generer_vente(dossier, dossier / "site")
+    etat = "BROUILLON (mentions à compléter, non indexé)" if brouillon else "prête à publier"
+    print(f"✓ Page de vente générée : {rapport.sortie} · {rapport.fichiers} fichiers · {etat}")
+
+
+def main(argv: list[str] | None = None) -> None:
+    _console_utf8()
+    p = argparse.ArgumentParser(prog="equerre", description="Site d'Équerre : sites internet pour artisans.")
+    p.add_argument("--version", action="version", version=f"equerre {__version__}")
+    sp = p.add_subparsers(dest="commande", required=True, metavar="commande")
+
+    a = sp.add_parser("nouveau", help="créer le dossier d'un nouveau client avec une fiche à remplir")
+    a.add_argument("dossier", help="exemple : clients/plomberie-dupont")
+    a.add_argument("--metier", default="autre", help="plombier, electricien, menuisier, peintre, …")
+    a.set_defaults(fn=cmd_nouveau)
+
+    a = sp.add_parser("verifier", help="vérifier la fiche d'un client")
+    a.add_argument("dossier")
+    a.set_defaults(fn=cmd_verifier)
+
+    a = sp.add_parser("generer", help="fabriquer le site (dossier site/ du client)")
+    a.add_argument("dossier")
+    a.add_argument("--sortie", help="autre dossier de sortie (facultatif)")
+    a.set_defaults(fn=cmd_generer)
+
+    a = sp.add_parser("apercu", help="fabriquer le site et l'ouvrir dans le navigateur")
+    a.add_argument("dossier")
+    a.add_argument("--port", type=int, default=8000)
+    a.add_argument("--sans-navigateur", action="store_true")
+    a.set_defaults(fn=cmd_apercu)
+
+    a = sp.add_parser("zip", help="fabriquer le site et le mettre dans un ZIP à déposer chez l'hébergeur")
+    a.add_argument("dossier")
+    a.set_defaults(fn=cmd_zip)
+
+    a = sp.add_parser("demos", help="fabriquer les sites de démonstration (dossier demos/)")
+    a.set_defaults(fn=cmd_demos)
+
+    a = sp.add_parser("suivi", help="tableau de bord : prospects, ventes, coûts, revenus encaissés")
+    a.add_argument("dossier", nargs="?", help="dossier des fichiers CSV (par défaut : suivi/)")
+    a.set_defaults(fn=cmd_suivi)
+
+    a = sp.add_parser("vente", help="fabriquer la page de vente de l'offre (dossier vente/)")
+    a.set_defaults(fn=cmd_vente)
+
+    args = p.parse_args(argv)
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main()

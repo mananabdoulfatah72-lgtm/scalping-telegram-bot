@@ -1,0 +1,27 @@
+{% extends "vente/base.html" %}
+{% block titre %}Confidentialité | {{ marque.nom }}{% endblock %}
+{% block description %}Comment {{ marque.nom }} traite les données personnelles.{% endblock %}
+{% block contenu %}
+<section class="section">
+  <div class="conteneur texte">
+    <h1>Politique de confidentialité</h1>
+    <h2>Responsable du traitement</h2>
+    <p>{{ id.nom_complet }} (EI), {{ marque.nom }}, {{ id.adresse }}, {{ id.code_postal }} {{ id.ville }}. Contact : {{ id.email }}.</p>
+    <h2>Données traitées</h2>
+    <ul>
+      <li><strong>Demandes de maquette et échanges</strong> (téléphone, e-mail) : nom, entreprise, coordonnées et contenu de la demande, pour vous répondre et établir une proposition. Base légale : mesures précontractuelles et intérêt légitime.</li>
+      <li><strong>Prospection auprès des professionnels</strong> : nom de l'entreprise, métier, commune, coordonnées professionnelles publiées (annuaires officiels, fiche Google de l'entreprise), pour proposer nos services en lien avec votre activité. Base légale : intérêt légitime. Vous pouvez vous y opposer à tout moment, simplement, et nous ne vous recontacterons plus.</li>
+      <li><strong>Clients</strong> : données nécessaires au contrat, à la facturation et au suivi du site. Base légale : exécution du contrat et obligations légales.</li>
+      <li><strong>Données techniques de connexion</strong>, traitées par l'hébergeur pour diffuser et protéger le site. Base légale : intérêt légitime.</li>
+    </ul>
+    <p>Ce site n'utilise ni mesure d'audience, ni publicité, ni ressource d'un autre site.</p>
+    <h2>Destinataires</h2>
+    <p>{{ marque.nom }} uniquement, et l'hébergeur Cloudflare, Inc. (États-Unis) ; les transferts sont encadrés par le cadre de protection des données UE–États-Unis ou par des clauses contractuelles types. Aucune donnée n'est vendue ni louée.</p>
+    <h2>Durées de conservation</h2>
+    <p>Prospects : 3 ans après le dernier contact de votre part. Clients : durée du contrat, puis 10 ans pour les pièces comptables. Opposition à la prospection : conservée pour être respectée.</p>
+    <h2>Vos droits</h2>
+    <p>Accès, rectification, effacement, limitation, portabilité et opposition : écrivez à {{ id.email }}. Réclamation possible auprès de la CNIL (<a href="https://www.cnil.fr" rel="noopener">www.cnil.fr</a>).</p>
+    <p><small>Dernière mise à jour : {{ date_maj.strftime("%d/%m/%Y") }}</small></p>
+  </div>
+</section>
+{% endblock %}
