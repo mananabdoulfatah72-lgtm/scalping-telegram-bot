@@ -106,13 +106,17 @@ def test_casse_noms_et_villes():
 
 
 def test_nom_sans_repetitions():
-    def nom(nom_complet: str, enseigne: str | None = None) -> str:
-        return mod._nom({"nom_complet": nom_complet, "siege": {"liste_enseignes": [enseigne] if enseigne else None}})
+    def nom(nom_complet: str, enseigne: str | None = None, sigle: str | None = None) -> str:
+        siege = {"liste_enseignes": [enseigne] if enseigne else None}
+        return mod._nom({"nom_complet": nom_complet, "sigle": sigle, "siege": siege})
 
     assert nom("DOMINIQUE EXEMPLE (EXEMPLE) (EXEMPLE CREATIONS)") == "Dominique Exemple (Exemple Creations)"
     assert nom("ETABLISSEMENT EXEMPLE (EURL ETABLISSEMENT EXEMPLE)") == "Etablissement Exemple"
     assert nom("SARL EXEMPLE", "EXEMPLE ET FILS") == "Exemple et Fils (SARL Exemple)"
     assert nom("CAMILLE TEST (TEST)", "TEST ENERGIES") == "Camille Test (Test Energies)"
+    assert nom("CAMILLE EXEMPLE", "EXEMPLE CAMILLE") == "Exemple Camille"  # mêmes mots, autre ordre
+    assert nom("DOMINIQUE EXEMPLE ELECTRICITE (DEE)", sigle="DEE") == "Dominique Exemple Electricite (DEE)"
+    assert casse("EXEMPLE 'O SERVICES") == "Exemple 'O Services"
 
 
 def test_filtres_et_motifs():

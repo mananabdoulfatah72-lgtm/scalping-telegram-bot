@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from conftest import RACINE, siret_valide_de
 
+import equerre.cli as cli
 import equerre.maquette as mod
 from equerre.cli import main
 from equerre.generateur import generer
@@ -191,11 +192,11 @@ def test_preparer_societe():
 
 
 def test_metier_telephone_et_refus():
-    with pytest.raises(ErreurMaquette, match="--telephone"):
+    with pytest.raises(ErreurMaquette, match="il me faut le numéro"):
         preparer(entreprise(), None, aujourd_hui=JOUR)  # le numéro n'est jamais inventé
     with pytest.raises(ErreurMaquette, match="numéro invalide"):
         preparer(entreprise(), None, telephone="02 xx xx xx xx", aujourd_hui=JOUR)
-    with pytest.raises(ErreurMaquette, match="--telephone"):
+    with pytest.raises(ErreurMaquette, match="il me faut le numéro"):
         preparer(entreprise(), {"telephone": "à demander"}, aujourd_hui=JOUR)
     with pytest.raises(ErreurMaquette, match="adresse e-mail invalide"):
         preparer(entreprise(), None, telephone="0123456789", email="pas-une-adresse", aujourd_hui=JOUR)
@@ -209,6 +210,39 @@ def test_metier_telephone_et_refus():
         preparer(entreprise(activite_principale="47.11A", activite_principale_naf25=None), None, telephone="0123456789")
     with pytest.raises(ErreurMaquette, match="métier inconnu"):
         preparer(entreprise(), None, metier="astronaute", telephone="0123456789")
+
+
+def test_telephone_demande_au_clavier():
+    def clavier(*reponses: str | None):
+        questions: list[str] = []
+        suite = iter(reponses)
+
+        def demander(question: str) -> str | None:
+            questions.append(question)
+            return next(suite)
+
+        return demander, questions
+
+    # Numéro absent : la commande le demande, puis rappelle de le noter dans le fichier.
+    demander, questions = clavier("01 23 45 67 87")
+    prep = preparer(entreprise(), {"siren": "100000001"}, aujourd_hui=JOUR, demander_telephone=demander)
+    assert prep.remplissage.telephone == "01 23 45 67 87" and len(questions) == 1
+    assert any("note-le aussi dans la colonne telephone" in a for a in prep.alertes)
+    # Texte recopié à la place du numéro : il est cité, puis une réponse invalide est redemandée.
+    demander, questions = clavier("pas encore", "0123456786")
+    prep = preparer(entreprise(), None, telephone="LE_NUMERO", aujourd_hui=JOUR, demander_telephone=demander)
+    assert prep.remplissage.telephone == "01 23 45 67 86"
+    assert "« LE_NUMERO » n'est pas un numéro" in questions[0] and "10 chiffres" in questions[1]
+    # Entrée seule, pas de clavier ou trois réponses fausses : rien n'est inventé.
+    for reponses in (("",), (None,), ("a", "b", "c", "0123456785")):
+        demander, questions = clavier(*reponses)
+        with pytest.raises(ErreurMaquette, match="il me faut le numéro"):
+            preparer(entreprise(), None, aujourd_hui=JOUR, demander_telephone=demander)
+        assert len(questions) == min(len(reponses), 3)
+    # Numéro valable déjà connu : aucune question.
+    demander, questions = clavier()
+    assert preparer(entreprise(), {"telephone": "0123456789"}, aujourd_hui=JOUR, demander_telephone=demander)
+    assert questions == []
 
 
 def test_alertes_opposition_rge_et_ville_avec_article(tmp_path):
@@ -312,6 +346,11 @@ def test_commande_maquette(tmp_path, monkeypatch, capsys):
     with pytest.raises(SystemExit):
         main(["maquette", "100000009", "--fichier", str(chemin), "--dossier", str(tmp_path / "x")])
     sortie = capsys.readouterr().out
-    assert "--telephone" in sortie and not (tmp_path / "x").exists()  # rien n'est créé sans numéro
+    assert "il me faut le numéro" in sortie and not (tmp_path / "x").exists()  # rien n'est créé sans numéro
     main(["maquette", "100000009", "--telephone", "01 23 45 67 88", "--fichier", str(chemin), "--dossier", str(tmp_path / "x")])
     assert "absente de prospects.csv" in capsys.readouterr().out
+    # Au clavier : le numéro tapé est utilisé, le fichier de prospects reste intact.
+    monkeypatch.setattr(cli, "_demander", lambda question: "01 23 45 67 84")
+    main(["maquette", "100000002", "--telephone", "LE_NUMERO", "--fichier", str(chemin), "--dossier", str(tmp_path / "y")])
+    assert "✓ Maquette préparée" in capsys.readouterr().out and chemin.read_bytes() == avant
+    assert 'telephone = "01 23 45 67 84"' in (tmp_path / "y" / "site.toml").read_text(encoding="utf-8")

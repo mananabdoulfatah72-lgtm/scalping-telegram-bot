@@ -116,7 +116,8 @@ def _partie(p: str, debut: bool, apres_preposition: bool) -> str:
     if apostrophe and reste and tete in ("l", "d"):
         minuscule = not debut and (tete == "d" or apres_preposition)
         return f"{tete if minuscule else tete.upper()}'{reste[:1].upper()}{reste[1:]}"
-    return p[:1].upper() + p[1:]
+    i = len(p) - len(p.lstrip("'"))  # « 'o » → « 'O »
+    return p[:i] + p[i : i + 1].upper() + p[i + 1 :]
 
 
 def casse(texte: str) -> str:
@@ -137,7 +138,7 @@ def casse(texte: str) -> str:
 
 def _sans_doublons(nom: str) -> str:
     """Retire les parenthèses qui répètent le nom : « Dominique Exemple (Exemple) »,
-    « Etablissement Exemple (EURL Etablissement Exemple) »."""
+    « Etablissement Exemple (EURL Etablissement Exemple) », « Camille Exemple (Exemple Camille) »."""
     if re.search(r"\([^()]*\(", nom) or nom.count("(") != nom.count(")"):
         return nom  # parenthèses imbriquées ou déséquilibrées : on ne touche à rien
     dehors = re.sub(r"\s*\([^()]*\)", "", nom).strip()
@@ -148,7 +149,7 @@ def _sans_doublons(nom: str) -> str:
         return re.findall(r"[^\W_]+", t.lower())
 
     def sans_forme(t: str) -> list[str]:
-        return [m for m in mots(t) if m not in SIGLES]
+        return sorted(m for m in mots(t) if m not in SIGLES)  # l'ordre des mots ne compte pas
 
     gardes: list[str] = []
     for groupe in re.findall(r"\(([^()]*)\)", nom):
@@ -231,6 +232,14 @@ def diffusion_partielle(r: dict) -> bool:
     return "NON-DIFFUSIBLE" in texte or "NON DIFFUSIBLE" in texte or PROTEGE in texte
 
 
+def sigle_en_majuscules(nom: str, r: dict) -> str:
+    """Remet en majuscules le sigle officiel de l'entreprise (« Exemple Electricite (Dee) » → « (DEE) »)."""
+    sigle = str(r.get("sigle") or "").strip()
+    if not 2 <= len(sigle) <= 12 or PROTEGE in sigle.upper() or "DIFFUSIBLE" in sigle.upper():
+        return nom
+    return re.sub(rf"(?<!\w){re.escape(sigle)}(?!\w)", sigle.upper(), nom, flags=re.IGNORECASE)
+
+
 def _nom(r: dict) -> str:
     siege = r.get("siege") or {}
     base = str(r.get("nom_complet") or r.get("nom_raison_sociale") or "").strip()
@@ -239,7 +248,7 @@ def _nom(r: dict) -> str:
     if principal and principal.upper() not in base.upper():
         # L'enseigne d'abord, sauf si le nom officiel a déjà ses parenthèses (pas d'imbrication).
         base = f"{base} ({principal})" if "(" in base else f"{principal} ({base})"
-    return _sans_doublons(casse(base))
+    return _sans_doublons(sigle_en_majuscules(casse(base), r))
 
 
 def _dirigeant(r: dict) -> str:

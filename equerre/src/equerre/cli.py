@@ -189,6 +189,17 @@ def _chemin_court(chemin: Path) -> str:
     return f'"{texte}"' if " " in texte else texte
 
 
+def _demander(question: str) -> str | None:
+    """Pose une question dans la console. None s'il n'y a personne pour répondre (pas de clavier)."""
+    if sys.stdin is None or not sys.stdin.isatty():
+        return None
+    try:
+        return input(question).strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return None
+
+
 def cmd_maquette(args) -> None:
     from .maquette import (
         ErreurMaquette,
@@ -205,7 +216,9 @@ def cmd_maquette(args) -> None:
         siren, ligne = chercher_prospect(fichier, args.prospect)
         print(f"Annuaire des entreprises : lecture de la fiche du SIREN {siren_affiche(siren)}…")
         r = fiche_annuaire(siren)
-        prep = preparer(r, ligne, metier=args.metier, telephone=args.telephone, email=args.email)
+        prep = preparer(
+            r, ligne, metier=args.metier, telephone=args.telephone, email=args.email, demander_telephone=_demander
+        )
         dossier = Path(args.dossier) if args.dossier else RACINE / "clients" / prep.dossier
         chemin = ecrire(dossier, prep)
     except (ErreurMaquette, ErreurAnnuaire) as exc:
@@ -373,7 +386,7 @@ def main(argv: list[str] | None = None) -> None:
 
     a = sp.add_parser("maquette", help="préparer la maquette d'un prospect intéressé, pré-remplie depuis l'annuaire")
     a.add_argument("prospect", help="SIREN (9 chiffres) ou une partie du nom noté dans prospects.csv")
-    a.add_argument("--telephone", help="numéro du prospect, s'il n'est pas noté dans prospects.csv")
+    a.add_argument("--telephone", help="numéro du prospect (sinon : celui de prospects.csv, ou la commande le demande)")
     a.add_argument("--email", help="e-mail du prospect, s'il n'est pas noté dans prospects.csv")
     a.add_argument("--metier", help="métier du site, si l'annuaire ne suffit pas : " + ", ".join(METIERS))
     a.add_argument("--fichier", help="fichier de prospects (par défaut : suivi/prospects.csv)")

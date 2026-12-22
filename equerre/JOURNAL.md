@@ -123,6 +123,7 @@ Ce journal sépare toujours ce qui est **fait et vérifié**, ce qui est **écri
 
    Tout ce que le client doit valider est listé en tête de la fiche.
 4. **Métier « charpentier »** ajouté au générateur de sites. Il existait déjà dans `equerre prospects`.
+5. **Numéro demandé au clavier** quand il manque ou qu'il est invalide. Ton premier essai a recopié l'exemple de la commande tel quel : les messages n'affichent plus aucun exemple à recopier.
 
 ### Fait et vérifié (dans le conteneur de développement, sous Linux)
 - **Commande essayée sur le VRAI annuaire**, avec le SIREN public de La Poste (ce n'est pas un prospect) : fiche lue, SIRET du siège, forme juridique et adresse repris, maquette affichable.
@@ -136,16 +137,27 @@ Ce journal sépare toujours ce qui est **fait et vérifié**, ce qui est **écri
   - une forme juridique « autre » s'affichait comme « entrepreneur individuel » dans les mentions légales ;
   - le SIRET du siège de La Poste était refusé, à cause d'une règle particulière mal appliquée ;
   - après un trait d'union, l'article garde sa minuscule : « …-les-Bains », « Pont-l'… ».
-- **82 tests automatiques réussis**, sous Python 3.14 et 3.13. Ils n'utilisent que des entreprises imaginaires.
+- **Question au clavier** essayée dans un vrai terminal, avec le vrai annuaire : le numéro tapé est bien écrit dans la fiche.
+- **Liste de prospects** : trois défauts d'affichage vus sur ta sortie, corrigés :
+  - le sigle officiel reste en majuscules ;
+  - un mot qui commence par une apostrophe prend sa majuscule ;
+  - un nom répété dans un autre ordre n'est plus affiché deux fois.
+- **83 tests automatiques réussis**, sous Python 3.14 et 3.13. Ils n'utilisent que des entreprises imaginaires.
+
+### Vérifié sur ton PC Windows
+- `git pull`, puis la liste de prospects écrite dans `suivi/prospects.csv` : 30 nouvelles lignes, statut `a_verifier`.
+- `equerre maquette` lit ce fichier, retrouve un prospect par une partie de son nom et lit l'annuaire.
+- Elle refuse une entreprise cessée et un numéro invalide, sans rien créer.
 
 ### Écrit, mais pas encore vérifié
-- **`equerre maquette` sur ton PC Windows** : chemins affichés, ouverture dans le Bloc-notes.
+- **Maquette complète sur ton PC Windows** : question au clavier, ouverture dans le Bloc-notes, aperçu dans le navigateur.
 - **Accents** : l'annuaire écrit les noms sans accents. La commande le signale et donne la méthode (Ctrl+H dans le Bloc-notes), mais ne corrige pas seule.
 
 ### Prochaines étapes, dans l'ordre
-1. **Toi** : `git pull`, puis écrire ta liste de prospects (`equerre prospects` sans `--apercu`) et vérifier les fiches sur Google Maps. **En dehors des heures de collecte FLUXES.**
-2. **Toi** : après chaque appel positif, `uv run equerre maquette <SIREN>`, puis `uv run equerre apercu …`.
-3. La suite ne change pas : micro-entreprise, relecture des CGV, premiers rendez-vous.
+1. **Toi** : vérifier les prospects sur Google Maps et noter leur numéro dans `suivi/prospects.csv`. **En dehors des heures de collecte FLUXES.**
+2. **Toi** : une première maquette complète sur ton PC, pour essai, puis `uv run equerre apercu …`.
+3. **Toi** : après chaque appel positif, `uv run equerre maquette <SIREN>`.
+4. La suite ne change pas : micro-entreprise, relecture des CGV, premiers rendez-vous.
 
 ## Fichiers du projet
 ```
@@ -162,5 +174,5 @@ equerre/
 ├── juridique/          demarrage.md, contrats.md
 ├── suivi/              LISEZMOI.md (les CSV réels restent sur ton PC)
 ├── clients/            LISEZMOI.md (les dossiers clients restent sur ton PC)
-└── tests/              82 tests
+└── tests/              83 tests
 ```

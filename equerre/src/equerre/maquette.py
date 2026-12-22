@@ -33,7 +33,16 @@ from .modele import (
     siret_valide,
 )
 from .modele_fiche import A_COMPLETER, LISEZMOI_PHOTOS, Remplissage, fiche_vierge
-from .prospects import API, PROTEGE, SIGLES, SIREN, SIRET, casse, obtenir_json
+from .prospects import (
+    API,
+    PROTEGE,
+    SIGLES,
+    SIREN,
+    SIRET,
+    casse,
+    obtenir_json,
+    sigle_en_majuscules,
+)
 from .prospects import METIERS as METIERS_PROSPECTS
 from .suivi import lire_csv
 
@@ -282,7 +291,7 @@ def nom_du_site(r: dict) -> str:
     candidats += [_texte(siege.get("nom_commercial")), _texte(r.get("nom_raison_sociale")), _texte(r.get("nom_complet"))]
     brut = next((c for c in candidats if c), "")
     brut = re.sub(r"\s*\([^()]*\)\s*$", "", brut)  # « CAMILLE EXEMPLE (DUPONT) » → « CAMILLE EXEMPLE »
-    return _couper(_sans_forme(casse(brut)), 80)
+    return _couper(_sans_forme(sigle_en_majuscules(casse(brut), r)), 80)
 
 
 def dirigeant_du_site(r: dict) -> str:
@@ -335,21 +344,46 @@ def _metier(option: str | None, ligne: dict[str, str], r: dict) -> Metier:
     )
 
 
-def _telephone(option: str | None, ligne: dict[str, str], siren: str, alertes: list[str]) -> str:
+def _telephone(
+    option: str | None,
+    ligne: dict[str, str],
+    siren: str,
+    alertes: list[str],
+    demander: Callable[[str], str | None] | None = None,
+) -> str:
+    """Le numéro du prospect : option, sinon fichier, sinon demandé au clavier. Jamais inventé.
+
+    « demander » pose une question et renvoie la réponse, ou None s'il n'y a personne pour répondre.
+    Aucun exemple chiffré n'est proposé : il pourrait être recopié tel quel.
+    """
+    question = "Téléphone du prospect, tel qu'affiché sur sa fiche Google Maps (Entrée pour annuler) : "
     if option:
         numero = normaliser_telephone(option)
+        if numero is None and demander is None:
+            raise ErreurMaquette(f"numéro invalide : « {option} » (il faut les 10 chiffres du numéro du prospect).")
         if numero is None:
-            raise ErreurMaquette(f"numéro invalide : « {option} » (10 chiffres, par exemple 06 12 34 56 78).")
+            question = f"« {option} » n'est pas un numéro. Tape le numéro du prospect (Entrée pour annuler) : "
     else:
         note = ligne.get("telephone", "")
         numero = normaliser_telephone(note) if note else None
         if note and numero is None:
             alertes.append(f"Téléphone du fichier illisible, ignoré : « {note} ».")
+    essais = 0
+    while numero is None and demander is not None and essais < 3:
+        essais += 1
+        reponse = demander(question)
+        if not reponse:
+            break  # Entrée seule, ou pas de clavier
+        numero = normaliser_telephone(reponse)
+        if numero is None:
+            question = "Ce n'est pas un numéro : il faut ses 10 chiffres. Réessaie (Entrée pour annuler) : "
+        elif ligne and not normaliser_telephone(ligne.get("telephone", "")):
+            alertes.append("Téléphone tapé à la main : note-le aussi dans la colonne telephone de prospects.csv.")
     if numero is None:
         raise ErreurMaquette(
             "il me faut le numéro de téléphone du prospect (celui que tu as appelé) : la maquette l'affiche.\n"
-            f'  Relance en l\'ajoutant : uv run equerre maquette {siren} --telephone "06 xx xx xx xx"\n'
-            "  ou note-le dans la colonne telephone de prospects.csv."
+            f"  Relance « uv run equerre maquette {siren} » et tape le numéro quand la commande le demande,\n"
+            "  ou note-le d'abord dans la colonne telephone de prospects.csv."
         )
     return " ".join(numero[i : i + 2] for i in range(0, 10, 2))
 
@@ -384,8 +418,12 @@ def preparer(
     telephone: str | None = None,
     email: str | None = None,
     aujourd_hui: date | None = None,
+    demander_telephone: Callable[[str], str | None] | None = None,
 ) -> Preparation:
-    """Les valeurs de la fiche, à partir de la fiche de l'annuaire et de la ligne du prospect."""
+    """Les valeurs de la fiche, à partir de la fiche de l'annuaire et de la ligne du prospect.
+
+    Sans numéro valable, « demander_telephone » (s'il est donné) le demande au clavier.
+    """
     aujourd_hui = aujourd_hui or date.today()
     ligne = ligne or {}
     siren = str(r.get("siren") or "")
@@ -403,7 +441,7 @@ def preparer(
         alertes.append("L'annuaire masque une partie des informations : complète la fiche avec le client.")
 
     m = _metier(metier, ligne, r)
-    tel = _telephone(telephone, ligne, siren, alertes)
+    tel = _telephone(telephone, ligne, siren, alertes, demander_telephone)
     mail = _email(email, ligne, alertes)
 
     nom = nom_du_site(r)

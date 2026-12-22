@@ -101,7 +101,7 @@ La commande lit la fiche à jour de l'entreprise dans l'annuaire officiel, puis 
 - **proposé, à faire valider par le client** : slogan, présentation, services, atouts, horaires, communes desservies. La liste est en haut de la fiche.
 
 Ce qu'elle ne fait jamais :
-- **inventer un numéro** : sans téléphone, elle s'arrête et te dit comment l'ajouter, par exemple `--telephone "06 12 34 56 78"` ;
+- **inventer un numéro** : s'il n'est pas noté dans `prospects.csv`, elle te le demande. Tape-le, puis Entrée ; Entrée seule annule sans rien créer ;
 - **remplacer une fiche existante**, ni modifier `prospects.csv` ;
 - **inventer un e-mail** : sans e-mail connu, la maquette affiche une adresse provisoire, et la mise en ligne est refusée tant qu'elle reste.
 

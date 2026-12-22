@@ -2,7 +2,7 @@
 
 1. **Prospect intéressé** : passe le statut à `interesse` dans `suivi/prospects.csv`.
 2. **Maquette** (moins de 48 h) :
-   - `uv run equerre maquette <SIREN>` : la fiche est préremplie depuis l'annuaire officiel. Il faut le téléphone du prospect, noté dans `suivi/prospects.csv` ou donné avec `--telephone` ;
+   - `uv run equerre maquette <SIREN>` : la fiche est préremplie depuis l'annuaire officiel. Il faut le téléphone du prospect : noté dans `suivi/prospects.csv`, sinon la commande le demande ;
    - corrige les accents et relis ce qui est proposé : la liste est en haut de la fiche ;
    - lance `uv run equerre apercu clients/nom` ;
    - statut `maquette_envoyee`.
