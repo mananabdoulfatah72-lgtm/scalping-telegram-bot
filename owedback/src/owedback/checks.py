@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from statistics import median
@@ -33,7 +33,7 @@ class Past:
     list_price: Decimal | None = None
     vat_rate: Decimal | None = None
     description: str = ""
-    contested: bool = False  # the price is under dispute, or was refused: never a reference
+    contested: bool = False  # the price is questioned, claimed or was refused: never a reference
 
 
 @dataclass(slots=True)
@@ -59,6 +59,7 @@ class Memory:
     terms: list[int] = field(default_factory=list)
     charges: set[str] = field(default_factory=set)
     company_ids: set[str] = field(default_factory=set)
+    tolerances: dict[int, Decimal | None] = field(default_factory=dict)  # per line; None: never look at this price
 
 
 @dataclass(slots=True)
@@ -230,6 +231,11 @@ def _line(invoice: Invoice, line: Line, memory: Memory, rules: Rules) -> list[Fi
     price = unit_price(line)
     if price is None or price <= 0 or not line.quantity or line.quantity <= 0:
         return []
+    if line.position in memory.tolerances:
+        own = memory.tolerances[line.position]
+        if own is None:
+            return []
+        rules = replace(rules, tolerance=own, creep=max(rules.creep, own))
     past = sorted((p for p in memory.lines.get(line.position, []) if p.price > 0), key=lambda p: (p.day, p.invoice_id))
     if invoice.issue_date:
         past = [p for p in past if p.day <= invoice.issue_date]
@@ -241,7 +247,7 @@ def _line(invoice: Invoice, line: Line, memory: Memory, rules: Rules) -> list[Fi
             found.append(Finding("price_over_agreed", CHECK, line.position, gap, {**_change(agreed[0], price), "date": agreed[1].isoformat() if agreed[1] else ""}))
     sound = [p for p in past if not p.contested]
     if not sound:
-        if not past and not found and FEE.search(line.description) and len(memory.headers) >= 2:
+        if not found and FEE.search(line.description) and len(memory.headers) >= 2:
             found.append(Finding("new_charge", CHECK, line.position, line.net, {"what": line.description[:120]}))
         return found
     last = sound[-1]

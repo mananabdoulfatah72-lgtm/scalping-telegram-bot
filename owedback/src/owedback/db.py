@@ -46,7 +46,7 @@ CREATE TABLE supplier_ibans (
     created_at TEXT NOT NULL, PRIMARY KEY (supplier_id, iban));
 CREATE TABLE items (
     id INTEGER PRIMARY KEY, supplier_id INTEGER NOT NULL REFERENCES suppliers ON DELETE CASCADE, name TEXT NOT NULL, sku TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL);
+    tolerance INTEGER, created_at TEXT NOT NULL);
 CREATE INDEX items_supplier ON items (supplier_id);
 CREATE TABLE item_keys (
     supplier_id INTEGER NOT NULL REFERENCES suppliers ON DELETE CASCADE, key TEXT NOT NULL, item_id INTEGER NOT NULL REFERENCES items ON DELETE CASCADE,
@@ -64,7 +64,8 @@ CREATE TABLE invoices (
     id INTEGER PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspaces ON DELETE CASCADE, supplier_id INTEGER NOT NULL REFERENCES suppliers,
     document_id INTEGER REFERENCES documents ON DELETE SET NULL, kind TEXT NOT NULL, number TEXT NOT NULL, issue_date TEXT, due_date TEXT,
     currency TEXT NOT NULL, net_total INTEGER, vat_total INTEGER, gross_total INTEGER, payable INTEGER, reading TEXT NOT NULL, source TEXT NOT NULL,
-    content TEXT NOT NULL DEFAULT '', data TEXT NOT NULL, paid_at TEXT, dispute_id INTEGER REFERENCES disputes ON DELETE SET NULL, created_at TEXT NOT NULL);
+    content TEXT NOT NULL DEFAULT '', data TEXT NOT NULL, void INTEGER NOT NULL DEFAULT 0, paid_at TEXT,
+    dispute_id INTEGER REFERENCES disputes ON DELETE SET NULL, created_at TEXT NOT NULL);
 CREATE INDEX invoices_workspace ON invoices (workspace_id, issue_date);
 CREATE INDEX invoices_supplier ON invoices (supplier_id, issue_date);
 CREATE INDEX invoices_document ON invoices (document_id);

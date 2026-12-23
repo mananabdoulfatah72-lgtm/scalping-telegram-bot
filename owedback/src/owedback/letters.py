@@ -38,6 +38,7 @@ _TEXT: dict[str, dict[str, str]] = {
         "reminder": "We wrote to you on {sent} about {invoices} and have not received your answer yet.",
         "reminder_again": "We wrote to you on {sent} about {invoices}. Despite our reminder, we still have no answer.",
         "reminder_promised": "You told us that a credit note was on its way for {invoices}. We have not received it yet.",
+        "reminder_left": "We received part of the credit note for {invoices}: {total} is still missing.",
         "reminder_ask": "Could you send us the credit note of {total} by {deadline}, or call us so that we can settle this?",
         "reminder_ask_plain": "Could you answer us by {deadline}, or call us so that we can settle this?",
         "recall": "As a reminder:",
@@ -99,6 +100,7 @@ _TEXT: dict[str, dict[str, str]] = {
         "reminder": "Nous vous avons écrit le {sent} concernant {invoices} et nous n'avons pas encore reçu votre réponse.",
         "reminder_again": "Nous vous avons écrit le {sent} concernant {invoices}. Malgré notre relance, nous n'avons toujours pas de réponse.",
         "reminder_promised": "Vous nous aviez annoncé un avoir pour {invoices}. Nous ne l'avons pas encore reçu.",
+        "reminder_left": "Nous avons reçu une partie de l'avoir pour {invoices} : il manque encore {total}.",
         "reminder_ask": "Pouvez-vous nous envoyer l'avoir de {total} avant le {deadline}, ou nous appeler pour régler ce point ?",
         "reminder_ask_plain": "Pouvez-vous nous répondre avant le {deadline}, ou nous appeler pour régler ce point ?",
         "recall": "Pour rappel :",
@@ -160,6 +162,7 @@ _TEXT: dict[str, dict[str, str]] = {
         "reminder": "wir haben Ihnen am {sent} bezüglich {invoices} geschrieben und noch keine Antwort erhalten.",
         "reminder_again": "wir haben Ihnen am {sent} bezüglich {invoices} geschrieben. Trotz unserer Erinnerung haben wir noch keine Antwort erhalten.",
         "reminder_promised": "Sie haben uns bezüglich {invoices} eine Gutschrift angekündigt. Wir haben sie noch nicht erhalten.",
+        "reminder_left": "wir haben bezüglich {invoices} einen Teil der Gutschrift erhalten: Es fehlen noch {total}.",
         "reminder_ask": "Können Sie uns die Gutschrift über {total} bis zum {deadline} senden oder uns anrufen, damit wir dies klären können?",
         "reminder_ask_plain": "Können Sie uns bis zum {deadline} antworten oder uns anrufen, damit wir dies klären können?",
         "recall": "Zur Erinnerung:",
@@ -221,6 +224,7 @@ _TEXT: dict[str, dict[str, str]] = {
         "reminder": "We hebben u op {sent} geschreven over {invoices} en hebben nog geen antwoord ontvangen.",
         "reminder_again": "We hebben u op {sent} geschreven over {invoices}. Ondanks onze herinnering hebben we nog steeds geen antwoord.",
         "reminder_promised": "U heeft ons een creditnota voor {invoices} toegezegd. We hebben die nog niet ontvangen.",
+        "reminder_left": "We hebben een deel van de creditnota voor {invoices} ontvangen: er ontbreekt nog {total}.",
         "reminder_ask": "Kunt u ons de creditnota van {total} vóór {deadline} sturen, of ons bellen om dit op te lossen?",
         "reminder_ask_plain": "Kunt u ons vóór {deadline} antwoorden, of ons bellen om dit op te lossen?",
         "recall": "Ter herinnering:",
@@ -282,6 +286,7 @@ _TEXT: dict[str, dict[str, str]] = {
         "reminder": "Les escribimos el {sent} sobre {invoices} y todavía no hemos recibido su respuesta.",
         "reminder_again": "Les escribimos el {sent} sobre {invoices}. A pesar de nuestro recordatorio, seguimos sin respuesta.",
         "reminder_promised": "Nos anunciaron un abono para {invoices}. Todavía no lo hemos recibido.",
+        "reminder_left": "Hemos recibido una parte del abono para {invoices}: todavía faltan {total}.",
         "reminder_ask": "¿Pueden enviarnos el abono de {total} antes del {deadline} o llamarnos para resolverlo?",
         "reminder_ask_plain": "¿Pueden respondernos antes del {deadline} o llamarnos para resolverlo?",
         "recall": "Como recordatorio:",
@@ -343,6 +348,7 @@ _TEXT: dict[str, dict[str, str]] = {
         "reminder": "vi abbiamo scritto {sent} per {invoices} e non abbiamo ancora ricevuto risposta.",
         "reminder_again": "vi abbiamo scritto {sent} per {invoices}. Nonostante il nostro sollecito, non abbiamo ancora ricevuto risposta.",
         "reminder_promised": "ci avevate annunciato una nota di credito per {invoices}. Non l'abbiamo ancora ricevuta.",
+        "reminder_left": "abbiamo ricevuto una parte della nota di credito per {invoices}: mancano ancora {total}.",
         "reminder_ask": "Potete inviarci la nota di credito di {total} entro {deadline}, oppure chiamarci per risolvere la questione?",
         "reminder_ask_plain": "Potete risponderci entro {deadline}, oppure chiamarci per risolvere la questione?",
         "recall": "Come promemoria:",
@@ -540,9 +546,9 @@ def reminder(issues: list[Issue], language: str, deadline: date, signature: str,
     words = _TEXT[language]
     sum_ = total(issues) if left is None else left
     money = show_money(sum_, issues[0].currency, language)
-    kind = "reminder_promised" if promised else "reminder_again" if count else "reminder"
+    kind = "reminder_promised" if promised else "reminder_left" if left is not None else "reminder_again" if count else "reminder"
     parts = [
-        words[kind].format(sent=_on(sent, language), **_names(issues, language)),
+        words[kind].format(sent=_on(sent, language), total=money, **_names(issues, language)),
         "",
         words["reminder_ask" if sum_ else "reminder_ask_plain"].format(total=money, deadline=_on(deadline, language)),
         "",
