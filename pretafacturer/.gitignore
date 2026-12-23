@@ -1,0 +1,11 @@
+# Fichiers clients et bases de travail : jamais dans le dépôt (dépôt public)
+donnees/
+*.db
+*.db-*
+*.xlsx
+*.csv
+!exemples/*.csv
+.venv/
+__pycache__/
+.pytest_cache/
+dist/
