@@ -1,0 +1,66 @@
+"""One entry point: bytes in, invoices out."""
+
+from __future__ import annotations
+
+from ..model import Invoice, ReadError
+from . import cii, fatturapa, ubl
+from .xmlsafe import name, parse
+
+MAX_FILE = 15 * 1024 * 1024
+_XML = {
+    "Invoice": ubl.read,
+    "CreditNote": ubl.read,
+    "CrossIndustryInvoice": cii.read,
+    "CrossIndustryDocument": cii.read,
+    "FatturaElettronica": fatturapa.read,
+}
+
+
+def kind_of(data: bytes, filename: str = "") -> str:
+    """What the file really is, from its first bytes. The name only helps for text."""
+    head = data[:1024].lstrip(b"\xef\xbb\xbf \t\r\n")
+    if data[:1024].find(b"%PDF-") >= 0:
+        return "pdf"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "jpeg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    if head.startswith(b"<") or data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return "xml"
+    if data.startswith(b"0\x80") or data.startswith(b"0\x82") or filename.lower().endswith(".p7m"):
+        return "p7m"
+    if data.startswith((b"PK\x03\x04", b"\xd0\xcf\x11\xe0")):
+        return "office"
+    if b"\x00" not in data[:4096] and (b"," in head or b";" in head or b"\t" in head):
+        return "csv"
+    return "unknown"
+
+
+def read_xml(data: bytes) -> list[Invoice]:
+    root = parse(data)
+    reader = _XML.get(name(root))
+    if reader is None:
+        raise ReadError("unknown_format", name(root)[:60])
+    return reader(root)
+
+
+def read(data: bytes, filename: str = "") -> list[Invoice]:
+    """Read a file. Raises ReadError with a code the interface can explain."""
+    if not data:
+        raise ReadError("empty")
+    if len(data) > MAX_FILE:
+        raise ReadError("too_large")
+    kind = kind_of(data, filename)
+    if kind == "xml":
+        return read_xml(data)
+    if kind == "pdf":
+        from .pdf import read as read_pdf
+
+        return read_pdf(data)
+    if kind == "csv":
+        from .csvfile import read as read_csv
+
+        return read_csv(data)
+    raise ReadError({"p7m": "signed_p7m", "office": "office_file", "png": "picture", "jpeg": "picture", "webp": "picture"}.get(kind, "unknown_format"))
