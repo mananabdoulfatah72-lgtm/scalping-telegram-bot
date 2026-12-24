@@ -7,12 +7,13 @@ Chaque robot suit un compte **virtuel** de 50 000 $ : aucun ordre reel, aucun ar
 | Melange tendance + achat | futures, 19 marches, garde la nuit | 2026-09-25 | 48,066 $ | -115 $ (2026-12-21) | -1,934 $ | [detail](tendance/robot/TABLEAU_DE_BORD.md) |
 | Tendance seule | futures, 19 marches, garde la nuit | 2026-09-25 | 51,304 $ | -412 $ (2026-12-21) | +1,304 $ | [detail](tendance/robot/TABLEAU_DE_BORD.md) |
 | Version 7 | 5 actions technologie par mois, 50 % investi | 2026-09-29 | 41,096 $ | -81 $ (2026-12-21) | -8,904 $ | [detail](version7/robot/TABLEAU_DE_BORD.md) |
-| Zone de bruit + challenge Phidias 50K | Nasdaq MNQ, intraday | 2026-09-28 | 51,216 $ (finance n°2) | +0 $ (2026-12-21) | +3,253 $ | [detail](zone/robot/TABLEAU_DE_BORD.md) |
+| Zone de bruit + challenge Phidias 50K | Nasdaq MNQ, intraday | 2026-09-28 | 51,096 $ (finance n°2) | -120 $ (2026-12-22) | +3,133 $ | [detail](zone/robot/TABLEAU_DE_BORD.md) |
 
 ## Resultat de chaque jour ($)
 
 | Date | Melange tendance + achat | Tendance seule | Version 7 | Zone de bruit + challenge Phidias 50K |
 |---|---|---|---|---|
+| 2026-12-22 |  |  |  | -120 |
 | 2026-12-21 | -115 | -412 | -81 | +0 |
 | 2026-12-18 | +75 | +268 | +383 | +466 |
 | 2026-12-17 | -124 | -637 | +629 | +897 |
@@ -27,7 +28,6 @@ Chaque robot suit un compte **virtuel** de 50 000 $ : aucun ordre reel, aucun ar
 | 2026-12-04 | -22 | -15 | -479 | +8 |
 | 2026-12-03 | +36 | +140 | +236 | +2 |
 | 2026-12-02 | +29 | -41 | +39 | +0 |
-| 2026-12-01 | +21 | +225 | +50 | +0 |
 
 Pour juger un robot, il faut plusieurs mois : des jours et des semaines negatifs sont normaux. Le detail de chaque robot compare son resultat a ce que donnait son historique.
 
