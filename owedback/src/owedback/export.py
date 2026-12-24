@@ -14,6 +14,7 @@ from pathlib import Path
 from . import books, db, explain
 from .disputes import code_of
 from .i18n import translate
+from .model import load
 from .money import from_micros, plain
 
 _NUMBER = re.compile(r"^-?\d+(?:[.,]\d+)?$")
@@ -41,12 +42,13 @@ def _cell(value: object, french: bool) -> str:
 
 
 def payments(con: sqlite3.Connection, rows: list[sqlite3.Row], locale: str) -> bytes:
-    """Invoices ready to pay, with the account that was used before."""
+    """Invoices ready to pay. Only an account that was already trusted is written, never one that has just appeared."""
     header = ["Due date", "Supplier", "Invoice number", "Invoice date", "Amount to pay", "Currency", "Account number"]
     lines = []
     for r in rows:
-        account = db.one(con, "SELECT iban FROM supplier_ibans WHERE supplier_id = ? ORDER BY created_at DESC LIMIT 1", r["supplier_id"])
-        lines.append((r["due_date"], r["supplier"], r["number"], r["issue_date"], from_micros(r["payable"] if r["payable"] is not None else r["gross_total"]), r["currency"], account["iban"] if account else ""))
+        trusted = [a["iban"] for a in db.every(con, "SELECT iban FROM supplier_ibans WHERE supplier_id = ? ORDER BY created_at DESC, rowid DESC", r["supplier_id"])]
+        account = next((a for a in load(r["data"]).ibans if a in trusted), trusted[0] if trusted else "")
+        lines.append((r["due_date"], r["supplier"], r["number"], r["issue_date"], from_micros(r["payable"] if r["payable"] is not None else r["gross_total"]), r["currency"], account))
     return table(header, lines, locale)
 
 

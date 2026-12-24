@@ -33,7 +33,7 @@ def kind_of(data: bytes, filename: str = "") -> str:
         return "p7m"
     if data.startswith((b"PK\x03\x04", b"\xd0\xcf\x11\xe0")):
         return "office"
-    if b"\x00" not in data[:4096] and (b"," in head or b";" in head or b"\t" in head):
+    if b"\x00" not in data[:4096] and any(mark in head.partition(b"\n")[0] for mark in (b",", b";", b"\t", b"|")):
         return "csv"
     return "unknown"
 
@@ -62,5 +62,11 @@ def read(data: bytes, filename: str = "", own: tuple[str, ...] = ()) -> list[Inv
     if kind == "csv":
         from .csvfile import read as read_csv
 
-        return read_csv(data)
+        try:
+            return read_csv(data)
+        except ReadError as problem:
+            # Any sentence with a comma looks like a table: without one single column we know, it is just a text
+            if problem.code == "csv_columns" and problem.detail.count(",") == 4 and not filename.lower().endswith((".csv", ".tsv")):
+                raise ReadError("unknown_format") from None
+            raise
     raise ReadError({"p7m": "signed_p7m", "office": "office_file", "png": "picture", "jpeg": "picture", "webp": "picture"}.get(kind, "unknown_format"))

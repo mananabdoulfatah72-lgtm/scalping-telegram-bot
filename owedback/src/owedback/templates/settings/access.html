@@ -2,7 +2,7 @@
 {% block title %}{{ t('Access') }} · {{ ws.name }}{% endblock %}
 {% block main %}
 {% include 'settings/_tabs.html' %}
-{% if token %}<div class="flash"><p>{{ t('Copy this token now: it is shown once.') }}</p><div class="copy-once"><input readonly value="{{ token }}" aria-label="{{ t('Access token') }}" data-copy-source><button class="button plain js-only" type="button" data-copy="{{ t('Copied') }}">{{ t('Copy') }}</button></div></div>{% endif %}
+{% if token %}<div class="flash" data-address="{{ url_for('access') }}"><p>{{ t('Copy this token now: it is shown once.') }}</p><div class="copy-once"><input readonly value="{{ token }}" aria-label="{{ t('Access token') }}" data-copy-source><button class="button plain js-only" type="button" data-copy="{{ t('Copied') }}">{{ t('Copy') }}</button></div></div>{% endif %}
 <div class="cols"><section class="block"><p class="soft">{{ t('A token lets other software add invoices and read what was found.') }} <a href="{{ url_for('developers', lang=locale) }}">{{ t('How to use it') }}</a></p>
 <ul class="panel list">{% for r in rows %}<li><span class="who">{{ r.name }}</span><span class="why"><code>{{ r.prefix }}…</code> {{ t('used on {day}', day=r.last_used_at | day) if r.last_used_at else t('never used') }}</span><span class="value">{% if can('owner') %}{{ ui.act(url_for('drop_token', token_id=r.id), t('Delete'), confirm=t('Delete this token? The software that uses it will be refused at once.')) }}{% endif %}</span></li>{% else %}<li><span class="why">{{ t('No token.') }}</span></li>{% endfor %}</ul></section>
 {% if not allowed %}<p class="panel pad">{{ t('Access by other software is part of the Pro and Firm plans.') }} <a href="{{ url_for('plan') }}">{{ t('Plan') }}</a></p>

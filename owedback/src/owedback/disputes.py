@@ -109,7 +109,7 @@ def message(con: sqlite3.Connection, ws: sqlite3.Row, row: sqlite3.Row, language
     deadline = working_days(today(), ws["follow_days"])
     signature, ours = ws["signature"], code_of(row)
     if row["status"] == "draft":
-        return letters.claim(some, language, deadline, signature, ours, payment or ws["payment"])
+        return letters.claim(some, language, deadline, signature, ours, payment or row["payment"] or ws["payment"])
     credit = db.one(
         con, "SELECT i.number, i.issue_date FROM dispute_events e JOIN invoices i ON i.id = e.invoice_id WHERE e.dispute_id = ? AND e.kind = 'credit' ORDER BY e.id DESC LIMIT 1", row["id"]
     )
@@ -126,6 +126,14 @@ def _event(con: sqlite3.Connection, dispute_id: int, user_id: int | None, kind: 
         con, "dispute_events", dispute_id=dispute_id, kind=kind, day=(day or today()).isoformat(), amount=micros(amount), invoice_id=invoice_id, text=text.strip()[:6000],
         user_id=user_id, created_at=now(),
     )
+
+
+def write_in(con: sqlite3.Connection, ws: sqlite3.Row, dispute_id: int, language: str, payment: str) -> None:
+    """The language of the message and what it says about the payment, kept until it leaves."""
+    row = dispute_row(con, ws, dispute_id)
+    if row["status"] in CLOSED:
+        raise Refused("already_closed")
+    db.change(con, "disputes", dispute_id, language=language if language in letters.LANGUAGES else row["language"], payment=payment if payment in letters.PAYMENT else row["payment"])
 
 
 def mark_sent(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, dispute_id: int, text: str, language: str = "", day: date | None = None) -> None:

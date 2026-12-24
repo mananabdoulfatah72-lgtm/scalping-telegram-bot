@@ -2,7 +2,7 @@
 {% block title %}{{ t('Team') }} · {{ ws.name }}{% endblock %}
 {% block main %}
 {% include 'settings/_tabs.html' %}
-{% if link %}<div class="flash"><p>{{ t('Send this link to {email} yourself. It is shown once and works for seven days, for this address only.', email=invited) }}</p><div class="copy-once"><input readonly value="{{ link }}" aria-label="{{ t('Invitation link') }}" data-copy-source><button class="button plain js-only" type="button" data-copy="{{ t('Copied') }}">{{ t('Copy') }}</button></div></div>{% endif %}
+{% if link %}<div class="flash" data-address="{{ url_for('team') }}"><p>{{ t('Send this link to {email} yourself. It is shown once and works for seven days, for this address only.', email=invited) }}</p><div class="copy-once"><input readonly value="{{ link }}" aria-label="{{ t('Invitation link') }}" data-copy-source><button class="button plain js-only" type="button" data-copy="{{ t('Copied') }}">{{ t('Copy') }}</button></div></div>{% endif %}
 <div class="cols">
 <section class="block"><div class="panel scroll"><table class="data stack"><thead><tr><th>{{ t('Person') }}</th><th>{{ t('Role') }}</th><th></th></tr></thead><tbody>
 {% for m in members %}<tr><td>{{ m.name or (t('Visitor') if ws.is_demo else m.email) }}{% if m.name and not ws.is_demo %}<span class="why">{{ m.email }}</span>{% endif %}</td>

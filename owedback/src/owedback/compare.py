@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from .checks import Finding, Header, Memory, Past, Rules, charge_key, check, content, discount_rate, unit_price
-from .matching import alike, keys, name_key, pack
+from .matching import alike, keys, name_key, pack, same_company, tax_id
 from .model import Invoice, Line
 from .money import ZERO
 
@@ -25,8 +25,15 @@ def compare(before: Invoice, after: Invoice) -> tuple[list[Finding], int]:
             continue
         listed = old.list_price if old.list_price is not None else old.unit_price if discount_rate(old) else None
         memory.lines[position] = [Past(before.issue_date or date.min, before.number, 0, old.quantity, price, old.unit, listed, old.vat_rate, old.description)]
-    found = check(after, memory, Rules(charge_after=1))
+    found = check(after, memory, Rules())
     return [f for f in found if f.code != "quantity_unusual"], len(pairs)
+
+
+def same_supplier(one: Invoice, two: Invoice) -> bool:
+    """False only when both pages say who they come from and it is not the same company."""
+    if one.seller.vat_id and two.seller.vat_id:
+        return tax_id(one.seller.vat_id) == tax_id(two.seller.vat_id)
+    return not (one.seller.name and two.seller.name) or same_company(one.seller.name, two.seller.name)
 
 
 def in_order(one: Invoice, two: Invoice) -> tuple[Invoice, Invoice]:

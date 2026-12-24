@@ -106,10 +106,11 @@ FILES = {
     "broken_xml": "This XML file is damaged.",
     "doctype_refused": "This XML file contains instructions that invoices never need. It was refused for safety.",
     "broken_csv": "This CSV file is damaged.",
-    "csv_columns": "Some columns were not found: {detail}. Needed: supplier, invoice number, description, quantity and price.",
+    "csv_columns": "This file has no column for: {detail}. Its first row must name the columns, with one invoice line on each row below.",
     "no_invoice": "No invoice was found in this file.",
     "ai_failed": "The AI could not read this file. You can type the invoice in.",
 }
+COLUMNS = {"supplier": "the supplier", "number": "the invoice number", "description": "the item", "quantity": "the quantity", "price": "the price"}
 _PRICES = {"price_up", "price_over_agreed", "price_creep", "discount_lost", "pack_shrunk", "price_quoted"}
 
 
@@ -119,6 +120,8 @@ def title(code: str, locale: str) -> str:
 
 def file_error(code: str, detail: str, locale: str) -> str:
     text = FILES.get(code, FILES["unknown_format"])
+    if code == "csv_columns":
+        detail = ", ".join(translate(COLUMNS[name], locale) for name in detail.split(", ") if name in COLUMNS)
     return translate(text, locale, detail=detail) if "{detail}" in text else translate(text, locale)
 
 

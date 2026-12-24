@@ -66,7 +66,8 @@ def read(data: bytes) -> list[Invoice]:
     seen = set(fields) - {None}
     missing = [f for f in ("supplier", "number", "description", "quantity") if f not in seen]
     if missing or not seen & {"price", "net"}:
-        raise ReadError("csv_columns", ", ".join(missing or ["price"]))
+        missing += ["price"] * (not seen & {"price", "net"})
+        raise ReadError("csv_columns", ", ".join(missing))
     grouped: OrderedDict[tuple[str, str], list[dict[str, str]]] = OrderedDict()
     try:
         for count, row in enumerate(rows):

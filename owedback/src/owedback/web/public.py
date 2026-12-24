@@ -101,7 +101,10 @@ def compare_page() -> object:
     if errors:
         return render_template("compare.html", errors=errors), 422
     before, after = compare.in_order(*invoices)
-    found, _ = compare.compare(before, after)
+    found, same = compare.compare(before, after)
+    if not same and not compare.same_supplier(before, after):
+        errors["two"] = say("These invoices come from two suppliers, {one} and {two}. Give two invoices of the same one.", one=before.seller.name, two=after.seller.name)
+        return render_template("compare.html", errors=errors), 422
     return _result(before, after, found, False)
 
 

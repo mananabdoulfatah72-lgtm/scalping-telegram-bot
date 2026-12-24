@@ -389,16 +389,15 @@ def new_dispute(ws: sqlite3.Row) -> object:
 def dispute(ws: sqlite3.Row, dispute_id: int) -> object:
     row = disputes.dispute_row(con(), ws, dispute_id)
     problems = disputes.problems(con(), dispute_id)
-    language, payment = request.args.get("language", ""), request.args.get("payment", "")
     open_now = row["status"] in disputes.OPEN
-    message = disputes.message(con(), ws, row, language, payment) if open_now else None
+    message = disputes.message(con(), ws, row) if open_now else None
     kinds = [r["code"] for r in problems]
     texts = {r["id"]: explain.what(r["code"], db.unpack(r["facts"]), r["currency"], locale(), from_micros(r["quantity"]), r["unit"] or "") for r in problems}
     credits_ = disputes.credit_notes(con(), ws, row) if open_now else []
     numbers = list(dict.fromkeys((r["invoice_id"], r["number"]) for r in problems))
     ready = bool((ws["endpoint"] or any(load(books.invoice_row(con(), ws, i)["data"]).buyer.endpoint for i, _ in numbers[:1])) and row["supplier_endpoint"])
     return render_template(
-        "dispute.html", row=row, problems=problems, texts=texts, message=message, language=language if language in letters.LANGUAGES else row["language"], payment=payment or ws["payment"],
+        "dispute.html", row=row, problems=problems, texts=texts, message=message, language=row["language"], payment=row["payment"] or ws["payment"],
         events=disputes.events(con(), dispute_id), missing=disputes.missing(row), credits=[(c, disputes.quotes(con(), c, dispute_id)) for c in credits_], open_now=open_now,
         french=codes.french(kinds), peppol=codes.reasons(kinds), action=codes.action(kinds, any(r["paid_at"] for r in problems)), FRENCH=codes.FRENCH_REASONS, PEPPOL=codes.PEPPOL_REASONS,
         ACTIONS=codes.PEPPOL_ACTIONS, numbers=numbers, network=ready, mailto=_mailto(row["email"], message) if message else "", prices=any(codes.PROBLEMS[k].price for k in kinds),
@@ -414,7 +413,12 @@ def _mailto(address: str, message: letters.Message) -> str:
 def dispute_action(ws: sqlite3.Row, dispute_id: int, action: str) -> Response:
     form, here = request.form, url_for("dispute", dispute_id=dispute_id)
     text = form.get("text", "")
-    if action == "sent":
+    if action == "words":
+        disputes.write_in(con(), ws, dispute_id, form.get("language", ""), form.get("payment", ""))
+    elif action == "sent":
+        if "email" in form:
+            address = form["email"].strip()
+            db.change(con(), "suppliers", disputes.dispute_row(con(), ws, dispute_id)["supplier_id"], email=accounts.clean_email(address) if address else "")
         disputes.mark_sent(con(), ws, me(), dispute_id, text, form.get("language", ""), parse(form.get("day")))
         note("Noted. We will remind you if the supplier does not answer.")
     elif action == "promise":
@@ -438,10 +442,6 @@ def dispute_action(ws: sqlite3.Row, dispute_id: int, action: str) -> Response:
         disputes.cancel(con(), ws, me(), dispute_id)
         note("The draft was cancelled. Its problems are open again.")
         return redirect(url_for("dispute_list"), 303)
-    elif action == "email":
-        row = disputes.dispute_row(con(), ws, dispute_id)
-        address = form.get("email", "").strip()
-        db.change(con(), "suppliers", row["supplier_id"], email=accounts.clean_email(address) if address else "")
     return redirect(here, 303)
 
 
@@ -585,7 +585,7 @@ def register(app: Flask) -> None:
     add("/app/disputes", "dispute_list", dispute_list)
     add("/app/disputes/new", "new_dispute", new_dispute, methods=both)
     add("/app/disputes/<int:dispute_id>", "dispute", dispute)
-    add("/app/disputes/<int:dispute_id>/<any(sent,promise,note,postpone,credit,refund,undo,close,cancel,email):action>", "dispute_action", dispute_action, methods=post)
+    add("/app/disputes/<int:dispute_id>/<any(words,sent,promise,note,postpone,credit,refund,undo,close,cancel):action>", "dispute_action", dispute_action, methods=post)
     add("/app/disputes/<int:dispute_id>/response-<int:invoice_id>.xml", "dispute_file", dispute_file)
     add("/app/suppliers", "suppliers", suppliers)
     add("/app/suppliers/<int:supplier_id>", "supplier", supplier)

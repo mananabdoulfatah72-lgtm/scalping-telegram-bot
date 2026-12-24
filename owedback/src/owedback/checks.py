@@ -68,7 +68,7 @@ class Rules:
     tolerance: Decimal = Decimal(1)  # percent
     smallest: Decimal = Decimal(1)  # currency units on the whole line
     creep: Decimal = Decimal(5)  # percent over a year
-    charge_after: int = 2  # invoices seen before a charge can be called new
+    charge_after: int = 1  # invoices seen before a charge can be called new
 
 
 @dataclass(slots=True)

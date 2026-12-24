@@ -207,13 +207,22 @@ _NAMES = {
     "power": ("Electricity, fixed monthly plan", "Électricité, forfait mensuel"), "service": ("Cold room maintenance", "Entretien de la chambre froide"),
     "green": ("Environment fee", "Participation environnement"), "seal": ("Door seal, 2 m", "Joint de porte, 2 m"),
 }
-MILL, DRINKS = ("Northfield Mill (sample)", "FR00999999901"), ("Halden Drinks (sample)", "FR00999999902")
-PACK, POWER, COLD = ("Brisk Packaging (sample)", "FR00999999903"), ("Lumen Power (sample)", "FR00999999904"), ("Coldwell Service (sample)", "FR00999999905")
+_SELLERS = {  # invented, with VAT numbers no country gives
+    "mill": ("Northfield Mill (sample)", "Moulin de Nordval (exemple)", "FR00999999901"), "drinks": ("Halden Drinks (sample)", "Boissons Haldène (exemple)", "FR00999999902"),
+    "pack": ("Brisk Packaging (sample)", "Emballages Briskel (exemple)", "FR00999999903"), "power": ("Lumen Power (sample)", "Énergie Lumenval (exemple)", "FR00999999904"),
+    "cold": ("Coldwell Service (sample)", "Froid Valgivre (exemple)", "FR00999999905"),
+}
 FOOD = D("5.5")
 
 
 def name(key: str, language: str, **values: object) -> str:
     return _NAMES[key][language == "fr"].format(**values)
+
+
+def seller(key: str, language: str) -> tuple[str, str]:
+    """Its name and its VAT number."""
+    english, french, vat_id = _SELLERS[key]
+    return french if language == "fr" else english, vat_id
 
 
 def month(count: int, day: int = 5) -> date:
@@ -225,13 +234,13 @@ def pair(language: str = "en") -> tuple[Sample, Sample]:
     """Two invoices of the same supplier, one month apart: the free comparison and the front page use them."""
     say = lambda key, **values: name(key, language, **values)  # noqa: E731
     before = Sample(
-        *MILL, f"NM-{month(2):%y%m}-041", month(2),
+        *seller("mill", language), f"NM-{month(2):%y%m}-041", month(2),
         [Sale("FL25", say("flour"), D(10), D("18.00"), vat=FOOD), Sale("BT10", say("butter"), D(3), D("71.50"), vat=FOOD), Sale("PS12", say("passata", size=700), D(5), D("14.40"), vat=FOOD),
          Sale("YS01", say("yeast"), D(4), D("6.20"), vat=FOOD)],
         language,
     )
     after = Sample(
-        *MILL, f"NM-{month(1):%y%m}-107", month(1),
+        *seller("mill", language), f"NM-{month(1):%y%m}-107", month(1),
         [Sale("FL25", say("flour"), D(10), D("19.80"), vat=FOOD), Sale("BT10", say("butter"), D(3), D("71.50"), vat=FOOD), Sale("PS12", say("passata", size=640), D(5), D("14.40"), vat=FOOD),
          Sale("YS01", say("yeast"), D(4), D("6.20"), net=D("28.40"), vat=FOOD), Sale("FUEL", say("fuel"), D(1), D("6.50"))],
         language,

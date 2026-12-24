@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import accounts, books, db, disputes, samples
 from .dates import later, today
-from .samples import COLD, DRINKS, FOOD, MILL, PACK, POWER, Sale, Sample
+from .samples import FOOD, Sale, Sample, seller
 
 HOURS = 24
 MILL_IBAN, POWER_IBAN, POWER_NEW_IBAN = "FR7630006000011234567890189", "DE89370400440532013000", "NL91ABNA0417164300"
@@ -53,7 +53,7 @@ def fill(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int, root: Path, loc
     butter = disputes.open_dispute(con, ws, user_id, [finding(ids["mill-4"], "price_up")])
     send(butter, _day(4) + timedelta(days=2))
     credit = Sample(
-        *MILL, f"NM-{_day(3):%y%m}-C09", _day(4) + timedelta(days=11), [Sale("BT10", samples.name("butter", language), D(3), D("6.80"), vat=FOOD)], language, credit=True,
+        *seller("mill", language), f"NM-{_day(3):%y%m}-C09", _day(4) + timedelta(days=11), [Sale("BT10", samples.name("butter", language), D(3), D("6.80"), vat=FOOD)], language, credit=True,
         about=("Avoir sur la facture " if language == "fr" else "Credit for invoice ") + _number("NM", 4, 41),
     )
     put(credit, "pdf")
@@ -79,7 +79,7 @@ def _number(letters: str, count: int, number: int) -> str:
 
 def _history(language: str) -> Iterator[tuple[str, Sample, str]]:
     say = lambda key, **values: samples.name(key, language, **values)  # noqa: E731
-    mail = "accounts@northfield-mill.example"
+    mail = "compta@nordval.example" if language == "fr" else "accounts@northfield-mill.example"
     for k in range(8, -1, -1):
         flour = D("17.60") if k > 6 else D("18.00") if k > 1 else D("19.80")
         butter, size = D("74.80") if k == 4 else D("68.00"), 640 if k <= 1 else 700
@@ -87,11 +87,11 @@ def _history(language: str) -> Iterator[tuple[str, Sample, str]]:
             Sale("FL25", say("flour"), D(10 + k % 3), flour, vat=FOOD), Sale("BT10", say("butter"), D(3), butter, vat=FOOD),
             Sale("PS12", say("passata", size=size), D(5 + k % 2), D("14.40"), vat=FOOD), Sale("YS01", say("yeast"), D(4), D("6.20"), vat=FOOD),
         ]
-        yield f"mill-{k}", Sample(*MILL, _number("NM", k, 41), _day(k), sales, language, MILL_IBAN, email=mail), "xml"
+        yield f"mill-{k}", Sample(*seller("mill", language), _number("NM", k, 41), _day(k), sales, language, MILL_IBAN, email=mail), "xml"
     for k in range(8, -1, -1):
         cola = D("14.10") + D("0.13") * (8 - k)
         sales = [Sale("CO33", say("cola"), D(12 + k % 4), cola, vat=FOOD), Sale("WA50", say("water"), D(10), D("6.90"), vat=FOOD), Sale("OJ06", say("juice"), D(4), D("11.60"), vat=FOOD)]
-        order = Sample(*DRINKS, _number("HD", k, 388), _day(k, 4), sales, language, email="billing@halden-drinks.example")
+        order = Sample(*seller("drinks", language), _number("HD", k, 388), _day(k, 4), sales, language, email="compta@haldene.example" if language == "fr" else "billing@halden-drinks.example")
         yield f"drinks-{k}", order, "xml"
         if k == 1:
             yield "drinks-twice", replace(order), "pdf"
@@ -99,9 +99,9 @@ def _history(language: str) -> Iterator[tuple[str, Sample, str]]:
         sales = [Sale("BG1K", say("bags"), D(4), D("46.00"), discount=D(5) if k == 0 else D(10)), Sale("CB10", say("boxes"), D(6), D("21.50")), Sale("FF30", say("film"), D(2 + k % 2), D("9.80"))]
         if k == 0:
             sales.append(Sale("ENV", say("green"), D(1), D("9.50")))
-        yield f"pack-{k}", Sample(*PACK, _number("BP", k, 117), _day(k, 2), sales, language, email="hello@brisk-packaging.example"), "xml"
+        yield f"pack-{k}", Sample(*seller("pack", language), _number("BP", k, 117), _day(k, 2), sales, language, email="contact@briskel.example" if language == "fr" else "hello@brisk-packaging.example"), "xml"
     for k in range(4, -1, -1):
         sales = [Sale("", say("power"), D(1), D("264.00"))]
-        yield f"power-{k}", Sample(*POWER, _number("LP", k, 902), _day(k, 1), sales, language, POWER_NEW_IBAN if k == 0 else POWER_IBAN), "xml"
+        yield f"power-{k}", Sample(*seller("power", language), _number("LP", k, 902), _day(k, 1), sales, language, POWER_NEW_IBAN if k == 0 else POWER_IBAN), "xml"
     sales = [Sale("CR-24", say("service"), D(1), D("180.00")), Sale("SEAL", say("seal"), D(2), D("34.50"))]
-    yield "cold", Sample(*COLD, _number("CS", 0, 55), _day(0, -3), sales, language, printed_total=D("321.00")), "pdf"
+    yield "cold", Sample(*seller("cold", language), _number("CS", 0, 55), _day(0, -3), sales, language, printed_total=D("321.00")), "pdf"

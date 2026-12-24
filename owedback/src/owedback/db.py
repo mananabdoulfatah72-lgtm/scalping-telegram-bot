@@ -85,7 +85,7 @@ CREATE INDEX findings_dispute ON findings (dispute_id);
 CREATE TABLE disputes (
     id INTEGER PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspaces ON DELETE CASCADE, supplier_id INTEGER NOT NULL REFERENCES suppliers,
     number INTEGER NOT NULL, status TEXT NOT NULL CHECK (status IN ('draft', 'waiting', 'promised', 'recovered', 'partial', 'refused', 'dropped')),
-    language TEXT NOT NULL, currency TEXT NOT NULL, claimed INTEGER NOT NULL DEFAULT 0, recovered INTEGER NOT NULL DEFAULT 0, sent_on TEXT, next_on TEXT,
+    language TEXT NOT NULL, payment TEXT NOT NULL DEFAULT '', currency TEXT NOT NULL, claimed INTEGER NOT NULL DEFAULT 0, recovered INTEGER NOT NULL DEFAULT 0, sent_on TEXT, next_on TEXT,
     reminders INTEGER NOT NULL DEFAULT 0, closed_on TEXT, created_by INTEGER REFERENCES users ON DELETE SET NULL, created_at TEXT NOT NULL,
     UNIQUE (workspace_id, number));
 CREATE INDEX disputes_supplier ON disputes (supplier_id);

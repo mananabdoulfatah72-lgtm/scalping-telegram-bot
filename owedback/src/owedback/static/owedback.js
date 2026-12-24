@@ -26,6 +26,9 @@ document.addEventListener("DOMContentLoaded", () => {
   lines();
   report();
   countries();
+  // A page that shows something once: refreshing it must not create a second one
+  const once = one("[data-address]");
+  if (once) history.replaceState(null, "", once.dataset.address);
   for (const button of all("[data-print]")) button.addEventListener("click", () => window.print());
 });
 
@@ -66,8 +69,12 @@ function forms() {
   document.addEventListener("submit", (event) => {
     const form = event.target;
     if (event.defaultPrevented) return;
-    if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+    // Leaving a message somebody has rewritten is asked twice, like any other loss
+    const text = form.matches("[data-letter]") ? null : one("[data-letter] textarea");
+    const question = form.dataset.confirm || (text && text.value !== text.defaultValue ? text.form.dataset.unsaved : "");
+    if (question && !window.confirm(question)) {
       event.preventDefault();
+      if ("submitOnChange" in form.dataset) form.reset();
       return;
     }
     if (form.method !== "post") return;
@@ -241,6 +248,7 @@ function letter() {
   const form = one("[data-letter]");
   if (!form) return;
   const link = one("[data-mailto]", form);
+  const to = one("[data-to]", form);
   const subject = one("[data-subject]", form);
   const body = one("[data-body]", form);
   const long = one("[data-long]", form);
@@ -249,7 +257,7 @@ function letter() {
     body.style.height = `${body.scrollHeight + 4}px`;
   };
   // Windows opens no address longer than about 2,000 characters: beyond, the text is copied instead
-  const build = (text) => `mailto:${encodeURIComponent(link.dataset.mailto).replaceAll("%40", "@")}?subject=${encodeURIComponent(subject.value)}${text ? `&body=${encodeURIComponent(text)}` : ""}`;
+  const build = (text) => `mailto:${encodeURIComponent(to.value.trim()).replaceAll("%40", "@")}?subject=${encodeURIComponent(subject.value)}${text ? `&body=${encodeURIComponent(text)}` : ""}`;
   const update = () => {
     const full = build(body.value.replaceAll("\n", "\r\n"));
     const fits = full.length < 1950;
@@ -261,7 +269,7 @@ function letter() {
     copy(body.value);
     long.hidden = false;
   });
-  for (const field of [subject, body]) field.addEventListener("input", update);
+  for (const field of [to, subject, body]) field.addEventListener("input", update);
   body.addEventListener("input", grow);
   update();
   grow();
