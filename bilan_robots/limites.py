@@ -23,7 +23,7 @@ def minutes(chemin):
 
 
 def preparer(px, trades, ref, point, frais, prix_du_robot=True):
-    """Les trades mis bout a bout : pour chaque minute vecue, gain au mieux, au pire et a l'ouverture, en dollars d'aujourd'hui."""
+    """Les trades mis bout a bout : pour chaque minute vecue, gain au mieux, au pire et a l'ouverture, en dollars d'aujourd'hui (ref None : vrais dollars du jour)."""
     mieux, pire, ouv, bord, gains, jours = [], [], [], [0], [], []
     for t in trades:
         d = px.get(t["jour"])
@@ -35,7 +35,7 @@ def preparer(px, trades, ref, point, frais, prix_du_robot=True):
         fin = b if b >= 385 or abs(d[b, 0] - x) < 1e-9 else b + 1
         w = d[a:min(fin, N)]; w = w[~np.isnan(w[:, 0])]
         if not len(w): w = np.full((1, 4), e)
-        v = lambda p: point * ref * s * (p - e) / e - frais
+        v = lambda p: point * (ref or e) * s * (p - e) / e - frais
         mieux.append(v(w[:, 1] if s > 0 else w[:, 2])); pire.append(v(w[:, 2] if s > 0 else w[:, 1])); ouv.append(v(w[:, 0]))
         bord.append(bord[-1] + len(w)); gains.append(v(x)); jours.append(t["jour"])
     J = sorted(set(jours)); rang = np.searchsorted(J, jours); dates = [datetime.date.fromisoformat(j) for j in J]

@@ -80,6 +80,35 @@ marché. Mais il ne gagne presque plus rien depuis 2023 : +190 $ par an.
 
 **Ce qui n'est pas compté :** un glissement plus fort que 1 point pendant une annonce, une coupure du robot, les retraits d'argent.
 
+## Dans un challenge de 30 jours, avec un arrêt décidé le soir (ajouté après les premiers résultats)
+
+Certaines firmes ferment le challenge au bout de 30 jours. Et le robot n'a pas de réglage pour s'arrêter près du plancher.
+`soir.py` mesure donc une règle qu'on peut appliquer à la main : **le soir, si la marge avant le plancher est plus petite que la
+limite du jour plus 200 $, on ne relance plus le robot.** Une journée entière de perte tient ainsi toujours dans la marge.
+Un compte réussi s'arrête à 53 050 $, comme avec le réglage « Objectif » du robot.
+
+Un départ à chaque séance de 2011 à 2026 (3 851 départs), plancher recalculé le soir :
+
+| 1 MNQ | 30 jours : réussi | Perdu | Arrêté | Pas fini | Six mois : réussi | Perdu | Arrêté |
+|---|---|---|---|---|---|---|---|
+| Sans limite | 20 % | 25 % | 0 % | 55 % | 45 % | 55 % | 0 % |
+| 300 $ par jour | 12 % | 13 % | 0 % | 74 % | 42 % | 53 % | 0 % |
+| 500 $ par jour | 18 % | 18 % | 0 % | 64 % | 47 % | 51 % | 0 % |
+| 300 $ par jour, arrêt du soir sous 500 $ | 12 % | 0 % | 21 % | 66 % | 39 % | 0 % | 59 % |
+| 500 $ par jour, arrêt du soir sous 700 $ | 18 % | 0 % | 33 % | 49 % | 37 % | 0 % | 63 % |
+
+- **La règle du soir sauve le compte, elle ne rend pas le robot gagnant.** En 30 jours, moins d'un départ sur cinq réussit.
+- **Plancher suivi à la minute** : avec 500 $ par jour et l'arrêt sous 700 $, 17 % de réussite en 30 jours et 0,1 % de comptes
+  perdus ; 32 % de réussite en six mois.
+- **2023 à 2026 seulement**, même réglage, plancher le soir : 15 % de réussite en 30 jours, 29 % en six mois.
+- **Départ du 28 septembre 2026**, en vrais dollars, même réglage, plancher le soir : 50 146 $ après 30 jours, donc pas fini.
+  Sans délai, les 3 000 $ sont atteints le 5 novembre.
+- Ces réglages ont été comparés après avoir vu les deux périodes : ce sont des mesures, pas une preuve pour la suite.
+- Le robot ne pose pas de stop chez le courtier : si l'ordinateur, la plateforme ou la connexion s'arrête, aucune limite ne marche.
+
+**Contrôle.** Un second programme, écrit autrement, donne les mêmes parts sur les 862 départs de 2023 à 2026. Le même calcul refait
+avec un jour de prix de plus déplace les parts du tableau de 3 points au plus : un écart de cette taille ne veut rien dire.
+
 ## Refaire
 
 ```bash
