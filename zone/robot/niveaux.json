@@ -1,8 +1,8 @@
 {
- "seance": "2026-12-24",
- "jour_court": true,
- "pas_de_trade": true,
- "raison": "fete ou demi-seance",
+ "seance": "2026-12-28",
+ "jour_court": false,
+ "pas_de_trade": false,
+ "raison": "",
  "rsi2": {
   "tenu": false,
   "seance": "2026-12-23",
