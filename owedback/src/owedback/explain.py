@@ -164,3 +164,81 @@ def todo(code: str, locale: str) -> str:
 def spaced(account: str) -> str:
     """An account number in groups of four, to be read aloud."""
     return " ".join(account[k : k + 4] for k in range(0, len(account), 4))
+
+
+REFUSED = {
+    "plan_full": "Your plan covers {limit} invoices a month and they are used. Change plan in Settings, or wait for next month.",
+    "not_found": "This was not found. It may have been deleted.",
+    "already_decided": "This was already decided. The page is now up to date.",
+    "unknown_problem": "Choose a problem in the list.",
+    "choose_line": "Choose the line of the invoice.",
+    "bad_quantity": "The quantity must be between 0 and {most}.",
+    "bad_price": "This price is not possible. Enter a price above 0 and, for a quote, below the billed price.",
+    "say_what": "Write a few words first.",
+    "bad_amount": "This amount is not possible. It must be above 0 and at most what is still missing.",
+    "in_dispute": "A dispute relies on this invoice. Cancel or close the dispute first.",
+    "same_supplier": "Choose another supplier.",
+    "other_supplier": "Choose another item of the same supplier.",
+    "password_short": "The password needs at least 10 characters.",
+    "password_weak": "This password is too easy to guess. Choose another one.",
+    "bad_email": "This e-mail address is not valid.",
+    "company_missing": "Enter the name of your company.",
+    "email_taken": "An account already uses this address. Sign in instead.",
+    "plan_companies": "Your plan covers {limit} company. Change plan in Settings to add another.",
+    "bad_login": "Wrong address or wrong password.",
+    "bad_role": "Choose a role in the list.",
+    "already_member": "This person is already in your team.",
+    "plan_members": "Your plan covers {limit} people, invitations included. Change plan in Settings to add more.",
+    "link_expired": "This link is no longer valid. Ask for a new one.",
+    "other_address": "This invitation is for {email}. Sign in with that address.",
+    "last_owner": "A company needs at least one owner. Give the role to somebody else first.",
+    "plan_api": "Access by other software is part of the Pro and Firm plans.",
+    "name_missing": "Enter a name.",
+    "choose_problem": "Choose at least one problem.",
+    "one_supplier": "One dispute covers one supplier and one currency.",
+    "already_closed": "This dispute is already closed.",
+    "not_sent": "Send the first message before this step.",
+    "already_sent": "This message was already sent: the dispute can be closed, not cancelled.",
+    "bad_date": "This date is not possible.",
+    "not_a_match": "This credit note cannot be linked here: other supplier, other currency or already used.",
+    "nothing_recovered": "Nothing was recovered yet. Choose « Refused » or « Dropped ».",
+    "too_many": "Too many attempts. Try again in a few minutes.",
+    "signup_closed": "New accounts are closed on this installation.",
+    "bad_invoice": "Some fields need a correction: {fields}.",
+    "no_file": "Choose at least one file.",
+    "no_choice": "Choose at least one invoice.",
+    "billing_failed": "The payment service did not answer. Nothing was charged. Try again in a few minutes.",
+    "no_mail": "This installation cannot send e-mails.",
+    "demo_only": "Not in the demonstration. Create your own account for this.",
+    "confirm_name": "Write the exact name of the company to confirm.",
+    "confirm_email": "Write your e-mail address to confirm.",
+}
+ACTIONS = {
+    "company_created": "Company created", "settings_changed": "Settings changed", "invited": "Invitation created", "joined": "Joined the team", "role_changed": "Role changed",
+    "member_removed": "Removed from the team", "token_created": "Access token created", "token_removed": "Access token deleted", "file_read": "File read", "file_failed": "File not readable",
+    "file_removed": "File deleted", "invoice_removed": "Invoice deleted", "accepted": "Accepted", "reopened": "Reopened", "reported": "Problem added", "report_removed": "Problem removed",
+    "corrected": "Reading corrected", "typed": "Invoice typed in", "set_aside": "Set aside", "taken_back": "Taken back", "paid": "Marked as paid", "unpaid": "Marked as not paid",
+    "suppliers_merged": "Suppliers merged", "supplier_changed": "Supplier changed", "iban_removed": "Account number forgotten", "items_merged": "Items merged", "price_agreed": "Agreed price written down",
+    "price_agreement_removed": "Agreed price removed", "watch_changed": "Alert level changed", "dispute_opened": "Dispute prepared", "dispute_sent": "First message sent", "dispute_reminded": "Reminder sent",
+    "dispute_promised": "Credit note promised", "dispute_money": "Money recovered", "dispute_partial": "Dispute closed, partly recovered", "dispute_refused": "Dispute closed, refused",
+    "dispute_dropped": "Dispute dropped", "dispute_cancelled": "Draft cancelled", "credit_unlinked": "Credit unlinked", "exported": "Data exported", "plan_changed": "Plan changed",
+}
+HTTP = {
+    400: "This request was not understood.",
+    401: "You were signed out. Sign in again.",
+    403: "You do not have access to this, or the page was open for too long. Go back, reload the page and try again.",
+    404: "This page does not exist, or it was deleted.",
+    405: "This action is not possible here.",
+    413: "These files are too large. Send at most 64 MB at once.",
+    429: "Too many attempts. Try again in a few minutes.",
+}
+
+
+def refused(code: str, facts: dict[str, object], locale: str) -> str:
+    text = translate(REFUSED.get(code, "This action was refused."), locale)
+    values = {"limit": "", "most": "", "email": "", "fields": "", **facts}
+    return text.format(**values)
+
+
+def http_error(code: int, locale: str) -> str:
+    return translate(HTTP.get(code, "Something went wrong on our side. The problem was recorded. Try again in a moment."), locale)

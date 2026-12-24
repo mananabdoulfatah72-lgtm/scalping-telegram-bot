@@ -1,0 +1,20 @@
+{% extends 'public.html' %}
+{% block title %}{{ t('Compare two supplier invoices, free') }} · Owedback{% endblock %}
+{% block description %}{{ t('Give two invoices of the same supplier. See at once which prices, packs, discounts or charges changed. No account, nothing is kept.') }}{% endblock %}
+{% block main %}
+<div class="wide">
+  <div class="hero"><h1>{{ t('Compare two invoices of the same supplier') }}</h1><p>{{ t('Give two invoices of the same supplier. See at once which prices, packs, discounts or charges changed. No account, nothing is kept.') }}</p></div>
+  <form method="post" enctype="multipart/form-data" data-busy="{{ t('Comparing…') }}">{{ ui.token() if user }}
+    <div class="pick">
+      {% for name, label in [('one', 'One invoice'), ('two', 'Another one, older or newer')] %}
+      <div class="drop"><label for="{{ name }}">{{ t(label) }}</label><input type="file" id="{{ name }}" name="{{ name }}" accept=".pdf,.xml,.csv,.txt" required>{% if errors[name] %}<p class="bad small">{{ errors[name] }}</p>{% endif %}</div>
+      {% endfor %}
+    </div>
+    <p class="small muted">{{ t('PDF, electronic invoice (XML) or CSV, 15 MB at most each. The files are read in memory, then forgotten.') }}</p>
+    <div class="row"><button class="button large">{{ t('Compare') }}</button><a class="button plain large" href="{{ url_for('compare_page', lang=locale, sample=1) }}">{{ t('Try with two sample invoices') }}</a></div>
+  </form>
+  <section><p class="soft">{{ t('The samples as files:') }}
+    <a href="{{ url_for('sample_file', name=locale ~ '-1.pdf') }}">{{ t('first PDF') }}</a>, <a href="{{ url_for('sample_file', name=locale ~ '-2.pdf') }}">{{ t('second PDF') }}</a>,
+    <a href="{{ url_for('sample_file', name=locale ~ '-1.xml') }}">{{ t('first e-invoice') }}</a>, <a href="{{ url_for('sample_file', name=locale ~ '-2.xml') }}">{{ t('second e-invoice') }}</a>.</p></section>
+</div>
+{% endblock %}

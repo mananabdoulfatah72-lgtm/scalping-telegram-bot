@@ -1,0 +1,5 @@
+{% if config.operator %}
+<p>{{ t('This service is run by {operator}.', operator=config.operator) }} {{ config.operator_details }}{% if config.contact %} {{ t('Contact: {contact}.', contact=config.contact) }}{% endif %}</p>
+{% else %}
+<p class="flash error">{{ t('This installation has not declared who runs it. It is a private or test installation: do not entrust it with real invoices unless you run it yourself.') }}</p>
+{% endif %}

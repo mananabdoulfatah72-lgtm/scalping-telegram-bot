@@ -1,0 +1,19 @@
+{% import '_tools.html' as ui with context %}
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Owedback{% endblock %}</title>
+<meta name="theme-color" content="#14213d">
+<link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+<link rel="preload" href="{{ url_for('static', filename='fonts/instrument-sans-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ asset('owedback.css') }}">
+<script src="{{ asset('owedback.js') }}" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body class="{% block class %}{% endblock %}">
+<a class="skip" href="#main">{{ t('Go to the content') }}</a>
+{% block body %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,10 @@
+{% extends 'app.html' %}
+{% block title %}{{ t('Prices') }} · {{ ws.name }}{% endblock %}
+{% macro table(rows, word) %}<div class="panel scroll"><table class="data stack"><thead><tr><th>{{ t('Item') }}</th><th class="num">{{ t('First price') }}</th><th class="num">{{ t('Last price') }}</th><th class="num">{{ t('Change') }}</th><th class="num">{{ t('Quantity bought') }}</th><th class="num">{{ word }}</th></tr></thead><tbody>
+{% for h in rows %}<tr><td class="wide-cell"><a class="main-link" href="{{ url_for('item', item_id=h.item_id) }}">{{ h.name }}</a><span class="why"><a href="{{ url_for('supplier', supplier_id=h.supplier_id) }}">{{ h.supplier }}</a></span></td><td class="num off">{{ h.first | money(h.currency, true) }}</td><td class="num">{{ h.last | money(h.currency, true) }}</td><td class="num">{{ h.change | percent(true) }}</td><td class="num off">{{ h.quantity | number }}</td><td class="num"><strong>{{ (h.yearly if h.yearly > 0 else -h.yearly) | money(h.currency) }}</strong></td></tr>{% endfor %}</tbody></table></div>{% endmacro %}
+{% block main %}
+<div class="title"><div><h1>{{ t('Prices') }}</h1><p class="soft">{{ t('The cost of a change is the difference between the last and the first price, times what you bought in the period.') }}</p></div></div>
+<nav class="tabs" aria-label="{{ t('Period') }}">{% for n in (3, 6, 12, 24) %}<a href="{{ url_for('prices', months=n) }}"{% if n == months %} aria-current="page"{% endif %}>{{ t('{n} months', n=n) }}</a>{% endfor %}</nav>
+<section class="block"><header><h2>{{ t('What went up') }}</h2></header>{% if rows %}{{ table(rows, t('Extra cost')) }}{% else %}<p class="panel nothing">{{ t('No price has risen on the items you bought more than once.') }}</p>{% endif %}</section>
+{% if falls %}<section class="block"><header><h2>{{ t('What went down') }}</h2></header>{{ table(falls, t('Saved')) }}</section>{% endif %}
+{% endblock %}

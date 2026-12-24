@@ -1,3 +1,3 @@
-"""Owedback: supplier invoices checked, disputed and followed until the credit note arrives."""
+"""Owedback: supplier invoices, checked and chased."""
 
 __version__ = "0.1.0"

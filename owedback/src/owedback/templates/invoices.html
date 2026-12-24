@@ -1,0 +1,27 @@
+{% extends 'app.html' %}
+{% block title %}{{ t('Invoices') }} · {{ ws.name }}{% endblock %}
+{% block main %}
+<div class="title"><div><h1>{% if supplier %}{{ t('Invoices of {supplier}', supplier=supplier.name) }}{% else %}{{ t('Invoices') }}{% endif %}</h1>{% if room < 20 and not ws.is_demo %}<p class="soft">{{ count('{n} invoice left this month in your plan.', '{n} invoices left this month in your plan.', room) }} <a href="{{ url_for('plan') }}">{{ t('Plan') }}</a></p>{% endif %}</div>{% include '_add.html' %}</div>
+{% if can('member') %}{% include '_plain_upload.html' %}{% endif %}
+{% set keep = {'q': search or none, 'supplier': supplier.id if supplier else none, 'kind': kind or none} %}
+<nav class="tabs" aria-label="{{ t('State') }}">
+  <a href="{{ url_for('invoices', **keep) }}"{% if not state %} aria-current="page"{% endif %}>{{ t('All') }}</a>
+  {% for code in ('hold', 'check', 'disputed', 'ok', 'void') %}{% if states[code] or state == code %}<a href="{{ url_for('invoices', state=code, **keep) }}"{% if state == code %} aria-current="page"{% endif %}>{{ t(STATES[code]) }} <span class="n">{{ states[code] }}</span></a>{% endif %}{% endfor %}
+</nav>
+<form class="search" role="search"><input type="hidden" name="state" value="{{ state }}">{% if supplier %}<input type="hidden" name="supplier" value="{{ supplier.id }}">{% endif %}<label class="sr" for="q">{{ t('Search') }}</label><input id="q" type="search" name="q" value="{{ search }}" placeholder="{{ t('Supplier, number or item') }}"><button class="button plain">{{ t('Search') }}</button></form>
+<div class="panel scroll">
+{% if rows %}
+<table class="data stack">
+  <thead><tr><th>{{ t('Supplier') }}</th><th>{{ t('Number') }}</th><th>{{ t('Date') }}</th><th>{{ t('State') }}</th><th class="num">{{ t('To claim') }}</th><th class="num">{{ t('Total with VAT') }}</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td><a class="main-link" href="{{ url_for('invoice', invoice_id=r.id) }}">{{ r.supplier or t('Unknown supplier') }}</a>{% if r.codes %}<span class="why">{{ reasons(r) }}</span>{% endif %}</td>
+    <td>{{ r.number }}{% if r.kind == 'credit' %} <span class="muted small">{{ t('Credit note') | lower }}</span>{% endif %}</td><td class="nowrap">{{ r.issue_date | day }}</td>
+    <td>{% if r.kind == 'credit' and r.state == 'ok' %}<span class="state {{ 'recovered' if r.dispute_id else 'ok' }}">{{ t('Linked to a dispute') if r.dispute_id else t('Not linked') }}</span>{% else %}{{ ui.state(r.state, r.paid_at) }}{% endif %}</td>
+    <td class="num">{% if r.at_stake and r.state != 'void' %}<strong class="bad">{{ r.at_stake | money(r.currency) }}</strong>{% endif %}</td><td class="num">{% if r.kind == 'credit' %}−{% endif %}{{ r.gross_total | money(r.currency) }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="nothing">{{ t('No invoice here.') }}</p>{% endif %}
+</div>
+{% if pages > 1 %}<nav class="pager" aria-label="{{ t('Pages') }}"><span>{% if page > 1 %}<a href="{{ url_for('invoices', state=state or none, page=page - 1, **keep) }}">{{ t('More recent') }}</a>{% endif %}</span><span class="muted">{{ t('Page {page} of {pages}', page=page, pages=pages) }}</span><span>{% if page < pages %}<a href="{{ url_for('invoices', state=state or none, page=page + 1, **keep) }}">{{ t('Older') }}</a>{% endif %}</span></nav>{% endif %}
+<p class="small muted"><a href="{{ url_for('type_invoice') }}">{{ t('Type an invoice in') }}</a></p>
+{% endblock %}

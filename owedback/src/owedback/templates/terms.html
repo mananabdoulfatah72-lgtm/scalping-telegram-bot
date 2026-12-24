@@ -1,0 +1,23 @@
+{% extends 'public.html' %}
+{% block title %}{{ t('Terms') }} · Owedback{% endblock %}
+{% block main %}
+<div class="wide"><article class="text">
+  <h1>{{ t('Terms of use') }}</h1>
+  {% include '_operator.html' %}
+  <h2>{{ t('The service') }}</h2>
+  <p>{{ t('Owedback reads the invoices you add, compares them, points out differences, prepares messages and keeps track of disputes. It is made for businesses.') }}</p>
+  <h2>{{ t('What it is not') }}</h2>
+  <p>{{ t('It is not accounting, legal or tax advice. It can miss a mistake, or question a price that is right. You decide what to pay, what to claim and what to send.') }}</p>
+  <h2>{{ t('Your files') }}</h2>
+  <p>{{ t('They stay yours. You confirm that you have the right to add them. You can download or delete them at any time.') }}</p>
+  <h2>{{ t('Plans and payment') }}</h2>
+  <p>{{ t('The free plan covers {free} invoices a month. Paid plans are billed each month in advance and stop at the end of the month when you cancel. Prices are shown before VAT.', free=plans.free.invoices) }}</p>
+  <h2>{{ t('Fair use') }}</h2>
+  <p>{{ t('Do not try to reach the data of others, overload the service or use it to send unwanted messages. An account that does can be suspended after a warning, or at once if others are at risk.') }}</p>
+  <h2>{{ t('Availability and liability') }}</h2>
+  <p>{{ t('The service is provided with care but without a guarantee of result or of uninterrupted access. Liability is limited to what you paid over the last twelve months, except where the law does not allow such a limit.') }}</p>
+  <h2>{{ t('Changes and end') }}</h2>
+  <p>{{ t('You will be told at least 30 days before a change of price or of these terms. You can delete your account whenever you want.') }}</p>
+  <p class="small muted">{{ t('To be reviewed by a lawyer before the first sale: the governing law and the court depend on who runs the service.') if not config.operator }}</p>
+</article></div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'app.html' %}
+{% block title %}{{ t('Data') }} · {{ ws.name }}{% endblock %}
+{% block main %}
+{% include 'settings/_tabs.html' %}
+<div class="cols even">
+<section class="panel pad"><h2>{{ t('Download everything') }}</h2><p>{{ t('One ZIP: invoices, lines, problems, disputes, messages, suppliers and agreed prices as tables, with every original file.') }}</p><a class="button" href="{{ url_for('export_all') }}">{{ ui.icon('download') }}{{ t('Download') }}</a></section>
+<section class="panel pad"><h2>{{ t('Delete') }}</h2>
+  {% if can('owner') %}<details class="more"><summary>{{ t('Delete this company') }}</summary><form method="post" action="{{ url_for('delete_company') }}">{{ ui.token() }}<p>{{ t('Its invoices, files, disputes and history disappear at once, for everybody. Download them first if you need them.') }}</p><div class="field"><label for="confirm-company">{{ t('Write “{name}” to confirm', name=ws.name) }}</label><input id="confirm-company" name="confirm" required autocomplete="off"></div><button class="button danger">{{ t('Delete the company') }}</button></form></details>{% endif %}
+  <details class="more"><summary>{{ t('Delete my account') }}</summary><form method="post" action="{{ url_for('delete_account') }}">{{ ui.token() }}{% if alone %}<p>{{ t('You are the only owner of: {names}. Everything in it is deleted too.', names=alone | join(', ')) }}</p>{% endif %}{% if not ws.is_demo %}<div class="field"><label for="confirm-account">{{ t('Write your e-mail address to confirm') }}</label><input id="confirm-account" name="confirm" required autocomplete="off"></div>{% endif %}<button class="button danger">{{ t('Delete my account') }}</button></form></details></section>
+</div>
+<section class="block"><header><h2>{{ t('History') }}</h2></header><div class="panel scroll"><table class="data"><tbody>{% for h in history %}<tr><td class="nowrap muted">{{ h.at | day }}, {{ h.at[11:16] }} UTC</td><td>{{ t(actions.get(h.action, h.action)) }}</td><td>{{ h.detail }}</td><td class="muted">{% if not ws.is_demo %}{{ h.name or h.email or '' }}{% endif %}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

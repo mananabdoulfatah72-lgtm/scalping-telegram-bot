@@ -1,0 +1,17 @@
+{% extends 'gate.html' %}
+{% block title %}{{ t('Create an account') }} · Owedback{% endblock %}
+{% macro page_link(name, label) %}<a href="{{ url_for(name, lang=locale) }}" target="_blank">{{ label }}</a>{% endmacro %}
+{% block main %}
+<h1>{{ t('Create an account') }}</h1><p class="soft">{{ t('Free up to 10 invoices a month, no card needed.') }}</p>
+{% if not closed %}
+<form method="post" class="panel">{{ ui.token() if user }}
+  <div class="field"><label for="company">{{ t('Company') }}</label><input id="company" name="company" value="{{ form.company }}" required maxlength="120" autocomplete="organization"></div>
+  <div class="field"><label for="email">{{ t('E-mail') }}</label><input id="email" name="email" type="email" value="{{ form.email }}" required autocomplete="email"></div>
+  <div class="field"><label for="password">{{ t('Password') }}</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password"><p class="hint">{{ t('10 characters at least.') }}</p></div>
+  {% include '_company_fields.html' %}
+  <button class="button">{{ t('Create the account') }}</button>
+  <p class="small muted">{{ rich('By creating an account you accept the {terms}. See also {privacy}.', terms=page_link('terms', t('terms of use')), privacy=page_link('privacy', t('how your data is used'))) }}</p>
+</form>
+{% endif %}
+<p>{{ t('Already have an account?') }} <a href="{{ url_for('sign_in') }}">{{ t('Sign in') }}</a></p>
+{% endblock %}

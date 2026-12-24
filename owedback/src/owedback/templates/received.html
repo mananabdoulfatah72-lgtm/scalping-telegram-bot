@@ -1,0 +1,7 @@
+{% extends 'app.html' %}
+{% block title %}{{ t('Files added') }} · {{ ws.name }}{% endblock %}
+{% block main %}
+<div class="title"><h1>{{ t('Files added') }}</h1><a class="button plain" href="{{ url_for('home') }}">{{ t('Today') }}</a></div>
+<ul class="panel list">{% for r in results %}{% for i in r.invoices %}<li><a class="who" href="{{ i.url }}">{{ i.supplier }}, {{ i.number }}</a><span class="why">{% if r.again %}{{ t('Already received') }}{% else %}{{ i.problems | join(', ') or t('Nothing to report') }}{% endif %}</span><span class="value">{{ i.total }}<small>{{ r.file }}</small></span></li>{% endfor %}
+{% if r.error %}<li><span class="who">{{ r.file }}</span><span class="why bad">{{ r.error }}</span><span class="value">{% if r.type_url %}<a href="{{ r.type_url }}">{{ t('Type it in') }}</a>{% endif %}</span></li>{% endif %}{% endfor %}</ul>
+{% endblock %}

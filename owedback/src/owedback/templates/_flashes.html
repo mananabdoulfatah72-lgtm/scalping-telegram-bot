@@ -1,0 +1,1 @@
+{% for kind, text in get_flashed_messages(with_categories=true) %}<p class="flash {{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">{{ text }}</p>{% endfor %}

@@ -1,0 +1,21 @@
+{% extends 'app.html' %}
+{% block title %}{{ t('My account') }} · {{ ws.name }}{% endblock %}
+{% block main %}
+{% include 'settings/_tabs.html' %}
+<div class="cols even">
+<form method="post" class="panel pad">{{ ui.token() }}<h2>{{ t('My account') }}</h2>
+  {% if not ws.is_demo %}<p>{{ user.email }} {% if user.verified_at %}<span class="good small">{{ t('confirmed') }}</span>{% elif config.mail %}<span class="muted small">{{ t('not confirmed yet') }}</span>{% endif %}</p>{% endif %}
+  <div class="field"><label for="name">{{ t('Your name') }}</label><input id="name" name="name" value="{{ user.name }}" maxlength="80"></div>
+  <div class="field"><label for="locale">{{ t('Language') }}</label><select id="locale" name="locale">{% for code, name in LOCALES.items() %}<option value="{{ code }}"{% if code == locale %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+  <div class="field"><label class="check"><input type="checkbox" name="digest" value="1"{% if user.digest %} checked{% endif %}><span>{{ t('Send me one e-mail on working days when something must be done') }}</span></label>{% if not config.mail %}<p class="hint">{{ t('This installation cannot send e-mails.') }}</p>{% elif not user.verified_at %}<p class="hint">{{ t('It starts once your address is confirmed.') }}</p>{% endif %}</div>
+  <button class="button">{{ t('Save') }}</button>
+</form>
+{% if not ws.is_demo %}<div>
+<form method="post" action="{{ url_for('save_password') }}" class="panel pad">{{ ui.token() }}<h2>{{ t('Password') }}</h2>
+  <div class="field"><label for="old">{{ t('Current password') }}</label><input id="old" name="old" type="password" required autocomplete="current-password"></div>
+  <div class="field"><label for="password">{{ t('New password') }}</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password"></div>
+  <button class="button">{{ t('Change') }}</button></form>
+{% if config.mail and not user.verified_at %}<div class="panel pad">{{ ui.act(url_for('confirm_again'), t('Send the confirmation link again'), 'button plain') }}</div>{% endif %}
+</div>{% endif %}
+</div>
+{% endblock %}

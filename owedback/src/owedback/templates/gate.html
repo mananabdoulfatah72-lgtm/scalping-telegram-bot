@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block body %}
+<div class="gate"><header class="public-head"><a class="brand" href="{{ url_for('front', lang=locale) }}">{{ ui.logo() }}Owedback</a><nav><a href="{{ url_for('change_language', code='en' if locale == 'fr' else 'fr', next=request.full_path) }}">{{ LOCALES['en' if locale == 'fr' else 'fr'] }}</a></nav></header>
+<main class="box" id="main">{% include '_flashes.html' %}{% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}{% block main %}{% endblock %}</main></div>
+{% endblock %}

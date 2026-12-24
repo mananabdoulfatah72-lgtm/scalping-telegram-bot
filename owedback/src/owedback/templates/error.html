@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}{{ code }} · Owedback{% endblock %}
+{% block body %}
+<div class="gate"><header class="public-head"><a class="brand" href="{{ url_for('home') if user else url_for('front', lang=locale) }}">{{ ui.logo() }}Owedback</a></header>
+<main class="box" id="main"><h1>{{ t('Not possible') if code < 500 and code != 404 else t('Not found') if code == 404 else t('Our mistake') }}</h1><p class="soft">{{ text }}</p><a class="button" href="{{ url_for('home') if user else url_for('front', lang=locale) }}">{{ t('Back to the start') }}</a></main></div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block body %}
+{% if ws.is_demo %}
+<div class="banner no-print">{{ t('Demonstration: this company and its suppliers do not exist. Your copy is deleted after 24 hours.') }} <a href="{{ url_for('sign_up') }}">{{ t('Create your own account') }}</a></div>
+{% endif %}
+<header class="topbar"><a class="brand" href="{{ url_for('home') }}">{{ ui.logo() }}Owedback</a><button class="button plain small" type="button" data-menu aria-expanded="false" aria-controls="rail">{{ ui.icon('menu') }}{{ t('Menu') }}</button></header>
+<div class="app">
+<aside class="rail" id="rail">
+  <a class="brand" href="{{ url_for('home') }}">{{ ui.logo() }}Owedback</a>
+  <nav class="nav" aria-label="{{ t('Main menu') }}">
+    {% set here = request.endpoint %}
+    {% for name, label, symbol, inside in [
+      ('home', 'Today', 'today', ['home']), ('invoices', 'Invoices', 'invoices', ['invoices', 'invoice', 'upload', 'correct_invoice', 'type_invoice']), ('payments', 'Payments', 'payments', ['payments']),
+      ('dispute_list', 'Disputes', 'disputes', ['dispute_list', 'dispute', 'new_dispute']), ('suppliers', 'Suppliers', 'suppliers', ['suppliers', 'supplier', 'item']), ('prices', 'Prices', 'prices', ['prices']),
+      ('company', 'Settings', 'settings', ['company', 'account', 'team', 'invite', 'access', 'new_token', 'plan', 'data'])] %}
+    <a href="{{ url_for(name) }}"{% if here in inside %} aria-current="page"{% endif %}>{{ ui.icon(symbol) }}{{ t(label) }}{% if name in counts and counts[name] %}<span class="count">{{ counts[name] }}</span>{% endif %}</a>
+    {% endfor %}
+  </nav>
+  <div class="foot">
+    <details>
+      <summary><span><strong>{{ ws.name }}</strong></span>{{ ui.icon('down') }}</summary>
+      <div class="menu">
+        {% for c in companies() if c.id != ws.id %}{{ ui.act(url_for('switch_company', company_id=c.id), c.name) }}{% endfor %}
+        {% if not ws.is_demo %}<span class="small muted">{{ user.email }}</span>{% endif %}
+        <a href="{{ url_for('change_language', code='en' if locale == 'fr' else 'fr') }}">{{ LOCALES['en' if locale == 'fr' else 'fr'] }}</a>
+        {{ ui.act(url_for('sign_out'), t('Leave the demonstration') if ws.is_demo else t('Sign out')) }}
+      </div>
+    </details>
+  </div>
+</aside>
+<main class="main" id="main">
+{% include '_flashes.html' %}
+{% block main %}{% endblock %}
+</main>
+</div>
+{% if can('member') %}<form id="upload" action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data" class="sr">{{ ui.token() }}<input type="file" name="files" id="files" multiple tabindex="-1" aria-hidden="true"
+  data-reading="{{ t('Reading…') }}" data-again="{{ t('Already received') }}" data-fine="{{ t('Nothing to report') }}" data-type="{{ t('Type it in') }}" data-title="{{ t('Files added') }}" data-close="{{ t('Close') }}" data-drop="{{ t('Drop your invoices here') }}" data-lost="{{ t('The connection was lost. Try this file again.') }}" data-linked="{{ t('Linked to its dispute') }}"></form>{% endif %}
+{% endblock %}

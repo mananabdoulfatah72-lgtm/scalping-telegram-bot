@@ -1,0 +1,39 @@
+{% extends 'app.html' %}
+{% block title %}{{ t('Correct what was read') if row else t('Type an invoice in') }} · {{ ws.name }}{% endblock %}
+{% block main %}
+{% set lines = form.lines if form.lines is defined and form.lines is not none and form.getlist is not defined else none %}
+<div class="title"><div><h1>{{ t('Correct what was read') if row else t('Type an invoice in') }}</h1><p class="soft">{{ t('Leave the amount of a line empty to have it calculated. The checks run again when you save.') }}</p></div></div>
+{% if errors %}<p class="flash error" role="alert">{{ t('Some fields need a correction: {fields}.', fields=errors | join(', ')) }}</p>{% endif %}
+<div class="{{ 'beside' if document and document.kind in ('pdf', 'picture') }}">
+{% if document and document.kind in ('pdf', 'picture') %}<div class="page">{% if document.kind == 'pdf' %}<iframe src="{{ url_for('document_file', document_id=document.id) }}" title="{{ document.filename }}"></iframe>{% else %}<img src="{{ url_for('document_file', document_id=document.id) }}" alt="{{ document.filename }}">{% endif %}</div>{% endif %}
+<form method="post" class="panel pad">{{ ui.token() }}{% if document and not row %}<input type="hidden" name="document" value="{{ document.id }}">{% endif %}
+  <div class="fields">
+    <div class="field"><label for="supplier">{{ t('Supplier') }}</label><input id="supplier" name="supplier" value="{{ form.supplier }}" required maxlength="120"></div>
+    <div class="field"><label for="vat_id">{{ t('Supplier’s VAT number') }}</label><input id="vat_id" name="vat_id" value="{{ form.vat_id }}" maxlength="30"></div>
+    <div class="field"><label for="kind">{{ t('Type') }}</label><select id="kind" name="kind"><option value="invoice">{{ t('Invoice') }}</option><option value="credit"{% if form.kind == 'credit' %} selected{% endif %}>{{ t('Credit note') }}</option></select></div>
+    <div class="field"><label for="number">{{ t('Number') }}</label><input id="number" name="number" value="{{ form.number }}" required maxlength="80"></div>
+    <div class="field"><label for="issue_date">{{ t('Invoice date') }}</label><input id="issue_date" name="issue_date" type="date" value="{{ form.issue_date }}" required></div>
+    <div class="field"><label for="due_date">{{ t('Due date') }}</label><input id="due_date" name="due_date" type="date" value="{{ form.due_date }}"></div>
+  </div>
+  <h3>{{ t('Lines') }}</h3>
+  <div class="scroll"><table class="lines-edit" data-lines>
+    <thead><tr><th>{{ t('Description') }}</th><th>{{ t('Item code') }}</th><th>{{ t('Quantity') }}</th><th>{{ t('Unit') }}</th><th>{{ t('Unit price') }}</th><th>{{ t('Discount %') }}</th><th>{{ t('Amount') }}</th></tr></thead>
+    <tbody>
+    {% if form.getlist is defined %}{% set shown = [] %}{% for k in range(form.getlist('line_name') | length) %}{% set _ = shown.append([form.getlist('line_name')[k], form.getlist('line_sku')[k], form.getlist('line_quantity')[k], form.getlist('line_unit')[k], form.getlist('line_price')[k], form.getlist('line_discount')[k], form.getlist('line_net')[k]]) %}{% endfor %}{% else %}{% set shown = form.lines %}{% endif %}
+    {% for cells in shown + [['', '', '', '', '', '', '']] * blanks %}<tr>
+      {% for name in ('name', 'sku', 'quantity', 'unit', 'price', 'discount', 'net') %}<td class="{{ 'n' if name in ('quantity', 'price', 'discount', 'net') }}"><input name="line_{{ name }}" value="{{ cells[loop.index0] }}" aria-label="{{ t({'name': 'Description', 'sku': 'Item code', 'quantity': 'Quantity', 'unit': 'Unit', 'price': 'Unit price', 'discount': 'Discount %', 'net': 'Amount'}[name]) }}"{% if name in ('quantity', 'price', 'discount', 'net') %} inputmode="decimal"{% endif %}></td>{% endfor %}
+    </tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <p><button type="button" class="link js-only" data-add-line>{{ t('Add a line') }}</button></p>
+  <div class="fields">
+    <div class="field"><label for="net_total">{{ t('Total before VAT') }}</label><input id="net_total" name="net_total" value="{{ form.net_total }}" inputmode="decimal"></div>
+    <div class="field"><label for="vat_total">{{ t('VAT') }}</label><input id="vat_total" name="vat_total" value="{{ form.vat_total }}" inputmode="decimal"></div>
+    <div class="field"><label for="gross_total">{{ t('Total with VAT') }}</label><input id="gross_total" name="gross_total" value="{{ form.gross_total }}" inputmode="decimal"></div>
+    <div class="field"><label for="currency">{{ t('Currency') }}</label><input id="currency" name="currency" value="{{ form.currency or ws.currency }}" maxlength="3" required></div>
+    <div class="field"><label for="iban">{{ t('Account to pay') }}</label><input id="iban" name="iban" value="{{ form.iban }}" maxlength="42"></div>
+  </div>
+  <div class="row"><button class="button">{{ t('Save and check') }}</button><a href="{{ url_for('invoice', invoice_id=row.id) if row else url_for('home') }}">{{ t('Cancel') }}</a></div>
+</form>
+</div>
+{% endblock %}

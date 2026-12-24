@@ -1,0 +1,11 @@
+{% extends 'gate.html' %}
+{% block title %}{{ t('Your company') }} · Owedback{% endblock %}
+{% block main %}
+<h1>{{ t('Your company') }}</h1><p class="soft">{{ t('You are not in any company at the moment. Create one, or ask for an invitation.') }}</p>
+<form method="post" class="panel">{{ ui.token() }}
+  <div class="field"><label for="company">{{ t('Company') }}</label><input id="company" name="company" value="{{ form.company }}" required maxlength="120"></div>
+  {% include '_company_fields.html' %}
+  <button class="button">{{ t('Create') }}</button>
+</form>
+<p>{{ ui.act(url_for('sign_out'), t('Sign out')) }}</p>
+{% endblock %}

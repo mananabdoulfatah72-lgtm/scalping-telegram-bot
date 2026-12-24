@@ -1,0 +1,12 @@
+{% extends 'gate.html' %}
+{% block title %}{{ t('Invitation') }} · Owedback{% endblock %}
+{% block main %}
+<h1>{{ t('Join {company}', company=invitation.company) }}</h1><p class="soft">{{ t('This invitation is for {email}.', email=invitation.email) }}</p>
+<form method="post" class="panel">{{ ui.token() if user }}
+  {% if not mine %}
+  {% if not known %}<div class="field"><label for="name">{{ t('Your name') }}</label><input id="name" name="name" value="{{ form.name }}" maxlength="80" autocomplete="name"></div>{% endif %}
+  <div class="field"><label for="password">{{ t('Password') }}</label><input id="password" name="password" type="password" required autocomplete="{{ 'current-password' if known else 'new-password' }}">{% if not known %}<p class="hint">{{ t('10 characters at least.') }}</p>{% endif %}</div>
+  {% endif %}
+  <button class="button">{{ t('Join') }}</button>
+</form>
+{% endblock %}

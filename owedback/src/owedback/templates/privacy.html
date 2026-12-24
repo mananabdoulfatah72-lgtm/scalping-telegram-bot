@@ -1,0 +1,30 @@
+{% extends 'public.html' %}
+{% block title %}{{ t('Privacy') }} · Owedback{% endblock %}
+{% block main %}
+<div class="wide"><article class="text">
+  <h1>{{ t('Privacy') }}</h1>
+  {% include '_operator.html' %}
+  <h2>{{ t('What is stored') }}</h2>
+  <ul>
+    <li>{{ t('Your account: e-mail address, name if you give one, password digest, language, dates of sign-in.') }}</li>
+    <li>{{ t('Your company: name, VAT numbers, settings, the files you add, what is read in them, your decisions and your messages.') }}</li>
+    <li>{{ t('Counters of attempts by network address, kept two days, to stop abuse.') }}</li>
+  </ul>
+  <h2>{{ t('Why') }}</h2>
+  <p>{{ t('To provide the service you asked for (performance of the contract), and to protect it (legitimate interest). Nothing is used for advertising, sold or used to train an artificial intelligence.') }}</p>
+  <p>{{ t('For the personal data inside your invoices, such as the name of a contact at a supplier, you decide what to add: you are the controller and Owedback is your processor.') }}</p>
+  <h2>{{ t('Who receives it') }}</h2>
+  <ul>
+    <li>{{ t('The host of the server') }}{% if config.host_details %}{{ t(':') }} {{ config.host_details }}{% endif %}.</li>
+    {% if config.billing %}<li>{{ t('Stripe, for payment only: your e-mail address, company and card.') }}</li>{% endif %}
+    {% if config.mail %}<li>{{ t('The e-mail provider, for the messages sent to you.') }}</li>{% endif %}
+    {% if config.ai %}<li>{{ t('Anthropic, which reads the scans and photos that contain no text. Other files are read here and are never sent.') }}</li>{% endif %}
+  </ul>
+  <h2>{{ t('How long') }}</h2>
+  <p>{{ t('Until you delete it. A deleted file, company or account disappears at once from the application, and from the backups when they are replaced. Demonstrations are deleted after 24 hours, and files given to the free comparison are never stored.') }}</p>
+  <h2>{{ t('Cookies') }}</h2>
+  <p>{{ t('One to keep you signed in, one for your language, one for the message shown after an action. All are needed for the service; none follows you elsewhere.') }}</p>
+  <h2>{{ t('Your rights') }}</h2>
+  <p>{{ t('Access, correction, deletion, portability and objection: most of them are buttons in Settings.') }}{% if config.contact %} {{ t('For the rest, write to {contact}.', contact=config.contact) }}{% endif %} {{ t('You can also complain to your data protection authority (in France, the CNIL).') }}</p>
+</article></div>
+{% endblock %}

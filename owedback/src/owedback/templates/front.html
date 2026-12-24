@@ -1,0 +1,88 @@
+{% extends 'public.html' %}
+{% block title %}{{ t('Owedback: supplier invoices, checked and chased') }}{% endblock %}
+{% block main %}
+<div class="wide">
+  <div class="hero">
+    <h1>{{ t('Your suppliers make mistakes. Stop paying for them.') }}</h1>
+    <p>{{ t('Owedback compares every invoice with what you paid before. It shows what is wrong, writes the claim in your supplier’s language and reminds you until the credit note arrives.') }}</p>
+    <div class="row">{{ ui.demo_button('large') }}<a class="button plain large" href="{{ url_for('compare_page', lang=locale) }}">{{ t('Compare two invoices, free') }}</a></div>
+  </div>
+  {% set actions = false %}
+  <div class="verdict"><p class="words"><strong class="bad">{{ t('{amount} to claim', amount=total | money('EUR')) }}</strong> {{ t('on this sample invoice, compared with the one of the month before.') }}</p><p class="small muted">{{ t('Fictitious companies, checked by the real software.') }}</p></div>
+  {% include '_paper.html' %}
+</div>
+
+<div class="white"><section class="wide">
+  <h2>{{ t('What it looks for') }}</h2>
+  <p class="lead">{{ t('Every line is compared with the last price nobody disputed, not with the last price you happened to pay.') }}</p>
+  <div class="catches">
+    <div><h3>{{ t('Prices') }}</h3><ul>
+      <li>{{ t('Price went up') }}<span>{{ t('Or is above the price you agreed on') }}</span></li><li>{{ t('Creeping price') }}<span>{{ t('Many small rises that add up over a year') }}</span></li>
+      <li>{{ t('Discount missing') }}<span>{{ t('The list price is the same, your discount is not') }}</span></li><li>{{ t('Smaller pack') }}<span>{{ t('Same price, 640 g instead of 700 g') }}</span></li><li>{{ t('New charge') }}<span>{{ t('Fuel, handling, environment, administration') }}</span></li>
+    </ul></div>
+    <div><h3>{{ t('Amounts') }}</h3><ul>
+      <li>{{ t('Already received') }}<span>{{ t('Even when the number is written differently') }}</span></li><li>{{ t('Same delivery billed twice?') }}<span>{{ t('Two numbers, the same goods') }}</span></li>
+      <li>{{ t('Wrong multiplication') }}<span>{{ t('Lines, total, VAT') }}</span></li><li>{{ t('Billing unit changed') }}<span>{{ t('By the box one month, by the kilo the next') }}</span></li>
+    </ul></div>
+    <div><h3>{{ t('Before you pay') }}</h3><ul>
+      <li>{{ t('New bank account') }}<span>{{ t('The invoice waits until you have called the supplier') }}</span></li><li>{{ t('Made out to another company') }}<span>{{ t('The VAT number on it is not yours') }}</span></li>
+      <li>{{ t('Less time to pay') }}<span>{{ t('15 days instead of the usual 30') }}</span></li><li>{{ t('What only you can see') }}<span>{{ t('Missing goods, damage, a quote that was not respected: you add it in one step') }}</span></li>
+    </ul></div>
+  </div>
+</section></div>
+
+<section class="wide">
+  <div class="split">
+    <div>
+      <h2>{{ t('Then it gets the money back') }}</h2>
+      <ol class="steps">
+        <li><div><strong>{{ t('The message is ready') }}</strong>{{ t('Amounts, invoice numbers and dates, in six languages. You read it and send it yourself.') }}</div></li>
+        <li><div><strong>{{ t('No answer? It tells you the day to ask again') }}</strong>{{ t('The next message is firmer. Every step is dated and kept.') }}</div></li>
+        <li><div><strong>{{ t('The credit note is matched') }}</strong>{{ t('If money is still missing, the letter that says so is ready.') }}</div></li>
+        <li><div><strong>{{ t('The old price stays the reference') }}</strong>{{ t('A price you disputed never becomes normal because it came back the month after.') }}</div></li>
+      </ol>
+    </div>
+    <div data-choices>
+      <div class="choices" role="group" aria-label="{{ t('Language of the message') }}">{% for code in LANGUAGES %}<button type="button" data-show="mail-{{ code }}" aria-pressed="{{ 'true' if code == locale else 'false' }}">{{ t(LANGUAGE_NAMES[code]) }}</button>{% endfor %}</div>
+      {% for code, m in messages.items() %}<div class="mail" id="mail-{{ code }}" lang="{{ code }}"{% if code != locale %} hidden{% endif %}><p class="to">{{ m.subject }}</p><pre>{{ m.body }}</pre></div>{% endfor %}
+      <p class="small muted">{{ t('Written by the software for the sample invoice above.') }}</p>
+    </div>
+  </div>
+</section>
+
+<div class="white"><section class="wide">
+  <h2>{{ t('It reads the invoices you already receive') }}</h2>
+  <div class="catches">
+    <div><h3>{{ t('Electronic invoices') }}</h3><p>{{ t('UBL and Peppol, CII, XRechnung, Factur-X, ZUGFeRD and FatturaPA are read exactly, field by field.') }}</p></div>
+    <div><h3>{{ t('PDF invoices') }}</h3><p>{{ t('A printed page is only trusted when its own sums prove the reading: quantities, prices, VAT and total must agree. Otherwise you are asked to confirm.') }}</p></div>
+    <div><h3>{{ t('Files from your accounting software') }}</h3><p>{{ t('A CSV export with your past bills gives it a memory in a few minutes. Other software can send invoices with an access token.') }}</p></div>
+  </div>
+  <p class="soft">{{ t('Measured on 109 public sample PDFs from 2017 to 2025: 87 were read and proven, 22 were sent to a person. None of this is a promise about your own suppliers: try with your files.') }}</p>
+</section></div>
+
+<section class="wide">
+  <div class="split">
+    <div>
+      <h2>{{ t('What it does not do') }}</h2>
+      <p class="soft">{{ t('It is better to know before you start.') }}</p>
+    </div>
+    <ul class="catches"><li><ul>
+      <li>{{ t('It never pays, and never writes to a supplier by itself.') }}</li>
+      <li>{{ t('It does not replace your accounting software, and has no direct connection to Xero, QuickBooks or Sage yet.') }}</li>
+      <li>{{ t('It cannot see a price rise on the very first invoice of a supplier. Add the last three months to start with a memory.') }}</li>
+      <li>{{ t('It does not decide who is right. You do, with the evidence in front of you.') }}</li>
+    </ul></li></ul>
+  </div>
+</section>
+
+<div class="white"><section class="wide faq">
+  <h2>{{ t('Questions') }}</h2>
+  <details><summary>{{ t('How much does it cost?') }}</summary><p>{{ t('Free up to 10 invoices a month. Then {price} a month for 100 invoices.', price=prices.starter | money('EUR')) }} <a href="{{ url_for('pricing', lang=locale) }}">{{ t('See every plan') }}</a></p></details>
+  <details><summary>{{ t('Who can see my invoices?') }}</summary><p>{{ t('Only the people you invite. Each company is separate, files are never sold or used to train an AI, and you can download or delete everything yourself.') }} <a href="{{ url_for('security', lang=locale) }}">{{ t('How your data is protected') }}</a></p></details>
+  <details><summary>{{ t('Is this artificial intelligence?') }}</summary><p>{{ t('The checks are plain arithmetic: the same invoice always gives the same answer, with its evidence. AI is only used to read scans and photos, when this installation offers it, and what it reads must still be proven by the sums on the page.') }}</p></details>
+  <details><summary>{{ t('My supplier is allowed to raise prices, no?') }}</summary><p>{{ t('Yes. Often the rise was simply never announced, or the agreed price was forgotten. Accept it in one click and it becomes the new reference; refuse it and the old price stays.') }}</p></details>
+  <details><summary>{{ t('Which businesses is it for?') }}</summary><p>{{ t('Those that receive the same items again and again: restaurants, bakeries, shops, workshops, building trades, care homes, and the accountants who look after them.') }}</p></details>
+</section></div>
+
+<section class="wide"><h2>{{ t('Look at a company with nine months of invoices') }}</h2><p class="lead">{{ t('No account, no address to give. You get your own copy for a day.') }}</p><div class="row">{{ ui.demo_button('large') }}{% if config.signup %}<a class="button plain large" href="{{ url_for('sign_up') }}">{{ t('Create an account') }}</a>{% endif %}</div></section>
+{% endblock %}

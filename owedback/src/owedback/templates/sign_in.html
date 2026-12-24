@@ -1,0 +1,11 @@
+{% extends 'gate.html' %}
+{% block title %}{{ t('Sign in') }} · Owedback{% endblock %}
+{% block main %}
+<h1>{{ t('Sign in') }}</h1>
+<form method="post" action="{{ url_for('sign_in') }}" class="panel">{{ ui.token() if user }}<input type="hidden" name="next" value="{{ request.values.next or '' }}">
+  <div class="field"><label for="email">{{ t('E-mail') }}</label><input id="email" name="email" type="email" value="{{ form.email }}" required autocomplete="email"></div>
+  <div class="field"><label for="password">{{ t('Password') }}</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
+  <div class="row between"><button class="button">{{ t('Sign in') }}</button><a href="{{ url_for('forgot') }}">{{ t('Forgotten password') }}</a></div>
+</form>
+{% if config.signup %}<p>{{ t('No account yet?') }} <a href="{{ url_for('sign_up') }}">{{ t('Create an account') }}</a></p>{% endif %}
+{% endblock %}

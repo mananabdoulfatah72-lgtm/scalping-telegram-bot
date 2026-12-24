@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block class %}public{% endblock %}
+{% block head %}
+{% set code, name, address = other_language() %}
+<link rel="canonical" href="{{ config.url }}{{ request.path }}">
+<link rel="alternate" hreflang="{{ locale }}" href="{{ config.url }}{{ request.path }}">
+<link rel="alternate" hreflang="{{ code }}" href="{{ config.url }}{{ address }}">
+<meta name="description" content="{% block description %}{{ t('Owedback compares every supplier invoice with what you paid before, prepares the claim and reminds you until the credit note arrives.') }}{% endblock %}">
+<meta property="og:title" content="{{ self.title() }}"><meta property="og:type" content="website"><meta property="og:site_name" content="Owedback">
+{% endblock %}
+{% block body %}
+<header class="public-head">
+  <a class="brand" href="{{ url_for('front', lang=locale) }}">{{ ui.logo() }}Owedback</a>
+  <nav aria-label="{{ t('Main menu') }}">
+    <a href="{{ url_for('compare_page', lang=locale) }}">{{ t('Compare two invoices') }}</a>
+    <a href="{{ url_for('pricing', lang=locale) }}">{{ t('Pricing') }}</a>
+    {% if user %}<a class="button small" href="{{ url_for('home') }}">{{ t('Open Owedback') }}</a>
+    {% else %}<a href="{{ url_for('sign_in') }}">{{ t('Sign in') }}</a>{{ ui.demo_button('small') }}{% endif %}
+  </nav>
+</header>
+<main id="main">
+{% block main %}{% endblock %}
+</main>
+<footer class="public-foot"><div class="wide">
+  <p><strong>Owedback</strong>. {{ t('Supplier invoices, checked and chased.') }}</p>
+  <ul>
+    <li><a href="{{ url_for('compare_page', lang=locale) }}">{{ t('Compare two invoices') }}</a></li><li><a href="{{ url_for('pricing', lang=locale) }}">{{ t('Pricing') }}</a></li>
+    <li><a href="{{ url_for('security', lang=locale) }}">{{ t('Security') }}</a></li><li><a href="{{ url_for('developers', lang=locale) }}">{{ t('For other software') }}</a></li>
+    <li><a href="{{ url_for('privacy', lang=locale) }}">{{ t('Privacy') }}</a></li><li><a href="{{ url_for('terms', lang=locale) }}">{{ t('Terms') }}</a></li>
+    <li>{% set code, name, address = other_language() %}<a href="{{ url_for('change_language', code=code, next=address) }}" hreflang="{{ code }}" lang="{{ code }}">{{ name }}</a></li>
+  </ul>
+</div></footer>
+{% endblock %}

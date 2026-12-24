@@ -1,0 +1,9 @@
+{% extends 'gate.html' %}
+{% block title %}{{ t('New password') }} · Owedback{% endblock %}
+{% block main %}
+<h1>{{ t('New password') }}</h1>
+<form method="post" class="panel">{{ ui.token() if user }}
+  <div class="field"><label for="password">{{ t('Password') }}</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password"><p class="hint">{{ t('10 characters at least.') }}</p></div>
+  <button class="button">{{ t('Save') }}</button>
+</form>
+{% endblock %}

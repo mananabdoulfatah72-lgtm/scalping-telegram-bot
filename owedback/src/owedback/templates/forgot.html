@@ -1,0 +1,13 @@
+{% extends 'gate.html' %}
+{% block title %}{{ t('Forgotten password') }} · Owedback{% endblock %}
+{% block main %}
+<h1>{{ t('Forgotten password') }}</h1>
+{% if sent %}<p>{{ t('If an account uses this address, a message with a link was just sent. The link works for one hour.') }}</p>
+{% elif not config.mail %}<p>{{ t('This installation cannot send e-mails. The person who runs it can give you a new password with this command:') }}</p><pre class="shell">owedback password {{ t('your address') }}</pre>
+{% else %}
+<form method="post" action="{{ url_for('forgot') }}" class="panel">{{ ui.token() if user }}
+  <div class="field"><label for="email">{{ t('E-mail') }}</label><input id="email" name="email" type="email" value="{{ form.email }}" required autocomplete="email"></div>
+  <button class="button">{{ t('Send me a link') }}</button>
+</form>{% endif %}
+<p><a href="{{ url_for('sign_in') }}">{{ t('Sign in') }}</a></p>
+{% endblock %}

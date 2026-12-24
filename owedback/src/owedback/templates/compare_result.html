@@ -1,0 +1,21 @@
+{% extends 'public.html' %}
+{% block title %}{{ t('Comparison') }} · Owedback{% endblock %}
+{% block main %}
+{% set actions = false %}
+{% set real = paper.notes | rejectattr('level', 'equalto', 'info') | list %}
+<div class="wide">
+  <div class="hero">
+    <h1>{% if real %}{{ count('{n} thing to look at', '{n} things to look at', real | length) }}{% else %}{{ t('Nothing changed') }}{% endif %}</h1>
+    <p>{{ t('Invoice {new} of {day}, compared with {old} of {before}.', new=after.number or '–', day=after.issue_date | day, old=before.number or '–', before=before.issue_date | day) }}
+      {{ count('{n} item is on both.', '{n} items are on both.', same) }}{% if total > 0 %} <strong class="bad">{{ t('{amount} to claim', amount=total | money(after.currency)) }}</strong>.{% endif %}</p>
+    {% if same == 0 %}<p>{{ t('No item was found on both invoices: they may come from two suppliers, or the items were renamed.') }}</p>{% endif %}
+    {% if not sample and after.reading == 'to_confirm' or not sample and before.reading == 'to_confirm' %}<p class="flash error">{{ t('One of these pages could not be read with certainty: its numbers do not all add up. Compare with the original before you write to the supplier.') }}</p>{% endif %}
+  </div>
+  {% include '_paper.html' %}
+  <section>
+    <h2>{{ t('Keep this memory for every supplier') }}</h2>
+    <p class="lead">{{ t('With an account, each new invoice is compared with all the ones before, the claim is written for you and followed until the credit note arrives.') }}</p>
+    <div class="row">{% if config.signup %}<a class="button large" href="{{ url_for('sign_up') }}">{{ t('Create an account') }}</a>{% endif %}{{ ui.demo_button('large plain') }}<a href="{{ url_for('compare_page', lang=locale) }}">{{ t('Compare two others') }}</a></div>
+  </section>
+</div>
+{% endblock %}

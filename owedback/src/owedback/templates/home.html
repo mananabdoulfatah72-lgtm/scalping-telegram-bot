@@ -1,0 +1,52 @@
+{% extends 'app.html' %}
+{% block title %}{{ t('Today') }} · {{ ws.name }}{% endblock %}
+{% block main %}
+{% if empty %}
+<div class="title"><div><h1>{{ t('Add your first invoices') }}</h1><p class="soft">{{ t('Start with the last three months: the more it knows, the more it sees.') }}</p></div></div>
+{% if can('member') %}
+<label for="files" class="drop js-only">{{ ui.icon('upload') }}<h2>{{ t('Drop your invoices here, or choose them') }}</h2><span class="muted">{{ t('PDF, electronic invoices (XML) or a CSV export of your accounting software, 15 MB at most each') }}</span></label>
+{% include '_plain_upload.html' %}
+{% endif %}
+<p class="soft">{{ t('Nothing at hand?') }} <a href="{{ url_for('type_invoice') }}">{{ t('Type an invoice in') }}</a> {{ t('or') }} <a href="{{ url_for('sample_file', name=locale ~ '-1.pdf') }}">{{ t('download a first sample') }}</a> {{ t('and') }} <a href="{{ url_for('sample_file', name=locale ~ '-2.pdf') }}">{{ t('a second one') }}</a>{{ t(', then add them here.') }}</p>
+{% else %}
+<div class="title"><div><h1>{{ t('Today') }}</h1><p class="soft">{{ today() | day(false) }}</p></div>{% include '_add.html' %}</div>
+{% for s in sums %}
+<div class="sums">
+  <div><div class="label">{{ t('To claim') }}</div><div class="value"><a href="{{ url_for('dispute_list') }}#to-claim">{{ s.to_claim | money(s.currency) }}</a></div></div>
+  <div><div class="label">{{ t('Asked, not received yet') }}</div><div class="value"><a href="{{ url_for('dispute_list') }}">{{ s.waiting | money(s.currency) }}</a></div></div>
+  <div><div class="label">{{ t('Recovered this year') }}</div><div class="value{{ ' good' if s.recovered_year }}">{{ s.recovered_year | money(s.currency) }}</div>{% if s.recovered > s.recovered_year %}<div class="sub">{{ t('{amount} since the start', amount=s.recovered | money(s.currency)) }}</div>{% endif %}</div>
+</div>
+{% endfor %}
+<div class="cols">
+<div>
+  {% if holds %}
+  <section class="block"><header><h2>{{ t('Do not pay yet') }}</h2>{% if states.hold > holds | length %}<a href="{{ url_for('invoices', state='hold') }}">{{ t('All {n}', n=states.hold) }}</a>{% endif %}</header>
+    <ul class="panel list">{% for r in holds %}<li><a class="who" href="{{ url_for('invoice', invoice_id=r.id) }}">{{ r.supplier }}, {{ r.number }}</a><span class="why"><span class="state hold">{{ reasons(r) }}</span></span><span class="value">{{ r.gross_total | money(r.currency) }}<small>{{ r.issue_date | day }}</small></span></li>{% endfor %}</ul></section>
+  {% endif %}
+  {% if due or drafts %}
+  <section class="block"><header><h2>{{ t('To send today') }}</h2></header>
+    <ul class="panel list">
+    {% for r in due %}<li><a class="who" href="{{ url_for('dispute', dispute_id=r.id) }}">{{ r.supplier }}</a><span class="why">{% if r.recovered %}{{ t('Part of the credit note is missing') }}{% elif r.status == 'promised' %}{{ t('The promised credit note has not arrived') }}{% else %}{{ count('No answer for {n} day', 'No answer for {n} days', r.sent_on | since_days) }}{% endif %}</span><span class="value">{{ (r.claimed - r.recovered) | money(r.currency) }}<small>OWB-{{ r.number }}</small></span></li>{% endfor %}
+    {% for r in drafts %}<li><a class="who" href="{{ url_for('dispute', dispute_id=r.id) }}">{{ r.supplier }}</a><span class="why">{{ t('The first message is ready') }}</span><span class="value">{{ r.claimed | money(r.currency) }}<small>OWB-{{ r.number }}</small></span></li>{% endfor %}
+    </ul></section>
+  {% endif %}
+  {% if checks %}
+  <section class="block"><header><h2>{{ t('To check') }}</h2>{% if states.check > checks | length %}<a href="{{ url_for('invoices', state='check') }}">{{ t('All {n}', n=states.check) }}</a>{% endif %}</header>
+    <ul class="panel list">{% for r in checks %}<li><a class="who" href="{{ url_for('invoice', invoice_id=r.id) }}">{{ r.supplier }}, {{ r.number }}</a><span class="why">{{ reasons(r) }}</span><span class="value">{% if r.at_stake %}<strong class="bad">{{ r.at_stake | money(r.currency) }}</strong>{% endif %}<small>{{ r.issue_date | day }}</small></span></li>{% endfor %}</ul></section>
+  {% endif %}
+  {% if failed %}
+  <section class="block"><header><h2>{{ t('Files that could not be read') }}</h2></header>
+    <ul class="panel list">{% for f in failed %}<li><a class="who" href="{{ url_for('type_invoice', document=f.id) }}">{{ f.filename }}</a><span class="why">{{ file_text(f) }}</span><span class="value">{% if can('member') %}{{ ui.act(url_for('remove_file', document_id=f.id), t('Delete'), confirm=t('Delete this file?')) }}{% endif %}</span></li>{% endfor %}</ul></section>
+  {% endif %}
+  {% if not (holds or due or drafts or checks or failed) %}<div class="panel nothing"><strong>{{ t('Nothing waits for you.') }}</strong> {{ t('Every invoice was checked and no supplier has to be chased today.') }}</div>{% endif %}
+</div>
+<aside>
+  <section class="block"><header><h2>{{ t('Costliest rises') }}</h2>{% if rises %}<a href="{{ url_for('prices') }}">{{ t('All prices') }}</a>{% endif %}</header>
+    {% if rises %}<ul class="panel list">{% for h in rises %}<li><a class="who" href="{{ url_for('item', item_id=h.item_id) }}">{{ h.name }}</a><span class="why">{{ h.first | money(h.currency, true) }} → {{ h.last | money(h.currency, true) }}</span><span class="value"><strong>{{ h.change | percent(true) }}</strong><small>{{ h.supplier }}</small></span></li>{% endfor %}</ul>
+    <p class="small muted">{{ t('Over twelve months, by what they cost on the quantities you bought.') }}</p>
+    {% else %}<div class="panel nothing">{{ t('No price has risen on the items you bought more than once.') }}</div>{% endif %}
+  </section>
+</aside>
+</div>
+{% endif %}
+{% endblock %}

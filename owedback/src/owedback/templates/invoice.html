@@ -1,0 +1,47 @@
+{% extends 'app.html' %}
+{% block title %}{{ row.supplier }}, {{ row.number }} · {{ ws.name }}{% endblock %}
+{% block main %}
+<p class="crumb"><a href="{{ url_for('invoices') }}">{{ t('Invoices') }}</a></p>
+<div class="title"><div><h1><a href="{{ url_for('supplier', supplier_id=row.supplier_id) }}">{{ row.supplier or t('Unknown supplier') }}</a></h1><p>{{ ui.state(state, row.paid_at) }} <span class="muted">· {{ t(READING[row.reading]) }} · {{ t(SOURCES.get(row.source, row.source)) }}</span></p></div></div>
+<div class="verdict">
+  <p class="words">
+  {% if state == 'void' %}{{ t('Set aside: this invoice no longer counts, neither for prices nor for payments.') }}
+  {% elif row.kind == 'credit' %}{% if row.dispute_id %}{{ t('This credit note answers') }} <a href="{{ url_for('dispute', dispute_id=row.dispute_id) }}">{{ t('dispute {code}', code='OWB-' ~ dispute_number) }}</a>.{% else %}{{ t('This credit note is not linked to a dispute. Open the dispute to link it.') }}{% endif %}
+  {% elif claim_total > 0 %}<strong class="bad">{{ t('{amount} to claim', amount=claim_total | money(row.currency)) }}</strong>
+  {% elif state == 'hold' %}{{ t('Do not pay before this is settled.') }}
+  {% elif state == 'ok' %}{{ t('Nothing wrong was found on this invoice.') }}{% endif %}
+  </p>
+  {% if can('member') %}<div class="row">
+    {% if claims %}<a class="button" href="{{ url_for('new_dispute', supplier=row.supplier_id, invoice=row.id) }}">{{ ui.icon('mail') }}{{ t('Write to the supplier') }}</a>{% endif %}
+    {% if row.kind == 'invoice' and state != 'void' %}{% if row.paid_at %}{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='unpaid'), t('Not paid in fact'), 'button plain') }}{% elif state == 'ok' %}{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='paid'), t('Mark as paid'), 'button', icon_name='check') }}{% else %}{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='paid'), t('Mark as paid'), 'button plain', confirm=t('This invoice still has open problems. Mark it as paid all the same?')) }}{% endif %}{% endif %}
+  </div>{% endif %}
+</div>
+{% set actions = true %}
+{% include '_paper.html' %}
+{% if can('member') %}
+<div class="cols even original">
+  {% if row.kind == 'invoice' and state != 'void' and invoice.lines %}
+  <details class="more panel pad"{% if request.args.report %} open{% endif %}><summary>{{ t('Report what only you can see') }}</summary>
+    <form method="post" action="{{ url_for('report', invoice_id=row.id) }}" data-report>{{ ui.token() }}
+      <div class="field"><label for="code">{{ t('Problem') }}</label><select id="code" name="code">{% for code in manual %}<option value="{{ code }}">{{ t(titles[code]) }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="line">{{ t('Line') }}</label><select id="line" name="line">{% for l in invoice.lines %}<option value="{{ l.position }}">{{ l.description or l.sku }} ({{ l.quantity | number }})</option>{% endfor %}</select></div>
+      <div class="fields">
+        <div class="field" data-for="quantity_missing damaged"><label for="part">{{ t('Quantity concerned') }}</label><input id="part" name="part" inputmode="decimal"></div>
+        <div class="field" data-for="price_quoted"><label for="price">{{ t('Price on the quote') }}</label><input id="price" name="price" inputmode="decimal"></div>
+        <div class="field" data-for="other"><label for="amount">{{ t('Amount, if there is one') }}</label><input id="amount" name="amount" inputmode="decimal"></div>
+      </div>
+      <div class="field"><label for="what">{{ t('In a few words') }}</label><input id="what" name="what" maxlength="400"><p class="hint">{{ t('This sentence is copied into the message to the supplier.') }}</p></div>
+      <button class="button">{{ t('Add the problem') }}</button>
+    </form></details>
+  {% endif %}
+  <details class="more panel pad"><summary>{{ t('More actions') }}</summary>
+    <ul class="codes">
+      {% if not frozen %}<li><a href="{{ url_for('correct_invoice', invoice_id=row.id) }}">{{ t('Correct what was read') }}</a></li>{% endif %}
+      {% if state == 'void' %}<li>{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='restore'), t('Count it again')) }}</li>{% elif not frozen %}<li>{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='aside'), t('Set aside')) }} <span class="muted">{{ t('(cancelled or received twice)') }}</span></li>{% endif %}
+      {% if not frozen %}<li>{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='delete'), t('Delete with its file'), confirm=t('Delete this file and every invoice in it? This cannot be undone.')) }}</li>{% endif %}
+      {% if document %}<li><a href="{{ url_for('document_file', document_id=document.id, download=1) }}">{{ t('Download the original file') }}</a> <span class="muted">{{ document.filename }}</span></li>{% endif %}
+    </ul></details>
+</div>
+{% endif %}
+{% if viewable %}<details class="more original"{% if row.reading == 'to_confirm' %} open{% endif %}><summary>{{ t('See the original page') }}</summary>{% if document.kind == 'pdf' %}<iframe src="{{ url_for('document_file', document_id=document.id) }}" title="{{ document.filename }}" loading="lazy"></iframe>{% else %}<img src="{{ url_for('document_file', document_id=document.id) }}" alt="{{ document.filename }}">{% endif %}</details>{% endif %}
+{% endblock %}

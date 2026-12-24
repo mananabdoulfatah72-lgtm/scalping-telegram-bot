@@ -1,0 +1,36 @@
+{% extends 'public.html' %}
+{% block title %}{{ t('For other software') }} · Owedback{% endblock %}
+{% block main %}
+<div class="wide"><article class="text">
+  <h1>{{ t('For other software') }}</h1>
+  <p>{{ t('Send invoices from a mailbox, a scanner or your accounting software, and get the problems back. It works with Zapier, Make, n8n or a few lines of code.') }}</p>
+  <h2>{{ t('Access token') }}</h2>
+  <p>{{ t('Create one in Settings, Access. It opens one company, is shown once and can be deleted at any time. Part of the Pro and Firm plans.') }}</p>
+  <h2>{{ t('Add an invoice') }}</h2>
+  <pre class="shell">curl {{ config.url }}/api/v1/invoices \
+  -H "Authorization: Bearer owb_…" \
+  -F "file=@invoice.pdf"</pre>
+  <p>{{ t('The answer gives, for each invoice in the file, its state and its problems with their amounts. 201: added. 200: this file was already received. 422: the file could not be read, with the reason.') }}</p>
+  <pre class="shell">{
+  "already_received": false,
+  "invoices": [{
+    "id": 42, "state": "check", "supplier": "Northfield Mill", "number": "NM-2611-107",
+    "currency": "EUR", "total": "548.91",
+    "problems": [{
+      "code": "price_up", "level": "check", "line": 1, "amount": "18.00", "status": "open",
+      "text": "€19.80 instead of €18.00 on invoice NM-2610-041 of 5 Oct 2026 (+10%)."
+    }],
+    "url": "{{ config.url }}/app/invoices/42"
+  }],
+  "linked_disputes": []
+}</pre>
+  <h2>{{ t('Read') }}</h2>
+  <ul>
+    <li><code>GET /api/v1/invoices?state=ok&amp;unpaid=1</code> {{ t('invoices that can be paid') }}</li>
+    <li><code>GET /api/v1/invoices?state=hold</code> {{ t('invoices not to pay yet') }}</li>
+    <li><code>GET /api/v1/invoices/42</code> {{ t('one invoice with its lines') }}</li>
+    <li><code>GET /api/v1/disputes?due=1</code> {{ t('disputes to chase today') }}</li>
+  </ul>
+  <p>{{ t('States:') }} <code>hold</code> <code>check</code> <code>disputed</code> <code>ok</code> <code>void</code>. {{ t('Add lang=fr for French texts. Limit: 120 requests a minute for each company.') }}</p>
+</article></div>
+{% endblock %}

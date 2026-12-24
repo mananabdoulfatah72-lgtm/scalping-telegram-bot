@@ -1,0 +1,77 @@
+{% extends 'app.html' %}
+{% set code = 'OWB-' ~ row.number %}
+{% block title %}{{ code }}, {{ row.supplier }} · {{ ws.name }}{% endblock %}
+{% block main %}
+{% set go = namespace(url='') %}
+<p class="crumb"><a href="{{ url_for('dispute_list') }}">{{ t('Disputes') }}</a></p>
+<div class="title"><div><h1><a href="{{ url_for('supplier', supplier_id=row.supplier_id) }}">{{ row.supplier }}</a></h1><p>{{ ui.state(row.status, names=DISPUTES) }} <span class="muted">· {{ code }}</span></p></div></div>
+<div class="sums">
+  <div><div class="label">{{ t('Claimed') }}</div><div class="value">{{ row.claimed | money(row.currency) }}</div></div>
+  <div><div class="label">{{ t('Recovered') }}</div><div class="value{{ ' good' if row.recovered }}">{{ row.recovered | money(row.currency) }}</div></div>
+  {% if open_now and row.next_on %}<div><div class="label">{{ t('Next reminder') }}</div><div class="value">{{ t('Today') if due else row.next_on | day }}</div></div>{% endif %}
+</div>
+<div class="cols">
+<div>
+{% if message and can('member') %}
+<section class="block letter">
+  <header><h2>{% if row.status == 'draft' %}{{ t('First message') }}{% elif row.recovered %}{{ t('Ask for the rest') }}{% else %}{{ t('Reminder') }}{% endif %}</h2></header>
+  {% if not due and row.status != 'draft' %}<p class="soft">{{ t('Not needed before {day}. It is ready if you want to write sooner.', day=row.next_on | day) }}</p>{% endif %}
+  <form method="get" class="fields" data-submit-on-change>
+    <div class="field"><label for="language">{{ t('Language') }}</label><select id="language" name="language">{% for l in LANGUAGES %}<option value="{{ l }}"{% if l == language %} selected{% endif %}>{{ t(LANGUAGE_NAMES[l]) }}</option>{% endfor %}</select></div>
+    {% if row.status == 'draft' %}<div class="field"><label for="payment">{{ t('About the payment, say') }}</label><select id="payment" name="payment"><option value="none">{{ t('Nothing') }}</option><option value="undisputed"{% if payment == 'undisputed' %} selected{% endif %}>{{ t('We pay the part that is not disputed') }}</option><option value="hold"{% if payment == 'hold' %} selected{% endif %}>{{ t('We pay when the credit note arrives') }}</option></select></div>{% endif %}
+    <button class="button plain no-js">{{ t('Change') }}</button>
+  </form>
+  <form method="post" action="{{ url_for('dispute_action', dispute_id=row.id, action='sent') }}" data-letter>{{ ui.token() }}<input type="hidden" name="language" value="{{ language }}">
+    <div class="field"><label for="subject">{{ t('Subject') }}</label><input id="subject" class="subject" value="{{ message.subject }}" lang="{{ language }}" data-subject></div>
+    <div class="field"><label for="text">{{ t('Message') }}</label><textarea id="text" name="text" lang="{{ language }}" data-body>{{ message.body }}</textarea></div>
+    <div class="row">
+      <a class="button" href="{{ mailto }}" data-mailto="{{ row.email }}">{{ ui.icon('mail') }}{{ t('Open in my e-mail') }}</a>
+      <button type="button" class="button plain js-only" data-copy="{{ t('Copied') }}">{{ ui.icon('copy') }}{{ t('Copy') }}</button>
+    </div>
+    <hr>
+    <div class="row"><strong>{{ t('Once it has left your mailbox:') }}</strong><label class="sr" for="day">{{ t('Sent on') }}</label><input id="day" name="day" type="date" value="{{ today() }}" max="{{ today() }}" class="day"><button class="button">{{ ui.icon('check') }}{{ t('I sent it') }}</button></div>
+  </form>
+  <form method="post" action="{{ url_for('dispute_action', dispute_id=row.id, action='email') }}" class="row address">{{ ui.token() }}<label for="email" class="small">{{ t('Supplier’s address') }}</label><input id="email" name="email" type="email" value="{{ row.email }}" placeholder="{{ t('Address of the supplier') }}"><button class="button plain small">{{ t('Save') }}</button></form>
+  <p class="small muted">{{ t('The app does not decide what you pay. If you hesitate to pay less than the invoice, ask your accountant first.') }}</p>
+</section>
+{% endif %}
+<section class="block"><header><h2>{{ t('What is claimed') }}</h2></header>
+  <ul class="panel list">{% for r in problems %}<li><a class="who" href="{{ url_for('invoice', invoice_id=r.invoice_id) }}">{{ t(titles[r.code]) }}{% if r.description %}, {{ r.description }}{% endif %}</a><span class="why">{{ r.number }}, {{ r.issue_date | day }}. {{ texts[r.id] }}</span><span class="value">{{ r.amount | money(r.currency) if r.amount else '–' }}</span></li>{% endfor %}</ul>
+</section>
+</div>
+<aside>
+{% if open_now and can('member') and row.status != 'draft' %}
+<section class="panel pad"><h2>{{ t('What happened?') }}</h2>
+  {% if credits %}
+  <p>{{ t('Credit notes received from this supplier:') }}</p>
+  <ul class="codes">{% for c, quoted in credits %}<li class="row between"><span><a href="{{ url_for('invoice', invoice_id=c.id) }}">{{ c.number }}</a>, {{ c.issue_date | day }}, {{ c.net_total | money(c.currency) }}{% if quoted %} <strong class="good small">{{ t('names your invoice') }}</strong>{% endif %}</span>{{ ui.act(url_for('dispute_action', dispute_id=row.id, action='credit'), t('Link'), 'button plain small', values={'credit': c.id}) }}</li>{% endfor %}</ul><hr>
+  {% else %}<p class="small soft">{{ t('When the credit note arrives, add it like an invoice: it is linked by itself if it names one of these invoices.') }}</p>{% endif %}
+  <details class="more"><summary>{{ t('They promised a credit note') }}</summary><form method="post" action="{{ url_for('dispute_action', dispute_id=row.id, action='promise') }}">{{ ui.token() }}<div class="field"><label for="promise">{{ t('Who, when, how') }}</label><input id="promise" name="text"></div><button class="button small">{{ t('Save') }}</button></form></details>
+  <details class="more"><summary>{{ t('They refunded or deducted money') }}</summary><form method="post" action="{{ url_for('dispute_action', dispute_id=row.id, action='refund') }}">{{ ui.token() }}<div class="fields"><div class="field"><label for="refund">{{ t('Amount before VAT') }}</label><input id="refund" name="amount" inputmode="decimal" required></div><div class="field"><label for="refund-day">{{ t('Date') }}</label><input id="refund-day" name="day" type="date" value="{{ today() }}" max="{{ today() }}"></div></div><div class="field"><label for="refund-text">{{ t('Note') }}</label><input id="refund-text" name="text"></div><button class="button small">{{ t('Save') }}</button></form></details>
+  <details class="more"><summary>{{ t('Remind me another day') }}</summary><form method="post" action="{{ url_for('dispute_action', dispute_id=row.id, action='postpone') }}" class="row">{{ ui.token() }}<label class="sr" for="postpone">{{ t('Date') }}</label><input id="postpone" name="day" type="date" class="day" required><button class="button small">{{ t('Save') }}</button></form></details>
+  <details class="more"><summary>{{ t('Close this dispute') }}</summary><form method="post" action="{{ url_for('dispute_action', dispute_id=row.id, action='close') }}">{{ ui.token() }}
+    <div class="field"><label for="status">{{ t('Why') }}</label><select id="status" name="status">{% if row.recovered %}<option value="partial">{{ t('Part of the money is enough') }}</option>{% endif %}<option value="refused">{{ t('The supplier refused') }}</option><option value="dropped">{{ t('I drop it') }}</option></select></div>
+    {% if prices %}<div class="field"><label class="check"><input type="radio" name="price" value="old" checked><span>{{ t('Keep the old price as the reference: the next invoice is flagged again') }}</span></label><label class="check"><input type="radio" name="price" value="new"><span>{{ t('Accept the new price from now on') }}</span></label></div>{% endif %}
+    <div class="field"><label for="close-text">{{ t('Note') }}</label><input id="close-text" name="text"></div><button class="button small">{{ t('Close') }}</button></form></details>
+</section>
+{% elif row.status == 'draft' and can('member') %}
+<section class="panel pad"><p>{{ t('This message was never sent.') }}</p>{{ ui.act(url_for('dispute_action', dispute_id=row.id, action='cancel'), t('Cancel this draft'), 'button plain small', confirm=t('Cancel this draft? Its problems will be open again.')) }}</section>
+{% endif %}
+<section class="panel pad"><h2>{{ t('History') }}</h2>
+  {% if events %}<ol class="timeline">{% for e in events %}<li class="{{ 'money' if e.kind in ('credit', 'refund') }}"><span class="when">{{ e.day | day }}{% if e.person or e.email and not ws.is_demo %}, {{ e.person or e.email }}{% endif %}</span><br>
+    <strong>{{ t({'sent': 'First message sent', 'reminder': 'Reminder sent', 'promised': 'Credit note promised', 'note': 'Note', 'credit': 'Credit note received', 'refund': 'Refund or deduction', 'partial': 'Closed, partly recovered', 'refused': 'Closed, refused', 'dropped': 'Dropped'}[e.kind]) }}</strong>{% if e.amount %} <strong class="good">{{ e.amount | money(row.currency) }}</strong>{% endif %}
+    {% if e.invoice %}<a href="{{ url_for('invoice', invoice_id=e.invoice_id) }}">{{ e.invoice }}</a>{% if e.text == 'automatic' %} <span class="muted small">{{ t('linked by itself') }}</span>{% endif %}{% endif %}
+    {% if e.kind in ('credit', 'refund') and can('member') and row.status not in ('partial', 'refused', 'dropped') %}{{ ui.act(url_for('dispute_action', dispute_id=row.id, action='undo'), t('Undo'), values={'event': e.id}) }}{% endif %}
+    {% if e.text and e.text != 'automatic' %}{% if e.kind in ('sent', 'reminder') %}<details><summary class="small">{{ t('Read the message') }}</summary><pre>{{ e.text }}</pre></details>{% else %}<p>{{ e.text }}</p>{% endif %}{% endif %}</li>{% endfor %}</ol>
+  {% else %}<p class="muted">{{ t('Nothing yet.') }}</p>{% endif %}
+  {% if can('member') %}<details class="more"><summary>{{ t('Add a note') }}</summary><form method="post" action="{{ url_for('dispute_action', dispute_id=row.id, action='note') }}">{{ ui.token() }}<div class="field"><label class="sr" for="note">{{ t('Note') }}</label><textarea id="note" name="text" rows="3" required></textarea></div><button class="button small">{{ t('Save') }}</button></form></details>{% endif %}
+</section>
+<section class="panel pad"><details class="more"><summary>{{ t('Codes for electronic invoicing') }}</summary>
+  <p class="small soft">{{ t('If you answer through your invoicing platform, use these official codes.') }}</p>
+  <dl class="codes"><dt class="muted">{{ t('France: status 207 “En litige”, reasons') }}</dt><dd>{% for c in french %}<code>{{ c }}</code> {{ FRENCH[c] }}{% if not loop.last %}<br>{% endif %}{% else %}{{ t('No code is certain for these problems: explain them in words.') }}{% endfor %}</dd>
+  <dt class="muted">{{ t('Peppol: response UQ “Under query”, reasons') }}</dt><dd>{% for c in peppol %}<code>{{ c }}</code> {{ PEPPOL[c] }}<br>{% endfor %}<code>{{ action }}</code> {{ ACTIONS[action] }}</dd></dl>
+  {% if network %}<p class="small">{{ t('Peppol response file:') }} {% for id, number in numbers %}<a href="{{ url_for('dispute_file', dispute_id=row.id, invoice_id=id) }}">{{ number }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+</details></section>
+</aside>
+</div>
+{% endblock %}

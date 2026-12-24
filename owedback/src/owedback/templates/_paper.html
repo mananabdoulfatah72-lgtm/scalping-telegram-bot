@@ -1,0 +1,82 @@
+{# An invoice laid out like the page it came from. `actions` shows the buttons of the application. #}
+{% set inv = paper.invoice %}
+{% set cur = inv.currency %}
+{% macro mark(on, text) %}{% if on %}<span class="pencil">{{ text }}</span>{% else %}{{ text }}{% endif %}{% endmacro %}
+{% macro margin_note(n) %}
+<div class="note {{ n.tone }}"{% if n.id %} id="note-{{ n.id }}"{% endif %}>
+  <p class="head"><span>{{ n.title }}</span>{% if n.amount is not none and n.amount > 0 and n.level != 'info' and n.claim %}<span class="nowrap">{{ n.amount | money(cur) }}</span>{% endif %}</p>
+  {% if n.what %}<p>{{ n.what }}</p>{% endif %}
+  {% if n.status == 'open' and n.todo %}<p class="todo">{{ n.todo }}</p>{% endif %}
+  {% if actions and n.id %}
+  <div class="actions">
+    {% if n.status == 'open' and can('member') %}
+      {% if n.code == 'reading' %}<a href="{{ url_for('correct_invoice', invoice_id=row.id) }}">{{ t('Correct') }}</a>{{ ui.act(url_for('decide', finding_id=n.id, action='accept'), t('The numbers are right')) }}
+      {% else %}
+        {% if n.claim %}<a href="{{ url_for('new_dispute', supplier=row.supplier_id, finding=n.id) }}">{{ t('Claim') }}</a>{% endif %}
+        {% if n.manual %}{{ ui.act(url_for('decide', finding_id=n.id, action='forget'), t('Remove')) }}
+        {% elif n.code == 'iban_changed' %}{{ ui.act(url_for('decide', finding_id=n.id, action='accept'), t('I called, the account is right'), confirm=t('Did you call the supplier on a number you already knew? This account becomes the trusted one.')) }}
+        {% elif n.level != 'info' %}{{ ui.act(url_for('decide', finding_id=n.id, action='accept'), t('Accept')) }}{% endif %}
+      {% endif %}
+    {% elif n.status == 'accepted' %}<span>{{ t('Accepted') }}</span>{% if can('member') and n.code != 'reading' %}{{ ui.act(url_for('decide', finding_id=n.id, action='reopen'), t('Undo')) }}{% endif %}
+    {% elif n.dispute %}<a href="{{ url_for('dispute', dispute_id=n.dispute_id) }}">{{ t('Dispute {code}', code=n.dispute) }}</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endmacro %}
+{% set columns = 4 + paper.discounts + paper.rates %}
+<div class="sheet{{ ' alone' if not paper.notes }}">
+  <div class="sheet-part first">
+    <div class="leaf leaf-head">
+      <div>
+        <div class="seller">{{ inv.seller.name or t('Unknown supplier') }}</div>
+        {% if inv.seller.vat_id %}<div class="small muted">{{ t('VAT number') }} {{ inv.seller.vat_id }}</div>{% endif %}
+        {% if inv.buyer.name or 'buyer' in paper.marks %}<p class="small soft">{{ t('Billed to') }} {{ mark('buyer' in paper.marks, inv.buyer.name or inv.buyer.vat_id) }}</p>{% endif %}
+      </div>
+      <div class="doc">
+        <strong>{{ t('Credit note') if inv.kind == 'credit' else t('Invoice') }} {{ mark('number' in paper.marks, inv.number or '–') }}</strong>
+        <dl>
+          <dt>{{ t('Date') }}</dt><dd>{{ inv.issue_date | day }}</dd>
+          {% if inv.due_date %}<dt>{{ t('Due date') }}</dt><dd>{{ mark('due' in paper.marks, inv.due_date | day) }}</dd>{% endif %}
+        </dl>
+      </div>
+    </div>
+    {% if paper.notes %}<div class="margin">{% for n in paper.top %}{{ margin_note(n) }}{% endfor %}</div>{% endif %}
+  </div>
+  {% if paper.rows %}
+  <table class="leaf-table">
+    <colgroup><col><col class="c-qty"><col class="c-price">{% if paper.discounts %}<col class="c-rate">{% endif %}{% if paper.rates %}<col class="c-rate">{% endif %}<col class="c-net">{% if paper.notes %}<col class="c-margin">{% endif %}</colgroup>
+    <thead><tr>
+      <th class="leaf-cell">{{ t('Description') }}</th><th class="leaf-cell num">{{ t('Quantity') }}</th><th class="leaf-cell num">{{ t('Unit price') }}</th>
+      {% if paper.discounts %}<th class="leaf-cell num">{{ t('Discount') }}</th>{% endif %}{% if paper.rates %}<th class="leaf-cell num">{{ t('VAT') }}</th>{% endif %}
+      <th class="leaf-cell num edge">{{ t('Amount') }}</th>{% if paper.notes %}<td><span class="sr">{{ t('Problems') }}</span></td>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for r in paper.rows %}
+    {% set l = r.line %}
+    <tr>
+      <td class="leaf-cell name">{% if actions and r.item_id %}<a href="{{ url_for('item', item_id=r.item_id) }}">{{ mark('name' in r.marks, l.description or l.sku or '–') }}</a>{% else %}{{ mark('name' in r.marks, l.description or l.sku or '–') }}{% endif %}{% if l.sku %} <span class="sku">{{ l.sku }}</span>{% endif %}</td>
+      <td class="leaf-cell num qty">{{ mark('quantity' in r.marks, l.quantity | number) }}{% if l.unit | unit %} <span class="muted">{{ l.unit | unit }}</span>{% endif %}</td>
+      <td class="leaf-cell num price">{{ mark('price' in r.marks, (r.listed if r.listed is not none and paper.discounts else r.price) | money(cur, true)) }}</td>
+      {% if paper.discounts %}<td class="leaf-cell num rate">{% if r.listed is not none and r.price is not none and r.listed %}{{ mark('discount' in r.marks, ((r.listed - r.price) / r.listed * 100) | percent) }}{% elif 'discount' in r.marks %}{{ mark(true, '0 %') }}{% endif %}</td>{% endif %}
+      {% if paper.rates %}<td class="leaf-cell num rate">{{ mark('vat' in r.marks, l.vat_rate | percent if l.vat_rate is not none else '') }}</td>{% endif %}
+      <td class="leaf-cell num net edge">{{ mark('net' in r.marks, l.net | money(cur)) }}</td>
+      {% if paper.notes %}<td class="margin">{% for n in r.notes %}{{ margin_note(n) }}{% endfor %}</td>{% endif %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  <div class="sheet-part last">
+    <div class="leaf">
+      <dl class="leaf-totals leaf-dl">
+        {% for extra in inv.charges %}<dt>{{ extra.reason or t('Charge') }}</dt><dd>{{ extra.amount | money(cur) }}</dd>{% endfor %}
+        {% for extra in inv.allowances %}<dt>{{ extra.reason or t('Discount') }}</dt><dd>{{ -extra.amount | money(cur) }}</dd>{% endfor %}
+        {% if inv.net_total is not none %}<dt>{{ t('Total before VAT') }}</dt><dd>{{ mark('net_total' in paper.marks, inv.net_total | money(cur)) }}</dd>{% endif %}
+        {% if inv.vat_total is not none %}<dt>{{ t('VAT') }}</dt><dd>{{ mark('vat_total' in paper.marks, inv.vat_total | money(cur)) }}</dd>{% endif %}
+        {% if inv.gross_total is not none %}<dt class="grand">{{ t('Total with VAT') }}</dt><dd class="grand">{{ mark('gross_total' in paper.marks, inv.gross_total | money(cur)) }}</dd>{% endif %}
+      </dl>
+      {% if inv.ibans %}<p class="small soft">{{ t('Pay to') }} {% for account in inv.ibans %}{{ mark('iban' in paper.marks, account | spaced) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    </div>
+    {% if paper.notes %}<div class="margin">{% for n in paper.bottom %}{{ margin_note(n) }}{% endfor %}</div>{% endif %}
+  </div>
+</div>

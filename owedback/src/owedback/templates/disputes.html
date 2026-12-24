@@ -1,0 +1,16 @@
+{% extends 'app.html' %}
+{% block title %}{{ t('Disputes') }} · {{ ws.name }}{% endblock %}
+{% macro table(rows, dated=true) %}
+<div class="panel scroll"><table class="data stack"><thead><tr><th>{{ t('Supplier') }}</th><th>{{ t('Reference') }}</th><th>{{ t('State') }}</th>{% if dated %}<th>{{ t('Next step') }}</th>{% endif %}<th class="num">{{ t('Claimed') }}</th><th class="num">{{ t('Recovered') }}</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td><a class="main-link" href="{{ url_for('dispute', dispute_id=r.id) }}">{{ r.supplier }}</a><span class="why">{{ reasons(r) }}</span></td><td>OWB-{{ r.number }}</td><td>{{ ui.state(r.status, names=DISPUTES) }}</td>
+{% if dated %}<td class="nowrap">{% if r.status == 'draft' %}{{ t('Send the first message') }}{% elif r.next_on %}{{ r.next_on | day }}{% endif %}</td>{% endif %}<td class="num">{{ r.claimed | money(r.currency) }}</td><td class="num{{ ' good' if r.recovered }}">{{ r.recovered | money(r.currency) if r.recovered else '–' }}</td></tr>{% endfor %}</tbody></table></div>
+{% endmacro %}
+{% block main %}
+<div class="title"><div><h1>{{ t('Disputes') }}</h1><p class="soft">{% for s in sums %}{{ t('{waiting} asked and not received yet, {recovered} recovered since the start.', waiting=s.waiting | money(s.currency), recovered=s.recovered | money(s.currency)) }} {% endfor %}</p></div></div>
+{% if now %}<section class="block"><header><h2>{{ t('To do now') }}</h2></header>{{ table(now) }}</section>{% endif %}
+<section class="block" id="to-claim"><header><h2>{{ t('Not claimed yet') }}</h2></header>
+{% if to_claim %}<ul class="panel list">{% for s in to_claim %}<li><a class="who" href="{{ url_for('new_dispute', supplier=s.id) if can('member') else url_for('supplier', supplier_id=s.id) }}">{{ s.name }}</a><span class="why">{{ t('Choose the problems, the message is written for you') }}</span><span class="value"><strong class="bad">{{ s.to_claim | money(ws.currency) }}</strong></span></li>{% endfor %}</ul>
+{% else %}<p class="panel nothing">{{ t('Every problem that can be claimed was claimed or accepted.') }}</p>{% endif %}</section>
+{% if later %}<section class="block"><header><h2>{{ t('Waiting') }}</h2></header>{{ table(later) }}</section>{% endif %}
+{% if closed %}<section class="block"><header><h2>{{ t('Closed') }}</h2></header>{{ table(closed, false) }}</section>{% endif %}
+{% endblock %}

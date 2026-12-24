@@ -1,0 +1,30 @@
+{% extends 'app.html' %}
+{% block title %}{{ t('Company') }} · {{ ws.name }}{% endblock %}
+{% block main %}
+{% include 'settings/_tabs.html' %}
+{% set off = '' if can('owner') else 'disabled' %}
+<div class="cols even">
+<form method="post" class="panel pad">{{ ui.token() }}<h2>{{ t('Company') }}</h2>
+  <div class="field"><label for="name">{{ t('Name') }}</label><input id="name" name="name" value="{{ ws.name }}" required maxlength="120" {{ off }}></div>
+  <div class="field"><label for="vat_ids">{{ t('Your VAT numbers') }}</label><input id="vat_ids" name="vat_ids" value="{{ ws.vat_ids | replace(' ', ', ') }}" {{ off }}><p class="hint">{{ t('An invoice made out to another number is flagged. Separate several numbers with commas.') }}</p></div>
+  <div class="fields">
+    <div class="field"><label for="country">{{ t('Country') }}</label><select id="country" name="country" {{ off }}><option value="">–</option>{% for c in countries %}<option{% if c == ws.country %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="currency">{{ t('Main currency') }}</label><select id="currency" name="currency" {{ off or ('disabled' if used) }}>{% for c in currencies %}<option{% if c == ws.currency %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>{% if used %}<p class="hint">{{ t('Fixed once invoices are added.') }}</p>{% endif %}</div>
+  </div>
+  <div class="field"><label for="signature">{{ t('Signature of the messages') }}</label><textarea id="signature" name="signature" rows="3" maxlength="300" {{ off }}>{{ ws.signature }}</textarea></div>
+  <div class="field"><label for="payment">{{ t('About the payment, say') }}</label><select id="payment" name="payment" {{ off }}><option value="none">{{ t('Nothing') }}</option><option value="undisputed"{% if ws.payment == 'undisputed' %} selected{% endif %}>{{ t('We pay the part that is not disputed') }}</option><option value="hold"{% if ws.payment == 'hold' %} selected{% endif %}>{{ t('We pay when the credit note arrives') }}</option></select><p class="hint">{{ t('Added to the first message. You can change it each time.') }}</p></div>
+  <div class="fields"><div class="field"><label for="follow_days">{{ t('Working days before a reminder') }}</label><input id="follow_days" name="follow_days" type="number" min="1" max="30" value="{{ ws.follow_days }}" {{ off }}></div>
+  <div class="field"><label for="endpoint">{{ t('Your Peppol address') }}</label><input id="endpoint" name="endpoint" value="{{ ws.endpoint }}" placeholder="0208:0123456789" {{ off }}></div></div>
+  {% if can('owner') %}<button class="button">{{ t('Save') }}</button>{% endif %}
+</form>
+<div>
+<form method="post" action="{{ url_for('save_rules') }}" class="panel pad">{{ ui.token() }}<h2>{{ t('When to raise an alert') }}</h2>
+  <div class="field"><label for="tolerance">{{ t('A price is higher by more than (%)') }}</label><input id="tolerance" name="tolerance" inputmode="decimal" value="{{ ws.tolerance | number }}" {{ off }}></div>
+  <div class="field"><label for="smallest">{{ t('And costs at least, on the line ({currency})', currency=ws.currency) }}</label><input id="smallest" name="smallest" inputmode="decimal" value="{{ ws.smallest | number }}" {{ off }}></div>
+  <div class="field"><label for="creep">{{ t('Small rises add up over a year to more than (%)') }}</label><input id="creep" name="creep" inputmode="decimal" value="{{ ws.creep | number }}" {{ off }}></div>
+  <p class="small muted">{{ t('For an item whose price moves every week, such as fruit or fuel, set its own limit on its page.') }}</p>
+  {% if can('owner') %}<button class="button">{{ t('Save and check again') }}</button>{% endif %}
+</form>
+{% if can('owner') and plan_of(ws).companies > 1 and not ws.is_demo %}<form method="post" action="{{ url_for('add_company') }}" class="panel pad">{{ ui.token() }}<h2>{{ t('Another company') }}</h2><p class="small soft">{{ t('Its invoices, prices and team stay separate.') }}</p><div class="field"><label for="other-company">{{ t('Name') }}</label><input id="other-company" name="company" required maxlength="120"></div><button class="button plain">{{ t('Add') }}</button></form>{% endif %}
+</div></div>
+{% endblock %}

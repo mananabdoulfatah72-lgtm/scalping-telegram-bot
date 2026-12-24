@@ -1,0 +1,26 @@
+{% extends 'public.html' %}
+{% block title %}{{ t('Security') }} · Owedback{% endblock %}
+{% block main %}
+<div class="wide"><article class="text">
+  <h1>{{ t('How your data is protected') }}</h1>
+  <p class="soft">{{ t('What is really in place today, and what is not.') }}</p>
+  <h2>{{ t('In place') }}</h2>
+  <ul>
+    <li>{{ t('Each company only sees its own invoices. Automatic tests try to cross that wall at every new version.') }}</li>
+    <li>{{ t('Passwords are stored as scrypt digests. Session, invitation and access tokens are stored as digests too: a stolen copy of the database opens no account.') }}</li>
+    <li>{{ t('Sign-in attempts are limited. Changing the password closes the other sessions.') }}</li>
+    <li>{{ t('Pages run no code from another site: no advertising, no audience measurement, no external font.') }}</li>
+    <li>{{ t('Files are opened in a separate process with a time and memory limit, and XML files that carry instructions are refused.') }}</li>
+    <li>{{ t('Three roles: owner, member, and viewer who can change nothing. Every decision is written in the history.') }}</li>
+    <li>{{ t('You can download everything, and delete a company or your account yourself, at once.') }}</li>
+    <li>{{ t('Card numbers are typed on Stripe’s page and never reach Owedback.') if config.billing else t('No payment is taken on this installation.') }}</li>
+  </ul>
+  <h2>{{ t('Not in place yet') }}</h2>
+  <ul>
+    <li>{{ t('Two-step sign-in.') }}</li>
+    <li>{{ t('An audit by an outside company, or a certificate such as ISO 27001.') }}</li>
+    <li>{{ t('Encryption of the files by the application itself: it relies on the encryption of the server’s disk.') }}</li>
+  </ul>
+  {% if config.contact %}<h2>{{ t('Report a problem') }}</h2><p>{{ t('Write to {contact}. Tell us what you saw and how to reproduce it.', contact=config.contact) }}</p>{% endif %}
+</article></div>
+{% endblock %}
