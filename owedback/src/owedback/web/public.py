@@ -55,8 +55,8 @@ def example() -> tuple[Invoice, Invoice, list[Finding]]:
 
 @_page("/")
 def front() -> object:
-    if request.path == "/" and "lang" not in request.cookies and best(request.headers.get("Accept-Language", "")) == "fr" and not request.args:
-        return redirect(url_for("front", lang="fr"))
+    if request.path == "/" and "lang" not in request.cookies and best(request.headers.get("Accept-Language", "")) == "fr" and set(request.args) <= {"demo"}:
+        return redirect(url_for("front", lang="fr", **request.args))
     before, after, found = example()
     paper = view.paper(after, view.notes_of(found, after))
     lines = {line.position: line for line in after.lines}

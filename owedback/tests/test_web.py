@@ -482,3 +482,9 @@ def test_free_comparison(app: Flask) -> None:
     other = csv_invoice("Z-1", "2026-12-01", ("Q", "Paper", 1, "5"), supplier="Papeterie Unique")
     assert "come from two suppliers" in visitor.post("/compare", one=file(A), two=file(other)).text
     assert visitor.post("/compare").status_code == 422
+
+
+def test_the_link_to_the_demonstration_keeps_the_language_of_the_visitor(app):
+    french, english = Visitor(app, "fr-FR,fr;q=0.9"), Visitor(app, "en-GB")
+    assert french.get("/?demo").headers["Location"].endswith("/fr/?demo=") and french.get("/fr/?demo").status_code == 200
+    assert english.get("/?demo").status_code == 200 and french.get("/?ref=x").status_code == 200

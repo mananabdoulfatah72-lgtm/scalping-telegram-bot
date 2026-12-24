@@ -27,6 +27,11 @@ document.addEventListener("DOMContentLoaded", () => {
   lines();
   report();
   countries();
+  // « owedback demo » and links to /?demo open the demonstration at once; going back must not open it again
+  if (new URLSearchParams(location.search).has("demo")) {
+    history.replaceState(null, "", location.pathname);
+    one('form[action$="/demo"] button')?.click();
+  }
   // A page that shows something once: refreshing it must not create a second one
   const once = one("[data-address]");
   if (once) history.replaceState(null, "", once.dataset.address);
