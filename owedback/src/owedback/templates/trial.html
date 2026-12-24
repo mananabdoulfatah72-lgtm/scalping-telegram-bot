@@ -1,7 +1,7 @@
 {% extends 'app.html' %}
 {% block title %}{{ t('Trials') }} · Owedback{% endblock %}
 {% block main %}
-<div class="title"><div><h1>{{ t('Trials with real businesses') }}</h1><p class="soft">{{ t('Real invoices, checked on this computer, then erased. Nothing is sent anywhere.') }}</p></div></div>
+<div class="title"><div><h1>{{ t('Trials with real businesses') }}</h1><p class="soft">{{ t('Real invoices, checked on this computer, then erased. Nothing is sent anywhere.') }}</p></div><div class="row"><a class="button plain" href="{{ url_for('agreement') }}">{{ ui.icon('print') }}{{ t('Agreement to sign') }}</a></div></div>
 <section class="block">
 <p class="words"><strong>{{ count('{n} trial done out of {all}', '{n} trials done out of {all}', lines | length, all=trial.TRIALS) }}</strong>, {{ count('{n} conclusive trial', '{n} conclusive trials', good) }}.</p>
 <p class="soft">{{ t('Rule set before the first one: fewer than {few} conclusive trials out of {all}, and the project stops. A trial is conclusive when the owner recognises a mistake that Owedback found, or says yes to paying. A yes is not a sale yet.', few=trial.ENOUGH, all=trial.TRIALS) }}</p>
@@ -18,9 +18,9 @@
   <div class="field"><label for="name">{{ t('Name of the business, as on its invoices') }}</label><input id="name" name="name" required maxlength="120" autocomplete="off" autofocus></div>
   <div class="field"><label for="vat_ids">{{ t('Its VAT number, if you know it') }}</label><input id="vat_ids" name="vat_ids" maxlength="60" autocomplete="off"><p class="hint">{{ t('It helps to tell the business from its suppliers.') }}</p></div>
   {% include '_company_fields.html' %}
-  <div class="field"><label class="check"><input type="checkbox" name="agreed" value="1" required><span>{{ t('The owner agreed in writing that I read these invoices.') }}</span></label></div>
+  <div class="field"><label class="check"><input type="checkbox" name="agreed" value="1" required><span>{{ t('The owner agreed in writing that I read these invoices.') }}</span></label><p class="hint">{{ t('Not signed yet?') }} <a href="{{ url_for('agreement') }}">{{ t('Print the agreement') }}</a></p></div>
   <button class="button">{{ t('Start the trial') }}</button>
-  <p class="small muted">{{ t('Everything goes into {folder}, on this computer, until you erase it.', folder=folder) }}</p>
+  <p class="small muted">{{ t('Everything goes into {folder}, on this computer, until you erase it: within {days} days, and the date stays at the top of every page.', folder=folder, days=trial.DAYS) }}</p>
 </form>
 {% endif %}
 {% endblock %}

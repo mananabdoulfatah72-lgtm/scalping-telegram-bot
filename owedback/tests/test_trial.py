@@ -17,7 +17,7 @@ from test_books import FLOUR, GOOD, OTHER, YEAST, confirm, photo
 from test_scans import send
 from test_web import BAD_WORDS, Page
 
-from owedback import books, db, summary, trial
+from owedback import accounts, books, db, summary, trial
 from owedback.config import Config, from_environment
 from owedback.money import ZERO
 from owedback.money import parse_number as D
@@ -156,6 +156,28 @@ def test_a_trial_needs_a_name_and_a_written_agreement(owner: Visitor) -> None:
     assert "In progress: Boulangerie du Port" in owner.get("/app/trial").text
     start(owner, name="Another one")
     assert db.value(owner.con, "SELECT name FROM workspaces") == "Boulangerie du Port", "one trial at a time"
+
+
+def test_the_agreement_is_printed_before_the_first_invoice(owner: Visitor) -> None:
+    assert owner.get("/app/trial").text.count('href="/app/trial/agreement"') == 2
+    page = owner.get("/app/trial/agreement").text
+    assert "Agreement for a free trial" in page and f"{trial.DAYS} days at most" in page and "article 28" in page and "data-print" in page
+    start(owner)
+    assert "Boulangerie du Port</span>" in owner.get("/app/trial/agreement").text
+
+
+def test_the_agreement_only_exists_where_a_trial_runs(camille: Visitor) -> None:
+    assert camille.get("/app/trial/agreement").status_code == 404 and camille.get("/app/trial").status_code == 404
+
+
+def test_the_day_to_erase_everything_is_always_in_sight(owner: Visitor, config: Config) -> None:
+    start(owner)
+    assert "To erase by" in owner.get("/app").text
+    owner.con.execute("UPDATE workspaces SET expires_at = '2026-01-31T08:00:00Z'")
+    page = owner.get("/app/trial/agreement").text
+    assert re.search(r"It should have been erased on [^<]*2026", page) and "To erase by" not in page
+    accounts.tidy(owner.con, config.files)
+    assert db.value(owner.con, "SELECT name FROM workspaces") == "Boulangerie du Port", "a person erases it, once the answers are saved"
 
 
 def test_the_owner_answers_then_one_line_stays_and_nothing_else(owner: Visitor, config: Config) -> None:

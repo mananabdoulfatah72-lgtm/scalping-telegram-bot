@@ -30,6 +30,14 @@
 <form method="post" action="{{ url }}" class="inline"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>{{ token() }}{% for k, v in values.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button class="{{ class }}">{% if icon_name %}{{ icon(icon_name) }}{% endif %}{{ label }}</button></form>
 {% endmacro %}
 
+{% macro original(files, label='') %}
+{% for f in files if f.kind in ('pdf', 'picture') %}
+{% if files | length > 1 %}<p class="small muted page-name">{{ t('Page {n}', n=loop.index) }} · {{ f.filename }}</p>{% endif %}
+{% if f.kind == 'pdf' %}<iframe class="wide-only" src="{{ url_for('document_file', document_id=f.id) }}" title="{{ f.filename }}" loading="lazy"></iframe><p class="narrow-only"><a class="button plain" href="{{ url_for('document_file', document_id=f.id) }}" target="_blank" rel="noopener">{{ label or f.filename }}</a></p>
+{% else %}<img src="{{ url_for('document_file', document_id=f.id) }}" alt="{{ f.filename }}">{% endif %}
+{% endfor %}
+{% endmacro %}
+
 {% macro line_chart(drawings, label, flagged_label='') %}
 {% for c in drawings %}
 <div class="chart {{ 'large' if loop.first else 'narrow' }}">

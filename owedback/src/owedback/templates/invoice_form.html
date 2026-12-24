@@ -3,10 +3,11 @@
 {% block main %}
 <div class="title"><div><h1>{{ t('Correct what was read') if row else t('Type an invoice in') }}</h1><p class="soft">{{ t('Leave the amount of a line empty to have it calculated. The checks run again when you save.') }}</p></div></div>
 {% if errors %}<p class="flash error" role="alert">{{ t('Some fields need a correction: {fields}.', fields=errors | join(', ')) }}</p>{% endif %}
-{% if document and document.kind not in ('pdf', 'picture') %}<p><a href="{{ url_for('document_file', document_id=document.id, download=1) }}">{{ t('Download the original file') }}</a> <span class="muted">{{ document.filename }}</span></p>{% endif %}
-<div class="{{ 'beside' if document and document.kind in ('pdf', 'picture') }}">
-{% if document and document.kind in ('pdf', 'picture') %}<div class="page">{% if document.kind == 'pdf' %}<iframe class="wide-only" src="{{ url_for('document_file', document_id=document.id) }}" title="{{ document.filename }}" loading="lazy"></iframe><p class="narrow-only"><a class="button plain" href="{{ url_for('document_file', document_id=document.id) }}" target="_blank" rel="noopener">{{ t('See the original page') }}</a></p>{% else %}<img src="{{ url_for('document_file', document_id=document.id) }}" alt="{{ document.filename }}">{% endif %}</div>{% endif %}
-<form method="post" class="panel pad">{{ ui.token() }}{% if document and not row %}<input type="hidden" name="document" value="{{ document.id }}">{% endif %}
+{% set viewable = files and files[0].kind in ('pdf', 'picture') %}
+{% if files and not viewable %}<p><a href="{{ url_for('document_file', document_id=files[0].id, download=1) }}">{{ t('Download the original file') }}</a> <span class="muted">{{ files[0].filename }}</span></p>{% endif %}
+<div class="{{ 'beside' if viewable }}">
+{% if viewable %}<div class="page">{{ ui.original(files, t('See the original page')) }}</div>{% endif %}
+<form method="post" class="panel pad">{{ ui.token() }}{% if files and not row %}<input type="hidden" name="document" value="{{ files[0].id }}">{% endif %}
   <div class="fields">
     <div class="field"><label for="supplier">{{ t('Supplier') }}</label><input id="supplier" name="supplier" value="{{ form.supplier }}" required maxlength="120"></div>
     <div class="field"><label for="vat_id">{{ t('Supplier’s VAT number') }}</label><input id="vat_id" name="vat_id" value="{{ form.vat_id }}" maxlength="30"></div>

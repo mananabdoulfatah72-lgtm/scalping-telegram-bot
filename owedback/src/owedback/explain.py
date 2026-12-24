@@ -70,6 +70,7 @@ WHAT = {
 }
 TODO = {
     "reading": "Compare with the page, correct if needed, then confirm.",
+    "pages_missing": "Add the photo of the other page like any other file: the two are put together when their sums or their number match.",
     "page_differs": "Do not pay before the supplier says which one is right.",
     "duplicate_number": "Do not pay it twice. Set this invoice aside or ask for its cancellation.",
     "duplicate_content": "Check that you received this delivery twice before paying.",
@@ -84,6 +85,7 @@ TODO = {
     "terms_shorter": "Ask the supplier to keep your usual terms.",
 }
 DOUBTS = {
+    "pages_missing": "The page says that this invoice has other pages, and they are not here.",
     "no_lines": "The lines of this invoice could not be read.",
     "sum_mismatch": "The lines that were read do not add up to the printed total: one may be missing.",
     "totals_not_found": "The printed totals were not found.",
@@ -177,6 +179,8 @@ def what(code: str, facts: dict[str, str], currency: str, locale: str, quantity:
 
 
 def _doubts(codes: list[str], locale: str) -> str:
+    if "pages_missing" in codes:  # the rest follows from it
+        codes = [code for code in codes if code not in ("no_lines", "sum_mismatch", "totals_not_found")]
     said = [translate(DOUBTS[code], locale) for code in codes if code in DOUBTS]
     lines = [code.removeprefix("line_math:") for code in codes if code.startswith("line_math:")]
     if lines:
@@ -221,6 +225,7 @@ REFUSED = {
     "ai_cannot": "The AI cannot open this file.",
     "ai_full": "Your plan covers {limit} pages read by AI a month, and this file needs more than what is left. Change plan in Settings, or wait for next month.",
     "ai_too_long": "The AI reads {most} pages at most, and this file has more. Split it, or type the invoice in.",
+    "too_many_pages": "An invoice can be made of {most} files at most.",
     "not_found": "This was not found. It may have been deleted.",
     "already_decided": "This was already decided. The page is now up to date.",
     "confirm_first": "Confirm the numbers of this invoice first: nothing is claimed on a reading nobody checked.",

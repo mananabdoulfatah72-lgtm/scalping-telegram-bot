@@ -3,7 +3,7 @@
 Two small networks do the work (PP-OCRv6 of PaddleOCR, Apache-2.0 licence): one finds where there is writing, the other copies it. What comes out is the page as
 rows of text placed like on the paper. The reader of printed pages then proves it with the sums of the invoice, like any other page.
 
-Runs in a separate process, like every file received: on standard input, one line of JSON, then the file. On standard output, the invoices as JSON.
+Runs in a separate process, like every file received: on standard input, one line of JSON, then the file. On standard output, the two copies of each page as JSON.
 """
 
 from __future__ import annotations
@@ -243,24 +243,73 @@ def layout(zones: list[Zone], size: tuple[int, int]) -> str:
 
 
 def flatten(zones: list[Zone], size: tuple[int, int]) -> None:
-    """Paper seen from the side, tilted or slightly curved has rows that are not level: the long pieces of writing say by how much, and where."""
-    long = [z for z in zones if z.width > 3 * z.height]
-    slope = np.zeros(3)  # everywhere, more to the right, more to the bottom
-    if long:
-        x, y, width, tilt = (np.array([f(z) for z in long]) for f in (lambda z: z.x / size[0] - 0.5, lambda z: z.y / size[1] - 0.5, lambda z: z.width, lambda z: math.tan(z.angle)))
-        order = np.argsort(tilt)
-        slope[0] = tilt[order][np.searchsorted(np.cumsum(width[order]), width.sum() / 2)]
-        terms, good = np.stack([np.ones(len(long)), x, y], 1), np.abs(tilt - slope[0]) < 0.12
-        for _ in range(4):
-            if good.sum() < 8:
-                break
-            force = np.sqrt(width * good)
-            slope = np.linalg.lstsq(terms * force[:, None], tilt * force, rcond=None)[0]
-            gap = np.abs(tilt - terms @ slope)
-            good = gap < max(0.004, 3 * float(np.median(gap[good])))
+    """Paper seen from the side, tilted or slightly curved has rows that are not level. The long pieces of writing say by how much, and where;
+    then those that stand side by side, because they are further apart. One column of long pieces cannot tell flat paper from curved paper:
+    both are tried, and what puts the most pieces side by side is kept."""
+    long = [(z.x, z.y, z.width, math.tan(z.angle)) for z in zones if z.width > 3 * z.height]
+    found = []
+    for curved in (False, True):
+        slope = _slope(long, size, curved)
+        for _ in range(3):
+            _level(zones, slope, size)
+            slope = _slope(long + _side_by_side(zones), size)
+        _level(zones, slope, size)
+        found.append((len(_side_by_side(zones)), not curved, slope))
+    _level(zones, max(found, key=lambda f: f[:2])[2], size)
+
+
+def _goes_down(slope: np.ndarray, x: np.ndarray, y: np.ndarray, size: tuple[int, int]) -> np.ndarray:
+    return slope[0] + slope[1] * (x / size[0] - 0.5) + slope[2] * (y / size[1] - 0.5)
+
+
+def _level(zones: list[Zone], slope: np.ndarray, size: tuple[int, int]) -> None:
+    """Follow each row to the left edge of the page: the height it has there."""
+    if not zones:
+        return
+    x, y = np.array([z.x for z in zones]), np.array([z.y for z in zones])
+    step = x / 8
+    for _ in range(8):
+        half = y - step / 2 * _goes_down(slope, x, y, size)
+        y = y - step * _goes_down(slope, x - step / 2, half, size)
+        x = x - step
+    for z, level in zip(zones, y, strict=True):
+        z.level = float(level)
+
+
+def _side_by_side(zones: list[Zone]) -> list[tuple[float, float, float, float]]:
+    """Each piece of writing and the next one on its row, when no other could be it: their middle, the distance between them and how much it goes down."""
+    left, right, height, level = (np.array([f(z) for z in zones]) for f in (lambda z: z.left, lambda z: z.right, lambda z: z.height, lambda z: z.level))
+    found = []
     for z in zones:
-        across, down = z.x / size[0], z.y / size[1] - 0.5
-        z.level = z.y - size[0] * across * float(slope[0] + slope[1] * (across - 1) / 2 + slope[2] * down)
+        gap = np.abs(level - z.level) / np.minimum(height, z.height)
+        near = np.flatnonzero((gap < 0.8) & (left > z.right - 0.3 * z.height) & (right > z.right + z.height))
+        if near.size:
+            n = int(near[np.argmin(left[near])])
+            if gap[n] < 0.3 and np.sum((gap < 0.8) & (left < right[n]) & (right > left[n])) == 1:
+                other = zones[n]
+                found.append(((z.x + other.x) / 2, (z.y + other.y) / 2, other.x - z.x, (other.y - z.y) / (other.x - z.x)))
+    return found
+
+
+def _slope(seen: list[tuple[float, float, float, float]], size: tuple[int, int], curved: bool = True) -> np.ndarray:
+    """How much the rows go down: everywhere, more to the right, more to the bottom. `seen`: where, on what length, and how much."""
+    slope = np.zeros(3)
+    if not seen:
+        return slope
+    x, y, length, tilt = np.array(seen).T
+    order = np.argsort(tilt)
+    slope[0] = tilt[order][np.searchsorted(np.cumsum(length[order]), length.sum() / 2)]
+    terms = np.stack([np.ones(len(seen)), x / size[0] - 0.5, y / size[1] - 0.5], 1)
+    flat = [[0, 0 if curved else math.sqrt(0.4 * length.mean()), 0]]
+    good = np.abs(tilt - slope[0]) < 0.12
+    for _ in range(4):
+        if good.sum() < 8:
+            break
+        force = np.sqrt(length * good)
+        slope = np.linalg.lstsq(np.concatenate([terms * force[:, None], flat]), np.append(tilt * force, 0), rcond=None)[0]
+        gap = np.abs(tilt - terms @ slope)
+        good = gap < max(0.004, 3 * float(np.median(gap[good])))
+    return slope
 
 
 def rows(zones: list[Zone]) -> list[list[Zone]]:
@@ -355,12 +404,9 @@ def main() -> None:
 
         limit = 3 * 1024 * 1024 * 1024  # it needs less than half of this
         resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
-    from .scan import believe
-
     order = json.loads(sys.stdin.buffer.readline())
     reader = Reader(Path(order["models"]), order["threads"])
-    pages = [copied(reader, page) for page in pictures(sys.stdin.buffer.read(), order["kind"], order["pages"])]
-    sys.stdout.write(json.dumps(believe(pages, tuple(order["own"]))))
+    sys.stdout.write(json.dumps([copied(reader, page) for page in pictures(sys.stdin.buffer.read(), order["kind"], order["pages"])]))
 
 
 if __name__ == "__main__":

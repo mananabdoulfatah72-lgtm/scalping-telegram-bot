@@ -18,6 +18,7 @@ from .model import EXACT, VERIFIED
 from .money import ZERO, plain
 
 TRIALS, ENOUGH = 10, 3
+DAYS = 30  # the business was promised that its invoices are erased before
 NOBODY = "trial@trial.invalid"
 # What the owner can say of a problem. Only the first answer counts as a mistake that was found
 ANSWERS = {"real": "A mistake, to claim", "known": "I knew", "news": "I had not noticed", "false": "False alarm"}
@@ -67,7 +68,7 @@ def _found(page: summary.Summary) -> list[summary.Problem]:
 def measure(con: sqlite3.Connection, ws: sqlite3.Row, business: str, pays: str, price: Decimal | None) -> dict[str, str]:
     """The line that stays: counts and amounts. No name, no number of invoice, no supplier, no item."""
     count = lambda what, where, *more: db.value(con, f"SELECT COUNT({what}) FROM {where}", ws["id"], *more)  # noqa: E731, S608 - written here
-    pictures = f"documents d WHERE d.workspace_id = ? AND (d.kind = 'picture' OR d.step != '' OR d.error IN ({', '.join('?' * len(PICTURES))}))"
+    pictures = f"documents d WHERE d.workspace_id = ? AND d.page_of IS NULL AND (d.kind = 'picture' OR d.step != '' OR d.error IN ({', '.join('?' * len(PICTURES))}))"
     page = summary.build(con, ws, decided=True)
     found = _found(page)
     said = lambda verdict: [p for p in found if p.verdict == verdict]  # noqa: E731

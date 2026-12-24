@@ -33,15 +33,21 @@ Celui-ci arrive premier (35 sur 45). « Revenue Rescue » arrive douzième (29) 
 7. **Règle d'arrêt** : si, après 10 essais avec de vraies entreprises, moins de 3 trouvent une erreur réelle ou acceptent de payer, le projet s'arrête.
 8. **Technique** : Python, Flask, SQLite, un seul serveur. Pas de service payant obligatoire. Une commande suffit pour la mise en ligne (`docker compose up -d --build`).
 9. **Les 10 essais passent avant la mise en ligne.** Ils se font sur un ordinateur, avec l'accord écrit du commerçant (`owedback trial`) : pas de serveur à payer, pas de facture envoyée
-   ailleurs. Le commerçant répond à chaque problème, le programme compte, puis efface les factures. Il reste une ligne sans nom par essai, et c'est elle qui décide de la suite.
+   ailleurs. Le commerçant répond à chaque problème, le programme compte, puis efface les factures, au plus tard 30 jours après. Il reste une ligne sans nom par essai, et c'est elle qui
+   décide de la suite.
+10. **Les photos d'une même facture sont réunies seulement sur preuve** : leurs sommes tombent juste ensemble, elles portent le même numéro, ou le montant « à reporter » de l'une est celui
+    de l'autre. Ce qu'une personne a confirmé ou réclamé n'est jamais touché. Le reste se réunit ou se sépare à la main.
 
 ## Fait et vérifié
 
-- **309 tests automatiques** réussis avec Python 3.14 et 3.13. L'un d'eux ouvre toutes les pages d'une entreprise avec le compte d'une autre et vérifie que tout est refusé.
+- **363 tests automatiques** réussis avec Python 3.14 et 3.13. L'un d'eux ouvre toutes les pages d'une entreprise avec le compte d'une autre et vérifie que tout est refusé.
 - **Trois essais dans un vrai navigateur**, sur ordinateur et téléphone, en anglais et en français, avec et sans JavaScript.
 - **109 PDF d'exemple publics lus sans leurs données jointes** : 84 prouvés par leurs calculs, 25 renvoyés vers une personne. Les 84 ont le total imprimé sur la page.
 - **77 de ces exemples transformés en photos simulées** (de travers, floues, mal éclairées), lus par l'ordinateur : 43 prouvés, contre 54 quand on lit leur texte. Aucun montant, numéro
   ou date faux parmi les 43. Pour l'un d'eux, le nom du fournisseur est celui d'un logo.
+- **39 factures inventées de deux ou trois pages, en 94 photos simulées** (penchées, floues, très compressées) : les 39 réunies, avec les bons montants, dans l'ordre ou à l'envers. Toute la
+  pile mélangée : 35 réunies, 4 laissées à une personne. Aucune page n'est partie dans une autre facture. La lecture a été améliorée sur ces mêmes photos : de vraies photos feront moins bien.
+- **Les pages penchées ou courbées** sont mieux redressées : sur 70 exemples déformés exprès, 37 prouvés quand la page est vue de biais et penchée (32 avant), 36 quand elle est courbée (33 avant).
 - **42 vraies photos de tickets de caisse** (collection publique) : date juste sur les 42, total juste sur 35, et les 42 renvoyées vers une personne. Aucune n'a été crue à tort.
 - **73 factures électroniques d'exemple publiques** lues (UBL, CII, Factur-X, FatturaPA). Trois fichiers sont refusés parce qu'ils ne sont pas des factures valides.
 - **Le conteneur de mise en ligne**, construit et essayé avec des droits réduits au minimum, derrière un vrai serveur HTTPS. Avec 2 Go de mémoire, il lit une photo en 4 à 6 secondes.
@@ -49,6 +55,7 @@ Celui-ci arrive premier (35 sur 45). « Revenue Rescue » arrive douzième (29) 
 
 - **Un essai complet du mode « essai »**, dans un vrai navigateur, avec les 33 fichiers d'une boulangerie inventée (28 fichiers, 4 photos, 1 fichier sans rapport), programme coupé au milieu
   puis relancé. À la fin, aucun nom, numéro ou article ne se retrouve dans les fichiers du programme.
+- **L'accord à signer** avant un essai, sur une page imprimable, en français et en anglais. Il reprend point par point l'article 28 du RGPD, lu sur le site de la CNIL. Aucun avocat ne l'a relu.
 - **Trois défauts trouvés pendant ce travail et corrigés** : un prix lu sur une photo que personne n'avait confirmée pouvait servir de référence ; un fournisseur déjà connu était redemandé
   à chaque photo ; un nom mal lu restait écrit après sa correction.
 

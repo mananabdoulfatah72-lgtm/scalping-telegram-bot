@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 from flask import Flask, Response, abort, jsonify, make_response, redirect, render_template, request, send_file, url_for
 
-from .. import accounts, books, codes, db, disputes, explain, export, letters, readers, scans, stats, summary, trial
+from .. import accounts, books, codes, db, disputes, explain, export, letters, readers, scans, stats, summary, together, trial
 from ..books import Refused
 from ..dates import months_back, parse, today
 from ..model import TO_CONFIRM, VERIFIED, Invoice, Line, load, possible
@@ -107,6 +107,7 @@ def _result(ws: sqlite3.Row, name: str, got: books.Received) -> dict:
         return {**result, "state_url": url_for("file_state", document_id=got.document_id)}
     if got.error:
         return {**result, "error": explain.file_error(got.error, got.detail, locale()), "type_url": url_for("type_invoice", document=got.document_id)}
+    result["joined"] = _joined(got.pages)
     for invoice_id in got.invoice_ids:
         row = books.invoice_row(con(), ws, invoice_id)
         found = db.every(con(), "SELECT code, amount FROM findings WHERE invoice_id = ? AND status = 'open' AND level != 'info'", invoice_id)
@@ -118,6 +119,10 @@ def _result(ws: sqlite3.Row, name: str, got: books.Received) -> dict:
             "dispute": url_for("dispute", dispute_id=row["dispute_id"]) if row["dispute_id"] and not got.again else "",
         })
     return result
+
+
+def _joined(pages: int) -> str:
+    return view.count("{n} page put together", "{n} pages put together", pages) if pages > 1 else ""
 
 
 # --- scans and photos -------------------------------------------------------------------------------------------------------
@@ -132,9 +137,10 @@ def eyes(ws: sqlite3.Row) -> tuple[str, ...]:
 
 
 def received(row: sqlite3.Row) -> books.Received:
-    """Where a file stands now."""
-    ids = books.invoices_of(con(), row["id"])
-    return books.Received(row["id"], ids, "" if ids else row["error"], row["detail"], waiting=row["status"] in ("waiting", "reading"))
+    """Where a file stands now. A page of an invoice stands where the invoice does."""
+    holder = row["page_of"] or row["id"]
+    ids = books.invoices_of(con(), holder)
+    return books.Received(row["id"], ids, "" if ids else row["error"], row["detail"], waiting=row["status"] in ("waiting", "reading"), pages=len(books.pages_of(con(), holder)))
 
 
 def document_row(ws: sqlite3.Row, document_id: int) -> sqlite3.Row:
@@ -171,14 +177,33 @@ def invoice(ws: sqlite3.Row, invoice_id: int) -> object:
     running = {r["id"]: r["number"] for r in db.every(con(), "SELECT id, number FROM disputes WHERE workspace_id = ? AND supplier_id = ?", ws["id"], row["supplier_id"])}
     items = {r["position"]: r["item_id"] for r in db.every(con(), "SELECT position, item_id FROM lines WHERE invoice_id = ? AND item_id IS NOT NULL", invoice_id)}
     notes = view.notes_from(findings, full, running)
-    document = db.one(con(), "SELECT * FROM documents WHERE id = ?", row["document_id"]) if row["document_id"] else None
+    files = books.pages_of(con(), row["document_id"]) if row["document_id"] else []
+    document = next((f for f in files if f["id"] == row["document_id"]), None)
+    frozen = any(n.status in ("disputed", "settled") for n in notes) or bool(row["dispute_id"])
     open_claims = [n for n in notes if n.status == "open" and n.claim and row["reading"] != TO_CONFIRM]
     return render_template(
-        "invoice.html", row=row, invoice=full, paper=view.paper(full, notes, items), document=document, state=db.value(con(), f"SELECT {books.STATE_SQL} FROM invoices i WHERE i.id = ?", invoice_id),
+        "invoice.html", row=row, invoice=full, paper=view.paper(full, notes, items), document=document, files=files, state=db.value(con(), f"SELECT {books.STATE_SQL} FROM invoices i WHERE i.id = ?", invoice_id),
         claims=open_claims, claim_total=sum((n.amount or ZERO for n in open_claims), ZERO), manual=codes.MANUAL, viewable=document is not None and document["kind"] in ("pdf", "picture"),
-        frozen=any(n.status in ("disputed", "settled") for n in notes) or bool(row["dispute_id"]), dispute_number=running.get(row["dispute_id"]),
-        copied=row["source"] in ("scan", "ai") and row["reading"] == VERIFIED, **_second_reading(ws, row, document),
+        frozen=frozen, dispute_number=running.get(row["dispute_id"]), copied=row["source"] in books.COPIED and row["reading"] == VERIFIED, **_second_reading(ws, row, document),
+        joined=_joined(len(files)), can_separate=len(files) > 1 and not frozen and bool(eyes(ws)),
+        others=together.candidates(con(), ws, row) if row["source"] in books.COPIED and row["reading"] == TO_CONFIRM and not frozen and eyes(ws) else [],
     )
+
+
+@company_page("member")
+def add_page(ws: sqlite3.Row, invoice_id: int) -> Response:
+    """Two photos that nothing could put together: a person knows better."""
+    books.attach(con(), ws, me(), config().files, invoice_id, request.form.get("document", 0, int), eyes(ws))
+    scans.announce()
+    return redirect(url_for("invoice", invoice_id=invoice_id), 303)
+
+
+@company_page("member")
+def separate_pages(ws: sqlite3.Row, invoice_id: int) -> Response:
+    books.separate(con(), ws, me(), config().files, invoice_id, eyes(ws))
+    scans.announce()
+    note("The pages are separated: each one is read again on its own.")
+    return redirect(url_for("home"), 303)
 
 
 def _second_reading(ws: sqlite3.Row, row: sqlite3.Row, document: sqlite3.Row | None) -> dict[str, object]:
@@ -186,7 +211,10 @@ def _second_reading(ws: sqlite3.Row, row: sqlite3.Row, document: sqlite3.Row | N
     if document is None or row["reading"] != TO_CONFIRM:
         return {"ai_text": "", "ai_waits": False, "can_ask_ai": False}
     waits, error = document["status"] in ("waiting", "reading"), document["error"]
-    text = say("The AI is reading it. This can take a minute.") if waits else explain.file_error(error, document["detail"], locale()) if error else ""
+    if waits:
+        text = say("The AI is reading it. This can take a minute." if document["step"] == books.BY_AI else "Its pages are being read together. This can take a minute.")
+    else:
+        text = explain.file_error(error, document["detail"], locale()) if error else ""
     return {"ai_text": text, "ai_waits": waits, "can_ask_ai": ai_on(ws) and row["source"] in ("pdf", "scan") and not waits and error in ("", *books.AI_AGAIN)}
 
 
@@ -257,13 +285,12 @@ def remove_file(ws: sqlite3.Row, document_id: int) -> Response:
 @company_page("member")
 def correct_invoice(ws: sqlite3.Row, invoice_id: int) -> object:
     row = books.invoice_row(con(), ws, invoice_id)
-    old = load(row["data"])
-    document = db.one(con(), "SELECT * FROM documents WHERE id = ?", row["document_id"]) if row["document_id"] else None
+    old, files = load(row["data"]), books.pages_of(con(), row["document_id"]) if row["document_id"] else []
     if request.method == "GET":
-        return render_template("invoice_form.html", row=row, form=_form_of(old), document=document, errors=[], blanks=2)
+        return render_template("invoice_form.html", row=row, form=_form_of(old), files=files, errors=[], blanks=2)
     fresh, errors = _from_form(old)
     if errors:
-        return render_template("invoice_form.html", row=row, form=_form_again(), document=document, errors=errors, blanks=0), 422
+        return render_template("invoice_form.html", row=row, form=_form_again(), files=files, errors=errors, blanks=0), 422
     books.correct(con(), ws, me(), invoice_id, fresh)
     note("Saved. Every check was run again.")
     return redirect(url_for("invoice", invoice_id=invoice_id), 303)
@@ -277,10 +304,10 @@ def type_invoice(ws: sqlite3.Row) -> object:
     if document_id and document is None:
         abort(404)
     if request.method == "GET":
-        return render_template("invoice_form.html", row=None, form=_form_of(Invoice(currency=ws["currency"])), document=document, errors=[], blanks=4)
+        return render_template("invoice_form.html", row=None, form=_form_of(Invoice(currency=ws["currency"])), files=[document] if document else [], errors=[], blanks=4)
     fresh, errors = _from_form(Invoice(currency=ws["currency"]))
     if errors:
-        return render_template("invoice_form.html", row=None, form=_form_again(), document=document, errors=errors, blanks=0), 422
+        return render_template("invoice_form.html", row=None, form=_form_again(), files=[document] if document else [], errors=errors, blanks=0), 422
     invoice_id = books.type_in(con(), ws, me(), fresh, document["id"] if document else None)
     disputes.match_credits(con(), ws, me(), [invoice_id])
     return redirect(url_for("invoice", invoice_id=invoice_id), 303)
@@ -648,6 +675,8 @@ def register(app: Flask) -> None:
     add("/app/invoices/<int:invoice_id>", "invoice", invoice)
     add("/app/invoices/<int:invoice_id>/correct", "correct_invoice", correct_invoice, methods=both)
     add("/app/invoices/<int:invoice_id>/report", "report", report, methods=post)
+    add("/app/invoices/<int:invoice_id>/pages", "add_page", add_page, methods=post)
+    add("/app/invoices/<int:invoice_id>/separate", "separate_pages", separate_pages, methods=post)
     add("/app/invoices/<int:invoice_id>/<any(aside,restore,paid,unpaid,delete):action>", "invoice_action", invoice_action, methods=post)
     add("/app/problems/<int:finding_id>/<any(accept,reopen,forget):action>", "decide", decide, methods=post)
     add("/app/files/<int:document_id>", "document_file", document_file)

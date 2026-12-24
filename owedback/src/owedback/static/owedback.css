@@ -49,7 +49,7 @@ input[type="file"] { padding: .45rem; } input::file-selector-button { font: 500 
 /* messages */
 .flash { padding: .7rem 1rem; border-radius: var(--radius); margin: 0 0 1rem; background: var(--green-wash); color: #075536; border: 1px solid #b9dfcc; }
 .flash.error { background: var(--red-wash); color: #8d1024; border-color: #efbcc4; }
-.banner { background: var(--ink); color: #fff; padding: .55rem 1.25rem; font-size: .925rem; } .banner a, .banner .link { color: #fff; text-decoration-color: #93a1c1; }
+.banner { background: var(--ink); color: #fff; padding: .55rem 1.25rem; font-size: .925rem; } .banner a, .banner .link { color: #fff; text-decoration-color: #93a1c1; } .banner.late { background: var(--red-ink); }
 
 /* the application */
 .app { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); min-height: 100vh; }
@@ -123,7 +123,7 @@ details.more > summary { cursor: pointer; font-weight: 500; padding: .35rem 0; }
 .sums + .soft { margin: -.6rem 0 1.75rem; } [data-answers] > .no-js { margin: 1rem 0 2.25rem; } .short { max-width: 42rem; } .block > .soft { max-width: 46rem; }
 
 /* forms next to a page */
-.beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.5rem; align-items: start; } .beside .page { position: sticky; top: 1rem; } .beside iframe, .beside .page img { width: 100%; height: calc(100vh - 8rem); border: 1px solid var(--rule); background: var(--leaf); object-fit: contain; }
+.beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.5rem; align-items: start; } .beside .page { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; } .page-name { margin: .75rem 0 .25rem; } .beside iframe, .beside .page img { width: 100%; height: calc(100vh - 8rem); border: 1px solid var(--rule); background: var(--leaf); object-fit: contain; }
 .lines-edit td { padding: .25rem .2rem; } .lines-edit th { font-size: .82rem; color: var(--ink-3); padding: .2rem; } .lines-edit input { padding: .35rem .45rem; min-height: 2.2rem; font-size: .925rem; } .lines-edit { min-width: 44rem; } .lines-edit input::placeholder { color: transparent; } .lines-edit td:last-child { width: 2rem; text-align: center; } .lines-edit td:last-child .icon { width: 1.1rem; height: 1.1rem; max-width: none; color: var(--ink-3); } .lines-edit .name { width: 34%; } .lines-edit .sku { width: 13%; } .lines-edit :is(.quantity, .price, .discount, .net) input { text-align: right; font-variant-numeric: tabular-nums; }
 .lines-box { container-type: inline-size; }
 @container (max-width: 43rem) {
@@ -169,7 +169,7 @@ pre.shell { background: var(--ink); color: #e9eef7; padding: 1rem 1.15rem; borde
 .pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; } .pick .drop { padding: 1.5rem 1rem; text-align: left; } .pick .drop label { font-size: 1.05rem; }
 
 @media screen and (max-width: 64rem) {
-  :root { --margin-note: 16rem; } .cols, .cols.even, .beside, .split { grid-template-columns: minmax(0, 1fr); } .beside .page { position: static; } .beside iframe, .beside .page img { height: 26rem; }
+  :root { --margin-note: 16rem; } .cols, .cols.even, .beside, .split { grid-template-columns: minmax(0, 1fr); } .beside .page { position: static; max-height: none; } .beside iframe, .beside .page img { height: 26rem; }
 }
 @media screen and (max-width: 52rem) {
   .app { display: block; } .rail { display: none; } .rail.open { display: flex; position: fixed; inset: 0 25% 0 0; z-index: 30; box-shadow: 0 0 0 100vmax rgb(20 33 61 / .5); }
@@ -186,9 +186,12 @@ pre.shell { background: var(--ink); color: #e9eef7; padding: 1rem 1.15rem; borde
   .wide-only { display: none !important; } .narrow-only { display: block !important; } .plan-list li { padding: 1rem 1.1rem; border-top: 1px solid var(--rule-2); } .plan-list li:first-child { border-top: 0; } .plan-list h2 { margin: 0; } .plan-list .price { font: 600 1.5rem/1 var(--head); } .plan-list p { margin: .35rem 0 0; color: var(--ink-2); }
   .chart.large { display: none; } .chart.narrow { display: block; } .pick { grid-template-columns: minmax(0, 1fr); } .public-head nav { gap: .4rem 1.1rem; }
 }
+.deed { max-width: 52rem; } .deed h2 { font-size: 1.05rem; } .deed .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.25rem 2.5rem; } .deed ol { counter-reset: point; margin: 1.5rem 0; } .deed ol > li { counter-increment: point; position: relative; padding-left: 1.6rem; margin-bottom: .7rem; } .deed ol > li::before { content: counter(point) "."; position: absolute; left: 0; font-weight: 600; } .deed ul { list-style: disc; padding-left: 1.2rem; margin-top: .3rem; } .deed ul li { margin-bottom: .2rem; }
+.deed .line { display: flex; gap: .6rem; align-items: flex-end; margin: .55rem 0 0; } .deed .line span:last-child { flex: 1; border-bottom: 1px solid var(--ink-3); min-height: 1.6rem; } .deed .signed .line:last-child { flex-direction: column; align-items: stretch; margin-top: 1rem; } .deed .signed .line:last-child span:last-child { flex: none; min-height: 4.2rem; } .deed .signed + p { margin-top: 1.25rem; }
 @media print {
   @page { margin: 14mm; } body { background: #fff; font-size: 10.5pt; } .rail, .topbar, .banner, .title .row, .tray, .sr, .skip, .no-print { display: none !important; } .app { display: block; min-height: 0; } .main { padding: 0; max-width: none; } .panel { border: 0; } .scroll { overflow: visible; } .data th, .data td { padding: .35rem .4rem; } .data th { white-space: normal; vertical-align: bottom; } .words { font-size: 11.5pt; } a { text-decoration: none; }
   .told > li { padding-inline: 0; break-inside: avoid; } .answers label, .answers label:has(:checked) { border: 0; background: none; padding: 0 .6rem 0 0; } .sums { gap: 0; margin-bottom: 1.25rem; } .sums .value { font-size: 1.5rem; } .block { margin-bottom: 1.4rem; } .block > h2 { break-after: avoid; } .list > li, .data tr { break-inside: avoid; } .list > li { padding-inline: 0; } .nothing { padding: 0; }
+  .deed.pad { padding: 0; font-size: 10pt; line-height: 1.4; } .deed .sides { grid-template-columns: 1fr 1fr; } .deed ol { margin: 1rem 0; } .deed ol > li { margin-bottom: .45rem; } .deed .signed { break-inside: avoid; }
 }
 .js-only { display: none; } .js .js-only { display: inline-flex; } .js label.drop.js-only { display: block; cursor: pointer; } .js button.link.js-only, .js span.js-only { display: inline; } .js .drop:hover { border-color: var(--ink-3); }
 .advice { margin-top: 1rem; } input.day { width: 11rem; } input.tiny { width: 4rem; min-height: 1.9rem; padding: .15rem .4rem; display: inline-block; }

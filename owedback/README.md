@@ -23,10 +23,11 @@ Le navigateur s'ouvre sur une entreprise fictive. Rien n'est gardé : tout est e
 uv run --extra scans owedback trial
 ```
 
-1. Écrivez le nom du commerce, puis déposez ses factures : fichiers, scans ou photos.
-2. Confirmez les pages que l'ordinateur n'a pas pu prouver, puis ouvrez le bilan.
-3. Parcourez le bilan avec le commerçant. Pour chaque problème, il répond : erreur, je le savais, je ne l'avais pas vu, ou fausse alerte.
-4. Terminez l'essai. Les factures sont effacées d'Owedback. Il reste une ligne sans aucun nom dans `data/trials.csv`.
+1. Imprimez l'accord avec le bouton « Accord à signer », puis signez-le avec le commerçant : un exemplaire pour chacun.
+2. Écrivez le nom du commerce, puis déposez ses factures : fichiers, scans ou photos. Une facture de plusieurs pages : une photo par page, elles sont réunies toutes seules.
+3. Confirmez les pages que l'ordinateur n'a pas pu prouver, puis ouvrez le bilan.
+4. Parcourez le bilan avec le commerçant. Pour chaque problème, il répond : erreur, je le savais, je ne l'avais pas vu, ou fausse alerte.
+5. Terminez l'essai, au plus tard 30 jours après le début. Les factures sont effacées d'Owedback. Il reste une ligne sans aucun nom dans `data/trials.csv`.
 
 Tout se passe sur cet ordinateur, rien n'est envoyé ailleurs. Vous pouvez arrêter avec `Ctrl+C` et reprendre plus tard avec la même commande. La première fois, elle télécharge
 environ 70 Mo pour lire les photos.
@@ -57,7 +58,7 @@ uv run --extra scans owedback serve
 uv run --extra scans owedback trial
 ```
 
-For somebody who wants to know what Owedback finds before it is online. The invoices are read on this computer, the page sums up what was found, and the owner says of each problem
+For somebody who wants to know what Owedback finds before it is online. An agreement to print and sign comes first. The invoices are read on this computer, the page sums up what was found, and the owner says of each problem
 whether it is a mistake, something already known, a surprise or a false alarm. At the end the invoices, the files and the names are erased, and one line of counts and amounts stays
 in `data/trials.csv`. The program only answers on this computer, through a link that changes each time.
 
@@ -65,7 +66,7 @@ in `data/trials.csv`. The program only answers on this computer, through a link 
 
 | Step | What happens |
 |---|---|
-| **Read** | Electronic invoices (Peppol and EN 16931 UBL, CII, Factur-X, ZUGFeRD, XRechnung, FatturaPA) are read exactly. A printed PDF is accepted only when its own sums prove the reading; otherwise a person confirms it beside the page. Scans and photos follow the same rule: they are read on the computer that runs Owedback, even upside down. CSV exports of accounting software are read too, and an invoice can be typed. |
+| **Read** | Electronic invoices (Peppol and EN 16931 UBL, CII, Factur-X, ZUGFeRD, XRechnung, FatturaPA) are read exactly. A printed PDF is accepted only when its own sums prove the reading; otherwise a person confirms it beside the page. Scans and photos follow the same rule: they are read on the computer that runs Owedback, even upside down, and the photos of the pages of one invoice are put together. CSV exports of accounting software are read too, and an invoice can be typed. |
 | **Check** | Price above the agreed or last price, small rises that add up over a year, missing discount, smaller pack at the same price, new charges, wrong multiplication, total or VAT, invoice or delivery billed twice, new bank account, shorter time to pay, another company's invoice. |
 | **Claim** | A message in the supplier's language (English, French, German, Spanish, Italian, Dutch), with the invoice, the line and the previous price. A person sends it from their own mailbox: the application never writes to a supplier by itself. |
 | **Chase** | A reminder after a few working days, promises, refunds, credit notes linked to the invoice they correct, and the money really recovered. The official codes for a disputed e-invoice are prepared (Peppol Invoice Response, French status 207). |
@@ -82,6 +83,9 @@ Several people of a company can share the work (owner, member, read only). The P
 - 73 public e-invoice samples were read; the 3 refused are the ones that are not valid invoices.
 - 77 of these samples were turned into **simulated** phone photos (crooked, blurred, badly lit) and read by this computer: 43 were proven, against 54 when their text is read.
   None of the 43 had a wrong amount, number or date. One took the words of a logo for the supplier's name.
+- 39 **invented** invoices of two or three pages were turned into 94 simulated photos, one per page (crooked, blurred, heavily compressed). All 39 were put together with the right
+  amounts, whether the first or the last page came first. With the whole pile shuffled, 35 were, and the pages of the other 4 waited for a person. No page was put with another
+  invoice. The reading was improved on these same photos, so real ones will do less well.
 - 42 **real** phone photos of till receipts, from a public set: the date was right on all 42, the total on 35, and all 42 were left to a person. Photos of real supplier invoices
   were **not** measured yet.
 - Reading by AI: the whole path was tested with a **simulated** server. The quality of its real readings was **not** measured yet.
@@ -126,6 +130,9 @@ You need a small server with [Docker](https://docs.docker.com/engine/install/) a
 **Scans and photos.** Two small neural networks copy the page on this computer, twice, at two widths. Nothing leaves it and nothing is paid. The amounts are believed when the sums
 of the invoice prove them; the supplier, the number, the dates and the account when both copies agree. A page takes 5 to 10 seconds and 0.6 GB of memory, one file at a time.
 
+**Several pages, several photos.** Two photos become one invoice when its sums prove it together, when they bear the same number, or when the amount carried forward on one is
+the amount brought forward on the other. Nothing a person confirmed or claimed is ever touched. A page can also be added by hand, and pages can be separated.
+
 **AI.** With a key, a scan that could not be proven goes to Anthropic, which bills you for each page. Each plan has a number of pages per month, and a company can switch it off.
 A PDF with text is sent only when a person asks for it. Outside Docker, install this part with `uv sync --extra scans --extra ai`.
 
@@ -159,7 +166,7 @@ uv run --group dev pytest
 ```
 
 Python 3.13 or later, Flask, SQLite. `readers/` turns a file into an invoice, `checks.py` compares it with the past, `books.py` keeps it, `disputes.py` follows the claims,
-`summary.py` puts a company on one page, `trial.py` measures a trial then erases it, `web/` shows it all. English is written in the code and French in `i18n_fr.py`. Amounts are
+`together.py` finds the photos of one invoice, `summary.py` puts a company on one page, `trial.py` measures a trial then erases it, `web/` shows it all. English is written in the code and French in `i18n_fr.py`. Amounts are
 whole millionths, never floating-point numbers.
 
 Sample invoices in `tests/samples` come from the [ZUGFeRD corpus](https://github.com/ZUGFeRD/corpus) (Apache 2.0). The fonts are under the SIL Open Font License. The networks that

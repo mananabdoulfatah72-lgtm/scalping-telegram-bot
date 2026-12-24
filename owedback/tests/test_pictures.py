@@ -23,7 +23,7 @@ from test_scans import document, page, pages_used, picture, send
 from owedback import books, db, samples, scans
 from owedback.config import Config, from_environment
 from owedback.matching import blurred
-from owedback.model import Invoice, ReadError, load
+from owedback.model import Invoice, ReadError
 from owedback.readers import ai, ocr, scan
 from owedback.web import create_app
 
@@ -58,7 +58,7 @@ def printed(sample: samples.Sample) -> Image.Image:
 
 def copies(*pages: tuple[str, str] | str) -> list[Invoice]:
     """What is believed of these pages. One text: both copies are the same."""
-    return [load(text) for text in scan.believe([p if isinstance(p, tuple) else (p, p) for p in pages], ("Camille Ltd",))]
+    return scan.believe([p if isinstance(p, tuple) else (p, p) for p in pages], ("Camille Ltd",))
 
 
 # --- with the real networks -------------------------------------------------------------------------------------------------
@@ -96,23 +96,22 @@ def test_a_photo_can_be_upside_down_or_lie_on_its_side(turn: int) -> None:
     noisy = np.asarray(photo, np.float32) * light + np.random.default_rng(7).normal(0, 5, (photo.height, photo.width, 1))
     out = io.BytesIO()
     Image.fromarray(noisy.clip(0, 255).astype(np.uint8)).save(out, "JPEG", quality=70)
-    (invoice,) = scan.read(out.getvalue(), "picture")
+    (invoice,) = scan.believe(scan.copy(out.getvalue(), "picture"))
     assert (invoice.source, invoice.reading, invoice.doubts) == ("scan", "verified", [])
     assert (invoice.number, invoice.issue_date) == (sample.number, sample.day) and len(invoice.lines) == len(sample.sales)
 
 
 def test_a_picture_without_an_invoice_and_a_damaged_one() -> None:
-    with pytest.raises(ReadError, match="scan_unreadable"):
-        scan.read(picture(), "picture")
+    assert scan.believe(scan.copy(picture(), "picture")) == []
     with pytest.raises(ReadError, match="broken_picture"):
-        scan.read(picture()[:400], "picture")
+        scan.copy(picture()[:400], "picture")
 
 
 def test_a_reader_that_takes_too_long_is_stopped(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(scan, "START", 0.05)
     monkeypatch.setattr(scan, "PER_PAGE", 0)
     with pytest.raises(ReadError, match="slow_scan"):
-        scan.read(picture(), "picture")
+        scan.copy(picture(), "picture")
 
 
 # --- what is believed of a copied page ------------------------------------------------------------------------------------------
@@ -209,6 +208,25 @@ def test_the_smallest_rectangle_around_a_tilted_line() -> None:
     assert [(round(x), round(y)) for x, y, *_ in found] == [(90, 46), (240, 95)]  # and the speck of dust is left out
 
 
+@pytest.mark.parametrize(("tilt", "slant", "bend"), [(2.4, 0, 0), (-6, 0, 0), (-1.1, 0, 0), (0, 0.16, 0), (3, -0.22, 0), (0, 0, 0.05), (2, 0, -0.05)])
+def test_rows_stay_rows_on_paper_seen_from_the_side(tilt: float, slant: float, bend: float) -> None:
+    """Tilted, slanted or curved. Only the descriptions are long enough to say how much a row goes down, not always well, and they all stand on the left:
+    the amounts are far away on the right."""
+    width, height = 1140, 1565
+    for seed in range(12):
+        dice, zones, written = np.random.default_rng(seed), [], []
+        for k in range(38):
+            cells = [(60, 44, f"{1000 + 7 * k}"), (240, 150, f"Article {k} en carton"), (640, 24, f"{k % 9 + 1}"), (800, 60, f"{k + 3},40"), (1040, 70, f"{11 * k + 5},20")]
+            written.append(" ".join(text for *_, text in cells))
+            up = 110 + 34 * k - height / 2
+            for x, long, text in cells:
+                far = x / width - 0.5
+                y = height / 2 + up * (1 + slant * far) + width * (math.tan(math.radians(tilt)) * far + bend * far * far)
+                angle = 0 if k % 4 == 0 else math.atan(slant * up / width + math.tan(math.radians(tilt)) + 2 * bend * far) + dice.normal(0, 1.5 / long)
+                zones.append(ocr.Zone(x, y + dice.normal(0, 0.8), long, 30, angle, text, 1.0))
+        assert [" ".join(line.split()) for line in ocr.layout(zones, (width, height)).splitlines()] == written
+
+
 # --- who reads, and who reads next ------------------------------------------------------------------------------------------------
 
 
@@ -219,13 +237,13 @@ def here(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
     def answers(*texts: str) -> None:
         waiting = list(texts)
 
-        def read(data: bytes, kind: str, own: tuple[str, ...] = (), pages: int = 1, threads: int = 2) -> list[Invoice]:
+        def copy(data: bytes, kind: str, pages: int = 1, threads: int = 2) -> scan.Copies:
             text = waiting.pop(0) if len(waiting) > 1 else waiting[0]
             if len(text) < 20:
                 raise ReadError(text)
-            return [load(t) for t in scan.believe([(text, text)], own)]
+            return [(text, text)]
 
-        monkeypatch.setattr(scan, "read", read)
+        monkeypatch.setattr(scan, "copy", copy)
 
     answers(DEEDS)
     return answers

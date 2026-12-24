@@ -92,7 +92,7 @@ def company_page(role: str = "viewer") -> Callable:
             if _RANK[ws["role"]] < _RANK[role]:
                 return page_error(403)
             g.ws = ws
-            if config().trial and not ws["name"] and request.endpoint not in ("trial", "start_trial"):
+            if config().trial and not ws["name"] and request.endpoint not in ("trial", "start_trial", "agreement"):
                 return redirect(url_for("trial"))  # no trial is in progress: every page starts by the name of the business
             return view(ws, *args, **more)
 

@@ -112,6 +112,9 @@ MIGRATIONS = [
     "ALTER TABLE documents ADD COLUMN step TEXT NOT NULL DEFAULT 'ai'",
     # what the owner of a business says of a problem during a trial with real invoices (see trial.py)
     "ALTER TABLE findings ADD COLUMN verdict TEXT NOT NULL DEFAULT ''",
+    # several photos, one invoice: the file that holds it, the place of each page, a person said they are not together, and what was copied while nothing proves it
+    "ALTER TABLE documents ADD COLUMN page_of INTEGER REFERENCES documents ON DELETE CASCADE; ALTER TABLE documents ADD COLUMN page INTEGER NOT NULL DEFAULT 1; "
+    "ALTER TABLE documents ADD COLUMN apart INTEGER NOT NULL DEFAULT 0; ALTER TABLE documents ADD COLUMN copies TEXT NOT NULL DEFAULT ''; CREATE INDEX documents_page ON documents (page_of)",
 ]
 
 

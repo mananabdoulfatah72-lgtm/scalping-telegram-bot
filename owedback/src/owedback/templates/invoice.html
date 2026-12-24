@@ -2,7 +2,7 @@
 {% block title %}{{ row.supplier }}, {{ row.number }} · {{ ws.name }}{% endblock %}
 {% block main %}
 <p class="crumb"><a href="{{ url_for('invoices') }}">{{ t('Invoices') }}</a></p>
-<div class="title"><div><h1><a href="{{ url_for('supplier', supplier_id=row.supplier_id) }}">{{ row.supplier or t('Unknown supplier') }}</a></h1><p>{{ ui.state(state, row.paid_at) }} <span class="muted">· {{ t(READING[row.reading]) }} · {{ t(SOURCES.get(row.source, row.source)) }}</span></p></div></div>
+<div class="title"><div><h1><a href="{{ url_for('supplier', supplier_id=row.supplier_id) }}">{{ row.supplier or t('Unknown supplier') }}</a></h1><p>{{ ui.state(state, row.paid_at) }} <span class="muted">· {{ t(READING[row.reading]) }} · {{ t(SOURCES.get(row.source, row.source)) }}{% if joined %} · {{ joined }}{% endif %}</span></p></div></div>
 <div class="verdict">
   <p class="words">
   {% if state == 'void' %}{{ t('Set aside: this invoice no longer counts, neither for prices nor for payments.') }}
@@ -38,14 +38,23 @@
       <button class="button">{{ t('Add the problem') }}</button>
     </form></details>
   {% endif %}
+  {% if others %}
+  <details class="more panel pad"><summary>{{ t('Is a page missing?') }}</summary>
+    <form method="post" action="{{ url_for('add_page', invoice_id=row.id) }}">{{ ui.token() }}
+      <p class="hint">{{ t('If its photo was not added yet, add it like any other file: the two are put together when their sums or their number match. If it is already here, choose it.') }}</p>
+      <div class="field"><label for="document">{{ t('Photo of the other page') }}</label><select id="document" name="document">{% for o in others %}<option value="{{ o.id }}">{{ o.filename }} ({{ [o.supplier, o.number, o.gross_total | money(o.currency) if o.gross_total is not none] | select | join(', ') or t('could not be read') }})</option>{% endfor %}</select></div>
+      <button class="button">{{ t('Put it with this invoice') }}</button>
+    </form></details>
+  {% endif %}
   <details class="more panel pad"><summary>{{ t('More actions') }}</summary>
     <ul class="codes">
       {% if not frozen %}<li><a href="{{ url_for('correct_invoice', invoice_id=row.id) }}">{{ t('Correct what was read') }}</a></li>{% endif %}
       {% if state == 'void' %}<li>{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='restore'), t('Count it again')) }}</li>{% elif not frozen %}<li>{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='aside'), t('Set it aside')) }} <span class="muted">{{ t('(cancelled or received twice)') }}</span></li>{% endif %}
       {% if not frozen %}<li>{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='delete'), t('Delete with its file'), confirm=t('Delete this file and every invoice in it? This cannot be undone.')) }}</li>{% endif %}
-      {% if document %}<li><a href="{{ url_for('document_file', document_id=document.id, download=1) }}">{{ t('Download the original file') }}</a> <span class="muted">{{ document.filename }}</span></li>{% endif %}
+      {% if can_separate %}<li>{{ ui.act(url_for('separate_pages', invoice_id=row.id), t('Separate the pages')) }} <span class="muted">{{ t('(they are not the same invoice)') }}</span></li>{% endif %}
+      {% for f in files %}<li><a href="{{ url_for('document_file', document_id=f.id, download=1) }}">{{ t('Download the original file') }}</a> <span class="muted">{{ f.filename }}</span></li>{% endfor %}
     </ul></details>
 </div>
 {% endif %}
-{% if viewable %}<details class="more original"{% if row.reading == 'to_confirm' or copied %} open{% endif %}><summary>{{ t('See the original page') }}</summary>{% if document.kind == 'pdf' %}<iframe class="wide-only" src="{{ url_for('document_file', document_id=document.id) }}" title="{{ document.filename }}" loading="lazy"></iframe><p class="narrow-only"><a class="button plain" href="{{ url_for('document_file', document_id=document.id) }}" target="_blank" rel="noopener">{{ document.filename }}</a></p>{% else %}<img src="{{ url_for('document_file', document_id=document.id) }}" alt="{{ document.filename }}">{% endif %}</details>{% endif %}
+{% if viewable %}<details class="more original"{% if row.reading == 'to_confirm' or copied %} open{% endif %}><summary>{{ t('See the original page') if files | length == 1 else t('See the original pages') }}</summary>{{ ui.original(files) }}</details>{% endif %}
 {% endblock %}

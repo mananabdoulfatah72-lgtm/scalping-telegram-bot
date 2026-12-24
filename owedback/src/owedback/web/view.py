@@ -15,7 +15,7 @@ from flask import Flask, g, request, url_for
 from markupsafe import Markup, escape
 
 from .. import codes, db, disputes, explain, stats
-from ..books import plan_of
+from ..books import COPIED, plan_of
 from ..checks import Finding, unit_price
 from ..dates import months_back, parse, show_day, today
 from ..explain import DISPUTES, EVENTS, READING, SOURCES, STATES
@@ -105,7 +105,8 @@ class Paper:
 def note_of(code: str, level: str, position: int | None, amount: Decimal | None, facts: dict[str, str], invoice: Invoice, **more: object) -> Note:
     where, line = locale(), next((x for x in invoice.lines if x.position == position), None)
     text = explain.what(code, facts, invoice.currency, where, line.quantity if line else None, line.unit if line else "")
-    return Note(code, level, explain.title(code, where), text, explain.todo(code, where), amount, invoice.currency, _CELL.get(code, ""), position, **more)  # type: ignore[arg-type]
+    todo = explain.todo("pages_missing" if "pages_missing" in facts.get("doubts", "") and invoice.source in COPIED else code, where)
+    return Note(code, level, explain.title(code, where), text, todo, amount, invoice.currency, _CELL.get(code, ""), position, **more)  # type: ignore[arg-type]
 
 
 def notes_of(findings: Iterable[Finding], invoice: Invoice) -> list[Note]:

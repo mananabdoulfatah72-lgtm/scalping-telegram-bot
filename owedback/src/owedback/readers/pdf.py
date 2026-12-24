@@ -45,9 +45,15 @@ _GROSS = re.compile(
     r"|incl|zu\s*zahlen|te\s*betalen|totale|importe\s*total|invoice\s*total|\btotal\b|\btotaal\b|\bpayable\b"
 )
 _EXTRA = re.compile(
-    r"(?i)frais|port\b|livraison|transport|shipping|delivery|freight|carriage|postage|handling|surcharge|fuel|versand|fracht|lieferung|verpackung"
+    r"(?i)frais|\bport\b|livraison|transport|shipping|delivery|freight|carriage|postage|handling|surcharge|fuel|versand|fracht|lieferung|verpackung"
     r"|verzend|bezorg|spedizione|trasporto|envío|envio|zuschl|fee\b|éco|eco[- ]|remise|rabat|discount|rebate|sconto|descuento|korting|escompte|skonto|abschl|nachlass"
 )
+# « À reporter 6 564,72 », « Report page précédente »: what the lines of one page come to. Neither a total nor a charge
+_CARRIED = re.compile(
+    r"(?i)^\W*(?:(?:total|sous[- ]?total|sub[- ]?total|montant|solde|balance|totale?|zwischensumme|summe|suma)\s+)?"
+    r"(?:[àaá]\s*report(?:er|ar)\b|report(?:[ée]e?s?)?\b|(?:carried|brought)\s*(?:forward|over|down)\b|[üu]bertrag\b|a\s*riportare\b|riporto\b|y\s*sigue\b|suma\s*(?:y\s*sigue|anterior)\b)"
+)
+_PAGE_MARK = re.compile(r"(?i)\b(?:page|seite|p[áa]gina|p[áa]g|blatt|bladzijde)(?![^\W\d_])\W{0,3}(\d{1,2})\s?(?:/|sur|of|von|van|di|de|à)\s?(\d{1,2})(?![\w/])")
 _LESS = re.compile(r"(?i)remise|rabat|discount|rebate|sconto|descuento|korting|escompte|skonto|abschl|nachlass|credit|less\b")
 _RATES = [Decimal(r) for r in "20 10 5.5 2.1 19 7 21 6 12 9 22 4 5 25 8.1 2.6 3.8 23 13.5 24 14 17 8 3 15 18 16 27 7.5 7.7".split()]
 _EXTRA_ROW = re.compile(r"(?i)^\s*(?:abschlag|zuschlag|remise\s|discount\s|rabatt?\s|rechnungsrabatt|sconto\s|descuento\s|korting\s|frais\s+de|shipping|versandkosten|transportkosten)")
@@ -224,7 +230,50 @@ def read_text(pages: list[str], own: tuple[str, ...] = ()) -> Invoice:
     if guessed:
         invoice.reading = TO_CONFIRM
         invoice.doubts += [f"line_math:{position}" for position in guessed[:5]]
+    if not adds_up(invoice) and _incomplete(pages):
+        invoice.doubts.insert(0, "pages_missing")
     return invoice
+
+
+# --- the pages of one invoice ---------------------------------------------------------------------------------------------
+
+UNPROVEN = {"no_lines", "sum_mismatch", "totals_not_found", "prices_include_vat", "pages_missing"}  # the doubts of sums that prove nothing
+
+
+@dataclass(frozen=True, slots=True)
+class Signs:
+    """What a page says of its place in the invoice."""
+
+    place: int = 0  # « Page 2/3 » is 2 of 3; 0 when it is not printed
+    last: int = 0
+    before: Decimal | None = None  # the amount brought from the page before
+    after: Decimal | None = None  # the amount carried to the next page
+    total: bool = False  # the VAT and the total are printed on it
+
+
+def signs(page: str) -> Signs:
+    marks = [(int(k), int(n)) for k, n in _PAGE_MARK.findall(page) if 1 <= int(k) <= int(n)]
+    place, last = marks[-1] if marks else (0, 0)
+    coin = digits(_currency(page))
+    mark = decimal_mark(page.splitlines())
+    rows = [Row(line.rstrip(), _numbers(line, mark), 0) for line in page.splitlines() if line.strip()]
+    first = next((k for k, row in enumerate(rows) if any(n.places == coin and not n.percent and not _CAPITAL.search(row.text[: n.start]) for n in row.numbers)), len(rows))
+    carried = {k: [n.value for n in row.numbers if n.places == coin][-1:] for k, row in enumerate(rows) if any(_CARRIED.search(cell) for _, cell in _cells(row.text))}
+    after = [amount for k, amounts in carried.items() if k > first for amount in amounts]
+    labels = [label for label, _, _, _ in _labelled(rows, set(), coin)]
+    total = any(_VAT.search(label) for label in labels) and any(_GROSS.search(label) and not _NET.search(label) for label in labels)
+    return Signs(place, last, next(iter(carried.get(first, [])), None), after[-1] if after else None, total)
+
+
+def _incomplete(pages: list[str]) -> bool:
+    """The pages say themselves that others are not here."""
+    said = [signs(page) for page in pages]
+    return bool(said) and (max(s.last for s in said) > len(pages) or said[0].before is not None or said[-1].after is not None)
+
+
+def adds_up(invoice: Invoice) -> bool:
+    """Its sums are right, even when its number or its supplier were hard to read."""
+    return UNPROVEN.isdisjoint(invoice.doubts)
 
 
 def _currency(text: str) -> str:
@@ -449,7 +498,7 @@ def _labelled(rows: list[Row], used: set[int], coin: int) -> list[tuple[str, Dec
                 cells = [c for s, c in _cells(rows[k - 1].text) if s - 6 <= centre <= s + len(c) + 6 and _is_words(c)]
                 above = cells[0] if cells else ""
             label = re.sub(r"[-\u2212(€£$\s]*[\d.,\s]*$", "", left[-1]) if left else above
-            if _CAPITAL.search(row.text[: number.start]):
+            if _CAPITAL.search(row.text[: number.start]) or _CARRIED.search(label):
                 continue
             found.append((label, number.value, k, row.text[: number.start] if left else above))
     return found
@@ -693,7 +742,7 @@ def _name(cell: str, own: tuple[str, ...]) -> str:
     text = re.split(r"\s[-|•·●]\s", cell)[0].strip(" ,;|•●□").rpartition(":")[2].strip()
     if re.fullmatch(r"(?:\w ){3,}\w", text):
         text = text.replace(" ", "")  # I N V O I C E
-    if not _is_words(text) or len(text) > 60 or any(pattern.search(text) for pattern in (_NOT_A_NAME, _BUYER_LABEL, _NUMERIC, _ISO)):
+    if not _is_words(text) or len(text) > 60 or any(pattern.search(text) for pattern in (_NOT_A_NAME, _CARRIED, _BUYER_LABEL, _NUMERIC, _ISO)):
         return ""
     return "" if any(same_company(text, name) for name in own) else text
 

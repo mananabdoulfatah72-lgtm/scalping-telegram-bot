@@ -1,0 +1,35 @@
+{% extends 'app.html' %}
+{% block title %}{{ t('Agreement for a free trial') }} · Owedback{% endblock %}
+{% macro line(label, value='') %}<p class="line"><span>{{ label }}</span><span>{{ value }}</span></p>{% endmacro %}
+{% block main %}
+<div class="title"><div><h1>{{ t('Agreement for a free trial') }}</h1><p class="soft no-print">{{ t('Print it twice. Fill it in and sign it with the owner of the business before you read the first invoice. Each of you keeps one. No lawyer has read this model.') }}</p></div><div class="row"><button class="button js-only" type="button" data-print>{{ ui.icon('print') }}{{ t('Print') }}</button><a class="button plain" href="{{ url_for('trial') }}">{{ t('Back to the trials') }}</a></div></div>
+<div class="panel pad deed">
+  <div class="sides">
+    <div><h2>{{ t('The business') }}</h2>{{ line(t('Name'), ws.name) }}{{ line(t('Address')) }}{{ line(t('Represented by')) }}</div>
+    <div><h2>{{ t('The tester') }}</h2>{{ line(t('Name')) }}{{ line(t('Address')) }}{{ line(t('Phone or e-mail')) }}</div>
+  </div>
+  <ol>
+    <li><strong>{{ t('What it is for.') }}</strong> {{ t('Owedback is a program that looks for mistakes in the invoices of suppliers. To try it, the business lends copies of its supplier invoices to the tester, who reads them, checks them and shows the business what was found. They are used for nothing else.') }}</li>
+    <li><strong>{{ t('Free for both.') }}</strong> {{ t('No money, no present, nothing to buy, and no obligation afterwards.') }}</li>
+    <li><strong>{{ t('What the invoices contain.') }}</strong> {{ t('Names, addresses, phone numbers, e-mail addresses and bank accounts of suppliers, items, quantities and prices, and sometimes the name of a person who works for a supplier or for the business.') }}</li>
+    <li><strong>{{ t('How long.') }}</strong> {{ t('{days} days at most from the date below. The business can stop at any time, without giving a reason.', days=days) }}</li>
+    <li><strong>{{ t('The tester promises') }}</strong>
+      <ul>
+        <li>{{ t('to use the invoices only for this trial, as the business asked here or asks in writing;') }}</li>
+        <li>{{ t('to keep them on one computer that a password protects, and only as long as it takes to copy them on a locked phone or a memory stick;') }}</li>
+        <li>{{ t('to show them to nobody, to speak of them to nobody, and to send them to no other person and no online service, in any country;') }}</li>
+        <li>{{ t('to warn the business at once, and help it, if invoices are lost, stolen or seen by somebody else;') }}</li>
+        <li>{{ t('to help the business answer a person who asks to see, correct or erase what concerns them;') }}</li>
+        <li>{{ t('to erase every copy at the end, or give it back if the business prefers, and to confirm it in writing;') }}</li>
+        <li>{{ t('to show, when the business asks, that all this is respected, and to say so if a request seems to break the law.') }}</li>
+      </ul></li>
+    <li><strong>{{ t('What stays.') }}</strong> {{ t('One line without any name, which the business allows the tester to keep: the date, the kind of business, the number of files, invoices, suppliers, months and problems, the amounts, and whether the business would pay for Owedback, and how much. It helps to decide whether Owedback deserves to be finished.') }}</li>
+    <li><strong>{{ t('It can be wrong.') }}</strong> {{ t('Owedback can make a mistake or miss one. The business checks before it writes to a supplier or changes a payment.') }}</li>
+  </ol>
+  <div class="sides signed">
+    <div>{{ line(t('Date')) }}{{ line(t('For the business, signature')) }}</div>
+    <div>{{ line(t('Place')) }}{{ line(t('The tester, signature')) }}</div>
+  </div>
+  <p class="small muted">{{ t('Two copies, one for each. Written from article 28 of the European data protection regulation (GDPR).') }}</p>
+</div>
+{% endblock %}

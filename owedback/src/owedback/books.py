@@ -6,6 +6,7 @@ Every function takes the company (`ws`, a row of `workspaces`) and only touches 
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import sqlite3
@@ -21,6 +22,7 @@ from .matching import alike, blurred, company, keys, name_key, pack, plain, same
 from .model import CONFIRMED, EXACT, TO_CONFIRM, VERIFIED, Invoice, Line, Party, ReadError, dump, load
 from .money import ZERO, cents, from_micros, micros
 from .readers import scan
+from .readers.pdf import adds_up
 
 PLANS = {
     "free": {"invoices": 10, "members": 1, "companies": 1, "ai_pages": 5, "api": False},
@@ -36,6 +38,13 @@ HERE, BY_AI = "here", "ai"  # who reads them. This computer goes first, the AI o
 AI_AGAIN = PICTURES | {"scan_unreadable", "slow_scan", "ai_busy", "ai_full", "ai_failed", "plan_full"}  # asking the AI can succeed
 AI_PAGES = 20  # for one file
 AI_TRIES = 6
+MOST_FILES = 6  # photos that are the pages of one invoice
+# an invoice read on a picture that nobody confirmed, corrected, claimed or paid yet: it can still be put together with other pages
+UNTOUCHED = (
+    "i.reading = 'to_confirm' AND i.source IN ('scan', 'ai') AND i.void = 0 AND i.paid_at IS NULL AND i.dispute_id IS NULL AND d.page_of IS NULL AND NOT EXISTS "
+    "(SELECT 1 FROM findings f WHERE f.invoice_id = i.id AND (f.manual = 1 OR f.status != 'open')) AND NOT EXISTS (SELECT 1 FROM invoices o WHERE o.document_id = i.document_id AND o.id != i.id)"
+)
+UNREAD = "'scan_unreadable', 'slow_scan', 'ai_failed', 'no_invoice'"  # a photo without any amount can still be a page
 
 
 class Refused(Exception):
@@ -55,6 +64,7 @@ class Received:
     detail: str = ""
     again: bool = False
     waiting: bool = False  # it is read in a moment
+    pages: int = 1  # files put together to make the invoice
 
 
 def month_of(day: date | None = None) -> str:
@@ -75,10 +85,10 @@ def room(con: sqlite3.Connection, ws: sqlite3.Row, what: str = "invoices") -> in
 
 
 def count_use(con: sqlite3.Connection, ws: sqlite3.Row, invoices: int = 0, ai_pages: int = 0) -> None:
-    """A negative number gives back pages the AI did not read."""
+    """A negative number gives back pages the AI did not read, or halves of an invoice put together."""
     con.execute("INSERT OR IGNORE INTO usage (workspace_id, month) VALUES (?, ?)", (ws["id"], month_of()))
     con.execute(
-        "UPDATE usage SET invoices = invoices + ?, ai_pages = MAX(0, ai_pages + ?) WHERE workspace_id = ? AND month = ?", (invoices, ai_pages, ws["id"], month_of())
+        "UPDATE usage SET invoices = MAX(0, invoices + ?), ai_pages = MAX(0, ai_pages + ?) WHERE workspace_id = ? AND month = ?", (invoices, ai_pages, ws["id"], month_of())
     )
 
 
@@ -116,7 +126,7 @@ def receive(
     filename, sha256 = clean_name(filename), hashlib.sha256(data).hexdigest()
     known = db.one(con, "SELECT * FROM documents WHERE workspace_id = ? AND sha256 = ?", ws["id"], sha256)
     if known and known["status"] != "failed":
-        ids = invoices_of(con, known["id"])
+        ids = invoices_of(con, known["page_of"] or known["id"])
         return Received(known["id"], ids, again=bool(ids) or known["status"] == "read", waiting=not ids and known["status"] != "read")
     if room(con, ws) <= 0:
         raise Refused("plan_full", limit=plan_of(ws)["invoices"])
@@ -163,10 +173,10 @@ def own_names(ws: sqlite3.Row) -> tuple[str, ...]:
 # --- scans and photos, read by this computer, then by the AI -------------------------------------------------------------
 
 
-def read_later(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, found: list[Invoice], ai: bool = False) -> list[int]:
+def read_later(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, found: list[Invoice], ai: bool = False, copies: dict[int, scan.Copies] | None = None) -> list[int]:
     """Enter what was read on a picture. A file that had already given an invoice to confirm keeps it, unless the new reading is better.
 
-    `ai`: the AI may have a look at an invoice this computer could not prove.
+    `ai`: the AI may have a look at an invoice this computer could not prove. `copies`: what is written on the pages of each file.
     """
     with db.write(con):
         document = db.one(con, "SELECT * FROM documents WHERE id = ? AND status = 'reading'", document_id)
@@ -175,7 +185,11 @@ def read_later(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, found
         reader = "ai" if document["step"] == BY_AI else "scan"
         before = invoices_of(con, document_id)
         if before:
-            return _second_reading(con, ws, document, before, found, reader)
+            ids = _second_reading(con, ws, document, before, found, reader)
+            _keep_copies(con, ids, copies)
+            if document["reader"] == "" and document["step"] == HERE:
+                _ask_next(con, ws, document_id, ids, ai)
+            return ids
         if len(found) > room(con, ws):
             _give_up(con, ws, document, "plan_full")
             return []
@@ -184,18 +198,45 @@ def read_later(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, found
         count_use(con, ws, invoices=len(ids))
         recheck_after(con, ws, ids)
         _spread(con, ws)
+        _keep_copies(con, ids, copies)
         log(con, ws["id"], document["uploaded_by"], "file_read", document["filename"])
-        if ai and document["step"] == HERE and len(found) == 1 and found[0].reading == TO_CONFIRM:
-            _pass_on(con, ws, document)
+        _ask_next(con, ws, document_id, ids, ai and document["step"] == HERE, int(document["detail"] or 1))
     return ids
 
 
-def _pass_on(con: sqlite3.Connection, ws: sqlite3.Row, document: sqlite3.Row) -> bool:
+def _unproven(con: sqlite3.Connection, ids: list[int]) -> sqlite3.Row | None:
+    return db.one(con, f"SELECT * FROM invoices WHERE id = ? AND reading = '{TO_CONFIRM}'", ids[0]) if len(ids) == 1 else None
+
+
+def _keep_copies(con: sqlite3.Connection, ids: list[int], copies: dict[int, scan.Copies] | None) -> None:
+    """What was copied from a page is kept as long as another photo can complete the invoice, not longer."""
+    row = _unproven(con, ids) if copies else None
+    if copies and row is not None and not adds_up(load(row["data"])):
+        for document_id, pages in copies.items():
+            if len(pages) <= MOST_FILES:
+                db.change(con, "documents", document_id, copies=json.dumps(pages, ensure_ascii=False))
+
+
+def _forget_copies(con: sqlite3.Connection, document_id: int | None) -> None:
+    con.execute("UPDATE documents SET copies = '' WHERE id = ? OR page_of = ?", (document_id, document_id))
+
+
+def _ask_next(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, ids: list[int], ai: bool, pages: int = 0) -> None:
+    """The AI has a look at what this computer could not prove, unless a page is missing: it could not prove it either."""
+    row = _unproven(con, ids) if ai else None
+    if row is not None and "pages_missing" not in load(row["data"]).doubts:
+        _pass_on(con, ws, document_id, pages or sum(len(copies_of(file)) or 1 for file in pages_of(con, document_id)))
+
+
+def copies_of(file: sqlite3.Row) -> scan.Copies:
+    return [(first, second) for first, second in json.loads(file["copies"] or "[]")]
+
+
+def _pass_on(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, pages: int) -> bool:
     """This computer did what it could: the AI is next, when the plan has pages left for it."""
-    pages = int(document["detail"] or 1)
     if _reserve(con, ws, pages):
         return False
-    db.change(con, "documents", document["id"], status="waiting", step=BY_AI, error="", detail=str(pages), tries=0)
+    db.change(con, "documents", document_id, status="waiting", step=BY_AI, error="", detail=str(pages), tries=0)
     return True
 
 
@@ -211,16 +252,13 @@ def _reserve(con: sqlite3.Connection, ws: sqlite3.Row, pages: int) -> str:
 
 def ask_ai(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, root: Path, document: sqlite3.Row) -> None:
     """A person asks for it: a scan that failed before, or a page whose numbers could not be proven."""
-    path = file_path(root, ws["id"], document["sha256"])
-    if document["kind"] not in ("pdf", "picture") or not path.exists():
+    files = pages_of(con, document["id"])
+    if document["page_of"] or any(file["kind"] not in ("pdf", "picture") or not file_path(root, ws["id"], file["sha256"]).exists() for file in files):
         raise Refused("ai_cannot")
     ids = invoices_of(con, document["id"])
     if document["status"] not in ("read", "failed") or (ids and (len(ids) > 1 or invoice_row(con, ws, ids[0])["reading"] != TO_CONFIRM)):
         raise Refused("already_decided")
-    try:
-        pages = 1 if document["kind"] == "picture" else readers.page_count(path.read_bytes())
-    except ReadError:
-        raise Refused("ai_cannot") from None
+    pages = sum(_count_pages(ws, root, file) for file in files)
     with db.write(con):
         reason = _reserve(con, ws, pages)
         if reason:
@@ -229,13 +267,20 @@ def ask_ai(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, root: 
         log(con, ws["id"], user_id, "ai_asked", document["filename"])
 
 
+def _count_pages(ws: sqlite3.Row, root: Path, file: sqlite3.Row) -> int:
+    try:
+        return 1 if file["kind"] == "picture" else readers.page_count(file_path(root, ws["id"], file["sha256"]).read_bytes())
+    except (ReadError, OSError):
+        raise Refused("ai_cannot") from None
+
+
 def _second_reading(con: sqlite3.Connection, ws: sqlite3.Row, document: sqlite3.Row, before: list[int], found: list[Invoice], reader: str) -> list[int]:
     row = invoice_row(con, ws, before[0])
     asked = row["reading"] == TO_CONFIRM and not _claimed(con, row["id"])  # nobody corrected or claimed it in the meantime
-    better = asked and len(found) == 1 and (found[0].reading == VERIFIED or not load(row["data"]).lines)
+    better = asked and len(found) == 1 and (found[0].reading == VERIFIED or not load(row["data"]).lines or document["reader"] == "")  # or a page was added
     if better:
         _replace(con, ws, row, found[0])
-    db.change(con, "documents", document["id"], status="read", error="ai_unproven" if asked and not better else "", detail="", reader=reader if better else document["reader"])
+    db.change(con, "documents", document["id"], status="read", error="ai_unproven" if asked and not better else "", detail="", reader=reader if better else document["reader"] or reader)
     if better:
         log(con, ws["id"], None, "file_read", document["filename"])
     return before if better else []
@@ -250,7 +295,7 @@ def not_read(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, reason:
         if reason == "ai_busy" and document["tries"] + 1 < AI_TRIES:
             db.change(con, "documents", document_id, status="waiting", tries=document["tries"] + 1)
             return True
-        if not (ai and document["step"] == HERE and reason in ("scan_unreadable", "slow_scan") and _pass_on(con, ws, document)):
+        if not (ai and document["step"] == HERE and reason in ("scan_unreadable", "slow_scan") and _pass_on(con, ws, document_id, int(document["detail"] or 1))):
             _give_up(con, ws, document, reason)
     return False
 
@@ -264,6 +309,104 @@ def _give_up(con: sqlite3.Connection, ws: sqlite3.Row, document: sqlite3.Row, re
 
 def invoices_of(con: sqlite3.Connection, document_id: int) -> list[int]:
     return [r["id"] for r in db.every(con, "SELECT id FROM invoices WHERE document_id = ? ORDER BY id", document_id)]
+
+
+# --- several photos, one invoice (see together.py) ------------------------------------------------------------------------
+
+
+def pages_of(con: sqlite3.Connection, document_id: int) -> list[sqlite3.Row]:
+    """The files of one invoice, in the order of its pages. `document_id`: the one that holds the invoice."""
+    return db.every(con, "SELECT * FROM documents WHERE id = ? OR page_of = ? ORDER BY page, id", document_id, document_id)
+
+
+def bind(con: sqlite3.Connection, holder: int, order: list[int]) -> None:
+    """These files are the pages of one invoice, in this order. `holder`: the one that keeps the invoice."""
+    with db.write(con):
+        for page, document_id in enumerate(order, 1):
+            db.change(con, "documents", document_id, page_of=None if document_id == holder else holder, page=page)
+
+
+def _take_back(con: sqlite3.Connection, ws: sqlite3.Row, document: sqlite3.Row) -> None:
+    """It no longer waits for the AI: the pages counted for it are given back."""
+    if document["status"] == "waiting" and document["step"] == BY_AI:
+        count_use(con, ws, ai_pages=-int(document["detail"] or 0))
+
+
+def put_together(con: sqlite3.Connection, ws: sqlite3.Row, file_id: int, order: list[int], invoice: Invoice, copies: dict[int, scan.Copies], ai: bool = False) -> list[int]:
+    """The file just read and others read before are the pages of one invoice, in this order: what was entered for the others becomes the whole invoice."""
+    marks = ", ".join("?" * len(order))
+    with db.write(con):
+        halves = db.every(
+            con, f"SELECT i.id, i.document_id, d.status, d.step, d.detail FROM invoices i JOIN documents d ON d.id = i.document_id WHERE d.id IN ({marks}) AND d.status != 'reading' "
+            f"AND {UNTOUCHED} ORDER BY i.id", *order,
+        )
+        files = {file["id"] for half in halves for file in pages_of(con, half["document_id"])}
+        if files != set(order) - {file_id} or not db.value(con, "SELECT COUNT(*) FROM documents WHERE id = ? AND status = 'reading'", file_id):
+            return []  # a person decided something, or deleted one of them, in the meantime
+        kept, holder = halves[0]["id"], halves[0]["document_id"]
+        for half in halves:
+            _take_back(con, ws, half)
+        bind(con, holder, order)
+        for document_id in order:
+            db.change(con, "documents", document_id, status="read", step=HERE, error="", detail="", reader="scan")
+        for half in halves[1:]:
+            _remove_invoice(con, ws, half["id"])
+        count_use(con, ws, invoices=1 - len(halves))
+        _replace(con, ws, invoice_row(con, ws, kept), invoice)
+        _spread(con, ws)
+        _keep_copies(con, [kept], copies)
+        log(con, ws["id"], None, "pages_joined", invoice.number)
+        _ask_next(con, ws, holder, [kept], ai)
+    return [kept]
+
+
+def attach(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, root: Path, invoice_id: int, document_id: int, eyes: tuple[str, ...]) -> None:
+    """A person says that this file is another page of the invoice: all its pages are read again together."""
+    invoice_row(con, ws, invoice_id)
+    with db.write(con):
+        half = db.one(con, f"SELECT d.* FROM invoices i JOIN documents d ON d.id = i.document_id WHERE i.id = ? AND i.workspace_id = ? AND d.status != 'reading' AND {UNTOUCHED}", invoice_id, ws["id"])
+        other = db.one(
+            con, f"SELECT d.*, i.id AS invoice_id FROM documents d LEFT JOIN invoices i ON i.document_id = d.id AND {UNTOUCHED} WHERE d.id = ? AND d.workspace_id = ? AND d.page_of IS NULL "
+            f"AND d.step != '' AND (i.id IS NOT NULL AND d.status != 'reading' OR d.status = 'failed' AND d.error IN ({UNREAD}))", document_id, ws["id"],
+        )
+        if half is None or other is None or half["id"] == other["id"] or not eyes:
+            raise Refused("already_decided")
+        files = [*pages_of(con, half["id"]), *pages_of(con, other["id"])]
+        if len(files) > MOST_FILES:
+            raise Refused("too_many_pages", most=MOST_FILES)
+        for file in (half, other):
+            _take_back(con, ws, file)
+        if other["invoice_id"]:
+            _remove_invoice(con, ws, other["invoice_id"])
+            count_use(con, ws, invoices=-1)
+        bind(con, half["id"], [file["id"] for file in files])
+        for file in files:
+            db.change(con, "documents", file["id"], status="read", error="", detail="", apart=0)
+        _read_again(con, ws, half["id"], eyes[0], sum(_count_pages(ws, root, file) for file in files))
+        log(con, ws["id"], user_id, "page_added", other["filename"])
+
+
+def separate(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, root: Path, invoice_id: int, eyes: tuple[str, ...]) -> None:
+    """The opposite: each file is read again on its own, and never put with another one without asking."""
+    row = invoice_row(con, ws, invoice_id)
+    files = pages_of(con, row["document_id"]) if row["document_id"] else []
+    if len(files) < 2 or not eyes:
+        raise Refused("already_decided")
+    with db.write(con):
+        for file in files:
+            _take_back(con, ws, file)
+        _remove_invoice(con, ws, invoice_id)
+        count_use(con, ws, invoices=-1)
+        for file in files:
+            db.change(con, "documents", file["id"], page_of=None, page=1, apart=1)
+            _read_again(con, ws, file["id"], eyes[0], _count_pages(ws, root, file))
+        log(con, ws["id"], user_id, "pages_separated", row["number"])
+
+
+def _read_again(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, step: str, pages: int) -> None:
+    if step == BY_AI and (reason := _reserve(con, ws, pages)):
+        raise Refused(reason, limit=plan_of(ws)["ai_pages"], most=AI_PAGES)
+    db.change(con, "documents", document_id, status="waiting", step=step, error="", detail=str(pages), tries=0, reader="")
 
 
 # --- suppliers and items ----------------------------------------------------------------------------------------------
@@ -639,6 +782,7 @@ def _confirm_reading(con: sqlite3.Connection, invoice_id: int) -> None:
     invoice = load(db.value(con, "SELECT data FROM invoices WHERE id = ?", invoice_id))
     invoice.reading, invoice.doubts = CONFIRMED, []
     db.change(con, "invoices", invoice_id, reading=CONFIRMED, data=dump(invoice))
+    _forget_copies(con, db.value(con, "SELECT document_id FROM invoices WHERE id = ?", invoice_id))
 
 
 def reopen(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, finding_id: int) -> None:
@@ -736,6 +880,8 @@ def _replace(con: sqlite3.Connection, ws: sqlite3.Row, row: sqlite3.Row, invoice
     con.execute("DELETE FROM findings WHERE invoice_id = ? AND manual = 0", (row["id"],))
     con.execute("DELETE FROM lines WHERE invoice_id = ?", (row["id"],))
     db.change(con, "invoices", row["id"], supplier_id=supplier_id, **_fields(invoice))
+    if invoice.reading != TO_CONFIRM or adds_up(invoice):
+        _forget_copies(con, row["document_id"])
     _enter_lines(con, supplier_id, row["id"], invoice)
     _forget_unused(con, row["supplier_id"])
     recheck_after(con, ws, [row["id"]])
@@ -792,18 +938,18 @@ def set_paid(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, invo
 
 def remove_document(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, root: Path, document_id: int) -> None:
     """Delete a file, its invoices and what was found on them. Refused while a dispute relies on them."""
-    document = db.one(con, "SELECT * FROM documents WHERE id = ? AND workspace_id = ?", document_id, ws["id"])
+    document = db.one(con, "SELECT * FROM documents WHERE id = ? AND workspace_id = ? AND page_of IS NULL", document_id, ws["id"])
     if document is None:
         raise Refused("not_found")
-    ids = invoices_of(con, document_id)
+    files = pages_of(con, document_id)
     with db.write(con):
-        if document["status"] == "waiting" and document["step"] == BY_AI:
-            count_use(con, ws, ai_pages=-int(document["detail"] or 0))
-        for invoice_id in ids:
+        _take_back(con, ws, document)
+        for invoice_id in invoices_of(con, document_id):
             _remove_invoice(con, ws, invoice_id)
-        con.execute("DELETE FROM documents WHERE id = ?", (document_id,))
+        con.execute("DELETE FROM documents WHERE id = ?", (document_id,))  # the other pages go with it
         log(con, ws["id"], user_id, "file_removed", document["filename"])
-    file_path(root, ws["id"], document["sha256"]).unlink(missing_ok=True)
+    for file in files:
+        file_path(root, ws["id"], file["sha256"]).unlink(missing_ok=True)
 
 
 def remove_typed(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, invoice_id: int) -> None:

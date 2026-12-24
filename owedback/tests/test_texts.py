@@ -39,8 +39,8 @@ def sentences(app: Flask) -> dict[str, str]:
             if not isinstance(call, ast.Call) or not call.args:
                 continue
             name = call.func.id if isinstance(call.func, ast.Name) else getattr(call.func, "attr", "")
-            if name in ("say", "note", "translate", "plural"):
-                for argument in call.args[: 2 if name == "plural" else 1]:
+            if name in ("say", "note", "translate", "plural") or name == "count" and isinstance(call.func, ast.Attribute) and len(call.args) > 2:
+                for argument in call.args[: 2 if name in ("plural", "count") else 1]:
                     for constant in ast.walk(argument):
                         if isinstance(constant, ast.Constant):
                             add(constant.value, path.name)

@@ -9,9 +9,9 @@ import logging
 import sqlite3
 import threading
 
-from . import books, db, disputes
+from . import books, db, disputes, together
 from .config import Config
-from .model import ReadError
+from .model import Invoice, ReadError
 from .readers import scan
 
 log = logging.getLogger("owedback.scans")
@@ -42,7 +42,10 @@ def resume(config: Config) -> None:
     con = db.connect(config.database)
     try:
         # a file that stops this computer twice is not tried a third time
-        con.execute("UPDATE documents SET status = 'failed', error = 'slow_scan' WHERE status = 'reading' AND step = 'here' AND tries > 0")
+        con.execute(
+            "UPDATE documents SET status = CASE WHEN EXISTS (SELECT 1 FROM invoices i WHERE i.document_id = documents.id) THEN 'read' ELSE 'failed' END, error = 'slow_scan' "
+            "WHERE status = 'reading' AND step = 'here' AND tries > 0"
+        )
         con.execute("UPDATE documents SET status = 'waiting', tries = tries + (step = 'here') WHERE status = 'reading'")
         if config.scanner:
             con.execute(
@@ -58,9 +61,11 @@ def read_next(config: Config, step: str = "") -> str:
     con = db.connect(config.database)
     try:
         with db.write(con):
-            # The company with the fewest files being read goes first, so that a large batch never holds up the others
+            # The company with the fewest files being read goes first, so that a large batch never holds up the others.
+            # The AI waits until this computer has read the next file: it can be the other page of the same invoice
             file = db.one(
-                con, "SELECT * FROM documents d WHERE status = 'waiting' AND ? IN ('', step) "
+                con, "SELECT * FROM documents d WHERE status = 'waiting' AND ? IN ('', step) AND (step = 'here' OR NOT EXISTS (SELECT 1 FROM documents n WHERE n.workspace_id = d.workspace_id "
+                "AND n.id = (SELECT MIN(id) FROM documents a WHERE a.workspace_id = d.workspace_id AND a.id > d.id AND a.page_of IS NULL) AND n.step = 'here' AND n.status IN ('waiting', 'reading'))) "
                 "ORDER BY tries, (SELECT COUNT(*) FROM documents o WHERE o.workspace_id = d.workspace_id AND o.status = 'reading'), id LIMIT 1", step,
             )
             if file is None:
@@ -72,9 +77,10 @@ def read_next(config: Config, step: str = "") -> str:
         try:
             if by_ai and not ai or not by_ai and not config.scanner:  # switched off while the file was waiting
                 raise ReadError("picture" if file["kind"] == "picture" else "scanned_pdf")
-            data = books.file_path(config.files, ws["id"], file["sha256"]).read_bytes()
-            ids = books.read_later(con, ws, file["id"], _read(config, ws, file, data), ai)
-            disputes.match_credits(con, ws, file["uploaded_by"], ids)
+            found, copies = _read(config, con, ws, file)
+            group = together.find(con, ws, file, copies[file["id"]], found) if len(copies) == 1 else None
+            ids = books.put_together(con, ws, file["id"], list(group.files), group.invoice, copies, ai) if group else []
+            disputes.match_credits(con, ws, file["uploaded_by"], ids or books.read_later(con, ws, file["id"], found, ai, copies))
         except ReadError as problem:
             return SILENT if books.not_read(con, ws, file["id"], problem.code, ai) else _passed(by_ai)
         except Exception:  # whatever happens, the file must leave the queue
@@ -85,13 +91,23 @@ def read_next(config: Config, step: str = "") -> str:
         con.close()
 
 
-def _read(config: Config, ws: sqlite3.Row, file: sqlite3.Row, data: bytes) -> list:
-    own = books.own_names(ws)
+def _read(config: Config, con: sqlite3.Connection, ws: sqlite3.Row, file: sqlite3.Row) -> tuple[list[Invoice], dict[int, scan.Copies]]:
+    """The invoices of a file, with the other pages a person or the sums put with it, and what this computer copied from each."""
+    own, files = books.own_names(ws), books.pages_of(con, file["id"])
+    data = {page["id"]: books.file_path(config.files, ws["id"], page["sha256"]).read_bytes() for page in files}
     if file["step"] == books.BY_AI:
         from .readers import ai
 
-        return ai.read(config, data, file["kind"], own)
-    return scan.read(data, file["kind"], own, int(file["detail"] or 1))
+        return ai.read(config, [(data[page["id"]], page["kind"]) for page in files], own), {}
+    copies = {page["id"]: books.copies_of(page) or scan.copy(data[page["id"]], page["kind"], int(file["detail"] or 1)) for page in files}
+    if len(files) > 1:
+        order = together.in_order({document_id: together.signs_of(pages) for document_id, pages in copies.items()})
+        books.bind(con, file["id"], order)
+        copies = {document_id: copies[document_id] for document_id in order}
+    found = scan.believe([page for pages in copies.values() for page in pages], own, whole=len(files) > 1)
+    if not found:
+        raise ReadError("scan_unreadable")
+    return found, copies
 
 
 def _passed(by_ai: bool) -> str:

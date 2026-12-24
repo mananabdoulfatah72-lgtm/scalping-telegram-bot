@@ -14,11 +14,12 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from ..matching import plain, same_company, tax_id
-from ..model import TO_CONFIRM, VERIFIED, Invoice, ReadError, dump, load, possible
+from ..model import TO_CONFIRM, VERIFIED, Invoice, ReadError, possible
 from .pdf import find_dates, has_company_form, read_text
 
 MAX_PAGES = 40  # of one file: a pile of invoices scanned in one go
 START, PER_PAGE = 60, 25  # seconds before giving up
+Copies = list[tuple[str, str]]  # what is written on each page, copied twice
 
 
 def folder() -> Path | None:
@@ -30,9 +31,9 @@ def folder() -> Path | None:
     return models if models.is_dir() else None
 
 
-def read(data: bytes, kind: str, own: tuple[str, ...] = (), pages: int = 1, threads: int = 2) -> list[Invoice]:
-    """The invoices of a scan or a photo. `own`: names and VAT numbers of the company that receives them."""
-    order = json.dumps({"models": str(folder()), "kind": kind, "own": list(own), "pages": MAX_PAGES, "threads": threads}).encode()
+def copy(data: bytes, kind: str, pages: int = 1, threads: int = 2) -> Copies:
+    """The writing of a scan or a photo, page after page. A separate process does it, so that a hostile picture can neither freeze nor fill the server."""
+    order = json.dumps({"models": str(folder()), "kind": kind, "pages": MAX_PAGES, "threads": threads}).encode()
     try:
         done = subprocess.run(
             [sys.executable, "-m", "owedback.readers.ocr"], input=order + b"\n" + data, capture_output=True, timeout=START + PER_PAGE * min(pages, MAX_PAGES), check=False,
@@ -42,21 +43,18 @@ def read(data: bytes, kind: str, own: tuple[str, ...] = (), pages: int = 1, thre
         raise ReadError("slow_scan") from None
     if done.returncode != 0 or not done.stdout:
         raise ReadError("broken_pdf" if kind == "pdf" else "broken_picture")
-    found = [load(text) for text in json.loads(done.stdout)]
-    if not found:
-        raise ReadError("scan_unreadable")
-    return found
+    return [(first, second) for first, second in json.loads(done.stdout)]
 
 
-# --- what is believed, decided in the separate process ------------------------------------------------------------------------
+# --- what is believed ----------------------------------------------------------------------------------------------------------
 
 
-def believe(pages: list[tuple[str, str]], own: tuple[str, ...] = ()) -> list[str]:
-    """The invoices written on the pages, each copied twice."""
+def believe(pages: Copies, own: tuple[str, ...] = (), whole: bool = False) -> list[Invoice]:
+    """The invoices written on the pages. `own`: names and VAT numbers of the company that receives them. `whole`: they are the pages of a single invoice."""
     texts = [first for first, _ in pages], [second for _, second in pages]
-    found, chosen = _invoices(texts[0], own), 0
+    found, chosen = _invoices(texts[0], own, whole), 0
     if any(invoice.reading != VERIFIED for _, invoice in found):
-        other = _invoices(texts[1], own)
+        other = _invoices(texts[1], own, whole)
         if _worth(other) > _worth(found):
             found, chosen = other, 1
     kept = []
@@ -64,7 +62,7 @@ def believe(pages: list[tuple[str, str]], own: tuple[str, ...] = ()) -> list[str
         if not invoice.lines and invoice.gross_total is None or not possible(invoice):
             continue
         doubt(invoice, *("\n".join(texts[k][page] for page in where) for k in (chosen, 1 - chosen)), own)
-        kept.append(dump(invoice))
+        kept.append(invoice)
     return kept
 
 
@@ -74,10 +72,10 @@ def _worth(found: list[tuple[range, Invoice]]) -> tuple[int, int]:
     return proven, sum(len(invoice.lines) for _, invoice in found if invoice.net_total is not None) - sum(len(invoice.doubts) for _, invoice in found)
 
 
-def _invoices(texts: list[str], own: tuple[str, ...]) -> list[tuple[range, Invoice]]:
+def _invoices(texts: list[str], own: tuple[str, ...], single: bool) -> list[tuple[range, Invoice]]:
     """One invoice on several pages, or a pile of invoices scanned in one go: what is proven decides."""
     whole = [(range(len(texts)), read_text(texts, own))]
-    if len(texts) == 1 or whole[0][1].reading == VERIFIED:
+    if single or len(texts) == 1 or whole[0][1].reading == VERIFIED:
         return whole
     starts, last = [0], read_text(texts[:1], own).number
     for page in range(1, len(texts)):

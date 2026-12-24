@@ -187,7 +187,7 @@ FAR25    Farine T55 25 kg                  10        {price}    {net}
         shop.con, "documents", workspace_id=shop.ws_id, filename=f"{number}.jpg", sha256=number + day, size=1, kind="picture", source="upload", uploaded_by=shop.user_id, status="reading",
         step="here", detail="1", created_at="2026-12-01T10:00:00",
     )
-    read = [load(text) for text in scan.believe([(page, page.replace(number, other_copy) if other_copy else page)], books.own_names(shop.ws))]
+    read = scan.believe([(page, page.replace(number, other_copy) if other_copy else page)], books.own_names(shop.ws))
     return books.read_later(shop.con, shop.ws, document_id, read)[0]
 
 

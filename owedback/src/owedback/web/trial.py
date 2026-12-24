@@ -10,6 +10,7 @@ from flask import Flask, Response, abort, jsonify, redirect, render_template, re
 
 from .. import accounts, trial
 from ..books import Refused
+from ..dates import later
 from ..money import ZERO, parse_number
 from . import auth, view
 from .base import company_page, con, config, keep_session, locale, me, note, say, wants_json
@@ -40,6 +41,12 @@ def trials(ws: sqlite3.Row) -> object:
     )
 
 
+@company_page()
+def agreement(ws: sqlite3.Row) -> object:
+    """The paper to print and sign before the first invoice: what a person who reads the invoices of somebody else promises (GDPR, article 28)."""
+    return render_template("agreement.html", days=trial.DAYS)
+
+
 @company_page("owner")
 def start_trial(ws: sqlite3.Row) -> Response:
     form = request.form
@@ -52,7 +59,8 @@ def start_trial(ws: sqlite3.Row) -> Response:
         raise Refused("no_agreement")
     country, currency = form.get("country", ""), form.get("currency", "EUR")
     accounts.settings(
-        con(), ws, me(), name=name, signature=name, vat_ids=form.get("vat_ids", ""), country=country if country in auth.COUNTRIES else "", currency=currency if currency in auth.CURRENCIES else "EUR"
+        con(), ws, me(), name=name, signature=name, vat_ids=form.get("vat_ids", ""), country=country if country in auth.COUNTRIES else "", currency=currency if currency in auth.CURRENCIES else "EUR",
+        expires_at=later(days=trial.DAYS),
     )
     return redirect(url_for("home"), 303)
 
@@ -101,6 +109,7 @@ def register(app: Flask) -> None:
     add("/trial/<key>", "open_trial", open_trial)
     add("/app/trial", "trial", trials)
     add("/app/trial", "start_trial", start_trial, methods=post)
+    add("/app/trial/agreement", "agreement", agreement)
     add("/app/summary", "answer_trial", answer_trial, methods=post)
     add("/app/trial/finish", "finish_trial", finish_trial, methods=post)
     add("/app/trial/erase", "erase_trial", erase_trial, methods=post)

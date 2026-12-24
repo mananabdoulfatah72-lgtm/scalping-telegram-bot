@@ -4,7 +4,8 @@
 <div class="banner no-print">{{ t('Demonstration: this company and its suppliers do not exist. Your copy is deleted after 24 hours.') }} <a href="{{ url_for('sign_up') }}">{{ t('Create your own account') }}</a></div>
 {% endif %}
 {% if config.trial and ws.name %}
-<div class="banner no-print">{{ t('Trial with real invoices: everything stays on this computer.') }} <a href="{{ url_for('summary') }}">{{ t('Summary') }}</a>{{ t(', then') }} <a href="{{ url_for('summary') }}#finish">{{ t('finish and erase') }}</a></div>
+{% set over = (ws.expires_at or '9')[:10] < today().isoformat() %}
+<div class="banner{{ ' late' if over }} no-print">{{ t('Trial with real invoices: everything stays on this computer.') }} {% if over %}<strong>{{ t('It should have been erased on {day}.', day=ws.expires_at | day) }}</strong>{% elif ws.expires_at %}{{ t('To erase by {day}.', day=ws.expires_at | day) }}{% endif %} <a href="{{ url_for('summary') }}">{{ t('Summary') }}</a>{{ t(', then') }} <a href="{{ url_for('summary') }}#finish">{{ t('finish and erase') }}</a></div>
 {% endif %}
 <header class="topbar"><a class="brand" href="{{ url_for('home') }}">{{ ui.logo() }}Owedback</a><button class="button plain small" type="button" data-menu aria-expanded="false" aria-controls="rail">{{ ui.icon('menu') }}{{ t('Menu') }}</button></header>
 <div class="app">

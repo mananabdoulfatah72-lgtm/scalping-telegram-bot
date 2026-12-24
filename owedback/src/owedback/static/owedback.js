@@ -118,6 +118,7 @@ function uploads() {
   let added = false;
   let running = false;
   const waiting = [];
+  const unsure = new Map(); // photos that are read but not proven: one sent later can be their other page
 
   input.addEventListener("change", () => {
     add([...input.files]);
@@ -201,16 +202,12 @@ function uploads() {
     } catch {
       // the connection was lost: the sentence says so
     }
-    one("p", row).remove();
-    if (!result) {
-      row.append(make("p", { class: "bad" }, problem));
-      return null;
-    }
-    if (result.waiting) {
+    if (result && !result.waiting) show(row, result);
+    else row.replaceChildren(one(".file", row), make("p", { class: result ? "muted" : "bad" }, result ? words.later : problem));
+    if (result?.waiting) {
       added = true;
-      row.append(make("p", { class: "muted" }, words.later));
       follow(row, result.state_url);
-    } else show(row, result);
+    }
     return result;
   }
 
@@ -221,13 +218,20 @@ function uploads() {
       if (!row.isConnected) return;
       const result = await ask(address);
       if (!result || result.waiting) continue;
-      one("p", row).remove();
       show(row, result);
+      if (result.joined) {
+        for (const [other, place] of [...unsure]) {
+          const now = await ask(place);
+          if (now?.joined) show(other, now);
+          if (now?.joined) unsure.delete(other);
+        }
+      } else if (result.error || result.invoices.some((invoice) => invoice.problems.length)) unsure.set(row, address);
       return;
     }
   }
 
   function show(row, result) {
+    row.replaceChildren(one(".file", row));
     if (result.invoices.length) added = true;
     for (const invoice of result.invoices.slice(0, 5)) {
       const state = result.again ? words.again : invoice.dispute ? words.linked : invoice.problems.join(", ") || words.fine;
@@ -236,6 +240,7 @@ function uploads() {
         make("p", { class: invoice.problems.length && !result.again ? "small" : "small muted" }, state),
       );
     }
+    if (result.joined) row.append(make("p", { class: "small muted" }, result.joined));
     if (result.invoices.length > 5) row.append(make("p", { class: "small muted" }, `+ ${result.invoices.length - 5}`));
     if (result.error) row.append(make("p", { class: "bad" }, result.error), result.type_url ? make("a", { href: result.type_url }, words.type) : "");
   }
