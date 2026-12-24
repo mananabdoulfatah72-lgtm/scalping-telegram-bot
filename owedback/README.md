@@ -115,7 +115,7 @@ Actions leave a trace. A company can download everything or delete everything.
 ## For developers
 
 ```bash
-uv run pytest
+uv run --group dev pytest
 ```
 
 Python 3.13 or later, Flask, SQLite. `readers/` turns a file into an invoice, `checks.py` compares it with the past, `books.py` keeps it, `disputes.py` follows the claims,
