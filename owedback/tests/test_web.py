@@ -346,6 +346,7 @@ def test_an_unreadable_file_is_typed_in(camille: Visitor) -> None:
     fields = {"document": document, "supplier": "Garage du Pont", "number": "G-7", "issue_date": "2026-12-01", "currency": "EUR", "line_name": "Oil change", "line_quantity": "two", "line_price": "40"} | dict.fromkeys(("line_sku", "line_unit", "line_discount", "line_net"), "")
     wrong = camille.post("/app/invoices/new", **fields)
     assert wrong.status_code == 422 and 'value="Oil change"' in wrong.text and 'value="G-7"' in wrong.text
+    assert camille.post("/app/invoices/new", **{**fields, "line_quantity": "900000000", "line_price": "900000000"}).status_code == 422
     good = camille.post("/app/invoices/new", **{**fields, "line_quantity": "2"})
     assert good.status_code == 200 and "€80.00" in good.text and "Typed in" in good.text
     assert "x.docx" not in camille.get("/app").text

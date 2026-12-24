@@ -114,6 +114,14 @@ def name_key(description: str) -> str:
     return "n:" + plain(_PERIOD.sub(" ", without_pack(description)))[:160]
 
 
+_BLUR = str.maketrans("oqilzsbg", "00112589")
+
+
+def blurred(text: str) -> str:
+    """What is left of a text for tired eyes: O and 0, l and 1, S and 5 look the same, and spaces are not seen."""
+    return plain(text).replace(" ", "").replace("rn", "m").replace("vv", "w").translate(_BLUR)
+
+
 def alike(a: str, b: str) -> float:
     """0 to 1: how much two item names say the same thing, whatever the word order."""
     x, y = sorted(plain(a).split()), sorted(plain(b).split())
@@ -128,4 +136,4 @@ def same_company(a: str, b: str) -> bool:
     x, y = company(a), company(b)
     if not x or not y:
         return False
-    return x == y or x.replace(" ", "") == y.replace(" ", "") or SequenceMatcher(None, x, y).ratio() >= 0.93
+    return x == y or plain(a).replace(" ", "") == plain(b).replace(" ", "") or x.replace(" ", "") == y.replace(" ", "") or SequenceMatcher(None, x, y).ratio() >= 0.93

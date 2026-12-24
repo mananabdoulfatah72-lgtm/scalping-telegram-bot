@@ -7,6 +7,8 @@ import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .readers.scan import folder
+
 
 @dataclass(frozen=True, slots=True)
 class Config:
@@ -26,7 +28,8 @@ class Config:
     smtp_user: str = ""
     smtp_password: str = field(default="", repr=False)
     mail_from: str = ""
-    # reading of scans
+    # reading of scans: by this computer when that part is installed, then by the AI when it has a key
+    scanner: bool = False
     anthropic_key: str = field(default="", repr=False)
     ai_model: str = ""
     ai_url: str = ""
@@ -66,7 +69,7 @@ def from_environment(data: Path | None = None, **more: object) -> Config:
     data = Path(data or env("OWEDBACK_DATA", "data")).resolve()
     values: dict[str, object] = {
         "url": env("OWEDBACK_URL", "http://127.0.0.1:8080").rstrip("/"), "secret": env("OWEDBACK_SECRET", ""), "signup": env("OWEDBACK_SIGNUP", "open") != "closed",
-        "proxies": int(env("OWEDBACK_PROXIES", "0")), "operator": env("OWEDBACK_OPERATOR", ""), "operator_details": env("OWEDBACK_OPERATOR_DETAILS", ""),
+        "proxies": int(env("OWEDBACK_PROXIES", "0")), "scanner": env("OWEDBACK_SCANS", "on") != "off" and folder() is not None, "operator": env("OWEDBACK_OPERATOR", ""), "operator_details": env("OWEDBACK_OPERATOR_DETAILS", ""),
         "contact": env("OWEDBACK_CONTACT", ""), "host_details": env("OWEDBACK_HOST_DETAILS", ""), "smtp_host": env("SMTP_HOST", ""), "smtp_port": int(env("SMTP_PORT", "587")),
         "smtp_user": env("SMTP_USER", ""), "smtp_password": env("SMTP_PASSWORD", ""), "mail_from": env("MAIL_FROM", ""), "anthropic_key": env("ANTHROPIC_API_KEY", ""),
         "ai_model": env("OWEDBACK_AI_MODEL", ""), "ai_url": env("ANTHROPIC_BASE_URL", ""), "stripe_key": env("STRIPE_SECRET_KEY", ""), "stripe_webhook": env("STRIPE_WEBHOOK_SECRET", ""),

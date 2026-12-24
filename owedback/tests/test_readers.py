@@ -81,6 +81,57 @@ def test_a_line_that_does_not_multiply_is_shown_to_a_person_unless_two_others_pr
     assert (two.reading, two.doubts) == (VERIFIED, []) and (two.lines[2].quantity, two.lines[2].unit_price, two.lines[2].net) == (6, 2, 13)
 
 
+PLAIN = """
+Invoice no. F-204   Date 2026-10-30
+
+ Description             Quantity     Unit price     Amount
+ Farine T55 25 kg              40          18.00     720.00
+
+                        Net total                    720.00
+                        VAT 5.5 %                     39.60
+                        Total EUR                    759.60"""
+
+
+@pytest.mark.parametrize(("head", "name"), [
+    ("Moulin SA                      Facturé à\n12 rue du Port                 Camille Ltd", "Moulin SA"),
+    ("I N V O I C E\nLe Petit Moulin\n12 rue du Port", "Le Petit Moulin"),
+    ("Paris, le 30/10/2026\nLe Petit Moulin", "Le Petit Moulin"),
+    ("Le Petit Moulin| □\n12 rue du Port", "Le Petit Moulin"),  # what is left of a logo on a photo
+    # under or beside a label, wherever the page puts it
+    ("Émetteur                       Destinataire\nLe Petit Moulin                Camille Ltd\n12 rue du Port                 3 quai Sud", "Le Petit Moulin"),
+    ("Client                         Fournisseur\nCamille Ltd                    Le Petit Moulin", "Le Petit Moulin"),
+    ("Purchase order 4512\nFrom: Le Petit Moulin\nTo: Camille Ltd", "Le Petit Moulin"),
+    ("Bestellung  : B123\nVerkäufer:\nGlobale  Nummer:  4333741000005  (GTIN)\nMüller  Backwaren      GmbH\nMusterstr. 9", "Müller Backwaren GmbH"),
+    ("Le Petit Moulin\nVendeur : Sophie M.\nClient : Camille Ltd", "Le Petit Moulin"),  # a person who works there
+    ("Vendeur : Moulin SA\nAcheteur : Camille Ltd", "Moulin SA"),
+    # the customer under another name than the one of the account is not the supplier
+    ("Facturé à :\nSARL Les Deux Quais            Le Petit Moulin\n3 quai Sud", "Le Petit Moulin"),
+    ("Bill to: Two Quays Ltd\nLe Petit Moulin", "Le Petit Moulin"),
+    ("N° client : 4512\nLe Petit Moulin", "Le Petit Moulin"),
+    ("Client\nSARL Les Deux Quais", ""),
+    ("urn:fdc:peppol.eu:2017\nde:kosit:standard:xrechnung\nMoulin SA", "Moulin SA"),
+    ("Description     Quantity     Price", ""),
+])
+def test_the_name_of_the_supplier_on_a_page(head: str, name: str) -> None:
+    invoice = pdf_reader.read_text([head + PLAIN], ("Camille Ltd",))
+    assert (invoice.seller.name, invoice.number, invoice.doubts) == (name, "F-204", [] if name else ["no_supplier"])
+
+
+def test_an_impossible_amount_is_refused_and_a_long_code_is_not_an_amount() -> None:
+    before = samples.pair("en")[0]
+    with pytest.raises(ReadError) as problem:
+        readers.read(csv_invoice("N-1", "2026-12-01", ("A", "Thing", D(10) ** 8, D(10) ** 8)), "a.csv")
+    assert problem.value.code == "impossible"
+    (barcode,) = readers.read(csv_invoice("N-1", "2026-12-01", ("A", "Thing", 1, D(10) ** 12)), "a.csv")
+    assert (barcode.reading, barcode.doubts, barcode.lines[0].unit_price) == (TO_CONFIRM, ["line_without_amount"], None)
+    huge = samples.ubl(before).replace(f">{before.totals[2]}<".encode(), b">90219126020190605000000060.00<")
+    with pytest.raises(ReadError) as problem:
+        readers.read(huge, "a.xml")
+    assert problem.value.code == "impossible" and "far too large" in explain.file_error("impossible", "", "en")
+    page = pdf_reader.read_text(["Moulin SA\nTicket 90219126020190605000000060" + PLAIN.replace("Farine T55 25 kg       ", "Farine 4006381333931900")])
+    assert (page.reading, page.gross_total, len(page.lines)) == (VERIFIED, D("759.60"), 1)
+
+
 @pytest.mark.parametrize(
     ("data", "name", "code"),
     [

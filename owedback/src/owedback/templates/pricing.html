@@ -10,7 +10,8 @@
       <tr><th scope="row">{{ t('Companies') }}</th>{% for p in plans.values() %}<td>{{ p.companies }}</td>{% endfor %}</tr>
       <tr><th scope="row">{{ t('People') }}</th>{% for p in plans.values() %}<td>{{ p.members }}</td>{% endfor %}</tr>
       <tr><th scope="row">{{ t('Every check, every dispute, six languages') }}</th>{% for p in plans.values() %}<td>{{ ui.icon('check') }}<span class="sr">{{ t('Yes') }}</span></td>{% endfor %}</tr>
-      {% if config.ai %}<tr><th scope="row">{{ t('Scans and photos read by AI, pages a month') }}</th>{% for p in plans.values() %}<td>{{ p.ai_pages | whole }}</td>{% endfor %}</tr>{% endif %}
+      {% if config.scanner %}<tr><th scope="row">{{ t('Scans and photos') }}</th>{% for p in plans.values() %}<td>{{ ui.icon('check') }}<span class="sr">{{ t('Yes') }}</span></td>{% endfor %}</tr>{% endif %}
+      {% if config.ai %}<tr><th scope="row">{{ t('Difficult pages read by AI, a month') if config.scanner else t('Scans and photos read by AI, pages a month') }}</th>{% for p in plans.values() %}<td>{{ p.ai_pages | whole }}</td>{% endfor %}</tr>{% endif %}
       <tr><th scope="row">{{ t('Access for other software') }}</th>{% for p in plans.values() %}<td>{% if p.api %}{{ ui.icon('check') }}<span class="sr">{{ t('Yes') }}</span>{% else %}–{% endif %}</td>{% endfor %}</tr>
       <tr><th scope="row">{{ t('Download and delete everything') }}</th>{% for p in plans.values() %}<td>{{ ui.icon('check') }}<span class="sr">{{ t('Yes') }}</span></td>{% endfor %}</tr>
     </tbody>

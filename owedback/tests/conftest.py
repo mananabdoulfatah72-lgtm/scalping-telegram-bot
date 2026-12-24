@@ -96,7 +96,7 @@ def no_settings_from_this_computer(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def config(tmp_path: Path) -> Config:
-    return from_environment(tmp_path / "data", url="http://localhost")
+    return from_environment(tmp_path / "data", url="http://localhost", scanner=False)
 
 
 @pytest.fixture

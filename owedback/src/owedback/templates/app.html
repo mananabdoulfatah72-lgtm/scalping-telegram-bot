@@ -34,5 +34,5 @@
 </main>
 </div>
 {% if can('member') %}<form id="upload" action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data" class="sr">{{ ui.token() }}<input type="file" name="files" id="files" accept="{{ CHOICES }}" multiple tabindex="-1" aria-hidden="true"
-  data-reading="{{ t('Reading…') }}" data-again="{{ t('Already received') }}" data-fine="{{ t('Nothing to report') }}" data-type="{{ t('Type it in') }}" data-title="{{ t('Files added') }}" data-close="{{ t('Close') }}" data-drop="{{ t('Drop your invoices here') }}" data-lost="{{ t('The connection was lost. Try this file again.') }}" data-linked="{{ t('Linked to its dispute') }}" data-ai="{{ t('The AI is reading it. You can leave this page.') }}"></form>{% endif %}
+  data-reading="{{ t('Reading…') }}" data-again="{{ t('Already received') }}" data-fine="{{ t('Nothing to report') }}" data-type="{{ t('Type it in') }}" data-title="{{ t('Files added') }}" data-close="{{ t('Close') }}" data-drop="{{ t('Drop your invoices here') }}" data-lost="{{ t('The connection was lost. Try this file again.') }}" data-linked="{{ t('Linked to its dispute') }}" data-later="{{ t('It is being read. You can leave this page.') }}"></form>{% endif %}
 {% endblock %}

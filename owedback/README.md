@@ -31,11 +31,17 @@ uv run owedback serve
 
 Then open http://127.0.0.1:8080 and create your account. Everything stays in the folder `data`.
 
+To read scans and photos too, install the reader once. It weighs about 70 MB, and later starts keep it:
+
+```bash
+uv run --extra scans owedback serve
+```
+
 ## What it does
 
 | Step | What happens |
 |---|---|
-| **Read** | Electronic invoices (Peppol and EN 16931 UBL, CII, Factur-X, ZUGFeRD, XRechnung, FatturaPA) are read exactly. A printed PDF is accepted only when its own sums prove the reading; otherwise a person confirms it beside the page. CSV exports of accounting software are read too, and an invoice can be typed. |
+| **Read** | Electronic invoices (Peppol and EN 16931 UBL, CII, Factur-X, ZUGFeRD, XRechnung, FatturaPA) are read exactly. A printed PDF is accepted only when its own sums prove the reading; otherwise a person confirms it beside the page. Scans and photos follow the same rule: they are read on the computer that runs Owedback, even upside down. CSV exports of accounting software are read too, and an invoice can be typed. |
 | **Check** | Price above the agreed or last price, small rises that add up over a year, missing discount, smaller pack at the same price, new charges, wrong multiplication, total or VAT, invoice or delivery billed twice, new bank account, shorter time to pay, another company's invoice. |
 | **Claim** | A message in the supplier's language (English, French, German, Spanish, Italian, Dutch), with the invoice, the line and the previous price. A person sends it from their own mailbox: the application never writes to a supplier by itself. |
 | **Chase** | A reminder after a few working days, promises, refunds, credit notes linked to the invoice they correct, and the money really recovered. The official codes for a disputed e-invoice are prepared (Peppol Invoice Response, French status 207). |
@@ -46,9 +52,13 @@ Several people of a company can share the work (owner, member, read only). The P
 
 ## What was measured, and what was not
 
-- 109 public sample PDFs were read without their attached data: 85 were proven by their own sums, 24 were left to a person. The total was right in all 85.
+- 109 public sample PDFs were read without their attached data: 84 were proven by their own sums, 25 were left to a person. All 84 had the total printed on the page.
 - 73 public e-invoice samples were read; the 3 refused are the ones that are not valid invoices.
-- Scans and photos: the whole path was tested with a **simulated** AI server. The quality of real readings was **not** measured yet.
+- 77 of these samples were turned into **simulated** phone photos (crooked, blurred, badly lit) and read by this computer: 43 were proven, against 54 when their text is read.
+  None of the 43 had a wrong amount, number or date. One took the words of a logo for the supplier's name.
+- 42 **real** phone photos of till receipts, from a public set: the date was right on all 42, the total on 35, and all 42 were left to a person. Photos of real supplier invoices
+  were **not** measured yet.
+- Reading by AI: the whole path was tested with a **simulated** server. The quality of its real readings was **not** measured yet.
 - Payments: tested with a simulated Stripe server, never with a real card.
 - No real company has used it yet.
 
@@ -80,14 +90,18 @@ You need a small server with [Docker](https://docs.docker.com/engine/install/) a
 | `OWEDBACK_SIGNUP` | `open` or `closed` | `open` |
 | `OWEDBACK_DATA`, `OWEDBACK_SECRET` | Folder of the data, and key that signs short messages | `data`, and a random key kept in that folder |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Daily summary, forgotten passwords, invitations | No e-mail; the owner copies the invitation link |
-| `ANTHROPIC_API_KEY`, `OWEDBACK_AI_MODEL` | Reading of scans and photos. The model is your choice in [Anthropic's list](https://platform.claude.com/docs/en/about-claude/models/overview) | Scans are kept and typed by hand |
+| `OWEDBACK_SCANS` | `off` stops the reading of scans and photos by this computer | `on` when that part is installed. It is in the container |
+| `ANTHROPIC_API_KEY`, `OWEDBACK_AI_MODEL` | A second look, by AI, at the pages this computer could not prove. The model is your choice in [Anthropic's list](https://platform.claude.com/docs/en/about-claude/models/overview) | A person confirms these pages, or types them |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_FIRM` | Subscriptions | No payment button is shown |
 
 **Stripe.** Create one monthly price per plan, and a webhook to `https://your-domain/stripe/events` with `checkout.session.completed`, `customer.subscription.updated` and
 `customer.subscription.deleted`. Card numbers never reach this server.
 
-**Scans.** The page goes to Anthropic, which bills you for each one. Each plan has a number of pages per month, and a company can switch it off. A PDF with text is sent only
-when a person asks for it. Outside Docker, install this part with `uv sync --extra ai`.
+**Scans and photos.** Two small neural networks copy the page on this computer, twice, at two widths. Nothing leaves it and nothing is paid. The amounts are believed when the sums
+of the invoice prove them; the supplier, the number, the dates and the account when both copies agree. A page takes 5 to 10 seconds and 0.6 GB of memory, one file at a time.
+
+**AI.** With a key, a scan that could not be proven goes to Anthropic, which bills you for each page. Each plan has a number of pages per month, and a company can switch it off.
+A PDF with text is sent only when a person asks for it. Outside Docker, install this part with `uv sync --extra scans --extra ai`.
 
 ### Save and restore
 
@@ -121,5 +135,6 @@ uv run --group dev pytest
 Python 3.13 or later, Flask, SQLite. `readers/` turns a file into an invoice, `checks.py` compares it with the past, `books.py` keeps it, `disputes.py` follows the claims,
 `web/` shows it. English is written in the code and French in `i18n_fr.py`. Amounts are whole millionths, never floating-point numbers.
 
-Sample invoices in `tests/samples` come from the [ZUGFeRD corpus](https://github.com/ZUGFeRD/corpus) (Apache 2.0). The fonts are under the SIL Open Font License. No licence is
-granted on the rest: all rights reserved.
+Sample invoices in `tests/samples` come from the [ZUGFeRD corpus](https://github.com/ZUGFeRD/corpus) (Apache 2.0). The fonts are under the SIL Open Font License. The networks that
+read pictures are PP-OCRv6 of [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Apache 2.0). They are not in this repository: they come inside the package
+[rapidocr](https://pypi.org/project/rapidocr/), whose own code is not used. No licence is granted on the rest: all rights reserved.

@@ -66,7 +66,7 @@ def claude(monkeypatch: pytest.MonkeyPatch) -> Iterator[Claude]:
 
 @pytest.fixture
 def config(tmp_path: Path, claude: Claude) -> Config:
-    return from_environment(tmp_path / "data", url="http://localhost", **claude.settings)
+    return from_environment(tmp_path / "data", url="http://localhost", scanner=False, **claude.settings)
 
 
 def send(visitor: Visitor, data: bytes, name: str = "scan.pdf") -> dict:
@@ -90,7 +90,7 @@ def test_a_scan_is_read_in_the_background_and_proven_by_its_sums(camille: Visito
     data = picture(kind)
     sent = send(camille, data, name)
     assert sent["waiting"] and not sent["invoices"] and claude.asked == []
-    assert name in camille.get("/app").text and "Being read by the AI" in camille.get("/app").text
+    assert name in camille.get("/app").text and "Being read" in camille.get("/app").text
     assert camille.get("/app/files/waiting").json == {"waiting": 1}
     assert scans.read_next(config) == scans.DONE and scans.read_next(config) == scans.NOTHING
     done = camille.get(sent["state_url"]).json
@@ -100,7 +100,7 @@ def test_a_scan_is_read_in_the_background_and_proven_by_its_sums(camille: Visito
     invoice = load(row["data"])
     assert invoice.ibans == [ACCOUNT] and [c.reason for c in invoice.charges] == ["Livraison"] and (invoice.lines[0].sku, invoice.lines[1].gtin) == ("FT55", "3017620422003")
     shown = camille.get(done["invoices"][0]["url"]).text
-    assert "The sums prove the amounts the AI copied" in shown and "/app/files/" in shown and "Read by AI" in shown
+    assert "The sums prove the amounts copied from the picture" in shown and "/app/files/" in shown and "Read by AI" in shown
     assert pages_used(camille) == 1 and db.value(camille.con, "SELECT invoices FROM usage") == 1
     assert send(camille, data, name)["again"] and len(claude.asked) == 1
 
@@ -284,8 +284,8 @@ def test_a_company_can_refuse_the_ai(camille: Visitor, config: Config, claude: C
     camille.post("/app/settings", name="Camille Ltd", follow_days="5")
     assert camille.shop.ws["ai"] == 0
     assert scans.read_next(config) == scans.DONE
-    assert "not switched on here" in camille.get(waiting["state_url"]).json["error"] and pages_used(camille) == 0
-    assert "not switched on here" in send(camille, picture(colour="ivory"))["error"]
+    assert "not installed here" in camille.get(waiting["state_url"]).json["error"] and pages_used(camille) == 0
+    assert "not installed here" in send(camille, picture(colour="ivory"))["error"]
     assert "Let the AI read it" not in camille.get("/app").text
     assert "switched off" in camille.post(f"/app/files/{document(camille)['id']}/read").text
     camille.post("/app/settings", name="Camille Ltd", follow_days="5", ai="1")
@@ -296,9 +296,9 @@ def test_a_company_can_refuse_the_ai(camille: Visitor, config: Config, claude: C
 def test_a_demonstration_and_an_installation_without_ai_send_nothing(app: Flask, claude: Claude, tmp_path: Path) -> None:
     visitor = Visitor(app)
     visitor.post("/demo")
-    assert "not switched on here" in send(visitor, picture())["error"]
-    plain = Visitor(create_app(from_environment(tmp_path / "other", url="http://localhost", anthropic_key="key"))).sign_up("Dominique")
-    assert "not switched on here" in send(plain, picture())["error"] and "Let the AI" not in plain.get("/app/settings").text
+    assert "not installed here" in send(visitor, picture())["error"]
+    plain = Visitor(create_app(from_environment(tmp_path / "other", url="http://localhost", anthropic_key="key", scanner=False))).sign_up("Dominique")
+    assert "not installed here" in send(plain, picture())["error"] and "Let the AI" not in plain.get("/app/settings").text
     assert claude.asked == []
 
 
@@ -385,17 +385,18 @@ def test_a_small_company_does_not_wait_behind_a_large_batch(app: Flask, camille:
 def test_the_readers_work_by_themselves(camille: Visitor, config: Config, claude: Claude, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(scans, "PAUSES", (0.05,))
     claude.moods = ["529 overloaded_error"]
-    reader = scans.Reader(config)
-    reader.start()
+    started = scans.start(config)
     send(camille, picture())  # announced by the page: no need to wait for the next round
     limit = time.monotonic() + 10
     while document(camille)["status"] != "read" and time.monotonic() < limit:
         time.sleep(0.05)
     assert (document(camille)["status"], document(camille)["tries"]) == ("read", 1)
-    reader.stop.set()
+    for reader in started:
+        reader.stop.set()
     scans.announce()
-    reader.join(5)
-    assert not reader.is_alive()
+    for reader in started:
+        reader.join(5)
+    assert len(started) == 2 and not any(reader.is_alive() for reader in started)
 
 
 # --- a second look at a PDF ------------------------------------------------------------------------------------------------------------

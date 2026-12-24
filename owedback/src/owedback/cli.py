@@ -67,15 +67,14 @@ def _listen(options: argparse.Namespace, config: Config) -> int:
 
     app = create_app(config)
     jobs.Clock(config).start()
-    if config.ai:
-        if not (find_spec("anthropic") and find_spec("PIL")):
-            print("ANTHROPIC_API_KEY is set, but the part that reads scans is not installed. Install it with: uv sync --extra ai", file=sys.stderr)
-            return 1
-        scans.resume(config)
-        for _ in range(scans.HANDS):
-            scans.Reader(config).start()
-    elif config.anthropic_key:
-        print("ANTHROPIC_API_KEY is set without OWEDBACK_AI_MODEL: scans and photos will not be read.", file=sys.stderr)
+    if config.ai and not (find_spec("anthropic") and find_spec("PIL")):
+        print("ANTHROPIC_API_KEY is set, but the part that asks the AI is not installed. Install it with: uv sync --extra scans --extra ai", file=sys.stderr)
+        return 1
+    if config.anthropic_key and not config.ai:
+        print("ANTHROPIC_API_KEY is set without OWEDBACK_AI_MODEL: the AI will not be asked.", file=sys.stderr)
+    if not (config.scanner or config.ai):
+        print("Scans and photos are kept but not read. To read them on this computer (70 MB to download, free): uv run --extra scans owedback serve", file=sys.stderr)
+    scans.start(config)
     try:
         # behind another server, its headers say who the visitor is and that the connection is safe: without this they are removed
         serve(app, host=options.host, port=options.port, threads=8, ident=None, max_request_body_size=70 * 1024 * 1024, clear_untrusted_proxy_headers=not config.proxies)

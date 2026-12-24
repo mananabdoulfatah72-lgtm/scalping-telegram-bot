@@ -108,6 +108,8 @@ MIGRATIONS = [
     SCHEMA,
     # scans and photos may be sent to the AI; times it was asked for a file without answering
     "ALTER TABLE workspaces ADD COLUMN ai INTEGER NOT NULL DEFAULT 1; ALTER TABLE documents ADD COLUMN tries INTEGER NOT NULL DEFAULT 0",
+    # who reads a scan that waits: this computer (here) or the AI (ai). Before this column, only the AI did
+    "ALTER TABLE documents ADD COLUMN step TEXT NOT NULL DEFAULT 'ai'",
 ]
 
 

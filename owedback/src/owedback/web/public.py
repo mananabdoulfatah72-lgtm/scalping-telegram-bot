@@ -9,7 +9,7 @@ from functools import cache, wraps
 from flask import Flask, Response, abort, g, jsonify, make_response, redirect, render_template, request, url_for
 
 from .. import accounts, compare, db, demo, explain, letters, readers, samples
-from ..books import PLANS
+from ..books import PICTURES, PLANS
 from ..checks import Finding
 from ..dates import parse, today, working_days
 from ..i18n import LOCALES, best
@@ -97,7 +97,8 @@ def compare_page() -> object:
         try:
             invoices.append(readers.read(file.read(readers.MAX_FILE + 1), file.filename)[0])
         except ReadError as problem:
-            errors[name] = explain.file_error(problem.code, problem.detail, locale())
+            picture = problem.code in PICTURES and config().scanner
+            errors[name] = say("Scans and photos are read once you have an account. On this page, give a PDF that contains text, an XML or a CSV file.") if picture else explain.file_error(problem.code, problem.detail, locale())
     if errors:
         return render_template("compare.html", errors=errors), 422
     before, after = compare.in_order(*invoices)

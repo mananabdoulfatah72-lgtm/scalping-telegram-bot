@@ -41,6 +41,7 @@ def create_app(config: Config) -> Flask:
     app.after_request(_headers)
     app.teardown_appcontext(_close)
     app.register_error_handler(Refused, refused)
+    app.register_error_handler(OverflowError, lambda _: refused(Refused("impossible")))  # typed amounts the database cannot hold
     app.register_error_handler(HTTPException, _http_error)
     app.register_error_handler(Exception, _crash)
     return app

@@ -8,6 +8,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 ZERO = Decimal(0)
 CENT = Decimal("0.01")
 MILLION = Decimal(1_000_000)
+LIMIT = Decimal(10) ** 11  # nothing on an invoice is that large: it is a barcode or a phone number, and the database could not add it up
 NO_DECIMALS = {"JPY", "KRW", "CLP", "ISK", "VND", "XOF", "XAF", "XPF", "DJF", "PYG", "UGX", "RWF", "GNF", "KMF", "BIF", "VUV"}
 THREE_DECIMALS = {"BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"}
 SYMBOLS = {"EUR": "€", "GBP": "£", "USD": "$", "JPY": "¥", "INR": "₹", "NGN": "₦", "ILS": "₪", "VND": "₫", "KRW": "₩"}
@@ -43,11 +44,11 @@ def decimal(text: object) -> Decimal | None:
         value = Decimal(raw)
     except InvalidOperation:
         return None
-    return value if value.is_finite() and abs(value) < Decimal(10) ** 15 else None
+    return value if value.is_finite() else None
 
 
 def parse_number(text: object, mark: str | None = None) -> Decimal | None:
-    """Read a human-written number: « 1 234,56 », « 1,234.56 », « 1.234,56- », « (12.50) », « € 3 ».
+    """Read a human-written number: « 1 234,56 », « 1,234.56 », « 1.234,56- », « (12.50) », « € 3 ». A number beyond the limit is not an amount.
 
     `mark` is the decimal mark of the document when it is known; it settles cases such as « 1,234 ».
     """
@@ -93,6 +94,8 @@ def parse_number(text: object, mark: str | None = None) -> Decimal | None:
     try:
         value = Decimal(whole.replace(point, ".") if point == "," else whole)
     except InvalidOperation:
+        return None
+    if value >= LIMIT:
         return None
     return -value if negative else value
 

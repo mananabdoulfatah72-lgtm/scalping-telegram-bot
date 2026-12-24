@@ -207,13 +207,13 @@ function uploads() {
     }
     if (result.waiting) {
       added = true;
-      row.append(make("p", { class: "muted" }, words.ai));
+      row.append(make("p", { class: "muted" }, words.later));
       follow(row, result.state_url);
     } else show(row, result);
     return result;
   }
 
-  // A scan is read by the AI a little later: ask until it is done, as long as the list is open
+  // A scan is read a little later: ask until it is done, as long as the list is open
   async function follow(row, address) {
     for (let turn = 0; turn < 400; turn += 1) {
       await pause(turn < 20 ? 3000 : 10000);
@@ -240,7 +240,7 @@ function uploads() {
   }
 }
 
-// --- what the AI is reading ---------------------------------------------------------------------------------------------------
+// --- what is being read -------------------------------------------------------------------------------------------------------
 
 const pause = (time) => new Promise((done) => setTimeout(done, time));
 

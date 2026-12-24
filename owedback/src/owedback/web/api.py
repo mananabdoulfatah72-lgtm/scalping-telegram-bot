@@ -12,7 +12,7 @@ from .. import accounts, books, db, disputes, explain, readers, scans, stats
 from ..i18n import LOCALES
 from ..money import from_micros, plain
 from .base import con, config
-from .pages import ai_on, document_row, received
+from .pages import document_row, eyes, received
 
 
 def _token(view: Callable) -> Callable:
@@ -69,7 +69,7 @@ def add_invoice(ws: sqlite3.Row) -> object:
         name, data = request.args.get("filename", "invoice"), request.get_data(cache=False)[: readers.MAX_FILE + 1]
     if not data:
         return jsonify(error="no_file", message=explain.refused("no_file", {}, g.locale)), 400
-    got = books.receive(con(), ws, None, config().files, name, data, source="api", ai=ai_on(ws))
+    got = books.receive(con(), ws, None, config().files, name, data, source="api", eyes=eyes(ws))
     if got.waiting:
         scans.announce()
         return jsonify(_file(got)), 202

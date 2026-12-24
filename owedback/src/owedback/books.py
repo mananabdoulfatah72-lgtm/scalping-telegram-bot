@@ -17,9 +17,10 @@ from pathlib import Path
 from . import codes, db, readers
 from .checks import CHECK, HOLD, Finding, Header, Memory, Past, Rules, charge_key, check, content, unit_price
 from .dates import now, parse, today
-from .matching import alike, company, keys, name_key, pack, plain, same_company, tax_id
+from .matching import alike, blurred, company, keys, name_key, pack, plain, same_company, tax_id
 from .model import CONFIRMED, EXACT, TO_CONFIRM, VERIFIED, Invoice, Line, Party, ReadError, dump, load
 from .money import ZERO, cents, from_micros, micros
+from .readers import scan
 
 PLANS = {
     "free": {"invoices": 10, "members": 1, "companies": 1, "ai_pages": 5, "api": False},
@@ -27,8 +28,9 @@ PLANS = {
     "pro": {"invoices": 500, "members": 10, "companies": 3, "ai_pages": 500, "api": True},
     "firm": {"invoices": 2000, "members": 30, "companies": 10, "ai_pages": 2000, "api": True},
 }
-AI_READS = {"scanned_pdf", "picture"}  # without text in it, nothing else can read them; any other file is sent only when a person asks
-AI_AGAIN = AI_READS | {"ai_busy", "ai_full", "ai_failed", "plan_full"}  # asking again can succeed
+PICTURES = {"scanned_pdf", "picture"}  # files without any text in them: read a moment later, by this computer or by the AI
+HERE, BY_AI = "here", "ai"  # who reads them. This computer goes first, the AI only sees what it could not prove
+AI_AGAIN = PICTURES | {"scan_unreadable", "slow_scan", "ai_busy", "ai_full", "ai_failed", "plan_full"}  # asking the AI can succeed
 AI_PAGES = 20  # for one file
 AI_TRIES = 6
 
@@ -49,7 +51,7 @@ class Received:
     error: str = ""
     detail: str = ""
     again: bool = False
-    waiting: bool = False  # the AI reads it in a moment
+    waiting: bool = False  # it is read in a moment
 
 
 def month_of(day: date | None = None) -> str:
@@ -105,9 +107,9 @@ def clean_name(filename: str) -> str:
 
 
 def receive(
-    con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, root: Path, filename: str, data: bytes, source: str = "upload", ai: bool = False
+    con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, root: Path, filename: str, data: bytes, source: str = "upload", eyes: tuple[str, ...] = ()
 ) -> Received:
-    """Read a file, keep it, enter its invoices and check them. The same file is never entered twice. `ai`: scans and photos wait for the AI."""
+    """Read a file, keep it, enter its invoices and check them. The same file is never entered twice. `eyes`: who can read scans and photos, in this order."""
     filename, sha256 = clean_name(filename), hashlib.sha256(data).hexdigest()
     known = db.one(con, "SELECT * FROM documents WHERE workspace_id = ? AND sha256 = ?", ws["id"], sha256)
     if known and known["status"] != "failed":
@@ -127,12 +129,12 @@ def receive(
     if data and len(data) <= readers.MAX_FILE:
         _store(root, ws["id"], sha256, data)
     with db.write(con):
-        waiting = False
-        if ai and error in AI_READS:
-            pages = int(detail or 1)
-            error = _reserve(con, ws, pages)
-            detail, waiting = str(AI_PAGES if error == "ai_too_long" else pages), not error
-        fields = {"status": "waiting" if waiting else "read" if found else "failed", "error": error, "detail": detail[:200], "reader": "file", "tries": 0}
+        waiting, step = False, ""
+        if eyes and error in PICTURES:
+            step, pages = eyes[0], int(detail or 1)
+            error = _reserve(con, ws, pages) if step == BY_AI else "scan_too_long" if pages > scan.MAX_PAGES else ""
+            detail, waiting = str({"ai_too_long": AI_PAGES, "scan_too_long": scan.MAX_PAGES}.get(error, pages)), not error
+        fields = {"status": "waiting" if waiting else "read" if found else "failed", "error": error, "detail": detail[:200], "reader": "file", "tries": 0, "step": step}
         if known:
             document_id = known["id"]
             db.change(con, "documents", document_id, **fields)
@@ -154,7 +156,42 @@ def own_names(ws: sqlite3.Row) -> tuple[str, ...]:
     return ws["name"], *ws["vat_ids"].split()
 
 
-# --- scans and photos, read by the AI ------------------------------------------------------------------------------------
+# --- scans and photos, read by this computer, then by the AI -------------------------------------------------------------
+
+
+def read_later(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, found: list[Invoice], ai: bool = False) -> list[int]:
+    """Enter what was read on a picture. A file that had already given an invoice to confirm keeps it, unless the new reading is better.
+
+    `ai`: the AI may have a look at an invoice this computer could not prove.
+    """
+    with db.write(con):
+        document = db.one(con, "SELECT * FROM documents WHERE id = ? AND status = 'reading'", document_id)
+        if document is None:
+            return []  # deleted in the meantime
+        reader = "ai" if document["step"] == BY_AI else "scan"
+        before = invoices_of(con, document_id)
+        if before:
+            return _second_reading(con, ws, document, before, found, reader)
+        if len(found) > room(con, ws):
+            _give_up(con, ws, document, "plan_full")
+            return []
+        db.change(con, "documents", document_id, status="read", error="", detail="", reader=reader)
+        ids = [enter(con, ws, invoice, document_id) for invoice in found]
+        count_use(con, ws, invoices=len(ids))
+        recheck_after(con, ws, ids)
+        log(con, ws["id"], document["uploaded_by"], "file_read", document["filename"])
+        if ai and document["step"] == HERE and len(found) == 1 and found[0].reading == TO_CONFIRM:
+            _pass_on(con, ws, document)
+    return ids
+
+
+def _pass_on(con: sqlite3.Connection, ws: sqlite3.Row, document: sqlite3.Row) -> bool:
+    """This computer did what it could: the AI is next, when the plan has pages left for it."""
+    pages = int(document["detail"] or 1)
+    if _reserve(con, ws, pages):
+        return False
+    db.change(con, "documents", document["id"], status="waiting", step=BY_AI, error="", detail=str(pages), tries=0)
+    return True
 
 
 def _reserve(con: sqlite3.Connection, ws: sqlite3.Row, pages: int) -> str:
@@ -183,44 +220,24 @@ def ask_ai(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, root: 
         reason = _reserve(con, ws, pages)
         if reason:
             raise Refused(reason, limit=plan_of(ws)["ai_pages"], most=AI_PAGES)
-        db.change(con, "documents", document["id"], status="waiting", error="", detail=str(pages), tries=0)
+        db.change(con, "documents", document["id"], status="waiting", step=BY_AI, error="", detail=str(pages), tries=0)
         log(con, ws["id"], user_id, "ai_asked", document["filename"])
 
 
-def read_by_ai(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, found: list[Invoice]) -> list[int]:
-    """Enter what the AI read. A file that had already given an invoice to confirm keeps it, unless the new reading is better."""
-    with db.write(con):
-        document = db.one(con, "SELECT * FROM documents WHERE id = ? AND status = 'reading'", document_id)
-        if document is None:
-            return []  # deleted in the meantime
-        before = invoices_of(con, document_id)
-        if before:
-            return _second_reading(con, ws, document, before, found)
-        if len(found) > room(con, ws):
-            _give_up(con, ws, document, "plan_full")
-            return []
-        db.change(con, "documents", document_id, status="read", error="", detail="", reader="ai")
-        ids = [enter(con, ws, invoice, document_id) for invoice in found]
-        count_use(con, ws, invoices=len(ids))
-        recheck_after(con, ws, ids)
-        log(con, ws["id"], document["uploaded_by"], "file_read", document["filename"])
-    return ids
-
-
-def _second_reading(con: sqlite3.Connection, ws: sqlite3.Row, document: sqlite3.Row, before: list[int], found: list[Invoice]) -> list[int]:
+def _second_reading(con: sqlite3.Connection, ws: sqlite3.Row, document: sqlite3.Row, before: list[int], found: list[Invoice], reader: str) -> list[int]:
     row = invoice_row(con, ws, before[0])
     asked = row["reading"] == TO_CONFIRM and not _claimed(con, row["id"])  # nobody corrected or claimed it in the meantime
     better = asked and len(found) == 1 and (found[0].reading == VERIFIED or not load(row["data"]).lines)
     if better:
         _replace(con, ws, row, found[0])
-    db.change(con, "documents", document["id"], status="read", error="ai_unproven" if asked and not better else "", detail="", reader="ai" if better else document["reader"])
+    db.change(con, "documents", document["id"], status="read", error="ai_unproven" if asked and not better else "", detail="", reader=reader if better else document["reader"])
     if better:
         log(con, ws["id"], None, "file_read", document["filename"])
     return before if better else []
 
 
-def not_read_by_ai(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, reason: str) -> bool:
-    """The AI could not: the file says why. True when it only waits for a better moment, because the AI did not answer."""
+def not_read(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, reason: str, ai: bool = False) -> bool:
+    """Nothing could be read: the file says why. True when it only waits for a better moment, because the AI did not answer."""
     with db.write(con):
         document = db.one(con, "SELECT * FROM documents WHERE id = ? AND status = 'reading'", document_id)
         if document is None:
@@ -228,12 +245,13 @@ def not_read_by_ai(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, r
         if reason == "ai_busy" and document["tries"] + 1 < AI_TRIES:
             db.change(con, "documents", document_id, status="waiting", tries=document["tries"] + 1)
             return True
-        _give_up(con, ws, document, reason)
+        if not (ai and document["step"] == HERE and reason in ("scan_unreadable", "slow_scan") and _pass_on(con, ws, document)):
+            _give_up(con, ws, document, reason)
     return False
 
 
 def _give_up(con: sqlite3.Connection, ws: sqlite3.Row, document: sqlite3.Row, reason: str) -> None:
-    if reason == "ai_busy" or reason in AI_READS:  # nothing was read: the pages are given back
+    if document["step"] == BY_AI and (reason == "ai_busy" or reason in PICTURES):  # nothing was read: the pages are given back
         count_use(con, ws, ai_pages=-int(document["detail"] or 0))
     db.change(con, "documents", document["id"], status="read" if invoices_of(con, document["id"]) else "failed", error=reason, detail="")
     log(con, ws["id"], document["uploaded_by"], "file_failed", document["filename"])
@@ -251,13 +269,13 @@ def supplier_for(con: sqlite3.Connection, ws: sqlite3.Row, party: Party, exact: 
     vat, name = tax_id(party.vat_id), " ".join(party.name.split())[:120]
     vat_key = f"v:{vat}" if len(vat) >= 8 else ""
     short = company(name)
-    known_key = f"n:{short}"
+    known_key = f"n:{short or name.casefold()}" if name else ""  # suppliers nobody could name are never taken for one another
     found = _by_key(con, ws["id"], vat_key) if vat_key else None
     if found is None:
-        found = _by_key(con, ws["id"], known_key)
+        found = _by_key(con, ws["id"], known_key) if known_key else None
         if found is None and short:
             for row in db.every(con, "SELECT * FROM suppliers WHERE workspace_id = ? AND name != ''", ws["id"]):
-                if same_company(row["name"], name):
+                if same_company(row["name"], name) or not exact and blurred(row["name"]) == blurred(name):
                     found = row
                     break
         if found is not None and vat_key and found["vat_id"] and tax_id(found["vat_id"]) != vat and (exact or not _misread(tax_id(found["vat_id"]), vat)):
@@ -272,7 +290,7 @@ def supplier_for(con: sqlite3.Connection, ws: sqlite3.Row, party: Party, exact: 
         supplier_id = found["id"]
         fresh = {
             field: value
-            for field, value in (("vat_id", vat), ("email", party.email[:200]), ("endpoint", party.endpoint[:100]), ("language", _language(party, vat)))
+            for field, value in (("name", name), ("vat_id", vat), ("email", party.email[:200]), ("endpoint", party.endpoint[:100]), ("language", _language(party, vat)))
             if value and not found[field]
         }
         if fresh:
@@ -298,8 +316,11 @@ def _language(party: Party, vat: str) -> str:
     return {"FR": "fr", "DE": "de", "AT": "de", "NL": "nl", "ES": "es", "IT": "it", "GB": "en", "IE": "en", "US": "en", "AU": "en", "NZ": "en", "MC": "fr"}.get(country, "")
 
 
-def item_for(con: sqlite3.Connection, supplier_id: int, line: Line, taken: set[int]) -> int | None:
-    """The item behind an invoice line: same code, same barcode or same name. A smaller pack of the same thing is the same item."""
+def item_for(con: sqlite3.Connection, supplier_id: int, line: Line, taken: set[int], copied: bool = False) -> int | None:
+    """The item behind an invoice line: same code, same barcode or same name. A smaller pack of the same thing is the same item.
+
+    `copied`: the line was read on a picture, where one letter can be taken for another.
+    """
     mine = keys(line)
     if not mine:
         return None
@@ -310,16 +331,30 @@ def item_for(con: sqlite3.Connection, supplier_id: int, line: Line, taken: set[i
             continue
         if key.startswith("s:") and not line.gtin and alike(line.description, row["name"]) < 0.3 and plain(line.description):
             continue  # one code for everything (« DIVERS », « MISC »): the name decides
-        if key.startswith("d:") and line.sku and row["sku"] and plain(line.sku) != plain(row["sku"]):
+        if key.startswith("d:") and line.sku and row["sku"] and plain(line.sku) != plain(row["sku"]) and not (copied and blurred(line.sku) == blurred(row["sku"])):
             continue  # same name, two codes: two items
         found = row
         break
+    if found is None and copied:
+        found = _misread_name(con, supplier_id, line)
     if found is None:
         found = _other_pack(con, supplier_id, line, taken)
     item_id = found["id"] if found is not None else db.add(con, "items", supplier_id=supplier_id, name=line.description[:200] or line.sku, sku=line.sku[:60], created_at=now())
     for key in [*mine, name_key(line.description)]:
         con.execute("INSERT OR IGNORE INTO item_keys (supplier_id, key, item_id) VALUES (?, ?, ?)", (supplier_id, key, item_id))
     return item_id
+
+
+def _misread_name(con: sqlite3.Connection, supplier_id: int, line: Line) -> sqlite3.Row | None:
+    """The only item of this supplier that looks the same, when « 0,5 l » was taken for « 0,51 »."""
+    name, code = blurred(line.description), blurred(line.sku)
+    if len(name) < 4:
+        return None
+    seen = [
+        row for row in db.every(con, "SELECT * FROM items WHERE supplier_id = ? LIMIT 5000", supplier_id)
+        if blurred(row["name"]) == name and (not code or not row["sku"] or blurred(row["sku"]) == code)
+    ]
+    return seen[0] if len(seen) == 1 else None
 
 
 def _other_pack(con: sqlite3.Connection, supplier_id: int, line: Line, taken: set[int]) -> sqlite3.Row | None:
@@ -346,8 +381,19 @@ def _fields(invoice: Invoice) -> dict[str, object]:
     }
 
 
-def enter(con: sqlite3.Connection, ws: sqlite3.Row, invoice: Invoice, document_id: int | None) -> int:
+def _recognise(con: sqlite3.Connection, ws: sqlite3.Row, invoice: Invoice) -> int:
+    """The supplier. One whose name is only a drawing on the page is known by its VAT number, once a person has written the name."""
     supplier_id = supplier_for(con, ws, invoice.seller, invoice.reading == EXACT)
+    if "no_supplier" in invoice.doubts and (name := db.value(con, "SELECT name FROM suppliers WHERE id = ?", supplier_id)):
+        invoice.seller.name = str(name)
+        invoice.doubts.remove("no_supplier")
+        if not invoice.doubts:
+            invoice.reading = VERIFIED
+    return supplier_id
+
+
+def enter(con: sqlite3.Connection, ws: sqlite3.Row, invoice: Invoice, document_id: int | None) -> int:
+    supplier_id = _recognise(con, ws, invoice)
     invoice_id = db.add(con, "invoices", workspace_id=ws["id"], supplier_id=supplier_id, document_id=document_id, created_at=now(), **_fields(invoice))
     _enter_lines(con, supplier_id, invoice_id, invoice)
     if invoice.ibans and invoice.kind == "invoice" and not db.value(con, "SELECT COUNT(*) FROM supplier_ibans WHERE supplier_id = ?", supplier_id):
@@ -359,7 +405,7 @@ def enter(con: sqlite3.Connection, ws: sqlite3.Row, invoice: Invoice, document_i
 def _enter_lines(con: sqlite3.Connection, supplier_id: int, invoice_id: int, invoice: Invoice) -> None:
     taken: set[int] = set()
     for line in invoice.lines:
-        item_id = item_for(con, supplier_id, line, taken) if invoice.kind == "invoice" else _known_item(con, supplier_id, line)
+        item_id = item_for(con, supplier_id, line, taken, invoice.source in ("scan", "ai")) if invoice.kind == "invoice" else _known_item(con, supplier_id, line)
         if item_id:
             taken.add(item_id)
         db.add(
@@ -621,7 +667,7 @@ def _claimed(con: sqlite3.Connection, invoice_id: int) -> bool:
 
 
 def _replace(con: sqlite3.Connection, ws: sqlite3.Row, row: sqlite3.Row, invoice: Invoice) -> None:
-    supplier_id = supplier_for(con, ws, invoice.seller, invoice.reading == EXACT)
+    supplier_id = _recognise(con, ws, invoice)
     con.execute("DELETE FROM findings WHERE invoice_id = ? AND manual = 0", (row["id"],))
     con.execute("DELETE FROM lines WHERE invoice_id = ?", (row["id"],))
     db.change(con, "invoices", row["id"], supplier_id=supplier_id, **_fields(invoice))
@@ -684,7 +730,7 @@ def remove_document(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | Non
         raise Refused("not_found")
     ids = invoices_of(con, document_id)
     with db.write(con):
-        if document["status"] == "waiting":
+        if document["status"] == "waiting" and document["step"] == BY_AI:
             count_use(con, ws, ai_pages=-int(document["detail"] or 0))
         for invoice_id in ids:
             _remove_invoice(con, ws, invoice_id)

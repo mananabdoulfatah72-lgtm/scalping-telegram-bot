@@ -88,6 +88,7 @@ DOUBTS = {
     "sum_mismatch": "The lines that were read do not add up to the printed total: one may be missing.",
     "totals_not_found": "The printed totals were not found.",
     "prices_include_vat": "The prices on this page include VAT.",
+    "no_supplier": "The name of the supplier was not found.",
     "no_number": "The invoice number was not found.",
     "no_date": "The invoice date was not found.",
     "line_without_amount": "A line has no amount.",
@@ -102,10 +103,13 @@ FILES = {
     "too_large": "This file is too large. The limit is 15 MB.",
     "signed_p7m": "This is a signed file (.p7m). Upload the .xml file it contains.",
     "office_file": "This is a Word or Excel file. Save it as PDF or CSV, then upload it again.",
-    "picture": "This is a picture. Only the AI can read it, and it is not switched on here. You can type the invoice in.",
+    "picture": "This is a picture, and the part that reads pictures is not installed here. You can type the invoice in.",
     "heic_picture": "This photo is in the HEIC format of some phones. Save it as JPEG, then upload it again.",
     "broken_picture": "This picture is damaged or far too large. Take it again, then upload it.",
-    "scanned_pdf": "This PDF is a scan: it holds a picture, no text. Only the AI can read it, and it is not switched on here. You can type the invoice in.",
+    "scanned_pdf": "This PDF is a scan: it holds a picture, no text. The part that reads pictures is not installed here. You can type the invoice in.",
+    "scan_unreadable": "No invoice could be read on this picture. Take it again from above, flat and in good light, or type the invoice in.",
+    "slow_scan": "This computer could not finish reading this picture. Take a smaller one, or type the invoice in.",
+    "scan_too_long": "A scan can have {detail} pages at most, and this file has more. Split it, then upload it again.",
     "unknown_format": "This is not an invoice format we can read.",
     "locked_pdf": "This PDF is protected by a password. Save a copy without password, then upload it again.",
     "broken_pdf": "This PDF is damaged and cannot be opened.",
@@ -115,6 +119,7 @@ FILES = {
     "broken_csv": "This CSV file is damaged.",
     "csv_columns": "This file has no column for: {detail}. Its first row must name the columns, with one invoice line on each row below.",
     "no_invoice": "No invoice was found in this file.",
+    "impossible": "An amount in this file is far too large to be real. Check the file, or type the invoice in.",
     "ai_failed": "The AI could not read this file. You can type the invoice in.",
     "ai_busy": "The AI did not answer. Ask it again later, or type the invoice in.",
     "ai_full": "The AI has no pages left in your plan this month. You can type the invoice in.",
@@ -201,7 +206,7 @@ READING = {
     EXACT: "Electronic invoice, read exactly", VERIFIED: "Printed page, read and proven by its own sums", TO_CONFIRM: "Printed page, to confirm", "confirmed": "Confirmed by a person",
 }
 SOURCES = {
-    "ubl": "UBL e-invoice", "cii": "CII e-invoice", "facturx": "Factur-X / ZUGFeRD", "fatturapa": "FatturaPA", "csv": "CSV file", "pdf": "PDF", "ai": "Read by AI", "typed": "Typed in",
+    "ubl": "UBL e-invoice", "cii": "CII e-invoice", "facturx": "Factur-X / ZUGFeRD", "fatturapa": "FatturaPA", "csv": "CSV file", "pdf": "PDF", "scan": "Scan or photo", "ai": "Read by AI", "typed": "Typed in",
 }
 KINDS = {"invoice": "Invoice", "credit": "Credit note"}
 FOUND = {"open": "To decide", "accepted": "Accepted", "disputed": "In dispute", "settled": "Settled"}
@@ -223,6 +228,7 @@ REFUSED = {
     "bad_quantity": "The quantity must be between 0 and {most}.",
     "bad_price": "This price is not possible. Enter a price above 0 and, for a quote, below the billed price.",
     "say_what": "Write a few words first.",
+    "impossible": "This amount is far too large to be real.",
     "bad_amount": "This amount is not possible. It must be above 0 and at most what is still missing.",
     "in_dispute": "A dispute relies on this invoice. Cancel or close the dispute first.",
     "same_supplier": "Choose another supplier.",

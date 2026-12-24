@@ -57,6 +57,7 @@ _NUMBER_LABEL = re.compile(
     r"(?:no\.?|n[o°ºr]\.?|n\.|nr\.?|num(?:ber|éro|ero)?\.?|nummer|#|ref\.?|id)?\s*[:#.]?\s*(?P<number>[A-Z0-9][A-Z0-9\-_/.]*\d[A-Z0-9\-_/.]*)"
 )
 _NUMBER_LABEL_2 = re.compile(r"(?i)(?:\bn[°ºo]|\bnr\.?|\bno\.|number|nummer|numéro|numero|#)\s*[:.]?\s*(?P<number>[A-Z0-9][A-Z0-9\-_/.]*\d[A-Z0-9\-_/.]*)")
+_CAPITAL = re.compile(r"(?i)\bcapitale?\b[^\d]{0,24}$|stammkapital|kapitaal")  # « SARL au capital de 10 000 € » is not an amount to pay
 _DUE = re.compile(r"(?i)\bdue\b|éch[ée]ance|echeance|fällig|zahlbar|vervaldatum|vervaldag|vencimiento|scadenza|payable\s*(?:by|before|until)|remit\s*until|à\s*régler|avant\s*le")
 _ISSUED = re.compile(r"(?i)invoice\s*date|date\s*(?:de\s*)?(?:la\s*)?(?:facture|d['\u2019]?[ée]mission)|rechnungsdatum|beleg-?datum|factuurdatum|fecha|data\s*(?:fattura|documento)|issued|\bdate\b|\bdatum\b|\bdata\b|\ble\b|\bvom\b")
 _NOT_ISSUED = re.compile(r"(?i)livraison|delivery|liefer|leistung|commande|order|bestell|auftrag|échéance|due|fällig|période|period|levering")
@@ -97,14 +98,26 @@ _LEGAL_FORM = re.compile(
 )
 _BUYER_LABEL = re.compile(
     r"(?i)\b(?:bill(?:ed)?\s*to|invoice\s*to|sold\s*to|ship\s*to|customer|client|factur[ée]e?\s*[àa]|adresse\s*de\s*(?:facturation|livraison)|destinataire|livr[ée]\s*[àa]"
-    r"|rechnung\s*an|rechnungsempf|lieferadresse|kunde|klant|factuur\s*aan|cliente|destinatario|spett)\b"
+    r"|rechnung\s*an|rechnungsempf|lieferadresse|kunde|käufer|buyer|acheteur|klant|koper|factuur\s*aan|cliente|comprador|destinatario|spett)\b"
 )
 _ANOTHER_INVOICE = re.compile(
     r"(?i)\b(?:invoice|facture|rechnung|factuur|fattura|factura)s?\s*(?:number|num[ée]ro|nummer|numero|n[°ºo]\.?|nr\.?|no\.?|#)?\s*:?\s*(?P<number>[A-Z]{0,8}[-/_.]?\d[\w\-/.]*)"
 )
 _NOT_A_NAME = re.compile(
-    r"(?i)^(?:tax\s*invoice|invoice|facture|rechnung|factuur|fattura|factura|avoir|credit|gutschrift|page|seite|pagina|date|datum|to:|from:|n[°º]|no\.|due|échéance|original|copy|duplicat"
-    r"|t\.?v\.?a|vat|ust|btw|iva|siret|siren|tel|t[ée]l|phone|fax|e-?mail|www\.|http|iban|bic)|@|^\d+[ ,]"
+    r"(?i)^(?:tax\s*invoice|invoice|facture|rechnung|factuur|fattura|factura|avoir|credit|gutschrift|page|seite|pagina|date|to:|from:|n[°º]|no\.|nr\b|due|échéance|original|copy|duplicat"
+    r"|t\.?v\.?a|vat|ust|btw|iva|siret|siren|tel|t[ée]l|phone|fax|e-?mail|www\.|http|urn\b|gln\b|iban|bic)|@|^\d+[ ,]|^\(|\binvoice\b|\bfacture\b|(?:rechnung(?:en)?|datum)\b"
+    r"|^(?:seller|supplier|vendor|vendeur|fournisseur|lieferant|verkäufer|rechnungssteller|leverancier|verkoper|proveedor|vendedor|emisor|fornitore|venditore|cedente)\W*$"
+    r"|^(?:nummer|num[ée]ro|number|bestellung|(?:purchase\s*)?order|(?:bon\s*de\s*)?commande|w[äa]hrung|currency|devise|lieferschein|lieferavis|delivery\s*note|bon\s*de\s*livraison|geschäftsprozess|stylesheet.*)\W*$"
+    rf"|^(?:{CODES})$"
+)
+_SALESPERSON = re.compile(r"(?i)^(?:vendeur|verkäufer|verkoper|vendedor|venditore)")  # « Vendeur : Sophie M. » works there
+_COLUMN_NAMES = re.compile(
+    r"(?i)\b(?:qty|qt[ée]|quantity|quantit[éàa]|menge|anzahl|aantal|cantidad|price|prix|\w*preis|prijs|precio|prezzo|amount|montant|\w*betrag|bedrag|importe|importo|d[ée]signation|description"
+    r"|beschreibung|bezeichnung|artikel|article|item|produkt|product|produit)\b"
+)
+_SELLER_LABEL = re.compile(
+    r"(?i)^(?:seller|supplier|vendor|issuer|issued\s*by|sold\s*by|bill(?:ed)?\s*from|from(?=\s*:(?:\s|$))|vendeur|fournisseur|[ée]metteur|[ée]mis\s*par|vendu\s*par|de(?=\s*:(?:\s|$))"
+    r"|verkäufer|rechnungssteller|von(?=\s*:(?:\s|$))|leverancier|verkoper|van(?=\s*:(?:\s|$))|proveedor|vendedor|emisor|fornitore|venditore|cedente|emittente)\s*(?:$|:)"
 )
 _CODE = re.compile(r"^(?=.*\d)[A-Z0-9][A-Z0-9\-./_]{2,24}$|^[A-Z]{2,}[-/][A-Z0-9-]+$")
 
@@ -436,6 +449,8 @@ def _labelled(rows: list[Row], used: set[int], coin: int) -> list[tuple[str, Dec
                 cells = [c for s, c in _cells(rows[k - 1].text) if s - 6 <= centre <= s + len(c) + 6 and _is_words(c)]
                 above = cells[0] if cells else ""
             label = re.sub(r"[-\u2212(€£$\s]*[\d.,\s]*$", "", left[-1]) if left else above
+            if _CAPITAL.search(row.text[: number.start]):
+                continue
             found.append((label, number.value, k, row.text[: number.start] if left else above))
     return found
 
@@ -632,19 +647,25 @@ def _header(rows: list[Row], whole: str, invoice: Invoice, own: tuple[str, ...],
         account = _valid_iban(match.group())
         if account and account not in invoice.ibans:
             invoice.ibans.append(account)
-    ids = list(dict.fromkeys(re.sub(r"[\s.\-]", "", m.group()).upper() for m in _VAT_ID.finditer(whole) if not _valid_iban(m.group())))
-    mine = [i for i in ids if i in own]
-    theirs = [i for i in ids if i not in own]
+    block = _customer(rows[:first_line], 8)
+    known = {*own, *(i for k, row in enumerate(rows[:first_line]) for start, cell in _cells(row.text) if (k, start) in block for i in _vat_ids(cell))}
+    ids = _vat_ids(whole)
+    mine = [i for i in ids if i in known]
+    theirs = [i for i in ids if i not in known]
     invoice.seller.vat_id = theirs[0] if theirs else ""
     invoice.buyer.vat_id = mine[0] if mine else theirs[1] if len(theirs) > 1 else ""
-    invoice.seller.name = _seller(rows[: min(first_line, 16)], own)
+    invoice.seller.name = _under_label(rows[:first_line], own) or _seller(rows[: min(first_line, 16)], own)
     if invoice.kind == "credit":
         named = [m["number"].strip(".-/") for m in _ANOTHER_INVOICE.finditer(whole)]
         invoice.refers_to = [n for n in dict.fromkeys(named) if n != invoice.number and not _ISO.fullmatch(n) and not _NUMERIC.fullmatch(n)][:20]
-    for missing, value in (("no_number", invoice.number), ("no_date", invoice.issue_date)):
+    for missing, value in (("no_supplier", invoice.seller.name), ("no_number", invoice.number), ("no_date", invoice.issue_date)):
         if not value:
             invoice.doubts.append(missing)
             invoice.reading = TO_CONFIRM
+
+
+def _vat_ids(text: str) -> list[str]:
+    return list(dict.fromkeys(re.sub(r"[\s.\-]", "", m.group()).upper() for m in _VAT_ID.finditer(text) if not _valid_iban(m.group())))
 
 
 def _valid_iban(text: str) -> str:
@@ -662,18 +683,97 @@ def iban_ok(account: str) -> bool:
     return int("".join(str(int(c, 36)) for c in turned)) % 97 == 1
 
 
+def has_company_form(name: str) -> bool:
+    """« Moulin SA », « Global Supplies Ltd. »."""
+    return bool(_LEGAL_FORM.search(name))
+
+
+def _name(cell: str, own: tuple[str, ...]) -> str:
+    """The words of this cell when they can be the name of a supplier."""
+    text = re.split(r"\s[-|•·●]\s", cell)[0].strip(" ,;|•●□").rpartition(":")[2].strip()
+    if re.fullmatch(r"(?:\w ){3,}\w", text):
+        text = text.replace(" ", "")  # I N V O I C E
+    if not _is_words(text) or len(text) > 60 or any(pattern.search(text) for pattern in (_NOT_A_NAME, _BUYER_LABEL, _NUMERIC, _ISO)):
+        return ""
+    return "" if any(same_company(text, name) for name in own) else text
+
+
+def _under_label(rows: list[Row], own: tuple[str, ...]) -> str:
+    """The name beside or below « Seller: », « Émetteur »."""
+    for k, row in enumerate(rows):
+        cells = _cells(row.text)
+        for n, (start, cell) in enumerate(cells):
+            label = _SELLER_LABEL.match(cell)
+            if not label:
+                continue
+            beside = _column(row.text[start + label.end() :]) if ":" in cell else []
+            if beside and _SALESPERSON.match(cell) and not _LEGAL_FORM.search(beside[0]):
+                continue
+            end = cells[n + 1][0] - 2 if n + 1 < len(cells) else 10**6
+            for text in (*beside[:1], *(text for other in _above_table(rows[k + 1 : k + 7]) for text in _column(other.text, start - 4, end))):
+                if name := _name(text, own):
+                    return name
+    return ""
+
+
+def _above_table(rows: list[Row]) -> list[Row]:
+    """The rows before « Description   Quantity   Price »."""
+    return rows[: next((k for k, row in enumerate(rows) if len(_COLUMN_NAMES.findall(row.text)) > 1), None)]
+
+
+def _column(text: str, left: int = 0, right: int = 10**6) -> list[str]:
+    """What starts in this part of the row, cut where more than four spaces separate two words: a justified page leaves up to four."""
+    found, inside, last = [], False, -9
+    for word in re.finditer(r"\S+", text):
+        gap = word.start() - last
+        if inside and gap <= 4 and word.start() < right:
+            found[-1] += f" {word.group()}"
+        else:
+            inside = left <= word.start() < right and gap > 1
+            if inside:
+                found.append(word.group())
+        last = word.end()
+    if len(found) > 1 and _LEGAL_FORM.search(found[1]) and not _LEGAL_FORM.search(found[0]):
+        found[:2] = [" ".join(found[:2])]  # « Moulin          de Nordval SARL »
+    return found
+
+
+def _customer(rows: list[Row], depth: int = 4) -> set[tuple[int, int]]:
+    """Where the cells beside and below « Bill to: », « Client » are: who pays is never the supplier."""
+    found = set()
+    for k, row in enumerate(rows):
+        cells = _cells(row.text)
+        for n, (start, cell) in enumerate(cells):
+            label = _BUYER_LABEL.match(cell)
+            if not label:
+                continue
+            found.add((k, start))
+            if cell[label.end() :].strip(" :"):
+                continue
+            after = cells[n + 1][0] if n + 1 < len(cells) else 10**6
+            if ":" in cell:
+                found.add((k, after))
+            found |= {(j, at) for j, below in enumerate(rows[k + 1 : k + 1 + depth], k + 1) for at, _ in _cells(below.text) if start - 4 <= at < min(after - 2, start + 30)}
+    return found
+
+
 def _seller(rows: list[Row], own: tuple[str, ...]) -> str:
     """Best guess of the supplier's name: a company form above the buyer's address, else the first words of the page."""
-    first, buyer = "", False
-    for row in rows:
+    first, buyer, rows = "", False, _above_table(rows)
+    customer = _customer(rows)
+    for k, row in enumerate(rows):
         buyer = buyer or bool(_BUYER_LABEL.search(row.text))
-        for _, cell in _cells(row.text):
-            text = re.split(r"\s[-|•·●]\s", cell)[0].strip(" ,;|•●")
-            if not _is_words(text) or len(text) > 60 or _NOT_A_NAME.search(text) or _BUYER_LABEL.search(text) or any(same_company(text, name) for name in own):
+        for start, cell in _cells(row.text):
+            if (k, start) in customer:
+                continue
+            if _LEGAL_FORM.match(cell) and not re.search(r"\d", row.text[:start]):
+                cell = " ".join(row.text[: start + len(cell)].split())  # wide spaces inside the name  # noqa: PLW2901
+            text = _name(cell, own)
+            if not text:
                 continue
             if _LEGAL_FORM.search(text) and not (buyer and first):
                 return text
-            first = first or text
+            first = first or (text if text[0].isupper() or text[0].isdigit() else "")
     return first
 
 

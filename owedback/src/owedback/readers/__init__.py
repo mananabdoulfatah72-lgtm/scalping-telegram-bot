@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..model import Invoice, ReadError
+from ..model import Invoice, ReadError, possible
 from . import cii, fatturapa, ubl
 from .xmlsafe import name, parse
 
@@ -56,6 +56,16 @@ def page_count(data: bytes) -> int:
 
 def read(data: bytes, filename: str = "", own: tuple[str, ...] = ()) -> list[Invoice]:
     """Read a file. Raises ReadError with a code the interface can explain. `own`: names and VAT numbers of the receiver."""
+    try:
+        found = _read(data, filename, own)
+    except ArithmeticError:  # numbers too long to be multiplied
+        raise ReadError("impossible") from None
+    if not all(map(possible, found)):
+        raise ReadError("impossible")
+    return found
+
+
+def _read(data: bytes, filename: str, own: tuple[str, ...]) -> list[Invoice]:
     if not data:
         raise ReadError("empty")
     if len(data) > MAX_FILE:

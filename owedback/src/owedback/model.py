@@ -7,6 +7,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import date
 from decimal import Decimal
 
+from .money import LIMIT
+
 EXACT = "exact"          # structured e-invoice: every field was read as written
 VERIFIED = "verified"    # read from a printed page, and every sum adds up
 TO_CONFIRM = "to_confirm"  # read from a printed page, something does not add up or is missing
@@ -115,6 +117,17 @@ def load(text: str) -> Invoice:
         value = _amount(raw.get(name))
         setattr(invoice, name, Decimal(0) if value is None and name in ("prepaid", "rounding", "withheld") else value)
     return invoice
+
+
+def possible(invoice: Invoice) -> bool:
+    """No number is larger than what an invoice can hold, quantity times price included."""
+    numbers = [getattr(invoice, name) for name in _AMOUNTS] + [e.amount for e in (*invoice.allowances, *invoice.charges)]
+    numbers += [value for tax in invoice.taxes for value in (tax.base, tax.rate, tax.amount)]
+    for line in invoice.lines:
+        numbers += [getattr(line, name) for name in _LINE_AMOUNTS]
+        price = (line.unit_price or 0) / (line.price_base or 1)
+        numbers += [price, price * (line.quantity or 0), (line.net or 0) / (line.quantity or 1)]
+    return all(value is None or abs(value) < LIMIT for value in numbers)
 
 
 _PLAIN = {"kind", "number", "currency", "ibans", "order_ref", "refers_to", "note", "source", "reading", "doubts"}

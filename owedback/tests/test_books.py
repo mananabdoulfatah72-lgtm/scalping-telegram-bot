@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal as D
 
 import pytest
 from conftest import csv_invoice
 
-from owedback import accounts, books, db, stats
+from owedback import accounts, books, db, explain, samples, stats
 from owedback.books import Refused
 from owedback.model import load
 from owedback.money import from_micros, micros
@@ -142,6 +143,29 @@ def test_problems_reported_by_a_person(shop):
     assert len(shop.findings(invoice)) == 3
     books.forget(shop.con, shop.ws, shop.user_id, found["other"]["id"])
     assert len(shop.findings(invoice)) == 2
+
+
+def test_a_supplier_whose_name_is_only_a_drawing_is_named_once(shop):
+    """The page shows a logo and a VAT number, no name."""
+    def page(number: str, vat: str = "VAT FR40303265045") -> bytes:
+        before = samples.pair("en")[0]
+        return samples.pdf(replace(before, supplier="(logo)", vat_id=vat.removeprefix("VAT "), number=number))
+
+    first = shop.receive(page("L-1"), "1.pdf").invoice_ids[0]
+    row = db.one(shop.con, "SELECT i.*, s.name, s.vat_id FROM invoices i JOIN suppliers s ON s.id = i.supplier_id WHERE i.id = ?", first)
+    assert (row["reading"], row["name"], row["vat_id"]) == ("to_confirm", "", "FR40303265045") and "was not found" in explain.what("reading", db.unpack(shop.findings(first)["reading"]["facts"]), "EUR", "en")
+    typed = load(row["data"])
+    typed.seller.name = "Moulin SA"
+    books.correct(shop.con, shop.ws, shop.user_id, first, typed)
+    second = shop.receive(page("L-2"), "2.pdf").invoice_ids[0]
+    row = db.one(shop.con, "SELECT i.*, s.name FROM invoices i JOIN suppliers s ON s.id = i.supplier_id WHERE i.id = ?", second)
+    assert (row["reading"], row["name"], load(row["data"]).seller.name) == ("verified", "Moulin SA", "Moulin SA")
+    # without a VAT number, two of them are never taken for the same
+    others = [shop.receive(page(f"X-{k}", ""), f"x{k}.pdf").invoice_ids[0] for k in range(2)]
+    assert len({db.value(shop.con, "SELECT supplier_id FROM invoices WHERE id = ?", i) for i in others}) == 2
+    greek = [shop.invoice(f"G-{k}", f"2026-10-0{k}", ("A", "Oil", 1, "5"), supplier=name) for k, name in enumerate(("Ελαιώνας", "Μύλος", "ΕΛΑΙΏΝΑΣ"), 1)]
+    owners = [db.value(shop.con, "SELECT supplier_id FROM invoices WHERE id = ?", i) for i in greek]
+    assert owners[0] == owners[2] != owners[1]
 
 
 def test_correcting_a_reading_runs_the_checks_again(shop):

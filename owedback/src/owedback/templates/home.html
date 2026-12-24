@@ -4,7 +4,7 @@
 {% if empty %}
 <div class="title"><div><h1>{{ t('Add your first invoices') }}</h1><p class="soft">{{ t('Start with the last three months: the more it knows, the more it sees.') }}</p></div></div>
 {% if can('member') %}
-<label for="files" class="drop js-only">{{ ui.icon('upload') }}<h2>{{ t('Drop your invoices here, or choose them') }}</h2><span class="muted">{{ t('PDF, photos, electronic invoices (XML) or a CSV export of your accounting software, 15 MB at most each') if ai_on else t('PDF, electronic invoices (XML) or a CSV export of your accounting software, 15 MB at most each') }}</span></label>
+<label for="files" class="drop js-only">{{ ui.icon('upload') }}<h2>{{ t('Drop your invoices here, or choose them') }}</h2><span class="muted">{{ t('PDF, photos, electronic invoices (XML) or a CSV export of your accounting software, 15 MB at most each') if pictures else t('PDF, electronic invoices (XML) or a CSV export of your accounting software, 15 MB at most each') }}</span></label>
 {% include '_plain_upload.html' %}
 {% endif %}
 <p class="soft">{{ t('Nothing at hand?') }} <a href="{{ url_for('type_invoice') }}">{{ t('Type an invoice in') }}</a> {{ t('or') }} <a href="{{ url_for('sample_file', name=locale ~ '-1.pdf') }}">{{ t('download a first sample') }}</a> {{ t('and') }} <a href="{{ url_for('sample_file', name=locale ~ '-2.pdf') }}">{{ t('a second one') }}</a>{{ t(', then add them here.') }}</p>
@@ -35,7 +35,7 @@
     <ul class="panel list">{% for r in checks %}<li><a class="who" href="{{ url_for('invoice', invoice_id=r.id) }}">{{ r.supplier }}, <span class="nowrap">{{ r.number }}</span></a><span class="why">{{ reasons(r) }}</span><span class="value">{% if r.at_stake %}<strong class="bad">{{ r.at_stake | money(r.currency) }}</strong>{% endif %}<small>{{ r.issue_date | day }}</small></span></li>{% endfor %}</ul></section>
   {% endif %}
   {% if waiting %}
-  <section class="block" data-watch="{{ url_for('files_waiting') }}" data-before="{{ waiting | length }}"><header><h2>{{ t('Being read by the AI') }}</h2></header>
+  <section class="block" data-watch="{{ url_for('files_waiting') }}" data-before="{{ waiting | length }}"><header><h2>{{ t('Being read') }}</h2></header>
     <ul class="panel list">{% for f in waiting %}<li><span class="who">{{ f.filename }}</span><span class="why">{% if f.tries %}{{ t('The AI did not answer yet. It is asked again automatically.') }}{% else %}{{ count('{n} page', '{n} pages', f.detail | int) }}{% endif %}</span></li>{% endfor %}</ul></section>
   {% endif %}
   {% if failed %}

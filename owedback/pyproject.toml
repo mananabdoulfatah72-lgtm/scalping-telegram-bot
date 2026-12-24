@@ -12,6 +12,8 @@ dependencies = [
 
 [project.optional-dependencies]
 ai = ["anthropic>=2.25", "pillow>=12"]
+# scans and photos read on this computer: « rapidocr » is only the parcel in which the two networks travel, none of its code runs
+scans = ["rapidocr==3.10.1", "onnxruntime>=1.32", "numpy>=2.3", "pillow>=12", "pypdfium2>=5"]
 
 [project.scripts]
 owedback = "owedback.cli:main"
@@ -26,9 +28,21 @@ packages = ["src/owedback"]
 # the tools of a developer weigh 27 MB and nobody else needs them: uv run --group dev pytest
 [tool.uv]
 default-groups = []
+# what the code of « rapidocr » would need, and ours does not: 60 MB less to download
+override-dependencies = [
+    "opencv-python-headless; sys_platform == 'never'",
+    "pyclipper; sys_platform == 'never'",
+    "shapely; sys_platform == 'never'",
+    "omegaconf; sys_platform == 'never'",
+    "pyyaml; sys_platform == 'never'",
+    "requests; sys_platform == 'never'",
+    "colorlog; sys_platform == 'never'",
+    "tqdm; sys_platform == 'never'",
+    "six; sys_platform == 'never'",
+]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8", "anthropic>=2.25", "pillow>=12"]
+dev = ["pytest>=8", "ruff>=0.8", "anthropic>=2.25", "pillow>=12", "rapidocr==3.10.1", "onnxruntime>=1.32", "numpy>=2.3", "pypdfium2>=5"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

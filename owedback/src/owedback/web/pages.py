@@ -11,7 +11,7 @@ from flask import Flask, Response, abort, jsonify, make_response, redirect, rend
 from .. import accounts, books, codes, db, disputes, explain, export, letters, readers, scans, stats
 from ..books import Refused
 from ..dates import months_back, parse, today
-from ..model import TO_CONFIRM, VERIFIED, Invoice, Line, load
+from ..model import TO_CONFIRM, VERIFIED, Invoice, Line, load, possible
 from ..money import ZERO, cents, from_micros, parse_number, show_number
 from . import view
 from .base import back, company_page, con, config, locale, me, note, say, wants_json
@@ -34,7 +34,7 @@ def home(ws: sqlite3.Row) -> object:
     return render_template(
         "home.html", sums=stats.sums(con(), ws), states=states, holds=holds, checks=checks, failed=failed, drafts=drafts, due=disputes.due(con(), ws["id"]),
         rises=[h for h in stats.rises(con(), ws) if h.yearly > 0][:5], empty=not any(states.values()) and not failed and not waiting, reasons=_reasons,
-        file_text=lambda row: explain.file_error(row["error"], row["detail"], locale()), waiting=waiting, ai_on=ai_on(ws), again=books.AI_AGAIN if ai_on(ws) else (),
+        file_text=lambda row: explain.file_error(row["error"], row["detail"], locale()), waiting=waiting, pictures=bool(eyes(ws)), again=books.AI_AGAIN if ai_on(ws) else (),
     )
 
 
@@ -78,7 +78,7 @@ def upload(ws: sqlite3.Row) -> object:
 def _receive(ws: sqlite3.Row, filename: str, data: bytes) -> dict:
     name = books.clean_name(filename)
     try:
-        got = books.receive(con(), ws, me(), config().files, filename, data, ai=ai_on(ws))
+        got = books.receive(con(), ws, me(), config().files, filename, data, eyes=eyes(ws))
     except Refused as problem:
         return {"file": name, "invoices": [], "error": explain.refused(problem.code, problem.facts, locale()), "again": False, "type_url": "", "waiting": False}
     if got.waiting:
@@ -112,8 +112,11 @@ def _result(ws: sqlite3.Row, name: str, got: books.Received) -> dict:
 
 
 def ai_on(ws: sqlite3.Row) -> bool:
-    """This installation has the AI and this company accepts that it reads its scans."""
-    return bool(config().ai and ws["ai"] and not ws["is_demo"])
+    return scans.ai_on(config(), ws)
+
+
+def eyes(ws: sqlite3.Row) -> tuple[str, ...]:
+    return scans.eyes(config(), ws)
 
 
 def received(row: sqlite3.Row) -> books.Received:
@@ -162,7 +165,7 @@ def invoice(ws: sqlite3.Row, invoice_id: int) -> object:
         "invoice.html", row=row, invoice=full, paper=view.paper(full, notes, items), document=document, state=db.value(con(), f"SELECT {books.STATE_SQL} FROM invoices i WHERE i.id = ?", invoice_id),
         claims=open_claims, claim_total=sum((n.amount or ZERO for n in open_claims), ZERO), manual=codes.MANUAL, viewable=document is not None and document["kind"] in ("pdf", "picture"),
         frozen=any(n.status in ("disputed", "settled") for n in notes) or bool(row["dispute_id"]), dispute_number=running.get(row["dispute_id"]),
-        copied=row["source"] == "ai" and row["reading"] == VERIFIED, **_second_reading(ws, row, document),
+        copied=row["source"] in ("scan", "ai") and row["reading"] == VERIFIED, **_second_reading(ws, row, document),
     )
 
 
@@ -172,7 +175,7 @@ def _second_reading(ws: sqlite3.Row, row: sqlite3.Row, document: sqlite3.Row | N
         return {"ai_text": "", "ai_waits": False, "can_ask_ai": False}
     waits, error = document["status"] in ("waiting", "reading"), document["error"]
     text = say("The AI is reading it. This can take a minute.") if waits else explain.file_error(error, document["detail"], locale()) if error else ""
-    return {"ai_text": text, "ai_waits": waits, "can_ask_ai": ai_on(ws) and row["source"] == "pdf" and not waits and error in ("", *books.AI_AGAIN)}
+    return {"ai_text": text, "ai_waits": waits, "can_ask_ai": ai_on(ws) and row["source"] in ("pdf", "scan") and not waits and error in ("", *books.AI_AGAIN)}
 
 
 @company_page()
@@ -347,7 +350,7 @@ def _from_form(old: Invoice) -> tuple[Invoice, list[str]]:
         if not name:
             errors.append(label)
         fresh.lines.append(line)
-    if not fresh.lines:
+    if not fresh.lines or not possible(fresh):
         errors.append(say("Lines"))
     fresh.lines_total = sum((line.net or ZERO for line in fresh.lines), ZERO)
     fresh.net_total, fresh.vat_total = amount(form.get("net_total", ""), say("Total before VAT")), amount(form.get("vat_total", ""), say("VAT"))

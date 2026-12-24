@@ -14,7 +14,7 @@
   {% elif state == 'ok' %}{{ t('Nothing wrong was found on this invoice.') }}{% endif %}
   </p>
   {% if ai_text %}<p class="soft"{% if ai_waits %} data-watch="{{ url_for('file_state', document_id=document.id) }}" data-before="true"{% endif %}>{{ ai_text }}</p>{% endif %}
-  {% if copied %}<p class="soft">{{ t('The sums prove the amounts the AI copied, not the number, the dates or the account. Compare those with the page.') }}</p>{% endif %}
+  {% if copied %}<p class="soft">{{ t('The sums prove the amounts copied from the picture, not the supplier, the number, the dates or the account. Compare those with the page.') }}</p>{% endif %}
   {% if can('member') %}<div class="row">
     {% if claims %}<a class="button" href="{{ url_for('new_dispute', supplier=row.supplier_id, invoice=row.id) }}">{{ ui.icon('mail') }}{{ t('Write to the supplier') }}</a>{% endif %}
     {% if row.kind == 'invoice' and state != 'void' %}{% if row.paid_at %}{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='unpaid'), t('Not paid in fact'), 'button plain') }}{% elif state == 'ok' %}{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='paid'), t('Mark as paid'), 'button', icon_name='check') }}{% else %}{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='paid'), t('Mark as paid'), 'button plain', confirm=t('This invoice still has open problems. Mark it as paid all the same?')) }}{% endif %}{% endif %}
