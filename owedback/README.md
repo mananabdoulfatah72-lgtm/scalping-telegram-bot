@@ -29,6 +29,8 @@ uv run --extra scans owedback trial
 4. Parcourez le bilan avec le commerçant. Pour chaque problème, il répond : erreur, je le savais, je ne l'avais pas vu, ou fausse alerte.
 5. Terminez l'essai, au plus tard 30 jours après le début. Les factures sont effacées d'Owedback. Il reste une ligne sans aucun nom dans `data/trials.csv`.
 
+**Entraînez-vous d'abord** avec les douze fichiers inventés du dossier [exercice](exercice/LISEZ-MOI.md). Sa page donne les six problèmes à trouver, au centime près.
+
 Tout se passe sur cet ordinateur, rien n'est envoyé ailleurs. Vous pouvez arrêter avec `Ctrl+C` et reprendre plus tard avec la même commande. La première fois, elle télécharge
 environ 70 Mo pour lire les photos.
 
@@ -62,6 +64,8 @@ For somebody who wants to know what Owedback finds before it is online. An agree
 whether it is a mistake, something already known, a surprise or a false alarm. At the end the invoices, the files and the names are erased, and one line of counts and amounts stays
 in `data/trials.csv`. The program only answers on this computer, through a link that changes each time.
 
+To practise first, the folder [`exercice`](exercice/LISEZ-MOI.md) holds twelve invented files and a page, in French, with the six problems they must show, to the cent.
+
 ## What it does
 
 | Step | What happens |
@@ -90,6 +94,7 @@ Several people of a company can share the work (owner, member, read only). The P
   were **not** measured yet.
 - Reading by AI: the whole path was tested with a **simulated** server. The quality of its real readings was **not** measured yet.
 - Payments: tested with a simulated Stripe server, never with a real card.
+- Every package it needs has a version ready for Windows, with Python 3.13 and 3.14, but the program was **never** started on Windows yet.
 - No real company has used it yet.
 
 ## Put it online
@@ -167,7 +172,7 @@ uv run --group dev pytest
 
 Python 3.13 or later, Flask, SQLite. `readers/` turns a file into an invoice, `checks.py` compares it with the past, `books.py` keeps it, `disputes.py` follows the claims,
 `together.py` finds the photos of one invoice, `summary.py` puts a company on one page, `trial.py` measures a trial then erases it, `web/` shows it all. English is written in the code and French in `i18n_fr.py`. Amounts are
-whole millionths, never floating-point numbers.
+whole millionths, never floating-point numbers. `uv run --extra scans python tests/practice.py` draws the files of `exercice` again.
 
 Sample invoices in `tests/samples` come from the [ZUGFeRD corpus](https://github.com/ZUGFeRD/corpus) (Apache 2.0). The fonts are under the SIL Open Font License. The networks that
 read pictures are PP-OCRv6 of [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Apache 2.0). They are not in this repository: they come inside the package

@@ -180,7 +180,7 @@ def what(code: str, facts: dict[str, str], currency: str, locale: str, quantity:
 
 def _doubts(codes: list[str], locale: str) -> str:
     if "pages_missing" in codes:  # the rest follows from it
-        codes = [code for code in codes if code not in ("no_lines", "sum_mismatch", "totals_not_found")]
+        codes = [code for code in codes if code not in ("no_lines", "sum_mismatch", "total_mismatch", "totals_not_found")]
     said = [translate(DOUBTS[code], locale) for code in codes if code in DOUBTS]
     lines = [code.removeprefix("line_math:") for code in codes if code.startswith("line_math:")]
     if lines:

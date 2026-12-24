@@ -40,7 +40,7 @@ Celui-ci arrive premier (35 sur 45). « Revenue Rescue » arrive douzième (29) 
 
 ## Fait et vérifié
 
-- **363 tests automatiques** réussis avec Python 3.14 et 3.13. L'un d'eux ouvre toutes les pages d'une entreprise avec le compte d'une autre et vérifie que tout est refusé.
+- **367 tests automatiques** réussis avec Python 3.14 et 3.13. L'un d'eux ouvre toutes les pages d'une entreprise avec le compte d'une autre et vérifie que tout est refusé.
 - **Trois essais dans un vrai navigateur**, sur ordinateur et téléphone, en anglais et en français, avec et sans JavaScript.
 - **109 PDF d'exemple publics lus sans leurs données jointes** : 84 prouvés par leurs calculs, 25 renvoyés vers une personne. Les 84 ont le total imprimé sur la page.
 - **77 de ces exemples transformés en photos simulées** (de travers, floues, mal éclairées), lus par l'ordinateur : 43 prouvés, contre 54 quand on lit leur texte. Aucun montant, numéro
@@ -52,12 +52,14 @@ Celui-ci arrive premier (35 sur 45). « Revenue Rescue » arrive douzième (29) 
 - **73 factures électroniques d'exemple publiques** lues (UBL, CII, Factur-X, FatturaPA). Trois fichiers sont refusés parce qu'ils ne sont pas des factures valides.
 - **Le conteneur de mise en ligne**, construit et essayé avec des droits réduits au minimum, derrière un vrai serveur HTTPS. Avec 2 Go de mémoire, il lit une photo en 4 à 6 secondes.
 - **Les abonnements, les e-mails et l'IA**, essayés contre des serveurs simulés qui imitent Stripe, une messagerie et l'IA d'Anthropic.
-
 - **Un essai complet du mode « essai »**, dans un vrai navigateur, avec les 33 fichiers d'une boulangerie inventée (28 fichiers, 4 photos, 1 fichier sans rapport), programme coupé au milieu
   puis relancé. À la fin, aucun nom, numéro ou article ne se retrouve dans les fichiers du programme.
 - **L'accord à signer** avant un essai, sur une page imprimable, en français et en anglais. Il reprend point par point l'article 28 du RGPD, lu sur le site de la CNIL. Aucun avocat ne l'a relu.
-- **Trois défauts trouvés pendant ce travail et corrigés** : un prix lu sur une photo que personne n'avait confirmée pouvait servir de référence ; un fournisseur déjà connu était redemandé
-  à chaque photo ; un nom mal lu restait écrit après sa correction.
+- **Un dossier pour s'entraîner**, [exercice](exercice/LISEZ-MOI.md) : douze fichiers inventés, dont cinq photos simulées, et la liste des six problèmes à y trouver. Un test relit le dossier
+  entier et compare les montants avec cette liste. L'exercice a aussi été joué dans un vrai navigateur, du dépôt des fichiers à l'effacement.
+- **Six défauts trouvés pendant ce travail et corrigés** : un prix lu sur une photo que personne n'avait confirmée pouvait servir de référence ; un fournisseur déjà connu était redemandé
+  à chaque photo ; un nom mal lu restait écrit après sa correction ; un prix convenu n'était pas comparé aux factures déjà déposées ; la liste des fichiers envoyés disait encore « Rien à
+  signaler » quand une facture plus ancienne arrivait après ; un total faux était annoncé comme une ligne manquante.
 
 ## Écrit, mais pas vérifié
 
@@ -65,14 +67,15 @@ Celui-ci arrive premier (35 sur 45). « Revenue Rescue » arrive douzième (29) 
 - La **qualité de l'IA sur de vrais scans** : aucun appel réel n'a été fait, car il faut une clé et chaque page se paie.
 - Un **vrai paiement** avec Stripe.
 - L'**accès en ligne** sur un vrai nom de domaine.
+- Le **fonctionnement sur Windows** : chaque composant existe en version prête pour Windows, avec Python 3.13 et 3.14, mais le programme n'y a jamais été lancé.
 - Les **codes français de litige** (statut 207) viennent de documents publics et d'extraits. À comparer avec la norme AFNOR XP Z12-012 avant tout branchement à une plateforme.
 - L'**intérêt des entreprises** : personne n'a encore été interrogé. C'est le plus grand risque du projet.
 
 ## À faire, dans l'ordre
 
-1. Faire 10 essais avec de vraies factures, sur un ordinateur (`owedback trial`), puis appliquer la règle d'arrêt.
+1. S'entraîner avec le dossier `exercice`, puis faire 10 essais avec de vraies factures, sur un ordinateur (`owedback trial`), et appliquer la règle d'arrêt.
 2. Regarder pendant ces essais la part des vraies photos lues sans aide : le programme la compte. Ne mesurer l'IA payante que si elle est trop faible.
-3. Vérifier le nom : domaine `owedback.com` et marques (INPI, EUIPO).
+3. Vérifier le nom : domaine `owedback.com` et marques (INPI, EUIPO). Deux recherches sur le web n'ont trouvé ni entreprise ni produit de ce nom, ce qui ne suffit pas.
 4. Mettre en ligne la version gratuite, sans paiement.
 5. N'activer les paiements qu'une fois le droit de facturer obtenu.
 6. Avant de vendre, déplacer le code dans un dépôt privé : celui-ci est public.

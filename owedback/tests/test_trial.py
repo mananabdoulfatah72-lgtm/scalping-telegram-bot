@@ -11,16 +11,18 @@ import urllib.request
 from http.cookiejar import CookieJar
 from pathlib import Path
 
+import practice
 import pytest
 from conftest import Shop, Visitor, csv_invoice
 from test_books import FLOUR, GOOD, OTHER, YEAST, confirm, photo
 from test_scans import send
 from test_web import BAD_WORDS, Page
 
-from owedback import accounts, books, db, summary, trial
+from owedback import accounts, books, db, scans, summary, trial
 from owedback.config import Config, from_environment
-from owedback.money import ZERO
+from owedback.money import ZERO, show_money
 from owedback.money import parse_number as D
+from owedback.web import create_app
 
 KEY = "the-key-of-the-link"
 
@@ -156,6 +158,30 @@ def test_a_trial_needs_a_name_and_a_written_agreement(owner: Visitor) -> None:
     assert "In progress: Boulangerie du Port" in owner.get("/app/trial").text
     start(owner, name="Another one")
     assert db.value(owner.con, "SELECT name FROM workspaces") == "Boulangerie du Port", "one trial at a time"
+
+
+def test_what_a_file_says_changes_when_an_older_invoice_arrives(owner: Visitor) -> None:
+    """A folder is often read from December to October: the list asks each file again once all of them are there."""
+    start(owner)
+    newer = send(owner, csv_invoice("F-2", "2026-12-05", (*FLOUR, 10, 19.80)), "december.csv")
+    assert newer["invoices"][0]["problems"] == []
+    send(owner, csv_invoice("F-1", "2026-10-05", (*FLOUR, 10, 18.00)), "october.csv")
+    now = owner.get(newer["state_url"]).json["invoices"][0]
+    assert (now["problems"], now["claim"]) == (["Price went up"], "€18.00")
+
+
+def test_a_price_list_counts_for_the_invoices_already_there(owner: Visitor) -> None:
+    """In a trial every invoice belongs to the past: a price written without a day is compared with all of them."""
+    start(owner)
+    deliver(owner)
+    item = db.value(owner.con, "SELECT id FROM items")
+    page = owner.get(f"/app/items/{item}").text
+    assert 'name="from" type="date" value=""' in page and "the past ones too" in page
+    assert "Above the agreed price" not in owner.get("/app/summary").text
+    owner.post(f"/app/items/{item}/agree", price="17.00", **{"from": ""})
+    found = db.every(owner.con, "SELECT DISTINCT i.number FROM findings f JOIN invoices i ON i.id = f.invoice_id WHERE f.code = 'price_over_agreed' ORDER BY i.number")
+    assert [row["number"] for row in found][:3] == ["F-1", "F-2", "F-3"], "the first invoice too"
+    assert "Above the agreed price" in owner.get("/app/summary").text
 
 
 def test_the_agreement_is_printed_before_the_first_invoice(owner: Visitor) -> None:
@@ -332,3 +358,28 @@ def test_a_file_given_by_the_page_keeps_its_name_out_of_the_line(owner: Visitor,
     text = (config.data.parent / "trials.csv").read_text(encoding="utf-8")
     head, line = text.splitlines()
     assert head.split(",") == list(trial.COLUMNS) and re.fullmatch(r"\d{4}-\d\d-\d\d,other,[\d.,]+,EUR,no,", line), line
+
+
+def test_the_practice_files_hold_the_mistakes_their_page_announces(tmp_path: Path) -> None:
+    """Every file of `exercice`, photos included, goes through the real reader: what LISEZ-MOI.md tells to find is found."""
+    config = from_environment(tmp_path / "trial", url="http://localhost", trial=KEY, signup=False)
+    owner = Visitor(create_app(config))
+    owner.get(f"/trial/{KEY}", follow_redirects=True)
+    start(owner, name="Boulangerie du Quai")
+    files = [path for path in sorted(practice.FOLDER.iterdir()) if path.suffix in (".pdf", ".jpg")]
+    for path in files:
+        assert not send(owner, path.read_bytes(), path.name)["error"], path.name
+    while scans.read_next(config) == scans.DONE:
+        pass
+    ws = owner.shop.ws
+    page = summary.build(owner.con, ws)
+    assert (len(files), page.invoices, [row["number"] for row in page.unsure], page.failed) == (12, 9, ["CS-2612-055"], [])
+    confirm(owner.shop, page.unsure[0]["id"])
+    page = summary.build(owner.con, ws)
+    assert [(p.code, p.amount) for p in page.proven] == [("gross_math", D("22.2"))]
+    asked = {"duplicate_number": "284.6", "price_up": "18", "new_charge": "9.5", "discount_lost": "9.2", "pack_shrunk": "6.15"}
+    assert {p.code: p.amount for p in page.asked} == {code: D(amount) for code, amount in asked.items()}
+    told = (practice.FOLDER / "LISEZ-MOI.md").read_text(encoding="utf-8")
+    whole = db.one(owner.con, "SELECT gross_total FROM invoices WHERE number = 'TA-2612-730'")["gross_total"]
+    for amount in (D("22.2"), *map(D, asked.values()), D(whole) / 1_000_000):
+        assert show_money(amount, "EUR", "fr").replace("\u202f", " ").replace("\u00a0", " ") in told, amount

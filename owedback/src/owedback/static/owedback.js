@@ -118,7 +118,8 @@ function uploads() {
   let added = false;
   let running = false;
   const waiting = [];
-  const unsure = new Map(); // photos that are read but not proven: one sent later can be their other page
+  let reading = 0; // files sent, read a little later
+  const told = new Map(); // each line of the list, to ask again what its file says
 
   input.addEventListener("change", () => {
     add([...input.files]);
@@ -186,6 +187,15 @@ function uploads() {
     running = false;
     // A single invoice, read without trouble: go straight to it
     if (count === 1 && last && !last.error && last.invoices.length === 1) location.assign(last.invoices[0].url);
+    else if (!reading) refresh(true);
+  }
+
+  // The other page of a photo, or an older invoice, can come after: lines in doubt are asked again at once, all of them at the end
+  async function refresh(all) {
+    for (const [row, [address, doubt]] of [...told]) {
+      const now = all || doubt ? await ask(address) : null;
+      if (now && !now.waiting && row.isConnected) show(row, now);
+    }
   }
 
   async function send(file, row) {
@@ -213,25 +223,21 @@ function uploads() {
 
   // A scan is read a little later: ask until it is done, as long as the list is open
   async function follow(row, address) {
-    for (let turn = 0; turn < 400; turn += 1) {
+    reading += 1;
+    let result = null;
+    for (let turn = 0; turn < 400 && row.isConnected && (!result || result.waiting); turn += 1) {
       await pause(turn < 20 ? 3000 : 10000);
-      if (!row.isConnected) return;
-      const result = await ask(address);
-      if (!result || result.waiting) continue;
-      show(row, result);
-      if (result.joined) {
-        for (const [other, place] of [...unsure]) {
-          const now = await ask(place);
-          if (now?.joined) show(other, now);
-          if (now?.joined) unsure.delete(other);
-        }
-      } else if (result.error || result.invoices.some((invoice) => invoice.problems.length)) unsure.set(row, address);
-      return;
+      result = await ask(address);
     }
+    reading -= 1;
+    if (!result || result.waiting || !row.isConnected) return;
+    show(row, result);
+    if (result.joined || (!running && !reading)) refresh(!running && !reading);
   }
 
   function show(row, result) {
     row.replaceChildren(one(".file", row));
+    if (!result.again && result.state_url) told.set(row, [result.state_url, result.error || result.invoices.some((invoice) => invoice.problems.length)]);
     if (result.invoices.length) added = true;
     for (const invoice of result.invoices.slice(0, 5)) {
       const state = result.again ? words.again : invoice.dispute ? words.linked : invoice.problems.join(", ") || words.fine;

@@ -102,9 +102,11 @@ def _receive(ws: sqlite3.Row, filename: str, data: bytes) -> dict:
 
 def _result(ws: sqlite3.Row, name: str, got: books.Received) -> dict:
     """What became of one file, for the page that sent it."""
-    result: dict = {"file": name, "invoices": [], "error": "", "again": got.again, "type_url": "", "waiting": got.waiting}
+    result: dict = {"file": name, "invoices": [], "error": "", "again": got.again, "type_url": "", "waiting": got.waiting, "state_url": ""}
+    if got.document_id:
+        result["state_url"] = url_for("file_state", document_id=got.document_id)
     if got.waiting:
-        return {**result, "state_url": url_for("file_state", document_id=got.document_id)}
+        return result
     if got.error:
         return {**result, "error": explain.file_error(got.error, got.detail, locale()), "type_url": url_for("type_invoice", document=got.document_id)}
     result["joined"] = _joined(got.pages)

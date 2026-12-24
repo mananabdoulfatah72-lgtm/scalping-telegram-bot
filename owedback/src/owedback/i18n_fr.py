@@ -390,6 +390,8 @@ _FR: dict[str, str] = {
     "No purchase with a price.": "Aucun achat avec un prix.",
     "Agreed price": "Prix convenu",
     "A price you negotiated wins over the past: every later invoice is compared with it.": "Un prix négocié l'emporte sur le passé : chaque facture suivante lui est comparée.",
+    "Every invoice is compared with it, the past ones too. Give a starting day if the price is newer than the first invoice.":
+        "Chaque facture lui est comparée, même les anciennes. Donnez une date de début si le prix est plus récent que la première facture.",
     "from {day}": "à partir du {day}",
     "Price before VAT": "Prix HT",
     "Quote of March, by e-mail": "Devis de mars, par e-mail",

@@ -237,7 +237,7 @@ def read_text(pages: list[str], own: tuple[str, ...] = ()) -> Invoice:
 
 # --- the pages of one invoice ---------------------------------------------------------------------------------------------
 
-UNPROVEN = {"no_lines", "sum_mismatch", "totals_not_found", "prices_include_vat", "pages_missing"}  # the doubts of sums that prove nothing
+UNPROVEN = {"no_lines", "sum_mismatch", "total_mismatch", "totals_not_found", "prices_include_vat", "pages_missing"}  # the doubts of sums that prove nothing
 
 
 @dataclass(frozen=True, slots=True)
@@ -541,6 +541,8 @@ def _totals(rows: list[Row], used: set[int], invoice: Invoice) -> None:
         invoice.doubts = ["no_lines"]
     elif invoice.gross_total is not None and size == invoice.gross_total and small:
         invoice.doubts = ["prices_include_vat"]
+    elif grosses and size in nets:
+        invoice.doubts = ["total_mismatch"]  # no line is missing: the total itself is wrong, or misread
     else:
         invoice.doubts = ["sum_mismatch" if (nets or grosses) else "totals_not_found"]
 

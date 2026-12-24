@@ -24,7 +24,7 @@ from owedback import books, db, samples, scans
 from owedback.config import Config, from_environment
 from owedback.matching import blurred
 from owedback.model import Invoice, ReadError
-from owedback.readers import ai, ocr, scan
+from owedback.readers import ai, ocr, read, scan
 from owedback.web import create_app
 
 DEEDS = """Moulin SA                                             Invoice F-204
@@ -375,3 +375,12 @@ def test_the_pages_say_who_reads_scans(camille: Visitor, robin: Visitor) -> None
         assert ("Anthropic" in mine) is False and "{" not in re.sub(r"(?s)<(script|style|pre|code).*?</\1>", "", mine + theirs)
     assert "Difficult pages read by AI" in robin.get("/pricing").text and "Difficult pages" not in camille.get("/pricing").text and "Scans and photos" in camille.get("/pricing").text
     assert "small neural networks" in camille.get("/").text and "larger AI" in robin.get("/").text and "could not prove" in robin.get("/app/settings").text
+
+
+def test_a_wrong_total_does_not_send_a_person_after_a_missing_line() -> None:
+    """The lines give the printed total before VAT: only the last sum is wrong, and the page says so."""
+    lines = [samples.Sale("CR-24", "Entretien", Decimal(1), Decimal("180.00")), samples.Sale("JP-02", "Joint", Decimal(2), Decimal("34.50"))]
+    right = samples.Sample(*samples.seller("cold", "fr"), "CS-055", date(2026, 12, 11), lines, "fr")
+    for sample, doubts in ((right, []), (replace(right, printed_total=Decimal("321.00")), ["total_mismatch"])):
+        (invoice,) = read(samples.pdf(sample), "invoice.pdf")
+        assert (invoice.net_total, invoice.gross_total, invoice.doubts) == (Decimal(249), sample.totals[2], doubts)
