@@ -1,0 +1,60 @@
+# Bilan des robots
+
+Ce dossier calcule ce que 50 000 $ virtuels seraient devenus avec chaque robot, puis ses chances de réussir un challenge 50K. Ce sont des simulations sur des prix passés : aucun ordre n'est envoyé, et rien ici ne promet un gain.
+
+## Refaire le bilan
+
+Il faut `git`, `python3` et `dotnet` 8. Compter environ une minute.
+
+```bash
+bash bilan_robots/refaire.sh /tmp/bilan_robots
+```
+
+Le script prend les prix du Nasdaq et les journaux des robots sur `main`, reprend les moteurs C# de la branche `claude/hopeful-shannon-xkvqo1`, rejoue les robots, puis affiche les deux tableaux.
+
+## Résultats au 22 décembre 2026
+
+| Robot | Période | Résultat | Pire baisse |
+|---|---|---|---|
+| Supertrend, sans limite | depuis le 28 septembre | +8 614 $ | −1 292 $ |
+| Supertrend, limite de 400 $ par jour | depuis le 28 septembre | +4 364 $ | −2 843 $ |
+| Zone de bruit | depuis le 28 septembre | +3 640 $ | −1 718 $ |
+| Tendance seule | jusqu'au 21 décembre | +1 304 $ | −3 018 $ |
+| Compte de challenge virtuel (zone + RSI(2)) | deuxième compte | +1 096 $ | premier compte perdu le 5 novembre |
+| W1 | depuis le 3 novembre | +685 $ | −3 412 $ |
+| XGBoost | depuis le 3 novembre | −858 $ | −3 083 $ |
+| RSI(2) | depuis le 28 septembre | −1 032 $ | −3 470 $ |
+| Mélange | jusqu'au 21 décembre | −1 934 $ | −2 587 $ |
+| Rebond | depuis le 1er octobre | −3 099 $ | −4 292 $ |
+| Version 7 | jusqu'au 21 décembre | −8 904 $ | −10 993 $ |
+
+W1 et XGBoost ont appris sur les prix jusqu'au 2 novembre : seule la suite compte. Le Bot 3 en 1 ne peut pas être rejoué avec son filtre, car ses données manquent depuis le 30 octobre.
+
+## Challenge 50K : +3 000 $ avant −2 500 $
+
+Un départ à chaque séance du 1er octobre 2025 au 20 novembre 2026, avec 1 MNQ.
+
+| Robot | Perte suivie à la minute | Perte suivie en fin de journée |
+|---|---|---|
+| Zone de bruit | 50 % | 80 % |
+| Supertrend, sans limite | 59 % | 62 % |
+| Supertrend, limite de 400 $ par jour | 38 % | 55 % |
+| Zone, réglages du 1er novembre (choisis après coup) | 82 % | 93 % |
+| Mêmes trades, sens tiré à pile ou face | entre un quart et un tiers | entre un quart et un tiers |
+
+## Recommandation du 24 décembre 2026
+
+Ne pas acheter de challenge maintenant. La zone de bruit est la seule à avoir passé les contrôles sur 15 ans (`usine/`, branche `claude/hopeful-shannon-xkvqo1`), mais ses trois mois en direct sont exceptionnels : deux séances font presque tout le gain.
+
+Prochain contrôle à 120 séances, vers le 19 mars 2027. Conditions proposées avant de voir la suite, à ne pas changer après coup :
+
+1. les séances 62 à 120, prises seules, finissent au-dessus de zéro ;
+2. aucune baisse ne dépasse 2 500 $ sur ces séances ;
+3. la firme confirme par écrit qu'elle accepte ce robot ;
+4. un seul challenge, 200 $ au plus, activation comprise.
+
+## Limites
+
+- Les départs se chevauchent : 295 départs ne valent que quelques essais vraiment différents.
+- Réussir un challenge n'est pas encore recevoir de l'argent : voir `scalping/resultats/j/master_27oct.txt` sur la branche `claude/exciting-fermat-sea2l2`.
+- Les règles des firmes changent : les relire avant tout achat.
