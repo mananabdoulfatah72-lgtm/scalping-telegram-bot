@@ -1,12 +1,12 @@
 {% extends 'app.html' %}
+{% import '_tools.html' as ui with context %}
 {% block title %}{{ t('Plan') }} · {{ ws.name }}{% endblock %}
-{% set names = {'free': 'Free', 'starter': 'Starter', 'pro': 'Pro', 'firm': 'Firm'} %}
 {% set mine = plans[ws.plan] if ws.plan in plans else plans.free %}
 {% macro meter(used, most) %}<svg class="meter{{ ' full' if used >= most }}" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ [100, (used * 100 / most) | round(1)] | min }}" height="8"/></svg>{% endmacro %}
 {% block main %}
 {% include 'settings/_tabs.html' %}
 <div class="cols even">
-<section class="panel pad"><h2>{{ t('Plan {name}', name=t(names[ws.plan])) }}</h2>
+<section class="panel pad"><h2>{{ t('Plan {name}', name=t(PLAN_NAMES[ws.plan])) }}</h2>
   {% if ws.plan_status == 'past_due' %}<p class="flash error">{{ t('The last payment failed. Update your card to keep this plan.') }}</p>{% elif ws.plan_status == 'ending' and ws.plan_until %}<p>{{ t('Ends on {day}. Your data stays.', day=ws.plan_until | day) }}</p>{% elif ws.plan_status == 'shared' %}<p class="soft">{{ t('Paid by another of your companies.') }}</p>{% endif %}
   <p>{{ t('Invoices this month: {used} of {most}', used=used, most=mine.invoices) }}</p>{{ meter(used, mine.invoices) }}
   <p>{{ t('People: {used} of {most}', used=people, most=mine.members) }}</p>{{ meter(people, mine.members) }}
@@ -15,7 +15,7 @@
 </section>
 <section class="panel pad"><h2>{{ t('Other plans') }}</h2>
   {% if ws.is_demo %}<p>{{ t('The demonstration uses the Pro plan.') }}</p>{% elif not config.billing %}<p>{{ t('Paid plans are not open yet on this installation.') }}</p>{% endif %}
-  <ul class="codes">{% for code, p in plans.items() if code not in ('free', ws.plan) %}<li class="row between"><span><strong>{{ t(names[code]) }}</strong>, {{ prices[code] | money('EUR') }}<br><span class="small muted">{{ t('{invoices} invoices a month, {members} people, {companies} companies', invoices=p.invoices, members=p.members, companies=p.companies) }}</span></span>{% if config.billing and code in open_plans and can('owner') and not ws.is_demo %}{{ ui.act(url_for('buy'), t('Choose'), 'button small', values={'plan': code}) }}{% endif %}</li>{% endfor %}</ul>
+  <ul class="codes">{% for code, p in plans.items() if code not in ('free', ws.plan) %}<li class="row between"><span><strong>{{ t(PLAN_NAMES[code]) }}</strong>, {{ prices[code] | price }}<br><span class="small muted">{{ t('{invoices} invoices a month', invoices=p.invoices | whole) }}, {{ count('{n} person', '{n} people', p.members) }}{% if p.companies > 1 %}, {{ t('{n} companies', n=p.companies) }}{% endif %}</span></span>{% if config.billing and code in open_plans and can('owner') and not ws.is_demo %}{{ ui.act(url_for('buy'), t('Choose'), 'button small', values={'plan': code}) }}{% endif %}</li>{% endfor %}</ul>
   <p class="small muted">{{ t('Prices a month, before VAT.') }}</p></section>
 </div>
 {% endblock %}

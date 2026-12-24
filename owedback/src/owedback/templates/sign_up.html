@@ -1,4 +1,5 @@
 {% extends 'gate.html' %}
+{% import '_tools.html' as ui with context %}
 {% block title %}{{ t('Create an account') }} · Owedback{% endblock %}
 {% macro page_link(name, label) %}<a href="{{ url_for(name, lang=locale) }}" target="_blank">{{ label }}</a>{% endmacro %}
 {% block main %}

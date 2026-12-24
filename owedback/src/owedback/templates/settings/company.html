@@ -8,7 +8,7 @@
   <div class="field"><label for="name">{{ t('Name') }}</label><input id="name" name="name" value="{{ ws.name }}" required maxlength="120" {{ off }}></div>
   <div class="field"><label for="vat_ids">{{ t('Your VAT numbers') }}</label><input id="vat_ids" name="vat_ids" value="{{ ws.vat_ids | replace(' ', ', ') }}" {{ off }}><p class="hint">{{ t('An invoice made out to another number is flagged. Separate several numbers with commas.') }}</p></div>
   <div class="fields">
-    <div class="field"><label for="country">{{ t('Country') }}</label><select id="country" name="country" {{ off }}><option value="">–</option>{% for c in countries %}<option{% if c == ws.country %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="country">{{ t('Country') }}</label><select id="country" name="country" data-countries {{ off }}><option value="">–</option>{% for c in countries %}<option value="{{ c }}"{% if c == ws.country %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
     <div class="field"><label for="currency">{{ t('Main currency') }}</label><select id="currency" name="currency" {{ off or ('disabled' if used) }}>{% for c in currencies %}<option{% if c == ws.currency %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>{% if used %}<p class="hint">{{ t('Fixed once invoices are added.') }}</p>{% endif %}</div>
   </div>
   <div class="field"><label for="signature">{{ t('Signature of the messages') }}</label><textarea id="signature" name="signature" rows="3" maxlength="300" {{ off }}>{{ ws.signature }}</textarea></div>

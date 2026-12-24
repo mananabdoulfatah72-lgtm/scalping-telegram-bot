@@ -77,7 +77,7 @@
 
 <div class="white"><section class="wide faq">
   <h2>{{ t('Questions') }}</h2>
-  <details><summary>{{ t('How much does it cost?') }}</summary><p>{{ t('Free up to 10 invoices a month. Then {price} a month for 100 invoices.', price=prices.starter | money('EUR')) }} <a href="{{ url_for('pricing', lang=locale) }}">{{ t('See every plan') }}</a></p></details>
+  <details><summary>{{ t('How much does it cost?') }}</summary><p>{{ t('Free up to 10 invoices a month. Then {price} a month for 100 invoices.', price=prices.starter | price) }} <a href="{{ url_for('pricing', lang=locale) }}">{{ t('See every plan') }}</a></p></details>
   <details><summary>{{ t('Who can see my invoices?') }}</summary><p>{{ t('Only the people you invite. Each company is separate, files are never sold or used to train an AI, and you can download or delete everything yourself.') }} <a href="{{ url_for('security', lang=locale) }}">{{ t('How your data is protected') }}</a></p></details>
   <details><summary>{{ t('Is this artificial intelligence?') }}</summary><p>{{ t('The checks are plain arithmetic: the same invoice always gives the same answer, with its evidence. AI is only used to read scans and photos, when this installation offers it, and what it reads must still be proven by the sums on the page.') }}</p></details>
   <details><summary>{{ t('My supplier is allowed to raise prices, no?') }}</summary><p>{{ t('Yes. Often the rise was simply never announced, or the agreed price was forgotten. Accept it in one click and it becomes the new reference; refuse it and the old price stays.') }}</p></details>

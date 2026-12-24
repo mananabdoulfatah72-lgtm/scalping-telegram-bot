@@ -34,13 +34,15 @@ def sums(con: sqlite3.Connection, ws: sqlite3.Row) -> list[Sums]:
     def put(field_name: str, sql: str, *values: object) -> None:
         for row in db.every(con, sql, *values):
             entry = found.setdefault(row["currency"], Sums(row["currency"]))
-            setattr(entry, field_name, from_micros(row["total"] or 0))
+            setattr(entry, field_name, getattr(entry, field_name) + from_micros(row["total"] or 0))
 
     put(
         "to_claim", f"SELECT i.currency, SUM(f.amount) AS total FROM findings f JOIN invoices i ON i.id = f.invoice_id WHERE i.workspace_id = ? AND i.void = 0 AND f.status = 'open' "
         f"AND f.level != 'info' AND f.code IN ({_CLAIMABLE}) GROUP BY i.currency", ws["id"],
     )
-    put("waiting", "SELECT currency, SUM(MAX(0, claimed - recovered)) AS total FROM disputes WHERE workspace_id = ? AND status IN ('draft', 'waiting', 'promised') GROUP BY currency", ws["id"])
+    running = "SELECT currency, SUM(MAX(0, claimed - recovered)) AS total FROM disputes WHERE workspace_id = ? AND status IN {} GROUP BY currency"
+    put("to_claim", running.format("('draft')"), ws["id"])
+    put("waiting", running.format("('waiting', 'promised')"), ws["id"])
     money = (
         "SELECT d.currency, SUM(e.amount) AS total FROM dispute_events e JOIN disputes d ON d.id = e.dispute_id WHERE d.workspace_id = ? AND e.kind IN ('credit', 'refund') "
         "AND e.day >= ? GROUP BY d.currency"

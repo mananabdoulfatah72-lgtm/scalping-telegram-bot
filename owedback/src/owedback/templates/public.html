@@ -12,10 +12,10 @@
 <header class="public-head">
   <a class="brand" href="{{ url_for('front', lang=locale) }}">{{ ui.logo() }}Owedback</a>
   <nav aria-label="{{ t('Main menu') }}">
-    <a href="{{ url_for('compare_page', lang=locale) }}">{{ t('Compare two invoices') }}</a>
+    <a class="wide-only" href="{{ url_for('compare_page', lang=locale) }}">{{ t('Compare two invoices') }}</a>
     <a href="{{ url_for('pricing', lang=locale) }}">{{ t('Pricing') }}</a>
     {% if user %}<a class="button small" href="{{ url_for('home') }}">{{ t('Open Owedback') }}</a>
-    {% else %}<a href="{{ url_for('sign_in') }}">{{ t('Sign in') }}</a>{{ ui.demo_button('small') }}{% endif %}
+    {% else %}<a href="{{ url_for('sign_in') }}">{{ t('Sign in') }}</a><span class="wide-only">{{ ui.demo_button('small') }}</span>{% endif %}
   </nav>
 </header>
 <main id="main">

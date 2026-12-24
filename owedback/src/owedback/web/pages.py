@@ -33,6 +33,7 @@ def home(ws: sqlite3.Row) -> object:
     return render_template(
         "home.html", sums=stats.sums(con(), ws), states=states, holds=holds, checks=checks, failed=failed, drafts=drafts, due=disputes.due(con(), ws["id"]),
         rises=[h for h in stats.rises(con(), ws) if h.yearly > 0][:5], empty=not any(states.values()) and not failed, reasons=_reasons,
+        file_text=lambda row: explain.file_error(row["error"], row["detail"], locale()),
     )
 
 
@@ -190,7 +191,7 @@ def correct_invoice(ws: sqlite3.Row, invoice_id: int) -> object:
         return render_template("invoice_form.html", row=row, form=_form_of(old), document=document, errors=[], blanks=2)
     fresh, errors = _from_form(old)
     if errors:
-        return render_template("invoice_form.html", row=row, form=request.form, document=document, errors=errors, blanks=0), 422
+        return render_template("invoice_form.html", row=row, form=_form_again(), document=document, errors=errors, blanks=0), 422
     books.correct(con(), ws, me(), invoice_id, fresh)
     note("Saved. Every check was run again.")
     return redirect(url_for("invoice", invoice_id=invoice_id), 303)
@@ -207,12 +208,13 @@ def type_invoice(ws: sqlite3.Row) -> object:
         return render_template("invoice_form.html", row=None, form=_form_of(Invoice(currency=ws["currency"])), document=document, errors=[], blanks=4)
     fresh, errors = _from_form(Invoice(currency=ws["currency"]))
     if errors:
-        return render_template("invoice_form.html", row=None, form=request.form, document=document, errors=errors, blanks=0), 422
+        return render_template("invoice_form.html", row=None, form=_form_again(), document=document, errors=errors, blanks=0), 422
     invoice_id = books.type_in(con(), ws, me(), fresh, document["id"] if document else None)
     disputes.match_credits(con(), ws, me(), [invoice_id])
     return redirect(url_for("invoice", invoice_id=invoice_id), 303)
 
 
+_FIELDS = ("kind", "supplier", "vat_id", "number", "issue_date", "due_date", "currency", "iban", "net_total", "vat_total", "gross_total")
 _LINE_FIELDS = ("name", "sku", "quantity", "unit", "price", "discount", "net")
 
 
@@ -230,6 +232,13 @@ def _form_of(old: Invoice) -> dict[str, object]:
         rate = show(line.discount / (line.quantity * price) * 100) if line.discount and line.quantity and price else ""
         lines.append((line.description, line.sku, show(line.quantity), line.unit, show(price, 2), rate, show(line.net, 2)))
     form["lines"] = lines
+    return form
+
+
+def _form_again() -> dict[str, object]:
+    """The form as it was sent, to be corrected."""
+    form: dict[str, object] = {name: request.form.get(name, "") for name in _FIELDS}
+    form["lines"] = [list(cells) for cells in zip(*(request.form.getlist(f"line_{name}") for name in _LINE_FIELDS), strict=False)] or [[""] * len(_LINE_FIELDS)]
     return form
 
 

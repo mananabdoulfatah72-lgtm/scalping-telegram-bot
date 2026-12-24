@@ -3,19 +3,21 @@
 {% block main %}
 <div class="wide">
   <div class="hero"><h1>{{ t('Pricing') }}</h1><p>{{ t('You pay for the number of invoices, not for what it finds. No commission on the money you get back.') }}</p></div>
-  {% set names = {'free': 'Free', 'starter': 'Starter', 'pro': 'Pro', 'firm': 'Firm'} %}
-  <div class="scroll"><table class="plans">
-    <thead><tr><td></td>{% for plan in plans %}<th scope="col">{{ t(names[plan]) }}<span class="price">{{ prices[plan] | money('EUR') | replace(',00', '') | replace('.00', '') }}</span><span class="small muted">{{ t('a month, before VAT') }}</span></th>{% endfor %}</tr></thead>
+  <div class="scroll wide-only"><table class="plans">
+    <thead><tr><td></td>{% for plan in plans %}<th scope="col">{{ t(PLAN_NAMES[plan]) }}<span class="price">{{ prices[plan] | price }}</span><span class="small muted">{{ t('a month, before VAT') }}</span></th>{% endfor %}</tr></thead>
     <tbody>
-      <tr><th scope="row">{{ t('Invoices a month') }}</th>{% for p in plans.values() %}<td>{{ p.invoices | number }}</td>{% endfor %}</tr>
+      <tr><th scope="row">{{ t('Invoices a month') }}</th>{% for p in plans.values() %}<td>{{ p.invoices | whole }}</td>{% endfor %}</tr>
       <tr><th scope="row">{{ t('Companies') }}</th>{% for p in plans.values() %}<td>{{ p.companies }}</td>{% endfor %}</tr>
       <tr><th scope="row">{{ t('People') }}</th>{% for p in plans.values() %}<td>{{ p.members }}</td>{% endfor %}</tr>
       <tr><th scope="row">{{ t('Every check, every dispute, six languages') }}</th>{% for p in plans.values() %}<td>{{ ui.icon('check') }}<span class="sr">{{ t('Yes') }}</span></td>{% endfor %}</tr>
-      {% if config.ai %}<tr><th scope="row">{{ t('Scans and photos read by AI, pages a month') }}</th>{% for p in plans.values() %}<td>{{ p.ai_pages | number }}</td>{% endfor %}</tr>{% endif %}
+      {% if config.ai %}<tr><th scope="row">{{ t('Scans and photos read by AI, pages a month') }}</th>{% for p in plans.values() %}<td>{{ p.ai_pages | whole }}</td>{% endfor %}</tr>{% endif %}
       <tr><th scope="row">{{ t('Access for other software') }}</th>{% for p in plans.values() %}<td>{% if p.api %}{{ ui.icon('check') }}<span class="sr">{{ t('Yes') }}</span>{% else %}–{% endif %}</td>{% endfor %}</tr>
       <tr><th scope="row">{{ t('Download and delete everything') }}</th>{% for p in plans.values() %}<td>{{ ui.icon('check') }}<span class="sr">{{ t('Yes') }}</span></td>{% endfor %}</tr>
     </tbody>
   </table></div>
+  <ul class="panel plan-list narrow-only">{% for code, p in plans.items() %}<li><div class="row between"><h2>{{ t(PLAN_NAMES[code]) }}</h2><span><strong class="price">{{ prices[code] | price }}</strong> <span class="small muted">{{ t('a month, before VAT') }}</span></span></div>
+    <p>{{ t('{invoices} invoices a month', invoices=p.invoices | whole) }}, {{ count('{n} person', '{n} people', p.members) }}{% if p.companies > 1 %}, {{ t('{n} companies', n=p.companies) }}{% endif %}{% if p.api %}. {{ t('Access for other software') }}{% endif %}.</p></li>{% endfor %}
+    <li><p>{{ t('Every plan: all checks, all disputes, six languages, and your data can be downloaded or deleted at any time.') }}</p></li></ul>
   <section>
     {% if config.billing %}<p class="lead">{{ t('Start with the free plan, change in Settings when you need more, cancel in Settings whenever you want. Payment is handled by Stripe.') }}</p>
     {% else %}<p class="lead">{{ t('Paid plans are not open yet on this installation. The free plan and the demonstration are.') }}</p>{% endif %}

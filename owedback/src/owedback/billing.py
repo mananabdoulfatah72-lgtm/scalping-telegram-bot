@@ -109,4 +109,4 @@ def _apply(con: sqlite3.Connection, config: Config, subscription: dict, ws_id: i
         for target in targets:
             shared = paying is not None and target != paying["id"]
             db.change(con, "workspaces", target, **{**fields, **({"plan_status": "shared"} if shared and status in _PAID else {})})
-            log(con, target, None, "plan_changed", f"{fields['plan']} ({status})")
+            log(con, target, None, "plan_changed", fields["plan"])

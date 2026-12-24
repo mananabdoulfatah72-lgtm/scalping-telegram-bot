@@ -5,6 +5,7 @@ Nothing is sent from here: the user reads the message, changes it, sends it and 
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -390,6 +391,10 @@ _TEXT: dict[str, dict[str, str]] = {
         "unit": "pezzo",
     },
 }
+
+
+# French puts a no-break space before : ; ? and !
+_TEXT["fr"] = {key: re.sub(r" (?=[:;?!])", "\u00a0", text) for key, text in _TEXT["fr"].items()}
 
 
 @dataclass(slots=True)

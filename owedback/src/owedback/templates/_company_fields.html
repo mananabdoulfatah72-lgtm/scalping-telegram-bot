@@ -1,4 +1,4 @@
 <div class="fields">
-  <div class="field"><label for="country">{{ t('Country') }}</label><select id="country" name="country"><option value="">–</option>{% for c in countries %}<option value="{{ c }}"{% if (form.country or ('FR' if locale == 'fr' else '')) == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="country">{{ t('Country') }}</label><select id="country" name="country" data-countries><option value="">–</option>{% for c in countries %}<option value="{{ c }}"{% if (form.country or ('FR' if locale == 'fr' else '')) == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
   <div class="field"><label for="currency">{{ t('Main currency') }}</label><select id="currency" name="currency">{% for c in currencies %}<option{% if (form.currency or 'EUR') == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
 </div>

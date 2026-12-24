@@ -1,9 +1,10 @@
 {% extends 'app.html' %}
+{% import '_tools.html' as ui with context %}
 {% block title %}{{ t('Disputes') }} · {{ ws.name }}{% endblock %}
 {% macro table(rows, dated=true) %}
 <div class="panel scroll"><table class="data stack"><thead><tr><th>{{ t('Supplier') }}</th><th>{{ t('Reference') }}</th><th>{{ t('State') }}</th>{% if dated %}<th>{{ t('Next step') }}</th>{% endif %}<th class="num">{{ t('Claimed') }}</th><th class="num">{{ t('Recovered') }}</th></tr></thead>
-<tbody>{% for r in rows %}<tr><td><a class="main-link" href="{{ url_for('dispute', dispute_id=r.id) }}">{{ r.supplier }}</a><span class="why">{{ reasons(r) }}</span></td><td>OWB-{{ r.number }}</td><td>{{ ui.state(r.status, names=DISPUTES) }}</td>
-{% if dated %}<td class="nowrap">{% if r.status == 'draft' %}{{ t('Send the first message') }}{% elif r.next_on %}{{ r.next_on | day }}{% endif %}</td>{% endif %}<td class="num">{{ r.claimed | money(r.currency) }}</td><td class="num{{ ' good' if r.recovered }}">{{ r.recovered | money(r.currency) if r.recovered else '–' }}</td></tr>{% endfor %}</tbody></table></div>
+<tbody>{% for r in rows %}<tr><td><a class="main-link" href="{{ url_for('dispute', dispute_id=r.id) }}">{{ r.supplier }}</a><span class="why">{{ reasons(r) }}</span></td><td class="nowrap">OWB-{{ r.number }}</td><td>{{ ui.state(r.status, names=DISPUTES) }}</td>
+{% if dated %}<td class="nowrap">{% if r.status == 'draft' %}{{ t('Send the first message') }}{% elif r.next_on %}{{ r.next_on | day }}{% endif %}</td>{% endif %}<td class="num key">{{ r.claimed | money(r.currency) }}</td><td class="num{{ ' good' if r.recovered else ' off' }}" data-label="{{ t('Recovered') }}">{{ r.recovered | money(r.currency) if r.recovered else '–' }}</td></tr>{% endfor %}</tbody></table></div>
 {% endmacro %}
 {% block main %}
 <div class="title"><div><h1>{{ t('Disputes') }}</h1><p class="soft">{% for s in sums %}{{ t('{waiting} asked and not received yet, {recovered} recovered since the start.', waiting=s.waiting | money(s.currency), recovered=s.recovered | money(s.currency)) }} {% endfor %}</p></div></div>

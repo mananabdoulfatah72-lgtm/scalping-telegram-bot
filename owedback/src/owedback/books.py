@@ -419,7 +419,7 @@ def invoice_row(con: sqlite3.Connection, ws: sqlite3.Row, invoice_id: int) -> sq
 
 def finding_row(con: sqlite3.Connection, ws: sqlite3.Row, finding_id: int) -> sqlite3.Row:
     row = db.one(
-        con, "SELECT f.*, i.supplier_id, i.reading FROM findings f JOIN invoices i ON i.id = f.invoice_id WHERE f.id = ? AND i.workspace_id = ?", finding_id, ws["id"]
+        con, "SELECT f.*, i.supplier_id, i.reading, i.number FROM findings f JOIN invoices i ON i.id = f.invoice_id WHERE f.id = ? AND i.workspace_id = ?", finding_id, ws["id"]
     )
     if row is None:
         raise Refused("not_found")
@@ -440,7 +440,7 @@ def accept(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, findin
             )
         if finding["code"] == "reading":
             _confirm_reading(con, finding["invoice_id"])
-        log(con, ws["id"], user_id, "accepted", f"{finding['code']} #{finding['invoice_id']}")
+        log(con, ws["id"], user_id, "accepted", f"{finding['code']} {finding['number']}")
         recheck_after(con, ws, [finding["invoice_id"]])
 
 
@@ -458,7 +458,7 @@ def reopen(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, findin
         db.change(con, "findings", finding_id, status="open", decided_by=None, decided_at=None)
         if finding["code"] == "iban_changed":
             con.execute("DELETE FROM supplier_ibans WHERE supplier_id = ? AND iban = ?", (finding["supplier_id"], db.unpack(finding["facts"]).get("iban", "")))
-        log(con, ws["id"], user_id, "reopened", f"{finding['code']} #{finding['invoice_id']}")
+        log(con, ws["id"], user_id, "reopened", f"{finding['code']} {finding['number']}")
         recheck_after(con, ws, [finding["invoice_id"]])
 
 
@@ -497,7 +497,7 @@ def report(
         raise Refused("bad_amount")
     with db.write(con):
         finding_id = _add_finding(con, invoice_id, Finding(code, CHECK, position if line is not None else None, amount, facts), manual=True)
-        log(con, ws["id"], user_id, "reported", f"{code} #{invoice_id}")
+        log(con, ws["id"], user_id, "reported", f"{code} {row['number']}")
     return finding_id
 
 
@@ -508,7 +508,7 @@ def forget(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, findin
         raise Refused("already_decided")
     with db.write(con):
         con.execute("DELETE FROM findings WHERE id = ?", (finding_id,))
-        log(con, ws["id"], user_id, "report_removed", f"{finding['code']} #{finding['invoice_id']}")
+        log(con, ws["id"], user_id, "report_removed", f"{finding['code']} {finding['number']}")
 
 
 def correct(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, invoice_id: int, invoice: Invoice) -> None:

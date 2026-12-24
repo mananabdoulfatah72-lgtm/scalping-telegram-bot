@@ -57,7 +57,7 @@
       <td class="leaf-cell name">{% if actions and r.item_id %}<a href="{{ url_for('item', item_id=r.item_id) }}">{{ mark('name' in r.marks, l.description or l.sku or '–') }}</a>{% else %}{{ mark('name' in r.marks, l.description or l.sku or '–') }}{% endif %}{% if l.sku %} <span class="sku">{{ l.sku }}</span>{% endif %}</td>
       <td class="leaf-cell num qty">{{ mark('quantity' in r.marks, l.quantity | number) }}{% if l.unit | unit %} <span class="muted">{{ l.unit | unit }}</span>{% endif %}</td>
       <td class="leaf-cell num price">{{ mark('price' in r.marks, (r.listed if r.listed is not none and paper.discounts else r.price) | money(cur, true)) }}</td>
-      {% if paper.discounts %}<td class="leaf-cell num rate">{% if r.listed is not none and r.price is not none and r.listed %}{{ mark('discount' in r.marks, ((r.listed - r.price) / r.listed * 100) | percent) }}{% elif 'discount' in r.marks %}{{ mark(true, '0 %') }}{% endif %}</td>{% endif %}
+      {% if paper.discounts %}<td class="leaf-cell num rate">{% if r.listed is not none and r.price is not none and r.listed %}{{ mark('discount' in r.marks, ((r.listed - r.price) / r.listed * 100) | percent) }}{% elif 'discount' in r.marks %}{{ mark(true, ZERO | percent) }}{% endif %}</td>{% endif %}
       {% if paper.rates %}<td class="leaf-cell num rate">{{ mark('vat' in r.marks, l.vat_rate | percent if l.vat_rate is not none else '') }}</td>{% endif %}
       <td class="leaf-cell num net edge">{{ mark('net' in r.marks, l.net | money(cur)) }}</td>
       {% if paper.notes %}<td class="margin">{% for n in r.notes %}{{ margin_note(n) }}{% endfor %}</td>{% endif %}

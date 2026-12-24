@@ -30,9 +30,10 @@
 <form method="post" action="{{ url }}" class="inline"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>{{ token() }}{% for k, v in values.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button class="{{ class }}">{% if icon_name %}{{ icon(icon_name) }}{% endif %}{{ label }}</button></form>
 {% endmacro %}
 
-{% macro line_chart(c, label, flagged_label='') %}
-<div class="chart">
-  <svg viewBox="0 0 {{ c.width }} {{ c.height }}" role="img" aria-label="{{ label }}">
+{% macro line_chart(drawings, label, flagged_label='') %}
+{% for c in drawings %}
+<div class="chart {{ 'large' if loop.first else 'narrow' }}">
+  <svg viewBox="0 0 {{ c.width }} {{ c.height }}" role="group" aria-label="{{ label }}">
     {% for y, text in c.ticks %}<line class="grid" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ '%.1f' | format(y) }}" y2="{{ '%.1f' | format(y) }}"/><text x="{{ c.left - 10 }}" y="{{ '%.1f' | format(y + 4) }}" text-anchor="end">{{ text }}</text>{% endfor %}
     {% for x, text in c.days %}<text x="{{ '%.1f' | format(x) }}" y="{{ c.height - 8 }}">{{ text }}</text>{% endfor %}
     <path class="series" d="{{ c.path }}"/>
@@ -40,13 +41,14 @@
     <g class="point" data-value="{{ d.value }}" data-label="{{ d.label }}" data-detail="{{ d.detail }}">
       <line class="hair" x1="{{ '%.1f' | format(d.x) }}" x2="{{ '%.1f' | format(d.x) }}" y1="10" y2="{{ c.bottom }}"/>
       {% if d.link %}<a href="{{ d.link }}" aria-label="{{ d.label }}: {{ d.value }}">{% endif %}
-      <circle class="dot{{ ' flagged' if d.flagged }}" cx="{{ '%.1f' | format(d.x) }}" cy="{{ '%.1f' | format(d.y) }}" r="{{ 5 if c.dots | length < 40 else 3.5 }}"/><circle class="hit" cx="{{ '%.1f' | format(d.x) }}" cy="{{ '%.1f' | format(d.y) }}" r="14"/>
-      {% if d.link %}</a>{% endif %}
+      <circle class="dot{{ ' flagged' if d.flagged }}" cx="{{ '%.1f' | format(d.x) }}" cy="{{ '%.1f' | format(d.y) }}" r="{{ 5 if c.dots | length < 40 else 3.5 }}"/>
+      {% if d.link %}<circle class="hit" cx="{{ '%.1f' | format(d.x) }}" cy="{{ '%.1f' | format(d.y) }}" r="14"/></a>{% endif %}
     </g>
     {% endfor %}
   </svg>
-  {% if flagged_label and c.dots | selectattr('flagged') | list %}<p class="legend"><span><i></i>{{ t('Price paid') }}</span><span><i class="flagged"></i>{{ flagged_label }}</span></p>{% endif %}
 </div>
+{% endfor %}
+{% if flagged_label and drawings[0].dots | selectattr('flagged') | list %}<p class="legend"><span><i></i>{{ t('Price paid') }}</span><span><i class="flagged"></i>{{ flagged_label }}</span></p>{% endif %}
 {% endmacro %}
 
 {% macro demo_button(size='', label='') %}

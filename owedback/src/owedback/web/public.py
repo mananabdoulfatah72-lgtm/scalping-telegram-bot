@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from decimal import Decimal
 from functools import cache, wraps
 
 from flask import Flask, Response, abort, g, jsonify, make_response, redirect, render_template, request, url_for
@@ -16,7 +17,7 @@ from ..model import Invoice, ReadError
 from . import view
 from .base import COOKIE, back, con, config, ip, locale, safe_path, say
 
-PRICES = {"free": 0, "starter": 19, "pro": 49, "firm": 99}  # euros a month, before VAT
+PRICES = {"free": Decimal(0), "starter": Decimal(19), "pro": Decimal(49), "firm": Decimal(99)}  # euros a month, before VAT
 _PAGES: list[tuple[str, str]] = []
 
 

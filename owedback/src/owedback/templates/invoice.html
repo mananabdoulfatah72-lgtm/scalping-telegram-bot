@@ -9,6 +9,8 @@
   {% elif row.kind == 'credit' %}{% if row.dispute_id %}{{ t('This credit note answers') }} <a href="{{ url_for('dispute', dispute_id=row.dispute_id) }}">{{ t('dispute {code}', code='OWB-' ~ dispute_number) }}</a>.{% else %}{{ t('This credit note is not linked to a dispute. Open the dispute to link it.') }}{% endif %}
   {% elif claim_total > 0 %}<strong class="bad">{{ t('{amount} to claim', amount=claim_total | money(row.currency)) }}</strong>
   {% elif state == 'hold' %}{{ t('Do not pay before this is settled.') }}
+  {% elif state == 'disputed' %}{{ t('Claimed. The answer of the supplier is awaited.') }}
+  {% elif state == 'check' %}{{ t('Something here needs your eyes before you pay.') }}
   {% elif state == 'ok' %}{{ t('Nothing wrong was found on this invoice.') }}{% endif %}
   </p>
   {% if can('member') %}<div class="row">
@@ -37,11 +39,11 @@
   <details class="more panel pad"><summary>{{ t('More actions') }}</summary>
     <ul class="codes">
       {% if not frozen %}<li><a href="{{ url_for('correct_invoice', invoice_id=row.id) }}">{{ t('Correct what was read') }}</a></li>{% endif %}
-      {% if state == 'void' %}<li>{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='restore'), t('Count it again')) }}</li>{% elif not frozen %}<li>{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='aside'), t('Set aside')) }} <span class="muted">{{ t('(cancelled or received twice)') }}</span></li>{% endif %}
+      {% if state == 'void' %}<li>{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='restore'), t('Count it again')) }}</li>{% elif not frozen %}<li>{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='aside'), t('Set it aside')) }} <span class="muted">{{ t('(cancelled or received twice)') }}</span></li>{% endif %}
       {% if not frozen %}<li>{{ ui.act(url_for('invoice_action', invoice_id=row.id, action='delete'), t('Delete with its file'), confirm=t('Delete this file and every invoice in it? This cannot be undone.')) }}</li>{% endif %}
       {% if document %}<li><a href="{{ url_for('document_file', document_id=document.id, download=1) }}">{{ t('Download the original file') }}</a> <span class="muted">{{ document.filename }}</span></li>{% endif %}
     </ul></details>
 </div>
 {% endif %}
-{% if viewable %}<details class="more original"{% if row.reading == 'to_confirm' %} open{% endif %}><summary>{{ t('See the original page') }}</summary>{% if document.kind == 'pdf' %}<iframe src="{{ url_for('document_file', document_id=document.id) }}" title="{{ document.filename }}" loading="lazy"></iframe>{% else %}<img src="{{ url_for('document_file', document_id=document.id) }}" alt="{{ document.filename }}">{% endif %}</details>{% endif %}
+{% if viewable %}<details class="more original"{% if row.reading == 'to_confirm' %} open{% endif %}><summary>{{ t('See the original page') }}</summary>{% if document.kind == 'pdf' %}<iframe class="wide-only" src="{{ url_for('document_file', document_id=document.id) }}" title="{{ document.filename }}" loading="lazy"></iframe><p class="narrow-only"><a class="button plain" href="{{ url_for('document_file', document_id=document.id) }}" target="_blank" rel="noopener">{{ document.filename }}</a></p>{% else %}<img src="{{ url_for('document_file', document_id=document.id) }}" alt="{{ document.filename }}">{% endif %}</details>{% endif %}
 {% endblock %}

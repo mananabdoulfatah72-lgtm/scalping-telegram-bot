@@ -37,6 +37,12 @@ SOURCES = {
     "ubl": "UBL e-invoice", "cii": "CII e-invoice", "facturx": "Factur-X / ZUGFeRD", "fatturapa": "FatturaPA", "csv": "CSV file", "pdf": "PDF", "ai": "Read by AI", "typed": "Typed in",
 }
 LANGUAGE_NAMES = {"en": "English", "fr": "French", "de": "German", "nl": "Dutch", "es": "Spanish", "it": "Italian"}
+ROLES = {"owner": "Owner", "member": "Member", "viewer": "Viewer"}
+PLAN_NAMES = {"free": "Free", "starter": "Starter", "pro": "Pro", "firm": "Firm"}
+FIELDS = {
+    "name": "Name", "vat_ids": "Your VAT numbers", "signature": "Signature of the messages", "endpoint": "Your Peppol address", "country": "Country", "currency": "Main currency",
+    "payment": "About the payment, say", "follow_days": "Working days before a reminder", "tolerance": "When to raise an alert", "smallest": "When to raise an alert", "creep": "When to raise an alert",
+}
 # The cell each problem is about, so that the red pencil lands on it
 _CELL = {
     "price_over_agreed": "price", "price_up": "price", "price_creep": "price", "discount_lost": "discount", "price_quoted": "price", "pack_shrunk": "name", "unit_changed": "quantity",
@@ -184,11 +190,14 @@ class Chart:
         return "".join(parts)
 
 
-def chart(points: list[tuple[date, Decimal, dict]], show: object, width: int = 720, height: int = 220, steps: bool = False) -> Chart | None:
-    """Points are (day, value, {detail, flagged, link}). The scale starts near the lowest value and says so on its axis."""
-    if len(points) < 2:
-        return None
-    left, right, top, bottom = 64, width - 20, 16, height - 30
+def chart(points: list[tuple[date, Decimal, dict]], show: object, steps: bool = False) -> list[Chart]:
+    """The same drawing twice, for a wide screen and for a phone, so that its texts keep their size. Points are (day, value, {detail, flagged, link})."""
+    return [_draw(points, show, 980, 260, 9, steps), _draw(points, show, 350, 210, 4, steps)] if len(points) > 1 else []
+
+
+def _draw(points: list[tuple[date, Decimal, dict]], show: object, width: int, height: int, months: int, steps: bool) -> Chart:
+    """The scale starts near the lowest value and says so on its axis."""
+    left, right, top, bottom = 60, width - 12, 16, height - 30
     values = [float(v) for _, v, _ in points]
     low, high = min(values), max(values)
     ticks = _ticks(low, high)
@@ -206,7 +215,7 @@ def chart(points: list[tuple[date, Decimal, dict]], show: object, width: int = 7
     dots = [Dot(across(d), up(float(v)), show_day(d, where, True), show(v), more.get("detail", ""), bool(more.get("flagged")), more.get("link", "")) for d, v, more in points]  # type: ignore[operator]
     marks: list[tuple[float, str]] = []
     month = date(first.year, first.month, 1)
-    step = max(1, round(days / 30 / 6))
+    step = max(1, -(-days // (30 * months)))
     while month <= last:
         if month >= first:
             marks.append((across(month), show_day(month, where, True).split("\u00a0", 1)[1].rsplit("\u00a0", 1)[0]))
@@ -238,6 +247,17 @@ def number(value: object, least: int = 0, most: int = 3) -> str:
     return show_number(_decimal(value), locale(), least, most)
 
 
+def whole(value: int) -> str:
+    """A count, not an amount."""
+    return show_number(Decimal(value), locale(), 0, 0)
+
+
+def price(value: Decimal) -> str:
+    """The price of a plan: €19, not €19.00."""
+    text = show_money(value, "EUR", locale())
+    return text.replace(".00", "").replace(",00", "")
+
+
 def percent(value: object, signed: bool = False) -> str:
     return show_percent(_decimal(value), locale(), signed)
 
@@ -245,6 +265,25 @@ def percent(value: object, signed: bool = False) -> str:
 def _decimal(value: object) -> Decimal | None:
     """Database amounts are whole millionths."""
     return from_micros(value) if isinstance(value, int) else value  # type: ignore[return-value]
+
+
+def trace(row: sqlite3.Row) -> str:
+    """The detail of a line of the history, in words."""
+    detail = row["detail"] or ""
+    first, _, rest = detail.partition(" ")
+    if first in explain.TITLES:
+        return f"{say(explain.TITLES[first])}, {rest}" if rest else say(explain.TITLES[first])
+    if row["action"] in ("paid", "unpaid") and first.isdigit():
+        return count("{n} invoice", "{n} invoices", int(first))
+    if row["action"] == "settings_changed":
+        return ", ".join(dict.fromkeys(say(FIELDS[name]) for name in detail.split() if name in FIELDS))
+    if row["action"] == "plan_changed":
+        return say(PLAN_NAMES.get(first, first))
+    if row["action"] == "dispute_money":
+        return f"{first}, {show_money(Decimal(rest.split()[0]), rest.split()[1], locale())}"
+    if row["action"] in ("invited", "role_changed") and rest in ROLES:
+        return f"{first}, {say(ROLES[rest])}"
+    return detail
 
 
 def day(value: date | str | None, short: bool = True) -> str:
@@ -298,9 +337,9 @@ def other_language() -> tuple[str, str, str]:
 
 
 def register(app: Flask) -> None:
-    app.jinja_env.filters.update(money=money, number=number, percent=percent, day=day, unit=unit, since_days=since_days, spaced=explain.spaced)
+    app.jinja_env.filters.update(money=money, number=number, whole=whole, price=price, percent=percent, day=day, trace=trace, unit=unit, since_days=since_days, spaced=explain.spaced)
     app.jinja_env.globals.update(
-        t=say, rich=rich, count=count, asset=asset, can=can, STATES=STATES, DISPUTES=DISPUTES, READING=READING, SOURCES=SOURCES, LANGUAGES=LANGUAGES, LANGUAGE_NAMES=LANGUAGE_NAMES,
+        t=say, rich=rich, count=count, asset=asset, can=can, STATES=STATES, DISPUTES=DISPUTES, READING=READING, SOURCES=SOURCES, LANGUAGES=LANGUAGES, LANGUAGE_NAMES=LANGUAGE_NAMES, ROLES=ROLES, PLAN_NAMES=PLAN_NAMES,
         LOCALES=LOCALES, plan_of=plan_of, titles=explain.TITLES, ZERO=ZERO, companies=companies, other_language=other_language, today=today, months_back=months_back,
     )
 

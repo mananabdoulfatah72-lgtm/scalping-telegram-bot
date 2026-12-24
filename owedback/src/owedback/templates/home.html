@@ -21,7 +21,7 @@
 <div>
   {% if holds %}
   <section class="block"><header><h2>{{ t('Do not pay yet') }}</h2>{% if states.hold > holds | length %}<a href="{{ url_for('invoices', state='hold') }}">{{ t('All {n}', n=states.hold) }}</a>{% endif %}</header>
-    <ul class="panel list">{% for r in holds %}<li><a class="who" href="{{ url_for('invoice', invoice_id=r.id) }}">{{ r.supplier }}, {{ r.number }}</a><span class="why"><span class="state hold">{{ reasons(r) }}</span></span><span class="value">{{ r.gross_total | money(r.currency) }}<small>{{ r.issue_date | day }}</small></span></li>{% endfor %}</ul></section>
+    <ul class="panel list">{% for r in holds %}<li><a class="who" href="{{ url_for('invoice', invoice_id=r.id) }}">{{ r.supplier }}, <span class="nowrap">{{ r.number }}</span></a><span class="why"><span class="state hold">{{ reasons(r) }}</span></span><span class="value">{{ r.gross_total | money(r.currency) }}<small>{{ r.issue_date | day }}</small></span></li>{% endfor %}</ul></section>
   {% endif %}
   {% if due or drafts %}
   <section class="block"><header><h2>{{ t('To send today') }}</h2></header>
@@ -32,7 +32,7 @@
   {% endif %}
   {% if checks %}
   <section class="block"><header><h2>{{ t('To check') }}</h2>{% if states.check > checks | length %}<a href="{{ url_for('invoices', state='check') }}">{{ t('All {n}', n=states.check) }}</a>{% endif %}</header>
-    <ul class="panel list">{% for r in checks %}<li><a class="who" href="{{ url_for('invoice', invoice_id=r.id) }}">{{ r.supplier }}, {{ r.number }}</a><span class="why">{{ reasons(r) }}</span><span class="value">{% if r.at_stake %}<strong class="bad">{{ r.at_stake | money(r.currency) }}</strong>{% endif %}<small>{{ r.issue_date | day }}</small></span></li>{% endfor %}</ul></section>
+    <ul class="panel list">{% for r in checks %}<li><a class="who" href="{{ url_for('invoice', invoice_id=r.id) }}">{{ r.supplier }}, <span class="nowrap">{{ r.number }}</span></a><span class="why">{{ reasons(r) }}</span><span class="value">{% if r.at_stake %}<strong class="bad">{{ r.at_stake | money(r.currency) }}</strong>{% endif %}<small>{{ r.issue_date | day }}</small></span></li>{% endfor %}</ul></section>
   {% endif %}
   {% if failed %}
   <section class="block"><header><h2>{{ t('Files that could not be read') }}</h2></header>

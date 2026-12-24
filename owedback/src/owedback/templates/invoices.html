@@ -15,9 +15,9 @@
   <thead><tr><th>{{ t('Supplier') }}</th><th>{{ t('Number') }}</th><th>{{ t('Date') }}</th><th>{{ t('State') }}</th><th class="num">{{ t('To claim') }}</th><th class="num">{{ t('Total with VAT') }}</th></tr></thead>
   <tbody>{% for r in rows %}<tr>
     <td><a class="main-link" href="{{ url_for('invoice', invoice_id=r.id) }}">{{ r.supplier or t('Unknown supplier') }}</a>{% if r.codes %}<span class="why">{{ reasons(r) }}</span>{% endif %}</td>
-    <td>{{ r.number }}{% if r.kind == 'credit' %} <span class="muted small">{{ t('Credit note') | lower }}</span>{% endif %}</td><td class="nowrap">{{ r.issue_date | day }}</td>
+    <td class="nowrap">{{ r.number }}{% if r.kind == 'credit' %} <span class="muted small">{{ t('Credit note') | lower }}</span>{% endif %}</td><td class="nowrap">{{ r.issue_date | day }}</td>
     <td>{% if r.kind == 'credit' and r.state == 'ok' %}<span class="state {{ 'recovered' if r.dispute_id else 'ok' }}">{{ t('Linked to a dispute') if r.dispute_id else t('Not linked') }}</span>{% else %}{{ ui.state(r.state, r.paid_at) }}{% endif %}</td>
-    <td class="num">{% if r.at_stake and r.state != 'void' %}<strong class="bad">{{ r.at_stake | money(r.currency) }}</strong>{% endif %}</td><td class="num">{% if r.kind == 'credit' %}−{% endif %}{{ r.gross_total | money(r.currency) }}</td>
+    <td class="num{% if not r.at_stake or r.state == 'void' %} off{% endif %}" data-label="{{ t('To claim') }}">{% if r.at_stake and r.state != 'void' %}<strong class="bad">{{ r.at_stake | money(r.currency) }}</strong>{% endif %}</td><td class="num key">{% if r.kind == 'credit' %}−{% endif %}{{ r.gross_total | money(r.currency) }}</td>
   </tr>{% endfor %}</tbody>
 </table>
 {% else %}<p class="nothing">{{ t('No invoice here.') }}</p>{% endif %}

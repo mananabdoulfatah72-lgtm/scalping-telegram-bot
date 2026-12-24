@@ -216,7 +216,7 @@ def invite(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int, email: str, r
         db.add(
             con, "invitations", workspace_id=ws["id"], email=email, role=role, token_hash=digest(token), invited_by=user_id, created_at=now(), expires_at=later(days=7)
         )
-        log(con, ws["id"], user_id, "invited", f"{email} ({role})")
+        log(con, ws["id"], user_id, "invited", f"{email} {role}")
     return token
 
 
@@ -321,7 +321,7 @@ def settings(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int, **fields: o
         fields["vat_ids"] = " ".join(dict.fromkeys(t for part in re.split(r"[,;\n]", str(fields["vat_ids"])) if len(t := tax_id(part)) >= 6))[:300]
     with db.write(con):
         db.change(con, "workspaces", ws["id"], **fields)
-        log(con, ws["id"], user_id, "settings_changed", ", ".join(k for k, v in fields.items() if ws[k] != v))
+        log(con, ws["id"], user_id, "settings_changed", " ".join(k for k, v in fields.items() if ws[k] != v))
 
 
 def delete_company(con: sqlite3.Connection, ws_id: int, root: Path) -> None:

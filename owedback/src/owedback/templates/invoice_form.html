@@ -1,11 +1,10 @@
 {% extends 'app.html' %}
 {% block title %}{{ t('Correct what was read') if row else t('Type an invoice in') }} · {{ ws.name }}{% endblock %}
 {% block main %}
-{% set lines = form.lines if form.lines is defined and form.lines is not none and form.getlist is not defined else none %}
 <div class="title"><div><h1>{{ t('Correct what was read') if row else t('Type an invoice in') }}</h1><p class="soft">{{ t('Leave the amount of a line empty to have it calculated. The checks run again when you save.') }}</p></div></div>
 {% if errors %}<p class="flash error" role="alert">{{ t('Some fields need a correction: {fields}.', fields=errors | join(', ')) }}</p>{% endif %}
 <div class="{{ 'beside' if document and document.kind in ('pdf', 'picture') }}">
-{% if document and document.kind in ('pdf', 'picture') %}<div class="page">{% if document.kind == 'pdf' %}<iframe src="{{ url_for('document_file', document_id=document.id) }}" title="{{ document.filename }}"></iframe>{% else %}<img src="{{ url_for('document_file', document_id=document.id) }}" alt="{{ document.filename }}">{% endif %}</div>{% endif %}
+{% if document and document.kind in ('pdf', 'picture') %}<div class="page">{% if document.kind == 'pdf' %}<iframe class="wide-only" src="{{ url_for('document_file', document_id=document.id) }}" title="{{ document.filename }}" loading="lazy"></iframe><p class="narrow-only"><a class="button plain" href="{{ url_for('document_file', document_id=document.id) }}" target="_blank" rel="noopener">{{ t('See the original page') }}</a></p>{% else %}<img src="{{ url_for('document_file', document_id=document.id) }}" alt="{{ document.filename }}">{% endif %}</div>{% endif %}
 <form method="post" class="panel pad">{{ ui.token() }}{% if document and not row %}<input type="hidden" name="document" value="{{ document.id }}">{% endif %}
   <div class="fields">
     <div class="field"><label for="supplier">{{ t('Supplier') }}</label><input id="supplier" name="supplier" value="{{ form.supplier }}" required maxlength="120"></div>
@@ -17,11 +16,12 @@
   </div>
   <h3>{{ t('Lines') }}</h3>
   <div class="scroll"><table class="lines-edit" data-lines>
-    <thead><tr><th>{{ t('Description') }}</th><th>{{ t('Item code') }}</th><th>{{ t('Quantity') }}</th><th>{{ t('Unit') }}</th><th>{{ t('Unit price') }}</th><th>{{ t('Discount %') }}</th><th>{{ t('Amount') }}</th></tr></thead>
+    <thead><tr><th>{{ t('Description') }}</th><th>{{ t('Item code') }}</th><th>{{ t('Quantity') }}</th><th>{{ t('Unit') }}</th><th>{{ t('Unit price') }}</th><th>{{ t('Discount %') }}</th><th>{{ t('Amount') }}</th><th></th></tr></thead>
     <tbody>
-    {% if form.getlist is defined %}{% set shown = [] %}{% for k in range(form.getlist('line_name') | length) %}{% set _ = shown.append([form.getlist('line_name')[k], form.getlist('line_sku')[k], form.getlist('line_quantity')[k], form.getlist('line_unit')[k], form.getlist('line_price')[k], form.getlist('line_discount')[k], form.getlist('line_net')[k]]) %}{% endfor %}{% else %}{% set shown = form.lines %}{% endif %}
-    {% for cells in shown + [['', '', '', '', '', '', '']] * blanks %}<tr>
-      {% for name in ('name', 'sku', 'quantity', 'unit', 'price', 'discount', 'net') %}<td class="{{ 'n' if name in ('quantity', 'price', 'discount', 'net') }}"><input name="line_{{ name }}" value="{{ cells[loop.index0] }}" aria-label="{{ t({'name': 'Description', 'sku': 'Item code', 'quantity': 'Quantity', 'unit': 'Unit', 'price': 'Unit price', 'discount': 'Discount %', 'net': 'Amount'}[name]) }}"{% if name in ('quantity', 'price', 'discount', 'net') %} inputmode="decimal"{% endif %}></td>{% endfor %}
+    {% set names = [('name', t('Description')), ('sku', t('Item code')), ('quantity', t('Quantity')), ('unit', t('Unit')), ('price', t('Unit price')), ('discount', t('Discount %')), ('net', t('Amount'))] %}
+    {% for cells in form.lines + [[''] * 7] * blanks %}<tr>
+      {% for name, label in names %}<td class="{{ name }}"><input name="line_{{ name }}" value="{{ cells[loop.index0] }}" aria-label="{{ label }}" placeholder="{{ label }}"{% if name in ('quantity', 'price', 'discount', 'net') %} inputmode="decimal"{% endif %}></td>{% endfor %}
+      <td><button type="button" class="link js-only" data-remove-line aria-label="{{ t('Remove this line') }}">{{ ui.icon('close') }}</button></td>
     </tr>{% endfor %}
     </tbody>
   </table></div>

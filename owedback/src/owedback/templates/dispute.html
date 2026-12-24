@@ -22,12 +22,13 @@
     <button class="button plain no-js">{{ t('Change') }}</button>
   </form>
   <form method="post" action="{{ url_for('dispute_action', dispute_id=row.id, action='sent') }}" data-letter>{{ ui.token() }}<input type="hidden" name="language" value="{{ language }}">
-    <div class="field"><label for="subject">{{ t('Subject') }}</label><input id="subject" class="subject" value="{{ message.subject }}" lang="{{ language }}" data-subject></div>
+    <div class="field"><label for="subject">{{ t('Subject') }}</label><div class="copy-once"><input id="subject" class="subject" value="{{ message.subject }}" lang="{{ language }}" data-subject><button type="button" class="button plain js-only" data-copy="{{ t('Copied') }}" data-from="subject">{{ t('Copy') }}</button></div></div>
     <div class="field"><label for="text">{{ t('Message') }}</label><textarea id="text" name="text" lang="{{ language }}" data-body>{{ message.body }}</textarea></div>
     <div class="row">
       <a class="button" href="{{ mailto }}" data-mailto="{{ row.email }}">{{ ui.icon('mail') }}{{ t('Open in my e-mail') }}</a>
-      <button type="button" class="button plain js-only" data-copy="{{ t('Copied') }}">{{ ui.icon('copy') }}{{ t('Copy') }}</button>
+      <button type="button" class="button plain js-only" data-copy="{{ t('Copied') }}" data-from="text">{{ ui.icon('copy') }}{{ t('Copy the message') }}</button>
     </div>
+    <p class="flash" role="status" data-long hidden>{{ t('This message is too long to be passed to your e-mail program: it was copied, paste it there.') }}</p>
     <hr>
     <div class="row"><strong>{{ t('Once it has left your mailbox:') }}</strong><label class="sr" for="day">{{ t('Sent on') }}</label><input id="day" name="day" type="date" value="{{ today() }}" max="{{ today() }}" class="day"><button class="button">{{ ui.icon('check') }}{{ t('I sent it') }}</button></div>
   </form>
