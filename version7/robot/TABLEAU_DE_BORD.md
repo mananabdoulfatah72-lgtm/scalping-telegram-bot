@@ -1,6 +1,6 @@
 # Robot version 7 : tableau de bord (argent virtuel)
 
-Mis a jour le **2026-12-21**. Compte virtuel de 50 000 $ demarre le 2026-09-28. Aucun argent reel n'est engage.
+Mis a jour le **2026-12-23**. Compte virtuel de 50 000 $ demarre le 2026-09-28. Aucun argent reel n'est engage.
 
 Regle : chaque fin de mois, les 5 actions technologie au meilleur rendement de 6 mois a 1 mois, 10 % du compte chacune, 50 % non investis.
 
@@ -8,9 +8,9 @@ Historique : backtest sans interets sur les liquidites (comme ce compte) : 2021-
 
 | Mesure | Valeur |
 |---|---|
-| Solde virtuel | **41,096 $** |
-| Gain depuis le depart | -8,904 $ (-17.8%) |
-| Baisse depuis le plus haut | -19.4% |
+| Solde virtuel | **41,002 $** |
+| Gain depuis le depart | -8,998 $ (-18.0%) |
+| Baisse depuis le plus haut | -19.6% |
 | Dernier reequilibrage | 2026-11-30 |
 | Challenge virtuel (CFD actions, phase 1 : +10 % / -10 %, sans frais de financement) | PERDU le 2026-11-02 |
 
@@ -18,12 +18,12 @@ Historique : backtest sans interets sur les liquidites (comme ce compte) : 2021-
 
 | Action | Montant | Part du compte |
 |---|---|---|
-| AMD | 4,945 $ | 12.0% |
-| AAPL | 4,047 $ | 9.8% |
-| MSFT | 3,944 $ | 9.6% |
-| ACN | 3,844 $ | 9.4% |
-| CRM | 3,372 $ | 8.2% |
-| Non investi | 20,945 $ | 51.0% |
+| AMD | 4,775 $ | 11.6% |
+| AAPL | 4,052 $ | 9.9% |
+| MSFT | 3,957 $ | 9.7% |
+| ACN | 3,935 $ | 9.6% |
+| CRM | 3,338 $ | 8.1% |
+| Non investi | 20,945 $ | 51.1% |
 
 ## Derniers ordres (2026-11-30, a la cloture, avant 16 $ de frais)
 
@@ -41,6 +41,8 @@ Historique : backtest sans interets sur les liquidites (comme ce compte) : 2021-
 
 | Date | Resultat du jour | Solde |
 |---|---|---|
+| 2026-12-23 | +122 $ | 41,002 $ |
+| 2026-12-22 | -217 $ | 40,880 $ |
 | 2026-12-21 | -81 $ | 41,096 $ |
 | 2026-12-18 | +383 $ | 41,177 $ |
 | 2026-12-17 | +629 $ | 40,794 $ |
@@ -49,7 +51,5 @@ Historique : backtest sans interets sur les liquidites (comme ce compte) : 2021-
 | 2026-12-14 | -376 $ | 40,235 $ |
 | 2026-12-11 | -47 $ | 40,611 $ |
 | 2026-12-10 | -746 $ | 40,657 $ |
-| 2026-12-09 | -331 $ | 41,403 $ |
-| 2026-12-08 | +255 $ | 41,734 $ |
 
 </details>
