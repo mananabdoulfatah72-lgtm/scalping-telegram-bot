@@ -8,11 +8,10 @@ from datetime import date
 from decimal import Decimal
 
 from . import codes, db
-from .books import NOT_TWICE, STATE_SQL
+from .books import CLAIM_SQL, NOT_TWICE, STATE_SQL
 from .dates import months_back, parse, today
 from .money import ZERO, from_micros
 
-_CLAIMABLE = ", ".join(f"'{c}'" for c in codes.CLAIMABLE)
 _CONTESTED = ", ".join(f"'{c}'" for c in (*codes.PRICE, "new_charge"))
 
 
@@ -37,8 +36,7 @@ def sums(con: sqlite3.Connection, ws: sqlite3.Row) -> list[Sums]:
             setattr(entry, field_name, getattr(entry, field_name) + from_micros(row["total"] or 0))
 
     put(
-        "to_claim", f"SELECT i.currency, SUM(f.amount) AS total FROM findings f JOIN invoices i ON i.id = f.invoice_id WHERE i.workspace_id = ? AND i.void = 0 AND f.status = 'open' "
-        f"AND f.level != 'info' AND f.code IN ({_CLAIMABLE}) GROUP BY i.currency", ws["id"],
+        "to_claim", f"SELECT i.currency, SUM(f.amount) AS total FROM findings f JOIN invoices i ON i.id = f.invoice_id WHERE i.workspace_id = ? AND {CLAIM_SQL} GROUP BY i.currency", ws["id"],
     )
     running = "SELECT currency, SUM(MAX(0, claimed - recovered)) AS total FROM disputes WHERE workspace_id = ? AND status IN {} GROUP BY currency"
     put("to_claim", running.format("('draft')"), ws["id"])
@@ -88,7 +86,7 @@ def invoices(
     total = db.value(con, f"SELECT COUNT(*) FROM invoices i JOIN suppliers s ON s.id = i.supplier_id WHERE {clause}", *values)
     sort = "i.due_date IS NULL, i.due_date, i.id" if order == "due" else "i.created_at DESC, i.id DESC" if order == "arrival" else "i.issue_date IS NULL, i.issue_date DESC, i.id DESC"
     rows = db.every(
-        con, f"SELECT i.*, s.name AS supplier, {STATE_SQL} AS state, (SELECT SUM(f.amount) FROM findings f WHERE f.invoice_id = i.id AND f.status IN ('open', 'disputed') AND f.level != 'info') AS at_stake, "
+        con, f"SELECT i.*, s.name AS supplier, {STATE_SQL} AS state, (SELECT SUM(f.amount) FROM findings f WHERE f.invoice_id = i.id AND (f.status = 'disputed' OR {CLAIM_SQL})) AS at_stake, "
         f"(SELECT GROUP_CONCAT(f.code) FROM findings f WHERE f.invoice_id = i.id AND f.status IN ('open', 'disputed') AND f.level != 'info') AS codes "
         f"FROM invoices i JOIN suppliers s ON s.id = i.supplier_id WHERE {clause} ORDER BY {sort} LIMIT ? OFFSET ?", *values, limit, start,
     )
@@ -225,7 +223,7 @@ def suppliers(con: sqlite3.Connection, ws: sqlite3.Row, search: str = "") -> lis
         f"(SELECT SUM(CASE WHEN i.kind = 'credit' THEN -COALESCE(i.net_total, 0) ELSE COALESCE(i.net_total, 0) END) FROM invoices i WHERE i.supplier_id = s.id AND i.void = 0 AND {NOT_TWICE} AND i.issue_date >= ? AND i.currency = ?) AS spent, "
         "(SELECT COUNT(*) FROM disputes d WHERE d.supplier_id = s.id AND d.status IN ('draft', 'waiting', 'promised')) AS running, "
         "(SELECT SUM(d.recovered) FROM disputes d WHERE d.supplier_id = s.id AND d.currency = ?) AS recovered, "
-        f"(SELECT SUM(f.amount) FROM findings f JOIN invoices i ON i.id = f.invoice_id WHERE i.supplier_id = s.id AND i.void = 0 AND i.currency = ? AND f.status = 'open' AND f.level != 'info' AND f.code IN ({_CLAIMABLE})) AS to_claim "
+        f"(SELECT SUM(f.amount) FROM findings f JOIN invoices i ON i.id = f.invoice_id WHERE i.supplier_id = s.id AND i.currency = ? AND {CLAIM_SQL}) AS to_claim "
         "FROM suppliers s WHERE s.workspace_id = ? AND s.name LIKE ? ORDER BY spent DESC, s.name COLLATE NOCASE",
         since.isoformat(), ws["currency"], ws["currency"], ws["currency"], ws["id"], f"%{search}%",
     )

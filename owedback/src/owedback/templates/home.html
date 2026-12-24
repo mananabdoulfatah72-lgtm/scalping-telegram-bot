@@ -46,7 +46,7 @@
 </div>
 <aside>
   <section class="block"><header><h2>{{ t('Costliest rises') }}</h2>{% if rises %}<a href="{{ url_for('prices') }}">{{ t('All prices') }}</a>{% endif %}</header>
-    {% if rises %}<ul class="panel list">{% for h in rises %}<li><a class="who" href="{{ url_for('item', item_id=h.item_id) }}">{{ h.name }}</a><span class="why">{{ h.first | money(h.currency, true) }} → {{ h.last | money(h.currency, true) }}</span><span class="value"><strong>{{ h.change | percent(true) }}</strong><small>{{ h.supplier }}</small></span></li>{% endfor %}</ul>
+    {% if rises %}<ul class="panel list">{% for h in rises %}<li><a class="who" href="{{ url_for('item', item_id=h.item_id) }}">{{ h.name }}</a><span class="why nowrap">{{ h.first | money(h.currency, true) }} → {{ h.last | money(h.currency, true) }}</span><span class="value"><strong>{{ h.change | percent(true) }}</strong><small>{{ h.supplier }}</small></span></li>{% endfor %}</ul>
     <p class="small muted">{{ t('Over twelve months, by what they cost on the quantities you bought.') }}</p>
     {% else %}<div class="panel nothing">{{ t('No price has risen on the items you bought more than once.') }}</div>{% endif %}
   </section>

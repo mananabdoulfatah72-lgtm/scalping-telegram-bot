@@ -178,7 +178,8 @@ def _compare(invoices: list[Invoice], pages: list[str], own: tuple[str, ...]) ->
     if len(invoices) != 1 or invoices[0].gross_total is None:
         return
     printed = read_text(pages, own)
-    if printed.reading == VERIFIED and printed.gross_total is not None and abs(abs(printed.gross_total) - abs(invoices[0].gross_total)) > Decimal("0.02"):
+    proven = all(doubt.startswith("line_math") for doubt in printed.doubts)  # the totals are, even when a line is not
+    if proven and printed.gross_total is not None and abs(abs(printed.gross_total) - abs(invoices[0].gross_total)) > Decimal("0.02"):
         invoices[0].printed_total = abs(printed.gross_total)
 
 
@@ -188,11 +189,9 @@ def _complete(invoice: Invoice, pages: list[str], own: tuple[str, ...]) -> Invoi
     invoice.lines = printed.lines
     total = sum((line.net or ZERO for line in invoice.lines), ZERO)
     known = invoice.lines_total if invoice.lines_total is not None else invoice.net_total
-    if invoice.lines and known is not None and abs(total - known) <= Decimal("0.02"):
-        invoice.reading = VERIFIED
-    else:
-        invoice.reading = TO_CONFIRM
-        invoice.doubts = ["no_lines" if not invoice.lines else "sum_mismatch"]
+    summed = bool(invoice.lines) and known is not None and abs(total - known) <= Decimal("0.02")
+    invoice.doubts = ([] if summed else ["sum_mismatch" if invoice.lines else "no_lines"]) + [d for d in printed.doubts if d.startswith("line_math")]
+    invoice.reading = TO_CONFIRM if invoice.doubts else VERIFIED
     return invoice
 
 
@@ -204,11 +203,14 @@ def read_text(pages: list[str], own: tuple[str, ...] = ()) -> Invoice:
     rows = [Row(line.rstrip(), _numbers(line, mark), k) for k, page in enumerate(pages) for line in page.splitlines() if line.strip()]
     credit = bool(_CREDIT.search("\n".join(row.text for row in rows[:25])))
     invoice = Invoice(kind="credit" if credit else "invoice", currency=currency, source="pdf")
-    used = _lines(rows, invoice, mark)
+    used, guessed = _lines(rows, invoice, mark)
     _totals(rows, used, invoice)
     if invoice.kind == "credit":
         _positive(invoice)
     _header(rows, whole, invoice, own, min(used, default=len(rows)))
+    if guessed:
+        invoice.reading = TO_CONFIRM
+        invoice.doubts += [f"line_math:{position}" for position in guessed[:5]]
     return invoice
 
 
@@ -299,7 +301,8 @@ def _is_words(cell: str) -> bool:
     return len(re.findall(r"[^\W\d_]", cell)) >= 2
 
 
-def _lines(rows: list[Row], invoice: Invoice, mark: str | None) -> set[int]:
+def _lines(rows: list[Row], invoice: Invoice, mark: str | None) -> tuple[set[int], list[int]]:
+    """The rows used, and the positions of the lines a person must look at."""
     coin = digits(invoice.currency)
     found: dict[int, Hit] = {}
     weak: dict[int, Hit] = {}
@@ -314,15 +317,16 @@ def _lines(rows: list[Row], invoice: Invoice, mark: str | None) -> set[int]:
     for k, hit in weak.items():
         if any(abs(hit[2].end - other[2].end) <= 5 for other in found.values()):
             found[k] = hit
-    if found:
-        _aligned(rows, found, coin)
-    used = set(found)
+    unsure = _aligned(rows, found, coin) if found else set()
+    used, guessed = set(found), []
     for k in sorted(found):
         quantity, price, amount, discount, base = found[k]
         line = _line(rows, k, len(invoice.lines) + 1, quantity, price, amount, discount, used)
         line.price_base = Decimal(base)
         invoice.lines.append(line)
-    return used
+        if k in unsure:
+            guessed.append(line.position)
+    return used, guessed
 
 
 def _described(rows: list[Row], k: int) -> bool:
@@ -331,16 +335,21 @@ def _described(rows: list[Row], k: int) -> bool:
     )
 
 
-def _aligned(rows: list[Row], found: dict[int, Hit], coin: int) -> None:
-    """Rows built like the others whose multiplication is wrong: the supplier's own mistake, kept as printed."""
+def _aligned(rows: list[Row], found: dict[int, Hit], coin: int) -> set[int]:
+    """Rows built like the others whose multiplication is wrong: the supplier's own mistake, kept as printed.
+
+    One other row is not enough to know the columns (in "1  taxi  3.90  1  3.90" the first 1 may be a line number): such rows are returned,
+    and a person looks at them before the supplier is accused.
+    """
     shapes: Counter[tuple[int, int, int, int]] = Counter()
     for k, (quantity, price, amount, _, _) in found.items():
         values = [n for n in rows[k].numbers if not n.percent]
         if quantity in values and price in values and amount in values:
             shapes[len(values), values.index(quantity), values.index(price), values.index(amount)] += 1
     if not shapes:
-        return
-    known = {shape[0]: shape[1:] for shape, _ in reversed(shapes.most_common())}
+        return set()
+    known = {shape[0]: (shape[1:], times) for shape, times in reversed(shapes.most_common())}
+    unsure = set()
     last = max(found)
     for k in range(min(found), min(last + 14, len(rows))):
         row = rows[k]
@@ -351,10 +360,13 @@ def _aligned(rows: list[Row], found: dict[int, Hit], coin: int) -> None:
             continue
         if k in found or len(values) not in known or not any(_is_words(t) for _, t in _cells(row.text)):
             continue
-        a, b, c = known[len(values)]
+        (a, b, c), times = known[len(values)]
         quantity, price, amount = values[a], values[b], values[c]
         if amount.places == coin and price.places >= coin and quantity.value and price.value:
             found[k] = (quantity, price, amount, ZERO, 1)
+            if times < 2:
+                unsure.add(k)
+    return unsure
 
 
 def _line(rows: list[Row], k: int, position: int, quantity: Number, price: Number, amount: Number, discount: Decimal, used: set[int]) -> Line:

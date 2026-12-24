@@ -12,7 +12,7 @@
     {% if n.status == 'open' and can('member') %}
       {% if n.code == 'reading' %}<a href="{{ url_for('correct_invoice', invoice_id=row.id) }}">{{ t('Correct') }}</a>{{ ui.act(url_for('decide', finding_id=n.id, action='accept'), t('The numbers are right')) }}{% if can_ask_ai %}{{ ui.act(url_for('ask_ai', document_id=document.id), t('Let the AI read it')) }}{% endif %}
       {% else %}
-        {% if n.claim %}<a href="{{ url_for('new_dispute', supplier=row.supplier_id, finding=n.id) }}">{{ t('Claim') }}</a>{% endif %}
+        {% if n.claim and row.reading != 'to_confirm' %}<a href="{{ url_for('new_dispute', supplier=row.supplier_id, finding=n.id) }}">{{ t('Claim') }}</a>{% endif %}
         {% if n.manual %}{{ ui.act(url_for('decide', finding_id=n.id, action='forget'), t('Remove')) }}
         {% elif n.code == 'iban_changed' %}{{ ui.act(url_for('decide', finding_id=n.id, action='accept'), t('I called, the account is right'), confirm=t('Did you call the supplier on a number you already knew? This account becomes the trusted one.')) }}
         {% elif n.level != 'info' %}{{ ui.act(url_for('decide', finding_id=n.id, action='accept'), t('Accept')) }}{% endif %}

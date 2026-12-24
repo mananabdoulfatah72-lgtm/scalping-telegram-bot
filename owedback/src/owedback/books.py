@@ -821,6 +821,10 @@ def watch(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, item_id
 # An invoice received twice counts once: neither its prices nor its amounts are used
 NOT_TWICE = "NOT EXISTS (SELECT 1 FROM findings twice WHERE twice.invoice_id = i.id AND twice.code = 'duplicate_number' AND twice.status != 'accepted')"
 STATES = ("hold", "check", "disputed", "ok")
+# what can be asked back: never on the strength of numbers nobody proved or confirmed
+CLAIM_SQL = (
+    f"i.void = 0 AND i.reading != '{TO_CONFIRM}' AND f.status = 'open' AND f.level != 'info' AND f.code IN (" + ", ".join(f"'{code}'" for code in codes.CLAIMABLE) + ")"
+)
 STATE_SQL = f"""CASE WHEN i.void = 1 THEN 'void'
  WHEN EXISTS (SELECT 1 FROM findings f WHERE f.invoice_id = i.id AND f.status = 'open' AND f.level = '{HOLD}') THEN 'hold'
  WHEN EXISTS (SELECT 1 FROM findings f WHERE f.invoice_id = i.id AND f.status = 'open' AND f.level = '{CHECK}') THEN 'check'

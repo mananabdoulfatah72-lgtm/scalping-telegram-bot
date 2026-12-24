@@ -1,6 +1,125 @@
 # Owedback
 
-Owedback reads supplier invoices, checks every line against what was paid before, explains what is wrong, prepares the message to
-the supplier and follows each dispute until the credit note arrives.
+**Supplier invoices, checked and chased.** Owedback reads the invoices a small business receives, compares every line with what it paid
+before, shows what is wrong, writes the message to the supplier and follows it until the credit note arrives.
 
-**State: under construction.** The engine is written (reading, checks, codes, messages). The web application is being built.
+![An invoice with two errors underlined in red, and the amount to claim](docs/invoice.webp)
+
+The companies in the pictures do not exist. The program computed the figures from the sample invoices of its demonstration.
+
+## En français : l'essayer sur son ordinateur
+
+Il faut [uv](https://docs.astral.sh/uv/getting-started/installation/) (déjà installé si vous utilisez un autre outil de ce dépôt), puis, dans ce dossier :
+
+```bash
+uv run owedback demo
+```
+
+Le navigateur s'ouvre sur une entreprise fictive. Rien n'est gardé : tout est effacé à l'arrêt (`Ctrl+C`). Le journal des décisions est dans [JOURNAL.md](JOURNAL.md).
+
+## Try it
+
+```bash
+uv run owedback demo
+```
+
+The browser opens on a sample company with temporary data. To keep your data on this computer:
+
+```bash
+uv run owedback serve
+```
+
+Then open http://127.0.0.1:8080 and create your account. Everything stays in the folder `data`.
+
+## What it does
+
+| Step | What happens |
+|---|---|
+| **Read** | Electronic invoices (Peppol and EN 16931 UBL, CII, Factur-X, ZUGFeRD, XRechnung, FatturaPA) are read exactly. A printed PDF is accepted only when its own sums prove the reading; otherwise a person confirms it beside the page. CSV exports of accounting software are read too, and an invoice can be typed. |
+| **Check** | Price above the agreed or last price, small rises that add up over a year, missing discount, smaller pack at the same price, new charges, wrong multiplication, total or VAT, invoice or delivery billed twice, new bank account, shorter time to pay, another company's invoice. |
+| **Claim** | A message in the supplier's language (English, French, German, Spanish, Italian, Dutch), with the invoice, the line and the previous price. A person sends it from their own mailbox: the application never writes to a supplier by itself. |
+| **Chase** | A reminder after a few working days, promises, refunds, credit notes linked to the invoice they correct, and the money really recovered. The official codes for a disputed e-invoice are prepared (Peppol Invoice Response, French status 207). |
+
+![A dispute: the reminder is ready, the next steps are on the right](docs/dispute.webp)
+
+Several people of a company can share the work (owner, member, read only). The Pro and Firm plans also add and read invoices through an API, described on the page `/developers`.
+
+## What was measured, and what was not
+
+- 109 public sample PDFs were read without their attached data: 85 were proven by their own sums, 24 were left to a person. The total was right in all 85.
+- 73 public e-invoice samples were read; the 3 refused are the ones that are not valid invoices.
+- Scans and photos: the whole path was tested with a **simulated** AI server. The quality of real readings was **not** measured yet.
+- Payments: tested with a simulated Stripe server, never with a real card.
+- No real company has used it yet.
+
+## Put it online
+
+You need a small server with [Docker](https://docs.docker.com/engine/install/) and a domain name that points to it.
+
+1. Copy the settings and fill them. The operator's name and address are shown on the legal pages.
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Start. The HTTPS certificate is obtained and renewed by itself.
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. Open the address and create your account. For a private service, then write `OWEDBACK_SIGNUP=closed` in `.env` and run the same command again: invitations still work.
+
+### Settings
+
+| Variable | What it does | Without it |
+|---|---|---|
+| `DOMAIN` | Address of the site, for `compose.yaml` | Required online |
+| `OWEDBACK_URL`, `OWEDBACK_PROXIES` | Public address, and number of servers in front of the application. Set by `compose.yaml` | This computer only |
+| `OWEDBACK_OPERATOR`, `OWEDBACK_OPERATOR_DETAILS`, `OWEDBACK_CONTACT`, `OWEDBACK_HOST_DETAILS` | Who runs the service and where, on the legal pages | A warning on these pages |
+| `OWEDBACK_SIGNUP` | `open` or `closed` | `open` |
+| `OWEDBACK_DATA`, `OWEDBACK_SECRET` | Folder of the data, and key that signs short messages | `data`, and a random key kept in that folder |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Daily summary, forgotten passwords, invitations | No e-mail; the owner copies the invitation link |
+| `ANTHROPIC_API_KEY`, `OWEDBACK_AI_MODEL` | Reading of scans and photos. The model is your choice in [Anthropic's list](https://platform.claude.com/docs/en/about-claude/models/overview) | Scans are kept and typed by hand |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_FIRM` | Subscriptions | No payment button is shown |
+
+**Stripe.** Create one monthly price per plan, and a webhook to `https://your-domain/stripe/events` with `checkout.session.completed`, `customer.subscription.updated` and
+`customer.subscription.deleted`. Card numbers never reach this server.
+
+**Scans.** The page goes to Anthropic, which bills you for each one. Each plan has a number of pages per month, and a company can switch it off. A PDF with text is sent only
+when a person asks for it. Outside Docker, install this part with `uv sync --extra ai`.
+
+### Save and restore
+
+```bash
+docker compose exec app owedback backup
+```
+
+```bash
+docker compose cp app:/data ./copy
+```
+
+The first command makes a clean copy of the database while it runs, the second takes everything out of the container: database, original files, key. Do both every night, and
+keep the copy on another machine. To restore, put the files back in the volume with the application stopped.
+
+### Commands
+
+`owedback serve`, `demo`, `backup`, `password <e-mail>` (gives a person a new password), `plan <e-mail> <plan>` (gives a plan without a payment), `remind` (today's e-mails now).
+
+## Security
+
+Passwords are kept as scrypt digests; sessions, invitations and API keys only as fingerprints. Every query is limited to the company of the person, and a test walks through all
+pages to prove it. Received files are read in a separate process with limits on time and memory, XML entities are refused, and pages run no script or style from elsewhere.
+Actions leave a trace. A company can download everything or delete everything.
+
+## For developers
+
+```bash
+uv run pytest
+```
+
+Python 3.13 or later, Flask, SQLite. `readers/` turns a file into an invoice, `checks.py` compares it with the past, `books.py` keeps it, `disputes.py` follows the claims,
+`web/` shows it. English is written in the code and French in `i18n_fr.py`. Amounts are whole millionths, never floating-point numbers.
+
+Sample invoices in `tests/samples` come from the [ZUGFeRD corpus](https://github.com/ZUGFeRD/corpus) (Apache 2.0). The fonts are under the SIL Open Font License. No licence is
+granted on the rest: all rights reserved.

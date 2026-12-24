@@ -98,7 +98,7 @@ def _result(ws: sqlite3.Row, name: str, got: books.Received) -> dict:
     for invoice_id in got.invoice_ids:
         row = books.invoice_row(con(), ws, invoice_id)
         found = db.every(con(), "SELECT code, amount FROM findings WHERE invoice_id = ? AND status = 'open' AND level != 'info'", invoice_id)
-        claim = sum((f["amount"] or 0 for f in found if codes.PROBLEMS[f["code"]].claim), 0)
+        claim = sum((f["amount"] or 0 for f in found if codes.PROBLEMS[f["code"]].claim), 0) if row["reading"] != TO_CONFIRM else 0
         result["invoices"].append({
             "id": invoice_id, "url": url_for("invoice", invoice_id=invoice_id), "supplier": row["supplier"] or say("Unknown supplier"), "number": row["number"],
             "total": view.money(row["gross_total"], row["currency"]), "problems": [explain.title(f["code"], locale()) for f in found], "claim": view.money(claim, row["currency"]) if claim else "",
@@ -157,7 +157,7 @@ def invoice(ws: sqlite3.Row, invoice_id: int) -> object:
     items = {r["position"]: r["item_id"] for r in db.every(con(), "SELECT position, item_id FROM lines WHERE invoice_id = ? AND item_id IS NOT NULL", invoice_id)}
     notes = view.notes_from(findings, full, running)
     document = db.one(con(), "SELECT * FROM documents WHERE id = ?", row["document_id"]) if row["document_id"] else None
-    open_claims = [n for n in notes if n.status == "open" and n.claim]
+    open_claims = [n for n in notes if n.status == "open" and n.claim and row["reading"] != TO_CONFIRM]
     return render_template(
         "invoice.html", row=row, invoice=full, paper=view.paper(full, notes, items), document=document, state=db.value(con(), f"SELECT {books.STATE_SQL} FROM invoices i WHERE i.id = ?", invoice_id),
         claims=open_claims, claim_total=sum((n.amount or ZERO for n in open_claims), ZERO), manual=codes.MANUAL, viewable=document is not None and document["kind"] in ("pdf", "picture"),

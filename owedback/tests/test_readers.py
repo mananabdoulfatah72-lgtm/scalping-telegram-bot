@@ -69,6 +69,18 @@ def test_a_page_whose_sums_are_wrong_is_never_called_proven() -> None:
         assert invoice.reading == TO_CONFIRM and invoice.doubts
 
 
+def test_a_line_that_does_not_multiply_is_shown_to_a_person_unless_two_others_prove_the_columns() -> None:
+    def page(*lines: str) -> list[str]:
+        return ["Taxi Mitte GmbH\nInvoice no. TX-471102   Date 2026-10-30\n Pos  Description        Price     Qty      Amount\n" + "\n".join(lines)]
+
+    ends = "Net total                          {}\nVAT 7 %                            {}\nTotal EUR                          {}"
+    one = pdf_reader.read_text(page(" 1   Base fare           3.90     1 pcs     3.90", " 2   City ride           2.00     6 pcs    13.00", ends.format("16.90", "1.18", "18.08")))
+    assert (one.reading, one.doubts, one.gross_total) == (TO_CONFIRM, ["line_math:2"], D("18.08"))  # the first column is a line number, not a quantity
+    rows = [" 1   Base fare           3.90     2 pcs     7.80", " 2   Night fare          5.00     3 pcs    15.00", " 3   City ride           2.00     6 pcs    13.00"]
+    two = pdf_reader.read_text(page(*rows, ends.format("35.80", "2.51", "38.31")))
+    assert (two.reading, two.doubts) == (VERIFIED, []) and (two.lines[2].quantity, two.lines[2].unit_price, two.lines[2].net) == (6, 2, 13)
+
+
 @pytest.mark.parametrize(
     ("data", "name", "code"),
     [

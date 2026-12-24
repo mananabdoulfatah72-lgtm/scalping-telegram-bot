@@ -11,10 +11,10 @@ from datetime import date
 from decimal import Decimal
 
 from . import codes, db, letters
-from .books import Refused, invoice_row, log, recheck_after
+from .books import CLAIM_SQL, Refused, invoice_row, log, recheck_after
 from .dates import now, parse, today, working_days
 from .matching import reference
-from .model import load
+from .model import TO_CONFIRM, load
 from .money import ZERO, from_micros, micros
 
 OPEN = ("draft", "waiting", "promised")
@@ -38,11 +38,10 @@ def code_of(row: sqlite3.Row) -> str:
 
 def claimable(con: sqlite3.Connection, ws: sqlite3.Row, supplier_id: int) -> list[sqlite3.Row]:
     """Open problems of this supplier that can be written to them."""
-    marks = ", ".join(f"'{c}'" for c in codes.CLAIMABLE)
     return db.every(
         con, f"SELECT f.*, i.number, i.issue_date, i.currency, i.kind, l.description FROM findings f JOIN invoices i ON i.id = f.invoice_id "
-        f"LEFT JOIN lines l ON l.invoice_id = f.invoice_id AND l.position = f.position WHERE i.workspace_id = ? AND i.supplier_id = ? AND i.void = 0 "
-        f"AND f.status = 'open' AND f.level != 'info' AND f.code IN ({marks}) ORDER BY i.issue_date DESC, i.id DESC, f.position", ws["id"], supplier_id,
+        f"LEFT JOIN lines l ON l.invoice_id = f.invoice_id AND l.position = f.position WHERE i.workspace_id = ? AND i.supplier_id = ? "
+        f"AND {CLAIM_SQL} ORDER BY i.issue_date DESC, i.id DESC, f.position", ws["id"], supplier_id,
     )
 
 
@@ -52,12 +51,14 @@ def open_dispute(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, 
         raise Refused("choose_problem")
     marks = ", ".join("?" * len(finding_ids))
     rows = db.every(
-        con, f"SELECT f.*, i.supplier_id, i.currency FROM findings f JOIN invoices i ON i.id = f.invoice_id WHERE f.id IN ({marks}) AND i.workspace_id = ?", *finding_ids, ws["id"]
+        con, f"SELECT f.*, i.supplier_id, i.currency, i.reading FROM findings f JOIN invoices i ON i.id = f.invoice_id WHERE f.id IN ({marks}) AND i.workspace_id = ?", *finding_ids, ws["id"]
     )
     if len(rows) != len(set(finding_ids)):
         raise Refused("not_found")
     if any(r["status"] != "open" or not codes.PROBLEMS[r["code"]].claim for r in rows):
         raise Refused("already_decided")
+    if any(r["reading"] == TO_CONFIRM for r in rows):
+        raise Refused("confirm_first")
     if len({(r["supplier_id"], r["currency"]) for r in rows}) != 1:
         raise Refused("one_supplier")
     supplier = db.one(con, "SELECT * FROM suppliers WHERE id = ?", rows[0]["supplier_id"])

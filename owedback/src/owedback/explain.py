@@ -217,6 +217,7 @@ REFUSED = {
     "ai_too_long": "The AI reads {most} pages at most, and this file has more. Split it, or type the invoice in.",
     "not_found": "This was not found. It may have been deleted.",
     "already_decided": "This was already decided. The page is now up to date.",
+    "confirm_first": "Confirm the numbers of this invoice first: nothing is claimed on a reading nobody checked.",
     "unknown_problem": "Choose a problem in the list.",
     "choose_line": "Choose the line of the invoice.",
     "bad_quantity": "The quantity must be between 0 and {most}.",

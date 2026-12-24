@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal as D
 
 import pytest
 
-from owedback import books, db, disputes, stats
+from owedback import books, db, disputes, samples, stats
 from owedback.books import Refused
 from owedback.dates import today
 
@@ -31,6 +32,23 @@ def send(shop, dispute_id):
     text = disputes.message(shop.con, shop.ws, row(shop, dispute_id)).body
     disputes.mark_sent(shop.con, shop.ws, shop.user_id, dispute_id, text)
     return text
+
+
+def test_nothing_is_claimed_on_a_reading_nobody_checked(shop):
+    before, after = samples.pair("en")
+    shop.receive(samples.pdf(before), "old.pdf")
+    (doubtful,) = shop.receive(samples.pdf(replace(after, printed_total=after.totals[2] + 1)), "new.pdf").invoice_ids  # a total that does not add up
+    found = shop.findings(doubtful)
+    assert found["price_up"]["amount"] and "reading" in found
+    supplier = books.invoice_row(shop.con, shop.ws, doubtful)["supplier_id"]
+    asked = lambda: (len(disputes.claimable(shop.con, shop.ws, supplier)), stats.sums(shop.con, shop.ws)[0].to_claim, stats.suppliers(shop.con, shop.ws)[0]["to_claim"])  # noqa: E731
+    assert asked() == (0, 0, None)
+    with pytest.raises(Refused, match="confirm_first"):
+        disputes.open_dispute(shop.con, shop.ws, shop.user_id, [found["price_up"]["id"]])
+    books.accept(shop.con, shop.ws, shop.user_id, found["reading"]["id"])  # somebody compared with the page
+    count, total, same = asked()
+    assert count >= 2 and total > 18 and same == total * 1_000_000
+    assert disputes.open_dispute(shop.con, shop.ws, shop.user_id, [shop.findings(doubtful)["price_up"]["id"]])
 
 
 def test_claim_then_reminders(shop, claim):
