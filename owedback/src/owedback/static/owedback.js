@@ -26,6 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
   tables();
   lines();
   report();
+  answers();
   countries();
   // « owedback demo » and links to /?demo open the demonstration at once; going back must not open it again
   if (new URLSearchParams(location.search).has("demo")) {
@@ -429,6 +430,31 @@ function countries() {
     for (const option of options) option.textContent = names.of(option.value);
     options.sort((a, b) => a.textContent.localeCompare(b.textContent)).forEach((option) => list.append(option));
   }
+}
+
+/** What the owner of a business says of a problem, kept as soon as it is said. */
+function answers() {
+  const form = one("[data-answers]");
+  if (!form) return;
+  form.addEventListener("change", async (event) => {
+    const place = event.target.closest("fieldset");
+    const data = new FormData();
+    data.append("csrf", form.elements.csrf.value);
+    data.append(event.target.name, event.target.value);
+    let result = null;
+    try {
+      const answer = await fetch(location.pathname, { method: "POST", body: data, headers: { Accept: "application/json" } });
+      if (answer.ok) result = await answer.json();
+    } catch {
+      // the program was closed: the sentence says so
+    }
+    one(".bad", place)?.remove();
+    if (result) one("[data-left]").textContent = result.text;
+    else {
+      event.target.checked = false;
+      place.append(make("p", { class: "bad" }, form.dataset.lost));
+    }
+  });
 }
 
 /** Only the fields the chosen problem needs. */

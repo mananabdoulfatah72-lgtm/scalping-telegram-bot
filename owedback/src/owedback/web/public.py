@@ -15,7 +15,7 @@ from ..dates import parse, today, working_days
 from ..i18n import LOCALES, best
 from ..model import Invoice, ReadError
 from . import view
-from .base import COOKIE, back, con, config, ip, locale, safe_path, say
+from .base import back, con, config, ip, keep_session, locale, safe_path, say
 
 PRICES = {"free": Decimal(0), "starter": Decimal(19), "pro": Decimal(49), "firm": Decimal(99)}  # euros a month, before VAT
 _PAGES: list[tuple[str, str]] = []
@@ -163,12 +163,8 @@ def start_demo() -> Response:
     user_id, ws_id = demo.create(con(), config().files, lang if lang in LOCALES else locale())
     token = accounts.open_session(con(), user_id, ws_id, "demo", hours=demo.HOURS)
     answer = redirect(url_for("home"), 303)
-    _set_cookie(answer, token, demo.HOURS * 3600)
+    keep_session(answer, token, demo.HOURS * 3600)
     return answer
-
-
-def _set_cookie(answer: Response, token: str, seconds: int) -> None:
-    answer.set_cookie(COOKIE, token, max_age=seconds, httponly=True, samesite="Lax", secure=config().https, path="/")
 
 
 def change_language(code: str) -> Response:

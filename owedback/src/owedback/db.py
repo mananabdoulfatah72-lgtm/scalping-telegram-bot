@@ -110,6 +110,8 @@ MIGRATIONS = [
     "ALTER TABLE workspaces ADD COLUMN ai INTEGER NOT NULL DEFAULT 1; ALTER TABLE documents ADD COLUMN tries INTEGER NOT NULL DEFAULT 0",
     # who reads a scan that waits: this computer (here) or the AI (ai). Before this column, only the AI did
     "ALTER TABLE documents ADD COLUMN step TEXT NOT NULL DEFAULT 'ai'",
+    # what the owner of a business says of a problem during a trial with real invoices (see trial.py)
+    "ALTER TABLE findings ADD COLUMN verdict TEXT NOT NULL DEFAULT ''",
 ]
 
 

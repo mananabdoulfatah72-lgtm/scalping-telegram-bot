@@ -1,2 +1,2 @@
 <div class="title"><h1>{{ t('Settings') }}</h1></div>
-<nav class="tabs" aria-label="{{ t('Settings') }}">{% for name, label in [('company', 'Company'), ('account', 'My account'), ('team', 'Team'), ('access', 'Access'), ('plan', 'Plan'), ('data', 'Data')] %}<a href="{{ url_for(name) }}"{% if tab == name %} aria-current="page"{% endif %}>{{ t(label) }}</a>{% endfor %}</nav>
+<nav class="tabs" aria-label="{{ t('Settings') }}">{% for name, label in [('company', 'Company'), ('account', 'My account'), ('team', 'Team'), ('access', 'Access'), ('plan', 'Plan'), ('data', 'Data')] if name == 'company' or not config.trial %}<a href="{{ url_for(name) }}"{% if tab == name %} aria-current="page"{% endif %}>{{ t(label) }}</a>{% endfor %}</nav>

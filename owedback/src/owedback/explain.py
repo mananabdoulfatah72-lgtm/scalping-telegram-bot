@@ -89,6 +89,7 @@ DOUBTS = {
     "totals_not_found": "The printed totals were not found.",
     "prices_include_vat": "The prices on this page include VAT.",
     "no_supplier": "The name of the supplier was not found.",
+    "corrected_supplier": "The name of the supplier was hard to read. It comes from a correction made on another invoice.",
     "no_number": "The invoice number was not found.",
     "no_date": "The invoice date was not found.",
     "line_without_amount": "A line has no amount.",
@@ -266,6 +267,9 @@ REFUSED = {
     "demo_only": "Not in the demonstration. Create your own account for this.",
     "confirm_name": "Write the exact name of the company to confirm.",
     "confirm_email": "Write your e-mail address to confirm.",
+    "no_agreement": "Ask for the written agreement of the business first.",
+    "no_answer": "Choose the kind of business and what its owner answered.",
+    "file_in_use": "{file} is open in another program. Close it, then try again: nothing was erased.",
 }
 ACTIONS = {
     "company_created": "Company created", "settings_changed": "Settings changed", "invited": "Invitation created", "joined": "Joined the team", "role_changed": "Role changed",

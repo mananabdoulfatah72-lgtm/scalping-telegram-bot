@@ -10,6 +10,7 @@ from decimal import Decimal
 from . import codes, db
 from .books import CLAIM_SQL, NOT_TWICE, STATE_SQL
 from .dates import months_back, parse, today
+from .model import TO_CONFIRM
 from .money import ZERO, from_micros
 
 _CONTESTED = ", ".join(f"'{c}'" for c in (*codes.PRICE, "new_charge"))
@@ -145,7 +146,7 @@ class History:
 
 
 def histories(con: sqlite3.Connection, ws_id: int, supplier_id: int | None = None, item_id: int | None = None, since: date | None = None, minimum: int = 1) -> list[History]:
-    where, values = ["i.workspace_id = ?", "i.kind = 'invoice'", "i.void = 0", "l.price > 0", "l.quantity > 0", "i.issue_date IS NOT NULL", NOT_TWICE], [ws_id]
+    where, values = ["i.workspace_id = ?", "i.kind = 'invoice'", "i.void = 0", f"i.reading != '{TO_CONFIRM}'", "l.price > 0", "l.quantity > 0", "i.issue_date IS NOT NULL", NOT_TWICE], [ws_id]
     if supplier_id:
         where.append("i.supplier_id = ?")
         values.append(supplier_id)
@@ -230,7 +231,7 @@ def suppliers(con: sqlite3.Connection, ws: sqlite3.Row, search: str = "") -> lis
     return [{**dict(r), "index": index(by_supplier.get(r["id"], []), ws["currency"])} for r in rows]
 
 
-def rises(con: sqlite3.Connection, ws: sqlite3.Row, months: int = 12) -> list[History]:
-    """Items bought at least twice, the costliest change first."""
-    some = [h for h in histories(con, ws["id"], since=months_back(today(), months), minimum=2) if h.change]
+def rises(con: sqlite3.Connection, ws: sqlite3.Row, months: int | None = 12) -> list[History]:
+    """Items bought at least twice, the costliest change first. None: since the first invoice."""
+    some = [h for h in histories(con, ws["id"], since=months_back(today(), months) if months else None, minimum=2) if h.change]
     return sorted(some, key=lambda h: h.yearly, reverse=True)

@@ -300,6 +300,17 @@ def test_secure_cookie_behind_https(tmp_path: object) -> None:
 # --- the whole story, in the pages ------------------------------------------------------------------------------------------
 
 
+def test_a_pile_of_photos_is_confirmed_page_after_page(camille: Visitor) -> None:
+    from test_books import photo
+
+    piles = [photo(camille.shop, f"{letter}-1", "2026-10-05", name=name) for letter, name in (("A", "Moulin Bleu"), ("B", "Cave du Midi"), ("C", "Verger des Pins"))]
+    yes = lambda invoice: camille.post(f"/app/problems/{camille.shop.findings(invoice)['reading']['id']}/accept", follow=False).headers["Location"]  # noqa: E731
+    assert yes(piles[0]) == f"/app/invoices/{piles[1]}" and "2 invoices left to confirm: here is the first one." in camille.get(f"/app/invoices/{piles[1]}").text
+    assert yes(piles[1]) == f"/app/invoices/{piles[2]}" and "1 invoice left to confirm: here it is." in camille.get(f"/app/invoices/{piles[2]}").text
+    assert yes(piles[2]) == "/app/invoices" and "left to confirm" not in camille.get("/app/invoices").text
+
+
+
 def test_from_the_invoice_to_the_credit_note(camille: Visitor) -> None:
     camille.post("/app/invoices", files=file(A))
     page = camille.post("/app/invoices", files=file(B))

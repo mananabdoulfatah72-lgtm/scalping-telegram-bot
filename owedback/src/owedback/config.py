@@ -17,6 +17,7 @@ class Config:
     secret: str = field(default="", repr=False)
     signup: bool = True
     proxies: int = 0
+    trial: str = field(default="", repr=False)  # the key of the link that opens a trial with real invoices on this computer; empty everywhere else
     # who runs this service: shown on the legal pages, required before opening it to the public
     operator: str = ""
     operator_details: str = ""
@@ -64,9 +65,13 @@ class Config:
         return bool(self.stripe_key and self.stripe_webhook and self.stripe_prices)
 
 
+def folder_of(data: Path | None = None) -> Path:
+    return Path(data or os.environ.get("OWEDBACK_DATA", "data")).resolve()
+
+
 def from_environment(data: Path | None = None, **more: object) -> Config:
     env = os.environ.get
-    data = Path(data or env("OWEDBACK_DATA", "data")).resolve()
+    data = folder_of(data)
     values: dict[str, object] = {
         "url": env("OWEDBACK_URL", "http://127.0.0.1:8080").rstrip("/"), "secret": env("OWEDBACK_SECRET", ""), "signup": env("OWEDBACK_SIGNUP", "open") != "closed",
         "proxies": int(env("OWEDBACK_PROXIES", "0")), "scanner": env("OWEDBACK_SCANS", "on") != "off" and folder() is not None, "operator": env("OWEDBACK_OPERATOR", ""), "operator_details": env("OWEDBACK_OPERATOR_DETAILS", ""),

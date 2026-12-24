@@ -1,10 +1,12 @@
-"""Commands: serve, demo, backup, password, remind, plan."""
+"""Commands: serve, demo, trial, backup, password, remind, plan."""
 
 from __future__ import annotations
 
 import argparse
 import getpass
+import locale
 import logging
+import secrets
 import sqlite3
 import sys
 import tempfile
@@ -15,8 +17,9 @@ from pathlib import Path
 
 from . import __version__, accounts, db, jobs, scans
 from .books import PLANS, Refused
-from .config import Config, from_environment
+from .config import Config, folder_of, from_environment
 from .dates import now, today
+from .i18n import translate
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -29,7 +32,11 @@ def main(arguments: list[str] | None = None) -> int:
     for command in (serve, demo):
         command.add_argument("--host", default="127.0.0.1", help="address to listen on (0.0.0.0 inside a container)")
         command.add_argument("--port", type=int, default=8080)
-    demo.add_argument("--no-browser", action="store_true")
+    trial = commands.add_parser("trial", help="check the real invoices of a business on this computer, then erase them")
+    trial.add_argument("--port", type=int, default=8080)
+    trial.set_defaults(host="127.0.0.1")  # nobody else can connect
+    for command in (demo, trial):
+        command.add_argument("--no-browser", action="store_true")
     backup = commands.add_parser("backup", help="copy the database while it runs")
     backup.add_argument("target", type=Path, nargs="?", help="file to write (default: data/backups/owedback-DATE.db)")
     password = commands.add_parser("password", help="give a person a new password")
@@ -41,7 +48,7 @@ def main(arguments: list[str] | None = None) -> int:
     options = parser.parse_args(arguments)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     try:
-        return {"serve": _serve, "demo": _demo, "backup": _backup, "password": _password, "plan": _plan, "remind": _remind}[options.command](options)
+        return {"serve": _serve, "demo": _demo, "trial": _trial, "backup": _backup, "password": _password, "plan": _plan, "remind": _remind}[options.command](options)
     except KeyboardInterrupt:
         print()
         return 0
@@ -60,6 +67,19 @@ def _demo(options: argparse.Namespace) -> int:
         return _listen(options, config)
 
 
+def _trial(options: argparse.Namespace) -> int:
+    """Real invoices wait in a folder of this computer until the trial is finished on its page. Nothing leaves: no AI, no e-mail, no payment."""
+    folder, key = folder_of(options.data) / "trial", secrets.token_urlsafe(24)
+    config = from_environment(folder, url=f"http://{options.host}:{options.port}", trial=key, signup=False, proxies=0, smtp_host="", anthropic_key="", stripe_key="")
+    link, language = f"{config.url}/trial/{key}", "fr" if (locale.getlocale()[0] or "").lower().startswith("fr") else "en"
+    if not options.no_browser:
+        threading.Timer(1.2, webbrowser.open, (link,)).start()
+    print(f"\n  {translate('Trial with real invoices', language)}: {link}")
+    print(f"  {translate('They stay in {folder}, on this computer only, until you finish the trial on its page.', language, folder=folder)}")
+    print(f"  {translate('To stop: Ctrl+C. The same command goes on where you left.', language)}\n")
+    return _listen(options, config)
+
+
 def _listen(options: argparse.Namespace, config: Config) -> int:
     from waitress import serve
 
@@ -73,7 +93,7 @@ def _listen(options: argparse.Namespace, config: Config) -> int:
     if config.anthropic_key and not config.ai:
         print("ANTHROPIC_API_KEY is set without OWEDBACK_AI_MODEL: the AI will not be asked.", file=sys.stderr)
     if not (config.scanner or config.ai):
-        print("Scans and photos are kept but not read. To read them on this computer (70 MB to download, free): uv run --extra scans owedback serve", file=sys.stderr)
+        print(f"Scans and photos are kept but not read. To read them on this computer (70 MB to download, free): uv run --extra scans owedback {options.command}", file=sys.stderr)
     scans.start(config)
     try:
         # behind another server, its headers say who the visitor is and that the connection is safe: without this they are removed

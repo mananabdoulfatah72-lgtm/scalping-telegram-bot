@@ -72,12 +72,16 @@ def test_password_and_plan(data: Path, capsys: pytest.CaptureFixture[str], monke
     assert run(data, "remind") == 0 and "not configured" in capsys.readouterr().out
 
 
+def free_port() -> int:
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        return free.getsockname()[1]
+
+
 @contextmanager
 def served(folder: Path, **settings: str) -> Iterator[int]:
     """The real program, on a free port."""
-    with socket.socket() as free:
-        free.bind(("127.0.0.1", 0))
-        port = free.getsockname()[1]
+    port = free_port()
     server = subprocess.Popen(
         [sys.executable, "-m", "owedback", "--data", str(folder), "serve", "--port", str(port)], env=os.environ | settings, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     )

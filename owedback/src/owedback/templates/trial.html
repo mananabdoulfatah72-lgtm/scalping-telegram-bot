@@ -1,0 +1,26 @@
+{% extends 'app.html' %}
+{% block title %}{{ t('Trials') }} · Owedback{% endblock %}
+{% block main %}
+<div class="title"><div><h1>{{ t('Trials with real businesses') }}</h1><p class="soft">{{ t('Real invoices, checked on this computer, then erased. Nothing is sent anywhere.') }}</p></div></div>
+<section class="block">
+<p class="words"><strong>{{ count('{n} trial done out of {all}', '{n} trials done out of {all}', lines | length, all=trial.TRIALS) }}</strong>, {{ count('{n} conclusive trial', '{n} conclusive trials', good) }}.</p>
+<p class="soft">{{ t('Rule set before the first one: fewer than {few} conclusive trials out of {all}, and the project stops. A trial is conclusive when the owner recognises a mistake that Owedback found, or says yes to paying. A yes is not a sale yet.', few=trial.ENOUGH, all=trial.TRIALS) }}</p>
+{% if lines | length >= trial.TRIALS %}<p class="flash{{ ' error' if good < trial.ENOUGH }}">{% if good < trial.ENOUGH %}{{ t('The rule says to stop here.') }}{% else %}{{ t('The rule says to go on.') }}{% endif %}</p>{% endif %}
+{% if lines %}<div class="panel scroll"><table class="data"><thead><tr><th>{{ t('Date') }}</th><th>{{ t('Business') }}</th><th class="num">{{ t('Invoices') }}</th><th class="num">{{ t('Mistakes') }}</th><th class="num">{{ t('Not noticed') }}</th><th class="num">{{ t('False alarms') }}</th><th>{{ t('Would pay') }}</th></tr></thead>
+<tbody>{% for x in lines %}<tr><td class="nowrap">{{ x.day | day }}</td><td>{{ t(trial.BUSINESSES.get(x.business, 'Other')) }}</td><td class="num">{{ x.invoices }}<span class="why">{{ t('{n} read without help', n=x.invoices_alone) }}</span></td><td class="num">{{ x.real }}<span class="why">{{ money_of(x.amount_real, x.currency) }}</span></td><td class="num">{{ x.news }}<span class="why">{{ money_of(x.amount_news, x.currency) }}</span></td><td class="num">{{ x.false }}</td><td class="nowrap">{{ t(trial.PAYS.get(x.pays, 'Does not know')) }}{% if x.price %}<span class="why">{{ t('{amount} a month', amount=money_of(x.price, x.currency)) }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% if pictures[0] %}<p class="soft">{{ t('Scans and photos read without help: {alone} of {all}.', alone=pictures[1], all=pictures[0]) }}</p>{% endif %}
+<p class="small muted">{{ t('These lines are in {file}. They hold no name.', file=book) }}</p>{% endif %}
+</section>
+{% if ws.name %}
+<section class="panel pad"><h2>{{ t('In progress: {company}', company=ws.name) }}</h2><div class="row"><a class="button" href="{{ url_for('home') }}">{{ t('Go on') }}</a><a class="button plain" href="{{ url_for('summary') }}">{{ t('Summary') }}</a></div></section>
+{% else %}
+<form method="post" class="panel pad short">{{ ui.token() }}<h2>{{ t('New trial') }}</h2>
+  <div class="field"><label for="name">{{ t('Name of the business, as on its invoices') }}</label><input id="name" name="name" required maxlength="120" autocomplete="off" autofocus></div>
+  <div class="field"><label for="vat_ids">{{ t('Its VAT number, if you know it') }}</label><input id="vat_ids" name="vat_ids" maxlength="60" autocomplete="off"><p class="hint">{{ t('It helps to tell the business from its suppliers.') }}</p></div>
+  {% include '_company_fields.html' %}
+  <div class="field"><label class="check"><input type="checkbox" name="agreed" value="1" required><span>{{ t('The owner agreed in writing that I read these invoices.') }}</span></label></div>
+  <button class="button">{{ t('Start the trial') }}</button>
+  <p class="small muted">{{ t('Everything goes into {folder}, on this computer, until you erase it.', folder=folder) }}</p>
+</form>
+{% endif %}
+{% endblock %}

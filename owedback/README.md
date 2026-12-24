@@ -17,6 +17,20 @@ uv run owedback demo
 
 Le navigateur s'ouvre sur une entreprise fictive. Rien n'est gardé : tout est effacé à l'arrêt (`Ctrl+C`). Le journal des décisions est dans [JOURNAL.md](JOURNAL.md).
 
+**Essayer avec les vraies factures d'un commerce**, avec l'accord écrit de son responsable :
+
+```bash
+uv run --extra scans owedback trial
+```
+
+1. Écrivez le nom du commerce, puis déposez ses factures : fichiers, scans ou photos.
+2. Confirmez les pages que l'ordinateur n'a pas pu prouver, puis ouvrez le bilan.
+3. Parcourez le bilan avec le commerçant. Pour chaque problème, il répond : erreur, je le savais, je ne l'avais pas vu, ou fausse alerte.
+4. Terminez l'essai. Les factures sont effacées d'Owedback. Il reste une ligne sans aucun nom dans `data/trials.csv`.
+
+Tout se passe sur cet ordinateur, rien n'est envoyé ailleurs. Vous pouvez arrêter avec `Ctrl+C` et reprendre plus tard avec la même commande. La première fois, elle télécharge
+environ 70 Mo pour lire les photos.
+
 ## Try it
 
 ```bash
@@ -37,6 +51,16 @@ To read scans and photos too, install the reader once. It weighs about 70 MB, an
 uv run --extra scans owedback serve
 ```
 
+### Try it with the real invoices of a business
+
+```bash
+uv run --extra scans owedback trial
+```
+
+For somebody who wants to know what Owedback finds before it is online. The invoices are read on this computer, the page sums up what was found, and the owner says of each problem
+whether it is a mistake, something already known, a surprise or a false alarm. At the end the invoices, the files and the names are erased, and one line of counts and amounts stays
+in `data/trials.csv`. The program only answers on this computer, through a link that changes each time.
+
 ## What it does
 
 | Step | What happens |
@@ -45,6 +69,8 @@ uv run --extra scans owedback serve
 | **Check** | Price above the agreed or last price, small rises that add up over a year, missing discount, smaller pack at the same price, new charges, wrong multiplication, total or VAT, invoice or delivery billed twice, new bank account, shorter time to pay, another company's invoice. |
 | **Claim** | A message in the supplier's language (English, French, German, Spanish, Italian, Dutch), with the invoice, the line and the previous price. A person sends it from their own mailbox: the application never writes to a supplier by itself. |
 | **Chase** | A reminder after a few working days, promises, refunds, credit notes linked to the invoice they correct, and the money really recovered. The official codes for a disputed e-invoice are prepared (Peppol Invoice Response, French status 207). |
+
+A page to print sums up the last twelve months: the mistakes the invoices prove by themselves, the changes only the owner can judge, what rose the most, and what was not counted.
 
 ![A dispute: the reminder is ready, the next steps are on the right](docs/dispute.webp)
 
@@ -118,7 +144,7 @@ keep the copy on another machine. To restore, put the files back in the volume w
 
 ### Commands
 
-`owedback serve`, `demo`, `backup`, `password <e-mail>` (gives a person a new password), `plan <e-mail> <plan>` (gives a plan without a payment), `remind` (today's e-mails now).
+`owedback serve`, `demo`, `trial`, `backup`, `password <e-mail>` (gives a person a new password), `plan <e-mail> <plan>` (gives a plan without a payment), `remind` (today's e-mails now).
 
 ## Security
 
@@ -133,7 +159,8 @@ uv run --group dev pytest
 ```
 
 Python 3.13 or later, Flask, SQLite. `readers/` turns a file into an invoice, `checks.py` compares it with the past, `books.py` keeps it, `disputes.py` follows the claims,
-`web/` shows it. English is written in the code and French in `i18n_fr.py`. Amounts are whole millionths, never floating-point numbers.
+`summary.py` puts a company on one page, `trial.py` measures a trial then erases it, `web/` shows it all. English is written in the code and French in `i18n_fr.py`. Amounts are
+whole millionths, never floating-point numbers.
 
 Sample invoices in `tests/samples` come from the [ZUGFeRD corpus](https://github.com/ZUGFeRD/corpus) (Apache 2.0). The fonts are under the SIL Open Font License. The networks that
 read pictures are PP-OCRv6 of [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Apache 2.0). They are not in this repository: they come inside the package

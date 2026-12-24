@@ -32,10 +32,12 @@ Celui-ci arrive premier (35 sur 45). « Revenue Rescue » arrive douzième (29) 
 6. **Prix, encore des hypothèses** : gratuit jusqu'à 10 factures par mois, 19 € (100 factures), 49 € (500, avec l'accès pour logiciels), 99 € (cabinets, 10 entreprises).
 7. **Règle d'arrêt** : si, après 10 essais avec de vraies entreprises, moins de 3 trouvent une erreur réelle ou acceptent de payer, le projet s'arrête.
 8. **Technique** : Python, Flask, SQLite, un seul serveur. Pas de service payant obligatoire. Une commande suffit pour la mise en ligne (`docker compose up -d --build`).
+9. **Les 10 essais passent avant la mise en ligne.** Ils se font sur un ordinateur, avec l'accord écrit du commerçant (`owedback trial`) : pas de serveur à payer, pas de facture envoyée
+   ailleurs. Le commerçant répond à chaque problème, le programme compte, puis efface les factures. Il reste une ligne sans nom par essai, et c'est elle qui décide de la suite.
 
 ## Fait et vérifié
 
-- **282 tests automatiques** réussis avec Python 3.14 et 3.13. L'un d'eux ouvre toutes les pages d'une entreprise avec le compte d'une autre et vérifie que tout est refusé.
+- **309 tests automatiques** réussis avec Python 3.14 et 3.13. L'un d'eux ouvre toutes les pages d'une entreprise avec le compte d'une autre et vérifie que tout est refusé.
 - **Trois essais dans un vrai navigateur**, sur ordinateur et téléphone, en anglais et en français, avec et sans JavaScript.
 - **109 PDF d'exemple publics lus sans leurs données jointes** : 84 prouvés par leurs calculs, 25 renvoyés vers une personne. Les 84 ont le total imprimé sur la page.
 - **77 de ces exemples transformés en photos simulées** (de travers, floues, mal éclairées), lus par l'ordinateur : 43 prouvés, contre 54 quand on lit leur texte. Aucun montant, numéro
@@ -44,6 +46,11 @@ Celui-ci arrive premier (35 sur 45). « Revenue Rescue » arrive douzième (29) 
 - **73 factures électroniques d'exemple publiques** lues (UBL, CII, Factur-X, FatturaPA). Trois fichiers sont refusés parce qu'ils ne sont pas des factures valides.
 - **Le conteneur de mise en ligne**, construit et essayé avec des droits réduits au minimum, derrière un vrai serveur HTTPS. Avec 2 Go de mémoire, il lit une photo en 4 à 6 secondes.
 - **Les abonnements, les e-mails et l'IA**, essayés contre des serveurs simulés qui imitent Stripe, une messagerie et l'IA d'Anthropic.
+
+- **Un essai complet du mode « essai »**, dans un vrai navigateur, avec les 33 fichiers d'une boulangerie inventée (28 fichiers, 4 photos, 1 fichier sans rapport), programme coupé au milieu
+  puis relancé. À la fin, aucun nom, numéro ou article ne se retrouve dans les fichiers du programme.
+- **Trois défauts trouvés pendant ce travail et corrigés** : un prix lu sur une photo que personne n'avait confirmée pouvait servir de référence ; un fournisseur déjà connu était redemandé
+  à chaque photo ; un nom mal lu restait écrit après sa correction.
 
 ## Écrit, mais pas vérifié
 
@@ -56,9 +63,9 @@ Celui-ci arrive premier (35 sur 45). « Revenue Rescue » arrive douzième (29) 
 
 ## À faire, dans l'ordre
 
-1. Vérifier le nom : domaine `owedback.com` et marques (INPI, EUIPO).
-2. Mettre en ligne la version gratuite, sans paiement.
-3. Obtenir 10 essais avec de vraies factures, puis appliquer la règle d'arrêt.
-4. Pendant ces essais, noter la part des vraies photos lues sans aide. Ne mesurer l'IA payante que si cette part est trop faible.
+1. Faire 10 essais avec de vraies factures, sur un ordinateur (`owedback trial`), puis appliquer la règle d'arrêt.
+2. Regarder pendant ces essais la part des vraies photos lues sans aide : le programme la compte. Ne mesurer l'IA payante que si elle est trop faible.
+3. Vérifier le nom : domaine `owedback.com` et marques (INPI, EUIPO).
+4. Mettre en ligne la version gratuite, sans paiement.
 5. N'activer les paiements qu'une fois le droit de facturer obtenu.
 6. Avant de vendre, déplacer le code dans un dépôt privé : celui-ci est public.

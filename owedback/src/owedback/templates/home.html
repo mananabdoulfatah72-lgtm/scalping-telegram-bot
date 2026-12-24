@@ -9,7 +9,7 @@
 {% endif %}
 <p class="soft">{{ t('Nothing at hand?') }} <a href="{{ url_for('type_invoice') }}">{{ t('Type an invoice in') }}</a> {{ t('or') }} <a href="{{ url_for('sample_file', name=locale ~ '-1.pdf') }}">{{ t('download a first sample') }}</a> {{ t('and') }} <a href="{{ url_for('sample_file', name=locale ~ '-2.pdf') }}">{{ t('a second one') }}</a>{{ t(', then add them here.') }}</p>
 {% else %}
-<div class="title"><div><h1>{{ t('Today') }}</h1><p class="soft">{{ today() | day(false) }}</p></div>{% include '_add.html' %}</div>
+<div class="title"><div><h1>{{ t('Today') }}</h1><p class="soft">{{ today() | day(false) }}</p></div><div class="row"><a class="button plain" href="{{ url_for('summary') }}">{{ ui.icon('print') }}{{ t('Summary on one page') }}</a>{% include '_add.html' %}</div></div>
 {% for s in sums %}
 <div class="sums">
   <div><div class="label">{{ t('To claim') }}</div><div class="value"><a href="{{ url_for('dispute_list') }}#to-claim">{{ s.to_claim | money(s.currency) }}</a></div></div>

@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 from flask import Flask, Response, abort, jsonify, make_response, redirect, render_template, request, send_file, url_for
 
-from .. import accounts, books, codes, db, disputes, explain, export, letters, readers, scans, stats
+from .. import accounts, books, codes, db, disputes, explain, export, letters, readers, scans, stats, summary, trial
 from ..books import Refused
 from ..dates import months_back, parse, today
 from ..model import TO_CONFIRM, VERIFIED, Invoice, Line, load, possible
@@ -42,6 +42,18 @@ def _reasons(row: sqlite3.Row, most: int = 3) -> str:
     """« Price went up, New charge »."""
     names = list(dict.fromkeys(say(explain.TITLES.get(c, c)) for c in (row["codes"] or "").split(",") if c))
     return ", ".join(names[:most]) + ("…" if len(names) > most else "")
+
+
+@company_page()
+def one_page(ws: sqlite3.Row) -> object:
+    """The page to print and to go through with the owner. A trial covers every invoice; a company looks at its last twelve months."""
+    trying = bool(config().trial)
+    page = summary.build(con(), ws, None if trying else 12, decided=trying)
+    texts = {p.id: explain.what(p.code, p.facts, p.currency, locale(), p.quantity, p.unit) for p in page.problems}
+    return render_template(
+        "summary.html", page=page, texts=texts, total=lambda rows: summary.total(rows, ws["currency"]), left=sum(not p.verdict for p in (*page.proven, *page.asked)), trial=trial,
+        file_text=lambda row: explain.file_error(row["error"], row["detail"], locale()),
+    )
 
 
 # --- invoices ---------------------------------------------------------------------------------------------------------------
@@ -196,7 +208,12 @@ def document_file(ws: sqlite3.Row, document_id: int) -> Response:
 
 @company_page("member")
 def decide(ws: sqlite3.Row, finding_id: int, action: str) -> Response:
+    reading = action == "accept" and books.finding_row(con(), ws, finding_id)["code"] == "reading"
     {"accept": books.accept, "reopen": books.reopen, "forget": books.forget}[action](con(), ws, me(), finding_id)
+    left, following = books.next_to_confirm(con(), ws) if reading else (0, 0)
+    if left:  # a pile of photos is confirmed page after page
+        note(view.count("Confirmed. {n} invoice left to confirm: here it is.", "Confirmed. {n} invoices left to confirm: here is the first one.", left))
+        return redirect(url_for("invoice", invoice_id=following), 303)
     return back(url_for("invoices"))
 
 
@@ -624,6 +641,7 @@ def prices(ws: sqlite3.Row) -> object:
 def register(app: Flask) -> None:
     add, post, both = app.add_url_rule, ["POST"], ["GET", "POST"]
     add("/app", "home", home)
+    add("/app/summary", "summary", one_page)
     add("/app/invoices", "invoices", invoices)
     add("/app/invoices", "upload", upload, methods=post)
     add("/app/invoices/new", "type_invoice", type_invoice, methods=both)

@@ -9,8 +9,7 @@ from .. import accounts, db, explain, mailer
 from ..books import Refused
 from ..dates import now
 from ..i18n import LOCALES
-from .base import COOKIE, con, config, ip, locale, note, safe_path, say
-from .public import _set_cookie
+from .base import COOKIE, con, config, ip, keep_session, locale, note, safe_path, say
 
 COUNTRIES = "FR BE DE NL ES IT LU IE AT PT PL SE DK FI NO CH GB US CA AU NZ MC".split()
 CURRENCIES = "EUR GBP USD CHF CAD AUD NZD SEK DKK NOK PLN".split()
@@ -22,7 +21,7 @@ def _enter(user_id: int, ws_id: int | None = None, after: str = "") -> Response:
         accounts.close_session(con(), old)
     token = accounts.open_session(con(), user_id, ws_id, request.headers.get("User-Agent", ""))
     answer = redirect(safe_path(after) or url_for("home"), 303)
-    _set_cookie(answer, token, accounts.SESSION_DAYS * 86400)
+    keep_session(answer, token, accounts.SESSION_DAYS * 86400)
     return answer
 
 

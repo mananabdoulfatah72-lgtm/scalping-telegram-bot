@@ -28,7 +28,10 @@ PLANS = {
     "pro": {"invoices": 500, "members": 10, "companies": 3, "ai_pages": 500, "api": True},
     "firm": {"invoices": 2000, "members": 30, "companies": 10, "ai_pages": 2000, "api": True},
 }
+TRIAL = {"invoices": 100_000, "members": 1, "companies": 1, "ai_pages": 0, "api": False}  # the plan « trial »: real invoices on this computer, never sold
 PICTURES = {"scanned_pdf", "picture"}  # files without any text in them: read a moment later, by this computer or by the AI
+COPIED = ("scan", "ai")  # invoices read on a picture, where one letter can be taken for another
+NAMING = {"no_supplier", "unsure_supplier"}  # the doubts that go away once the supplier is known
 HERE, BY_AI = "here", "ai"  # who reads them. This computer goes first, the AI only sees what it could not prove
 AI_AGAIN = PICTURES | {"scan_unreadable", "slow_scan", "ai_busy", "ai_full", "ai_failed", "plan_full"}  # asking the AI can succeed
 AI_PAGES = 20  # for one file
@@ -59,7 +62,7 @@ def month_of(day: date | None = None) -> str:
 
 
 def plan_of(ws: sqlite3.Row) -> dict:
-    return PLANS.get(ws["plan"], PLANS["free"])
+    return TRIAL if ws["plan"] == "trial" else PLANS.get(ws["plan"], PLANS["free"])
 
 
 def used(con: sqlite3.Connection, ws: sqlite3.Row, what: str = "invoices") -> int:
@@ -146,6 +149,7 @@ def receive(
         if ids:
             count_use(con, ws, invoices=len(ids))
             recheck_after(con, ws, ids)
+            _spread(con, ws)
         if not waiting:
             log(con, ws["id"], user_id, "file_read" if found else "file_failed", filename)
     return Received(document_id, ids, error, detail, waiting=waiting)
@@ -179,6 +183,7 @@ def read_later(con: sqlite3.Connection, ws: sqlite3.Row, document_id: int, found
         ids = [enter(con, ws, invoice, document_id) for invoice in found]
         count_use(con, ws, invoices=len(ids))
         recheck_after(con, ws, ids)
+        _spread(con, ws)
         log(con, ws["id"], document["uploaded_by"], "file_read", document["filename"])
         if ai and document["step"] == HERE and len(found) == 1 and found[0].reading == TO_CONFIRM:
             _pass_on(con, ws, document)
@@ -269,7 +274,7 @@ def supplier_for(con: sqlite3.Connection, ws: sqlite3.Row, party: Party, exact: 
     vat, name = tax_id(party.vat_id), " ".join(party.name.split())[:120]
     vat_key = f"v:{vat}" if len(vat) >= 8 else ""
     short = company(name)
-    known_key = f"n:{short or name.casefold()}" if name else ""  # suppliers nobody could name are never taken for one another
+    known_key = f"n:{_word(name)}" if name else ""  # suppliers nobody could name are never taken for one another
     found = _by_key(con, ws["id"], vat_key) if vat_key else None
     if found is None:
         found = _by_key(con, ws["id"], known_key) if known_key else None
@@ -382,14 +387,59 @@ def _fields(invoice: Invoice) -> dict[str, object]:
 
 
 def _recognise(con: sqlite3.Connection, ws: sqlite3.Row, invoice: Invoice) -> int:
-    """The supplier. One whose name is only a drawing on the page is known by its VAT number, once a person has written the name."""
-    supplier_id = supplier_for(con, ws, invoice.seller, invoice.reading == EXACT)
-    if "no_supplier" in invoice.doubts and (name := db.value(con, "SELECT name FROM suppliers WHERE id = ?", supplier_id)):
-        invoice.seller.name = str(name)
-        invoice.doubts.remove("no_supplier")
+    """The supplier. A name that is only a drawing, or that was hard to read, is asked once: after that, the supplier is known."""
+    seller = invoice.seller
+    if invoice.source in COPIED and seller.name and not seller.vat_id and (known := _by_key(con, ws["id"], f"r:{_word(seller.name)}")):
+        seller.name = known["name"]  # a person wrote what these words mean, and confirms it here too: another page can hold the same ones
+        invoice.doubts = [*(d for d in invoice.doubts if d not in NAMING), "corrected_supplier"]
+        invoice.reading = TO_CONFIRM
+    supplier_id = supplier_for(con, ws, seller, invoice.reading == EXACT)
+    if not NAMING.isdisjoint(invoice.doubts) and (name := _vouched(con, ws, supplier_id, seller)):
+        seller.name, invoice.doubts = name, [d for d in invoice.doubts if d not in NAMING]
         if not invoice.doubts:
             invoice.reading = VERIFIED
     return supplier_id
+
+
+def _word(name: str) -> str:
+    """A name reduced to what tells it from the others. In the keys of a supplier, « n: » is its name, « r: » what was read of it by mistake."""
+    return company(name) or name.casefold()
+
+
+def _vouched(con: sqlite3.Connection, ws: sqlite3.Row, supplier_id: int, seller: Party) -> str:
+    """The name of this supplier, when its VAT number or its name were already on an invoice nobody doubts."""
+    row = db.one(con, "SELECT * FROM suppliers WHERE id = ?", supplier_id)
+    assert row is not None
+    if not seller.name:
+        return row["name"]
+    sure = _sure_names(con, supplier_id)
+    by_number = bool(sure and seller.vat_id) and tax_id(seller.vat_id) == tax_id(row["vat_id"])
+    by_name = _word(seller.name) in sure and not any(same_company(seller.name, mine) for mine in own_names(ws))
+    return row["name"] if by_number or by_name else ""
+
+
+def _sure_names(con: sqlite3.Connection, supplier_id: int) -> set[str]:
+    """The names of a supplier on the invoices nobody doubts."""
+    rows = db.every(con, f"SELECT DISTINCT json_extract(data, '$.seller.name') AS name FROM invoices WHERE supplier_id = ? AND void = 0 AND reading != '{TO_CONFIRM}'", supplier_id)
+    return {_word(r["name"]) for r in rows if r["name"]}
+
+
+def _spread(con: sqlite3.Connection, ws: sqlite3.Row) -> None:
+    """A supplier has just been vouched for: the invoices that only waited for its name stop waiting."""
+    for row in db.every(con, f"SELECT * FROM invoices WHERE workspace_id = ? AND reading = '{TO_CONFIRM}' AND void = 0 ORDER BY issue_date, id", ws["id"]):
+        invoice = load(row["data"])
+        doubts, known = list(invoice.doubts), invoice.seller.name or invoice.seller.vat_id  # without both, it would be one more supplier each time
+        if known and not NAMING.isdisjoint(doubts) and not _claimed(con, row["id"]):
+            supplier_id = _recognise(con, ws, invoice)
+            if invoice.doubts != doubts or supplier_id != row["supplier_id"]:
+                _replace(con, ws, row, invoice)
+
+
+def next_to_confirm(con: sqlite3.Connection, ws: sqlite3.Row) -> tuple[int, int]:
+    """How many invoices wait for a person, and the first of them."""
+    row = db.one(con, f"SELECT COUNT(*) AS n, MIN(id) AS first FROM invoices WHERE workspace_id = ? AND reading = '{TO_CONFIRM}' AND void = 0", ws["id"])
+    assert row is not None
+    return row["n"], row["first"] or 0
 
 
 def enter(con: sqlite3.Connection, ws: sqlite3.Row, invoice: Invoice, document_id: int | None) -> int:
@@ -405,7 +455,7 @@ def enter(con: sqlite3.Connection, ws: sqlite3.Row, invoice: Invoice, document_i
 def _enter_lines(con: sqlite3.Connection, supplier_id: int, invoice_id: int, invoice: Invoice) -> None:
     taken: set[int] = set()
     for line in invoice.lines:
-        item_id = item_for(con, supplier_id, line, taken, invoice.source in ("scan", "ai")) if invoice.kind == "invoice" else _known_item(con, supplier_id, line)
+        item_id = item_for(con, supplier_id, line, taken, invoice.source in COPIED) if invoice.kind == "invoice" else _known_item(con, supplier_id, line)
         if item_id:
             taken.add(item_id)
         db.add(
@@ -482,7 +532,7 @@ def memory(con: sqlite3.Connection, ws: sqlite3.Row, row: sqlite3.Row, invoice: 
             f"SELECT l.*, i.number, i.issue_date, EXISTS (SELECT 1 FROM findings f WHERE f.invoice_id = l.invoice_id AND f.position = l.position AND f.code IN ({_CONTESTED}) "
             f"AND f.status != 'accepted') AS contested, EXISTS (SELECT 1 FROM findings f WHERE f.invoice_id = l.invoice_id AND f.position = l.position AND f.code IN ({_CONTESTED}) "
             f"AND f.status = 'accepted') AS accepted FROM lines l JOIN invoices i ON i.id = l.invoice_id "
-            f"WHERE l.item_id IN ({marks}) AND i.kind = 'invoice' AND i.void = 0 AND i.currency = ? AND l.price > 0 AND {NOT_TWICE} AND {earlier}",
+            f"WHERE l.item_id IN ({marks}) AND i.kind = 'invoice' AND i.void = 0 AND i.reading != '{TO_CONFIRM}' AND i.currency = ? AND l.price > 0 AND {NOT_TWICE} AND {earlier}",
             *by_item, row["currency"], *values,
         ):
             seen = Past(
@@ -580,6 +630,7 @@ def accept(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, findin
             )
         if finding["code"] == "reading":
             _confirm_reading(con, finding["invoice_id"])
+            _spread(con, ws)
         log(con, ws["id"], user_id, "accepted", f"{finding['code']} {finding['number']}")
         recheck_after(con, ws, [finding["invoice_id"]])
 
@@ -658,7 +709,8 @@ def correct(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, invoi
         raise Refused("in_dispute")
     invoice.reading, invoice.doubts = CONFIRMED, []
     with db.write(con):
-        _replace(con, ws, row, invoice)
+        _remember(con, ws, row, _replace(con, ws, row, invoice), invoice.seller.name)
+        _spread(con, ws)
         log(con, ws["id"], user_id, "corrected", invoice.number)
 
 
@@ -666,7 +718,20 @@ def _claimed(con: sqlite3.Connection, invoice_id: int) -> bool:
     return bool(db.value(con, "SELECT COUNT(*) FROM findings WHERE invoice_id = ? AND status IN ('disputed', 'settled')", invoice_id))
 
 
-def _replace(con: sqlite3.Connection, ws: sqlite3.Row, row: sqlite3.Row, invoice: Invoice) -> None:
+def _remember(con: sqlite3.Connection, ws: sqlite3.Row, before: sqlite3.Row, supplier_id: int, name: str) -> None:
+    """A wrong name read on a picture comes back on every picture of the same supplier: it is only corrected once."""
+    read = load(before["data"]).seller.name
+    if before["source"] not in COPIED or not read or not name or same_company(read, name):
+        return
+    wrong, other = _word(read), _by_key(con, ws["id"], f"n:{_word(read)}")
+    if other is not None and wrong in _sure_names(con, other["id"]):
+        return  # another supplier really has this name
+    if _word(supplier_row(con, ws, supplier_id)["name"]) == wrong:  # the supplier was born from the wrong reading
+        db.change(con, "suppliers", supplier_id, name=" ".join(name.split())[:120])
+    con.execute("INSERT OR REPLACE INTO supplier_keys (workspace_id, key, supplier_id) VALUES (?, ?, ?)", (ws["id"], f"r:{wrong}", supplier_id))
+
+
+def _replace(con: sqlite3.Connection, ws: sqlite3.Row, row: sqlite3.Row, invoice: Invoice) -> int:
     supplier_id = _recognise(con, ws, invoice)
     con.execute("DELETE FROM findings WHERE invoice_id = ? AND manual = 0", (row["id"],))
     con.execute("DELETE FROM lines WHERE invoice_id = ?", (row["id"],))
@@ -674,6 +739,7 @@ def _replace(con: sqlite3.Connection, ws: sqlite3.Row, row: sqlite3.Row, invoice
     _enter_lines(con, supplier_id, row["id"], invoice)
     _forget_unused(con, row["supplier_id"])
     recheck_after(con, ws, [row["id"]])
+    return supplier_id
 
 
 def type_in(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, invoice: Invoice, document_id: int | None = None) -> int:
@@ -691,6 +757,7 @@ def type_in(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, invoi
         count_use(con, ws, invoices=1)
         log(con, ws["id"], user_id, "typed", invoice.number)
         recheck_after(con, ws, [invoice_id])
+        _spread(con, ws)
     return invoice_id
 
 

@@ -11,7 +11,7 @@ from flask import Flask
 from jinja2 import nodes
 
 import owedback
-from owedback import books, explain, i18n, i18n_fr
+from owedback import books, explain, i18n, i18n_fr, trial
 from owedback.web import public, view
 
 ROOT = Path(owedback.__file__).parent
@@ -50,6 +50,9 @@ def sentences(app: Flask) -> dict[str, str]:
     for name in ("LANGUAGE_NAMES", "ROLES", "PLAN_NAMES", "FIELDS"):
         for value in getattr(view, name).values():
             add(value, f"view.{name}")
+    for name in ("ANSWERS", "BUSINESSES", "PAYS"):
+        for value in getattr(trial, name).values():
+            add(value, f"trial.{name}")
     for path in ("export.py",):  # the first line of each table
         for node in ast.walk(ast.parse((ROOT / path).read_text(encoding="utf-8"))):
             if isinstance(node, ast.List) and len(node.elts) > 2 and all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in node.elts):

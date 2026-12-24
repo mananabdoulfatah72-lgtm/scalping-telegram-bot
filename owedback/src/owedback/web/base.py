@@ -92,11 +92,17 @@ def company_page(role: str = "viewer") -> Callable:
             if _RANK[ws["role"]] < _RANK[role]:
                 return page_error(403)
             g.ws = ws
+            if config().trial and not ws["name"] and request.endpoint not in ("trial", "start_trial"):
+                return redirect(url_for("trial"))  # no trial is in progress: every page starts by the name of the business
             return view(ws, *args, **more)
 
         return run
 
     return wrap
+
+
+def keep_session(answer: Response, token: str, seconds: int) -> None:
+    answer.set_cookie(COOKIE, token, max_age=seconds, httponly=True, samesite="Lax", secure=config().https, path="/")
 
 
 def can(role: str) -> bool:

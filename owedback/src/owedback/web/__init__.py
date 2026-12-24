@@ -11,7 +11,7 @@ from werkzeug.exceptions import HTTPException
 from .. import accounts, db
 from ..books import Refused
 from ..config import Config
-from . import api, auth, pages, public, settings, view
+from . import api, auth, pages, public, settings, trial, view
 from .base import COOKIE, con, ip, page_error, refused, wants_json
 
 log = logging.getLogger("owedback.web")
@@ -34,7 +34,7 @@ def create_app(config: Config) -> Flask:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=config.proxies, x_proto=config.proxies, x_host=config.proxies)  # type: ignore[method-assign]
     db.prepare(config.database)
     view.register(app)
-    for module in (public, auth, pages, settings, api):
+    for module in (public, auth, pages, settings, api, *((trial,) if config.trial else ())):
         module.register(app)
     app.before_request(_same_site)
     app.before_request(_who)

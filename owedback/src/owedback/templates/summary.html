@@ -1,0 +1,57 @@
+{% extends 'app.html' %}
+{% block title %}{{ t('Summary') }} · {{ ws.name }}{% endblock %}
+{% macro worth(rows) %}{% for currency, amount in total(rows).items() %}{% if not loop.first %} + {% endif %}{{ amount | money(currency) }}{% endfor %}{% endmacro %}
+{% macro told(rows) %}
+<ul class="panel told">{% for p in rows %}
+  <li>
+    <div>
+      <p><strong>{{ p.item or t(titles[p.code]) }}</strong>{% if p.item %} <span class="soft">{{ t(titles[p.code]) }}</span>{% endif %}</p>
+      {% if texts[p.id] %}<p>{{ texts[p.id] }}</p>{% endif %}
+      <p class="small muted">{{ p.supplier or t('Unknown supplier') }}{% for id, number, day in p.invoices[-4:] %} · <a class="nowrap" href="{{ url_for('invoice', invoice_id=id) }}">{{ number or '–' }}{% if day %}, {{ day | day }}{% endif %}</a>{% endfor %}</p>
+    </div>
+    <p class="value">{{ p.amount | money(p.currency) if p.amount else '–' }}{% if p.code in ('vat_math', 'gross_math') and p.amount %}<small>{{ t('VAT') if p.code == 'vat_math' else t('VAT included') }}</small>{% endif %}{% if p.invoices | length > 1 %}<small>{{ count('on {n} invoice', 'on {n} invoices', p.invoices | length) }}</small>{% endif %}</p>
+    {% if config.trial and not p.manual %}<fieldset class="answers"><legend class="sr">{{ t('What the owner says') }}</legend>{% for code, label in trial.ANSWERS.items() %}<label><input type="radio" name="p{{ p.id }}" value="{{ code }}"{% if p.verdict == code %} checked{% endif %}>{{ t(label) }}</label>{% endfor %}</fieldset>{% endif %}
+  </li>
+{% endfor %}</ul>
+{% endmacro %}
+{% block main %}
+<div class="title"><div><h1>{{ t('The invoices of {company}', company=ws.name) }}</h1><p class="soft">{% if page.first %}{{ t('From {first} to {last}. Page made on {day}.', first=page.first | day(false), last=page.last | day(false), day=today() | day(false)) }}{% else %}{{ today() | day(false) }}{% endif %}</p></div><div class="row"><button class="button js-only" type="button" data-print>{{ ui.icon('print') }}{{ t('Print') }}</button></div></div>
+<div class="sums">
+  <div><div class="label">{{ t('Mistakes on the invoices') }}</div><div class="value{{ ' bad' if page.proven }}">{{ '–' if page.proven and not page.proven | map(attribute='amount') | sum else worth(page.proven) }}</div><div class="sub">{{ count('{n} problem', '{n} problems', page.proven | length) }}</div></div>
+  <div><div class="label">{{ t('Changes to look at') }}</div><div class="value">{{ worth(page.asked) }}</div><div class="sub">{{ t('at most, if none was agreed') }}</div></div>
+  <div><div class="label">{{ t('Purchases checked, before VAT') }}</div><div class="value">{% for currency, amount in page.bought.items() %}{% if not loop.first %} + {% endif %}{{ amount | money(currency) }}{% else %}{{ ZERO | money(ws.currency) }}{% endfor %}</div><div class="sub">{{ count('{n} invoice', '{n} invoices', page.invoices) }}, {{ count('{n} supplier', '{n} suppliers', page.suppliers) }}</div></div>
+</div>
+{% if page.unsure or page.failed or page.waiting %}<p class="soft"><a href="#left-out">{{ t('Not counted on this page') }}</a>{{ t(':') }} {% if page.unsure %}{{ count('{n} invoice to confirm', '{n} invoices to confirm', page.unsure | length) }}{% endif %}{% if page.unsure and page.failed %}, {% endif %}{% if page.failed %}{{ count('{n} unreadable file', '{n} unreadable files', page.failed | length) }}{% endif %}{% if page.waiting %}{% if page.unsure or page.failed %}, {% endif %}{{ count('{n} file being read', '{n} files being read', page.waiting) }}{% endif %}.</p>{% endif %}
+{% if config.trial %}<form method="post" data-answers data-lost="{{ t('This answer was not saved: Owedback no longer runs. Start it again, then reload this page.') }}">{{ ui.token() }}{% endif %}
+<section class="block"><h2>{{ t('Mistakes on the invoices') }}</h2>
+{% if page.proven %}<p class="soft">{{ t('Their own numbers show it: nobody has to remember what was agreed.') }}</p>{{ told(page.proven) }}
+{% else %}<p class="panel nothing">{% if page.invoices %}{{ t('None. The sums of these invoices are right.') }}{% else %}{{ t('Nothing to show yet: no invoice has been checked.') }}{% endif %}</p>{% endif %}</section>
+{% if page.asked %}<section class="block"><h2>{{ t('Changes to look at') }}</h2>
+<p class="soft">{{ t('Owedback sees what changed from one invoice to the next, not what you agreed to. Some of these can be normal: only you can tell.') }}</p>{{ told(page.asked) }}</section>{% endif %}
+{% if config.trial %}{% if page.proven or page.asked %}<p class="no-js"><button class="button">{{ t('Save the answers') }}</button></p>{% endif %}</form>{% endif %}
+{% if page.told %}<section class="block"><h2>{{ t('Problems you reported') }}</h2>{{ told(page.told) }}</section>{% endif %}
+{% if page.rises %}<section class="block"><h2>{{ t('What rose the most') }}</h2><p class="soft">{{ t('The amount is the extra cost of buying the same quantities again, at the last price instead of the first.') }}</p><div class="panel scroll"><table class="data stack"><thead><tr><th>{{ t('Item') }}</th><th class="num">{{ t('First price') }}</th><th class="num">{{ t('Last price') }}</th><th class="num">{{ t('Price change') }}</th><th class="num">{{ t('Quantity bought') }}</th><th class="num">{{ t('Extra cost') }}</th></tr></thead>
+<tbody>{% for h in page.rises %}<tr><td>{{ h.name }}<span class="why">{{ h.supplier }}</span></td><td class="num" data-label="{{ t('First price') }}">{{ h.first | money(h.currency, true) }}<span class="why">{{ h.purchases[0].day | day }}</span></td><td class="num" data-label="{{ t('Last price') }}">{{ h.last | money(h.currency, true) }}<span class="why">{{ h.purchases[-1].day | day }}</span></td><td class="num">{{ h.change | percent(true) }}</td><td class="num off">{{ h.quantity | number }}</td><td class="num key">{{ h.yearly | money(h.currency) }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% if page.unsure or page.failed or page.waiting %}<section class="block" id="left-out"><h2>{{ t('Not counted on this page') }}</h2>
+{% if page.waiting %}<p data-watch="{{ url_for('files_waiting') }}" data-before="{{ page.waiting }}">{{ count('{n} file is being read.', '{n} files are being read.', page.waiting) }}</p>{% endif %}
+{% if page.unsure %}<p>{{ count('{n} invoice waits for a person: its numbers could not be proven.', '{n} invoices wait for a person: their numbers could not be proven.', page.unsure | length) }}</p>
+<ul class="panel list">{% for r in page.unsure %}<li><a class="who" href="{{ url_for('invoice', invoice_id=r.id) }}">{{ r.supplier or t('Unknown supplier') }}{% if r.number %}, <span class="nowrap">{{ r.number }}</span>{% endif %}</a><span class="value">{{ r.gross_total | money(r.currency) }}<small>{{ r.issue_date | day }}</small></span></li>{% endfor %}</ul>{% endif %}
+{% if page.failed %}<p>{{ count('{n} file could not be read:', '{n} files could not be read:', page.failed | length) }}</p>
+<ul class="panel list">{% for f in page.failed %}<li><a class="who" href="{{ url_for('type_invoice', document=f.id) }}">{{ f.filename }}</a><span class="why">{{ file_text(f) }}</span></li>{% endfor %}</ul>{% endif %}
+</section>{% endif %}
+{% if config.trial %}
+<section class="block no-print" id="finish"><h2>{{ t('Finish the trial') }}</h2>
+<form method="post" action="{{ url_for('finish_trial') }}" class="panel pad" data-confirm="{{ t('Save the result, then erase every invoice of this business? This cannot be undone.') }}">{{ ui.token() }}
+  <p data-left>{% if left %}{{ count('{n} answer missing', '{n} answers missing', left) }}{% elif page.proven or page.asked %}{{ t('Every problem has its answer.') }}{% endif %}</p>
+  <div class="fields">
+    <div class="field"><label for="business">{{ t('Kind of business') }}</label><select id="business" name="business" required><option value="">–</option>{% for code, label in trial.BUSINESSES.items() %}<option value="{{ code }}">{{ t(label) }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="pays">{{ t('Would the owner pay for it?') }}</label><select id="pays" name="pays" required><option value="">–</option>{% for code, label in trial.PAYS.items() %}<option value="{{ code }}">{{ t(label) }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="price">{{ t('How much a month, in {currency}?', currency=ws.currency) }}</label><input id="price" name="price" inputmode="decimal" autocomplete="off"></div>
+  </div>
+  <p class="soft">{{ t('What stays: the date, the kind of business, counts and amounts. What goes: names, files and invoices. If the owner wants this page, print it first.') }}</p>
+  <button class="button">{{ t('Save the result and erase everything') }}</button>
+</form>
+<div class="row">{{ ui.act(url_for('erase_trial'), t('Erase without keeping a result'), confirm=t('Erase every invoice of this business, without keeping any result? This cannot be undone.')) }}</div>
+</section>
+{% endif %}
+{% endblock %}

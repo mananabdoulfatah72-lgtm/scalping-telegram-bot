@@ -13,6 +13,7 @@ from owedback import accounts, books, db, explain, samples, stats
 from owedback.books import Refused
 from owedback.model import load
 from owedback.money import from_micros, micros
+from owedback.readers import scan
 
 FLOUR, YEAST = ("FAR25", "Farine T55 25 kg"), ("LEV", "Levure 1 kg")
 GOOD, OTHER = "FR7630006000011234567890189", "DE89370400440532013000"
@@ -166,6 +167,118 @@ def test_a_supplier_whose_name_is_only_a_drawing_is_named_once(shop):
     greek = [shop.invoice(f"G-{k}", f"2026-10-0{k}", ("A", "Oil", 1, "5"), supplier=name) for k, name in enumerate(("Ελαιώνας", "Μύλος", "ΕΛΑΙΏΝΑΣ"), 1)]
     owners = [db.value(shop.con, "SELECT supplier_id FROM invoices WHERE id = ?", i) for i in greek]
     assert owners[0] == owners[2] != owners[1]
+
+
+def photo(shop, number: str, day: str, price: str = "18.00", name: str = "Moulin Bleu", vat: str = "", other_copy: str = "") -> int:
+    """A photographed page whose sums are right. Its supplier is only the first words of the page: nobody proves it."""
+    net = D(price) * 10
+    page = f"""{name:<54}Invoice {number}
+12 rue du Port, 13002 Marseille                       Date {day}
+{f"VAT {vat}" if vat else ""}
+
+SKU      Description                 Quantity   Unit price    Amount
+FAR25    Farine T55 25 kg                  10        {price}    {net}
+
+                                     Net total                 {net}
+                                     VAT 5.5 %                 {(net * D("0.055")).quantize(D("0.01"))}
+                                     Total EUR                 {(net * D("1.055")).quantize(D("0.01"))}
+"""
+    document_id = db.add(
+        shop.con, "documents", workspace_id=shop.ws_id, filename=f"{number}.jpg", sha256=number + day, size=1, kind="picture", source="upload", uploaded_by=shop.user_id, status="reading",
+        step="here", detail="1", created_at="2026-12-01T10:00:00",
+    )
+    read = [load(text) for text in scan.believe([(page, page.replace(number, other_copy) if other_copy else page)], books.own_names(shop.ws))]
+    return books.read_later(shop.con, shop.ws, document_id, read)[0]
+
+
+def state(shop, invoice_id: int) -> tuple[str, str, list[str]]:
+    row = db.one(shop.con, "SELECT i.reading, i.data, s.name FROM invoices i JOIN suppliers s ON s.id = i.supplier_id WHERE i.id = ?", invoice_id)
+    return row["reading"], row["name"], load(row["data"]).doubts
+
+
+def confirm(shop, invoice_id: int) -> None:
+    books.accept(shop.con, shop.ws, shop.user_id, shop.findings(invoice_id)["reading"]["id"])
+
+
+def test_the_name_of_a_supplier_is_confirmed_once(shop):
+    first, second = photo(shop, "F-1", "2026-09-05"), photo(shop, "F-2", "2026-10-05", "19.80")
+    third = photo(shop, "F-3", "2026-11-05", "19.80", other_copy="F-8")
+    assert state(shop, first) == state(shop, second) == ("to_confirm", "Moulin Bleu", ["unsure_supplier"])
+    confirm(shop, first)
+    assert state(shop, first) == ("confirmed", "Moulin Bleu", []) and state(shop, second) == ("verified", "Moulin Bleu", [])
+    assert set(shop.findings(second)) == {"price_up"}, "a waiting invoice that is lifted takes part in the checks"
+    assert state(shop, third) == ("to_confirm", "Moulin Bleu", ["unsure_number"]), "its other doubt stays"
+    assert state(shop, photo(shop, "F-4", "2026-12-05", "19.80")) == ("verified", "Moulin Bleu", [])
+
+
+def test_an_exact_invoice_names_the_supplier_of_the_photos_that_wait(shop):
+    waiting = photo(shop, "F-1", "2026-09-05")
+    other = photo(shop, "X-1", "2026-09-05", name="Cave du Midi")
+    shop.invoice("F-2", "2026-10-05", (*FLOUR, 10, 18.00), supplier="Moulin Bleu")
+    assert state(shop, waiting)[0] == "verified" and state(shop, other) == ("to_confirm", "Cave du Midi", ["unsure_supplier"])
+    typed = load(db.value(shop.con, "SELECT data FROM invoices WHERE id = ?", other))
+    typed.number = "X-2"
+    books.type_in(shop.con, shop.ws, shop.user_id, typed)
+    assert state(shop, other)[0] == "verified"
+
+
+def test_a_name_read_wrong_is_corrected_once_and_still_confirmed(shop):
+    first = photo(shop, "F-1", "2026-09-05", name="Moulln B1eu")
+    typed = load(db.value(shop.con, "SELECT data FROM invoices WHERE id = ?", first))
+    typed.seller.name = "Moulin Bleu"
+    books.correct(shop.con, shop.ws, shop.user_id, first, typed)
+    second = photo(shop, "F-2", "2026-10-05", name="Moulln B1eu")
+    assert state(shop, second) == ("to_confirm", "Moulin Bleu", ["corrected_supplier"]), "the right name is filled in, a person still says yes"
+    assert "correction made on another invoice" in explain.what("reading", db.unpack(shop.findings(second)["reading"]["facts"]), "EUR", "en")
+    confirm(shop, second)
+    assert state(shop, second)[0] == "confirmed" and db.value(shop.con, "SELECT COUNT(*) FROM suppliers") == 1
+    # the name a person chose for this supplier stays, whatever is corrected afterwards
+    shop.con.execute("UPDATE suppliers SET name = 'Le moulin de Paul'")
+    third = photo(shop, "F-3", "2026-11-05", name="Le Mou1in B1")
+    typed = load(db.value(shop.con, "SELECT data FROM invoices WHERE id = ?", third))
+    typed.seller.name = "Moulin Bleu"
+    books.correct(shop.con, shop.ws, shop.user_id, third, typed)
+    assert state(shop, third) == ("confirmed", "Le moulin de Paul", []) and db.value(shop.con, "SELECT COUNT(*) FROM suppliers") == 1
+
+
+def test_a_correction_never_renames_a_supplier_that_exists(shop):
+    """The first words of a photo were the name of another supplier: its own invoices stay its own."""
+    real = shop.invoice("P-1", "2026-09-01", (*YEAST, 1, 9.00), supplier="Petit Port")
+    first = photo(shop, "F-1", "2026-09-05", name="Petit Port")
+    typed = load(db.value(shop.con, "SELECT data FROM invoices WHERE id = ?", first))
+    typed.seller.name = "Moulin Bleu"
+    books.correct(shop.con, shop.ws, shop.user_id, first, typed)
+    assert state(shop, photo(shop, "P-2", "2026-10-05", name="Petit Port")) == ("verified", "Petit Port", []) and state(shop, real)[1] == "Petit Port"
+
+
+def test_the_company_is_never_its_own_supplier(shop):
+    """Its name stands first on a photo: confirmed once by mistake or not, the next one asks again."""
+    first = photo(shop, "F-1", "2026-09-05", name="Boulangerie du Port")
+    assert state(shop, first)[2] in (["unsure_supplier"], ["no_supplier"])
+    confirm(shop, first)
+    assert state(shop, photo(shop, "F-2", "2026-10-05", name="Boulangerie du Port"))[0] == "to_confirm"
+
+
+def test_pages_that_name_nobody_do_not_create_suppliers_each_time(shop):
+    for k in range(3):
+        photo(shop, f"N-{k}", f"2026-09-0{k + 1}", name="")
+    before = db.value(shop.con, "SELECT COUNT(*) FROM suppliers")
+    confirm(shop, photo(shop, "F-1", "2026-09-05"))
+    confirm(shop, photo(shop, "C-1", "2026-09-05", name="Cave du Midi"))
+    assert db.value(shop.con, "SELECT COUNT(*) FROM suppliers") == before + 2
+
+
+def test_a_price_nobody_confirmed_is_never_a_reference(shop):
+    waiting = photo(shop, "F-1", "2026-09-05", "18.00")
+    later = shop.invoice("F-2", "2026-10-05", (*FLOUR, 10, 19.80), supplier="Moulin Bleu SARL", vat="FR40303265045")
+    assert state(shop, waiting)[0] == "verified", "the exact invoice names the supplier"
+    assert "price_up" in shop.findings(later)
+    unsure = photo(shop, "F-3", "2026-11-05", "23.00", other_copy="F-9")
+    last = shop.invoice("F-4", "2026-12-05", (*FLOUR, 10, 23.00), supplier="Moulin Bleu SARL", vat="FR40303265045")
+    assert from_micros(shop.findings(last)["price_up"]["amount"]) == D(50), "compared with 18.00, not with the page that waits"
+    assert [h.last for h in stats.histories(shop.con, shop.ws_id)] == [D(23)] and len(stats.histories(shop.con, shop.ws_id)[0].purchases) == 3
+    confirm(shop, unsure)
+    assert len(stats.histories(shop.con, shop.ws_id)[0].purchases) == 4
 
 
 def test_correcting_a_reading_runs_the_checks_again(shop):
