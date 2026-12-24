@@ -1019,6 +1019,11 @@ _FR: dict[str, str] = {
     "Real invoices, checked on this computer, then erased. Nothing is sent anywhere.": "De vraies factures, vérifiées sur cet ordinateur, puis effacées. Rien n'est envoyé ailleurs.",
     "They stay in {folder}, on this computer only, until you finish the trial on its page.": "Elles restent dans {folder}, sur cet ordinateur seulement, jusqu'à ce que vous terminiez l'essai sur sa page.",
     "To stop: Ctrl+C. The same command goes on where you left.": "Pour arrêter : Ctrl+C. La même commande reprend là où vous en étiez.",
+    "Temporary data, deleted when you stop it with Ctrl+C.": "Données temporaires, effacées quand vous l'arrêtez avec Ctrl+C.",
+    "Owedback cannot open at {address}. If it is already open in another window, use that one. If not, another program may have this address: add --port {port} to your command.":
+        "Owedback ne peut pas s'ouvrir à l'adresse {address}. S'il est déjà ouvert dans une autre fenêtre, servez-vous de celle-là. Sinon, un autre programme occupe peut-être cette adresse : ajoutez --port {port} à votre commande.",
+    "Scans and photos are kept but not read. To read them on this computer (70 MB to download, free), use this command:":
+        "Les scans et les photos sont gardés mais pas lus. Pour les lire sur cet ordinateur (70 Mo à télécharger, gratuit), utilisez cette commande :",
     "Agreement to sign": "Accord à signer",
     "Not signed yet?": "Pas encore signé ?",
     "Print the agreement": "Imprimez l'accord",

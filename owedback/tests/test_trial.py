@@ -5,9 +5,11 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
-import time
 import urllib.error
 import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
+from http.client import HTTPConnection
 from http.cookiejar import CookieJar
 from pathlib import Path
 
@@ -307,47 +309,42 @@ def test_the_pages_of_a_trial_are_well_written(owner: Visitor, language: str) ->
 def test_the_real_command_opens_by_its_link_and_goes_on_where_it_was(tmp_path: Path) -> None:
     from test_tools import free_port
 
-    def run(port: int) -> tuple[subprocess.Popen, str]:
+    @contextmanager
+    def run(port: int) -> Iterator[str]:
+        """The program until it gives its link: from there on, a browser that comes before the pages are ready waits for them."""
         program = subprocess.Popen(
-            [sys.executable, "-u", "-m", "owedback", "--data", str(tmp_path), "trial", "--port", str(port), "--no-browser"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-            encoding="utf-8",
+            [sys.executable, "-m", "owedback", "--data", str(tmp_path), "trial", "--port", str(port), "--no-browser"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True
         )
-        link = next(found[0] for line in program.stdout if (found := re.search(r"http://127\.0\.0\.1:\d+/trial/\S+", line)))
-        for _ in range(100):
-            try:
-                urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2).close()
-                break
-            except OSError:
-                time.sleep(0.1)
-        return program, link
+        try:
+            yield next(found[0] for line in program.stdout if (found := re.search(r"http://127\.0\.0\.1:\d+/trial/\S+", line)))
+        finally:
+            program.terminate()
+            program.wait(10)
+            program.stdout.close()
 
     def visit(link: str, page: str = "") -> str:
         browser = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
-        with browser.open(link, timeout=5) as answer:
+        with browser.open(link, timeout=30) as answer:
             text = answer.read().decode()
         if page:
-            with browser.open(link.split("/trial/")[0] + page, timeout=5) as answer:
+            with browser.open(link.split("/trial/")[0] + page, timeout=30) as answer:
                 text = answer.read().decode()
         return text
 
     port = free_port()
-    program, link = run(port)
-    try:
+    kept = HTTPConnection("127.0.0.1", port, timeout=30)  # what a browser does: its connection stays open while the program stops and starts again
+    with run(port) as link:
         assert "/app/trial" in visit(link)
-    finally:
-        program.terminate()
-        program.wait(10)
+        kept.request("GET", "/health")
+        assert kept.getresponse().read()
     con = db.connect(tmp_path / "trial" / "owedback.db")
     con.execute("UPDATE workspaces SET name = 'Boulangerie du Port'")
     con.close()
-    program, again = run(port)
-    try:
+    with run(port) as again:
         assert again != link and "Boulangerie du Port" in visit(again, "/app/trial")
         with pytest.raises(urllib.error.HTTPError, match="404"):
             visit(link)
-    finally:
-        program.terminate()
-        program.wait(10)
+    kept.close()
 
 
 def test_a_file_given_by_the_page_keeps_its_name_out_of_the_line(owner: Visitor, config: Config) -> None:

@@ -101,12 +101,23 @@ def served(folder: Path, **settings: str) -> Iterator[int]:
         server.wait(10)
 
 
-def test_the_program_starts_answers_and_says_when_its_port_is_taken(tmp_path: Path) -> None:
+def test_the_program_starts_answers_and_says_its_version(tmp_path: Path) -> None:
     said = subprocess.run([sys.executable, "-m", "owedback", "--version"], capture_output=True, text=True, check=True).stdout
     assert said.strip() == __version__
+    with served(tmp_path) as port, urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as page:
+        assert "Owedback" in page.read().decode()
+
+
+def test_a_second_start_says_that_the_first_is_there_and_touches_nothing(tmp_path: Path) -> None:
+    """Windows lets two programs share an address without a word, unless one asks for it alone. And a file being read must not be taken for a file left by a crash."""
     with served(tmp_path) as port:
-        second = subprocess.run([sys.executable, "-m", "owedback", "--data", str(tmp_path / "b"), "serve", "--port", str(port)], capture_output=True, text=True, timeout=20, check=False)
+        con = db.connect(tmp_path / "owedback.db")
+        accounts.sign_up(con, "camille@example.org", "correct horse battery", "Boulangerie du Port", "en", "FR")
+        db.add(con, "documents", workspace_id=1, filename="a.jpg", sha256="0", size=1, kind="picture", source="upload", status="reading", step="here", created_at="2026-10-05")
+        second = subprocess.run([sys.executable, "-m", "owedback", "--data", str(tmp_path), "serve", "--port", str(port)], capture_output=True, text=True, timeout=30, check=False)
         assert second.returncode == 1 and f"--port {port + 1}" in second.stderr
+        assert tuple(db.one(con, "SELECT status, tries FROM documents")) == ("reading", 0)
+        con.close()
 
 
 @pytest.mark.parametrize("behind", [True, False])

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import getpass
 import locale
 import logging
 import secrets
+import socket
 import sqlite3
 import sys
 import tempfile
@@ -61,46 +63,59 @@ def _serve(options: argparse.Namespace) -> int:
 def _demo(options: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory(prefix="owedback-", ignore_cleanup_errors=True) as folder:
         config = from_environment(Path(folder), url=f"http://{options.host}:{options.port}")
-        if not options.no_browser:
-            threading.Timer(1.2, webbrowser.open, (f"{config.url}/?demo",)).start()
-        print(f"\n  Owedback: {config.url}\n  Temporary data, deleted when you stop it with Ctrl+C.\n")
-        return _listen(options, config)
+        return _listen(options, config, f"{config.url}/?demo", f"Owedback: {config.url}", say("Temporary data, deleted when you stop it with Ctrl+C."))
 
 
 def _trial(options: argparse.Namespace) -> int:
     """Real invoices wait in a folder of this computer until the trial is finished on its page. Nothing leaves: no AI, no e-mail, no payment."""
     folder, key = folder_of(options.data) / "trial", secrets.token_urlsafe(24)
     config = from_environment(folder, url=f"http://{options.host}:{options.port}", trial=key, signup=False, proxies=0, smtp_host="", anthropic_key="", stripe_key="")
-    link, language = f"{config.url}/trial/{key}", "fr" if (locale.getlocale()[0] or "").lower().startswith("fr") else "en"
-    if not options.no_browser:
-        threading.Timer(1.2, webbrowser.open, (link,)).start()
-    print(f"\n  {translate('Trial with real invoices', language)}: {link}")
-    print(f"  {translate('They stay in {folder}, on this computer only, until you finish the trial on its page.', language, folder=folder)}")
-    print(f"  {translate('To stop: Ctrl+C. The same command goes on where you left.', language)}\n")
-    return _listen(options, config)
+    link = f"{config.url}/trial/{key}"
+    return _listen(
+        options, config, link, say("Trial with real invoices"), link,
+        say("They stay in {folder}, on this computer only, until you finish the trial on its page.", folder=folder), say("To stop: Ctrl+C. The same command goes on where you left."),
+    )
 
 
-def _listen(options: argparse.Namespace, config: Config) -> int:
+def say(text: str, **values: object) -> str:
+    """A sentence for the person in front of this computer, in its language."""
+    return translate(text, "fr" if (locale.getlocale()[0] or "").lower().startswith("fr") else "en", **values)
+
+
+def _listen(options: argparse.Namespace, config: Config, page: str = "", *lines: str) -> int:
+    """`page`: what the browser opens. `lines`: what the window says."""
+    if config.ai and not (find_spec("anthropic") and find_spec("PIL")):
+        print("ANTHROPIC_API_KEY is set, but the part that asks the AI is not installed. Install it with: uv sync --extra scans --extra ai", file=sys.stderr)
+        return 1
+    try:
+        # taken before anything else: a browser that comes early waits, and a second start stops before it touches what the first one is reading
+        door = socket.create_server((options.host, options.port), family=socket.AF_INET6 if ":" in options.host else socket.AF_INET)
+    except OSError as problem:
+        told = say(
+            "Owedback cannot open at {address}. If it is already open in another window, use that one. If not, another program may have this address: add --port {port} to your command.",
+            address=f"http://{options.host}:{options.port}", port=options.port + 1,
+        )
+        print(told if problem.errno == errno.EADDRINUSE else f"{told} ({problem.strerror})", file=sys.stderr)
+        return 1
+    if lines:
+        print("", *(f"  {line}" for line in lines), "", sep="\n", flush=True)
+    if page and not options.no_browser:
+        threading.Thread(target=webbrowser.open, args=(page,), daemon=True).start()
+
     from waitress import serve
 
     from .web import create_app
 
     app = create_app(config)
     jobs.Clock(config).start()
-    if config.ai and not (find_spec("anthropic") and find_spec("PIL")):
-        print("ANTHROPIC_API_KEY is set, but the part that asks the AI is not installed. Install it with: uv sync --extra scans --extra ai", file=sys.stderr)
-        return 1
     if config.anthropic_key and not config.ai:
         print("ANTHROPIC_API_KEY is set without OWEDBACK_AI_MODEL: the AI will not be asked.", file=sys.stderr)
     if not (config.scanner or config.ai):
-        print(f"Scans and photos are kept but not read. To read them on this computer (70 MB to download, free): uv run --extra scans owedback {options.command}", file=sys.stderr)
+        told = say("Scans and photos are kept but not read. To read them on this computer (70 MB to download, free), use this command:")
+        print(f"{told} uv run --extra scans owedback {options.command}", file=sys.stderr)
     scans.start(config)
-    try:
-        # behind another server, its headers say who the visitor is and that the connection is safe: without this they are removed
-        serve(app, host=options.host, port=options.port, threads=8, ident=None, max_request_body_size=70 * 1024 * 1024, clear_untrusted_proxy_headers=not config.proxies)
-    except OSError as problem:
-        print(f"The port {options.port} is already used ({problem.strerror}). Try: owedback {options.command} --port {options.port + 1}", file=sys.stderr)
-        return 1
+    # behind another server, its headers say who the visitor is and that the connection is safe: without this they are removed
+    serve(app, sockets=[door], threads=8, ident=None, max_request_body_size=70 * 1024 * 1024, clear_untrusted_proxy_headers=not config.proxies)
     return 0
 
 
