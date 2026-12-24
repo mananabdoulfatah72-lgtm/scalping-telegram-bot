@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import os
 import re
 import socket
 import sqlite3
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal as D
 from pathlib import Path
@@ -68,13 +72,15 @@ def test_password_and_plan(data: Path, capsys: pytest.CaptureFixture[str], monke
     assert run(data, "remind") == 0 and "not configured" in capsys.readouterr().out
 
 
-def test_the_program_starts_answers_and_says_when_its_port_is_taken(tmp_path: Path) -> None:
-    said = subprocess.run([sys.executable, "-m", "owedback", "--version"], capture_output=True, text=True, check=True).stdout
-    assert said.strip() == __version__
+@contextmanager
+def served(folder: Path, **settings: str) -> Iterator[int]:
+    """The real program, on a free port."""
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
-    server = subprocess.Popen([sys.executable, "-m", "owedback", "--data", str(tmp_path), "serve", "--port", str(port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    server = subprocess.Popen(
+        [sys.executable, "-m", "owedback", "--data", str(folder), "serve", "--port", str(port)], env=os.environ | settings, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
     try:
         for _ in range(100):
             try:
@@ -85,11 +91,32 @@ def test_the_program_starts_answers_and_says_when_its_port_is_taken(tmp_path: Pa
                 time.sleep(0.1)
         else:
             pytest.fail("the server did not start")
-        second = subprocess.run([sys.executable, "-m", "owedback", "--data", str(tmp_path / "b"), "serve", "--port", str(port)], capture_output=True, text=True, timeout=20, check=False)
-        assert second.returncode == 1 and f"--port {port + 1}" in second.stderr
+        yield port
     finally:
         server.terminate()
         server.wait(10)
+
+
+def test_the_program_starts_answers_and_says_when_its_port_is_taken(tmp_path: Path) -> None:
+    said = subprocess.run([sys.executable, "-m", "owedback", "--version"], capture_output=True, text=True, check=True).stdout
+    assert said.strip() == __version__
+    with served(tmp_path) as port:
+        second = subprocess.run([sys.executable, "-m", "owedback", "--data", str(tmp_path / "b"), "serve", "--port", str(port)], capture_output=True, text=True, timeout=20, check=False)
+        assert second.returncode == 1 and f"--port {port + 1}" in second.stderr
+
+
+@pytest.mark.parametrize("behind", [True, False])
+def test_the_visitor_is_known_behind_another_server_and_cannot_lie_without_one(tmp_path: Path, behind: bool) -> None:
+    told = {"X-Forwarded-For": "198.51.100.7", "X-Forwarded-Proto": "https", "X-Forwarded-Host": "app.example"}
+    with served(tmp_path, OWEDBACK_PROXIES="1" if behind else "0") as port:
+        with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/", headers=told), timeout=5) as page:
+            assert ("Strict-Transport-Security" in page.headers) == behind
+        with pytest.raises(urllib.error.HTTPError):  # a wrong password, counted for the right visitor
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/sign-in", headers=told, data=b"email=a@example.org&password=wrong-password"), timeout=5)
+    con = db.connect(tmp_path / "owedback.db")
+    seen = {row["key"].split(":")[1].split("/")[0] for row in db.every(con, "SELECT key FROM hits WHERE key LIKE 'post:%'")}
+    con.close()
+    assert seen == {"198.51.100.7" if behind else "127.0.0.1"}
 
 
 # --- settings

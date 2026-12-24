@@ -77,7 +77,8 @@ def _listen(options: argparse.Namespace, config: Config) -> int:
     elif config.anthropic_key:
         print("ANTHROPIC_API_KEY is set without OWEDBACK_AI_MODEL: scans and photos will not be read.", file=sys.stderr)
     try:
-        serve(app, host=options.host, port=options.port, threads=8, ident=None, max_request_body_size=70 * 1024 * 1024)
+        # behind another server, its headers say who the visitor is and that the connection is safe: without this they are removed
+        serve(app, host=options.host, port=options.port, threads=8, ident=None, max_request_body_size=70 * 1024 * 1024, clear_untrusted_proxy_headers=not config.proxies)
     except OSError as problem:
         print(f"The port {options.port} is already used ({problem.strerror}). Try: owedback {options.command} --port {options.port + 1}", file=sys.stderr)
         return 1
