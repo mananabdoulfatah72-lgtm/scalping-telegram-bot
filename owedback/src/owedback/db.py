@@ -104,7 +104,11 @@ CREATE TABLE usage (
 CREATE TABLE hits (key TEXT NOT NULL, slot INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (key, slot));
 CREATE TABLE stripe_events (id TEXT PRIMARY KEY, received_at TEXT NOT NULL);
 """
-MIGRATIONS = [SCHEMA]
+MIGRATIONS = [
+    SCHEMA,
+    # scans and photos may be sent to the AI; times it was asked for a file without answering
+    "ALTER TABLE workspaces ADD COLUMN ai INTEGER NOT NULL DEFAULT 1; ALTER TABLE documents ADD COLUMN tries INTEGER NOT NULL DEFAULT 0",
+]
 
 
 def connect(path: Path | str) -> sqlite3.Connection:

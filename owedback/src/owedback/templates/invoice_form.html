@@ -16,7 +16,7 @@
     <div class="field"><label for="due_date">{{ t('Due date') }}</label><input id="due_date" name="due_date" type="date" value="{{ form.due_date }}"></div>
   </div>
   <h3>{{ t('Lines') }}</h3>
-  <div class="scroll"><table class="lines-edit" data-lines>
+  <div class="scroll lines-box"><table class="lines-edit" data-lines>
     <thead><tr><th>{{ t('Description') }}</th><th>{{ t('Item code') }}</th><th>{{ t('Quantity') }}</th><th>{{ t('Unit') }}</th><th>{{ t('Unit price') }}</th><th>{{ t('Discount %') }}</th><th>{{ t('Amount') }}</th><th></th></tr></thead>
     <tbody>
     {% set names = [('name', t('Description')), ('sku', t('Item code')), ('quantity', t('Quantity')), ('unit', t('Unit')), ('price', t('Unit price')), ('discount', t('Discount %')), ('net', t('Amount'))] %}

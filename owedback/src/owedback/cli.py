@@ -10,11 +10,12 @@ import sys
 import tempfile
 import threading
 import webbrowser
+from importlib.util import find_spec
 from pathlib import Path
 
-from . import __version__, accounts, db, jobs
+from . import __version__, accounts, db, jobs, scans
 from .books import PLANS, Refused
-from .config import from_environment
+from .config import Config, from_environment
 from .dates import now, today
 
 
@@ -59,13 +60,22 @@ def _demo(options: argparse.Namespace) -> int:
         return _listen(options, config)
 
 
-def _listen(options: argparse.Namespace, config: object) -> int:
+def _listen(options: argparse.Namespace, config: Config) -> int:
     from waitress import serve
 
     from .web import create_app
 
-    app = create_app(config)  # type: ignore[arg-type]
-    jobs.Clock(config).start()  # type: ignore[arg-type]
+    app = create_app(config)
+    jobs.Clock(config).start()
+    if config.ai:
+        if not (find_spec("anthropic") and find_spec("PIL")):
+            print("ANTHROPIC_API_KEY is set, but the part that reads scans is not installed. Install it with: uv sync --extra ai", file=sys.stderr)
+            return 1
+        scans.resume(config)
+        for _ in range(scans.HANDS):
+            scans.Reader(config).start()
+    elif config.anthropic_key:
+        print("ANTHROPIC_API_KEY is set without OWEDBACK_AI_MODEL: scans and photos will not be read.", file=sys.stderr)
     try:
         serve(app, host=options.host, port=options.port, threads=8, ident=None, max_request_body_size=70 * 1024 * 1024)
     except OSError as problem:

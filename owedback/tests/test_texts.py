@@ -44,7 +44,7 @@ def sentences(app: Flask) -> dict[str, str]:
                     for constant in ast.walk(argument):
                         if isinstance(constant, ast.Constant):
                             add(constant.value, path.name)
-    for name in ("TITLES", "WHAT", "TODO", "DOUBTS", "FILES", "COLUMNS", "REFUSED", "ACTIONS", "HTTP", "STATES", "DISPUTES", "READING", "SOURCES", "KINDS", "FOUND", "EVENTS"):
+    for name in ("TITLES", "WHAT", "TODO", "DOUBTS", "UNSURE", "FILES", "COLUMNS", "REFUSED", "ACTIONS", "HTTP", "STATES", "DISPUTES", "READING", "SOURCES", "KINDS", "FOUND", "EVENTS"):
         for value in getattr(explain, name).values():
             add(value, f"explain.{name}")
     for name in ("LANGUAGE_NAMES", "ROLES", "PLAN_NAMES", "FIELDS"):

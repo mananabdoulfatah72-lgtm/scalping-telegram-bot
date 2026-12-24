@@ -8,10 +8,11 @@ from functools import wraps
 
 from flask import Flask, abort, g, jsonify, request, url_for
 
-from .. import accounts, books, db, disputes, explain, readers, stats
+from .. import accounts, books, db, disputes, explain, readers, scans, stats
 from ..i18n import LOCALES
 from ..money import from_micros, plain
 from .base import con, config
+from .pages import ai_on, document_row, received
 
 
 def _token(view: Callable) -> Callable:
@@ -68,13 +69,26 @@ def add_invoice(ws: sqlite3.Row) -> object:
         name, data = request.args.get("filename", "invoice"), request.get_data(cache=False)[: readers.MAX_FILE + 1]
     if not data:
         return jsonify(error="no_file", message=explain.refused("no_file", {}, g.locale)), 400
-    from .pages import _ai
-
-    got = books.receive(con(), ws, None, config().files, name, data, source="api", ai=_ai(ws))  # type: ignore[arg-type]
+    got = books.receive(con(), ws, None, config().files, name, data, source="api", ai=ai_on(ws))
+    if got.waiting:
+        scans.announce()
+        return jsonify(_file(got)), 202
     linked = disputes.match_credits(con(), ws, None, got.invoice_ids) if not got.again else []
     if got.error:
         return jsonify(error=got.error, message=explain.file_error(got.error, got.detail, g.locale)), 422
     return jsonify(already_received=got.again, invoices=[_invoice(books.invoice_row(con(), ws, i)) for i in got.invoice_ids], linked_disputes=linked), 200 if got.again else 201
+
+
+def _file(got: books.Received) -> dict:
+    return {"file": got.document_id, "waiting": got.waiting, "status_url": config().url + url_for("api_file", document_id=got.document_id)}
+
+
+@_token
+def one_file(ws: sqlite3.Row, document_id: int) -> object:
+    """A scan or a photo is read a little later: ask here until it is no longer waiting."""
+    got = received(document_row(ws, document_id))
+    problem = {"error": got.error, "message": explain.file_error(got.error, got.detail, g.locale)} if got.error else {}
+    return jsonify(**_file(got), **problem, invoices=[_invoice(books.invoice_row(con(), ws, i)) for i in got.invoice_ids])
 
 
 @_token
@@ -112,4 +126,5 @@ def register(app: Flask) -> None:
     app.add_url_rule("/api/v1/invoices", "api_add_invoice", add_invoice, methods=["POST"])
     app.add_url_rule("/api/v1/invoices", "api_invoices", list_invoices)
     app.add_url_rule("/api/v1/invoices/<int:invoice_id>", "api_invoice", one_invoice)
+    app.add_url_rule("/api/v1/files/<int:document_id>", "api_file", one_file)
     app.add_url_rule("/api/v1/disputes", "api_disputes", list_disputes)

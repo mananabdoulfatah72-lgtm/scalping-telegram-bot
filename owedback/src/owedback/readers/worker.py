@@ -1,6 +1,7 @@
-"""Opens a PDF in a separate process, so that a hostile file can neither freeze nor fill the server.
+"""Opens a file in a separate process, so that a hostile one can neither freeze nor fill the server.
 
-Reads the PDF on standard input and writes JSON on standard output: the text of each page and the attached XML files.
+A PDF comes on standard input and leaves as JSON on standard output: the text of each page and the attached XML files.
+With the word « picture », a photo comes in and leaves as a JPEG ready for the AI.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import sys
 
 MAX_PAGES = 40
 MAX_TEXT = 600_000
+SIDE = 2200  # pixels: more is reduced by the AI anyway
 
 
 def extract(data: bytes) -> dict:
@@ -59,6 +61,24 @@ def _text(page: object) -> str:
     return ""
 
 
+def picture(data: bytes) -> bytes:
+    """The photo turned the right way up, reduced, and without what a phone hides in it (place, device)."""
+    import warnings
+
+    from PIL import Image, ImageOps
+
+    Image.MAX_IMAGE_PIXELS = 120_000_000
+    warnings.simplefilter("error", Image.DecompressionBombWarning)
+    with Image.open(io.BytesIO(data), formats=("JPEG", "PNG", "WEBP")) as image:
+        image.thumbnail((SIDE, SIDE))
+        upright = ImageOps.exif_transpose(image).convert("RGBA")
+    page = Image.new("RGB", upright.size, "white")
+    page.paste(upright, mask=upright.getchannel("A"))
+    out = io.BytesIO()
+    page.save(out, "JPEG", quality=90)
+    return out.getvalue()
+
+
 def main() -> None:
     if sys.platform != "win32":
         import resource
@@ -66,8 +86,11 @@ def main() -> None:
         limit = 1024 * 1024 * 1024
         resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
         resource.setrlimit(resource.RLIMIT_CPU, (25, 30))
-    result = extract(sys.stdin.buffer.read())
-    sys.stdout.write(json.dumps(result))
+    data = sys.stdin.buffer.read()
+    if sys.argv[1:] == ["picture"]:
+        sys.stdout.buffer.write(picture(data))
+    else:
+        sys.stdout.write(json.dumps(extract(data)))
 
 
 if __name__ == "__main__":

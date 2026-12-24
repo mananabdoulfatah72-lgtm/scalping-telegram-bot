@@ -1,4 +1,7 @@
-"""Small servers that stand in for the outside world. Stripe's answers follow its public documentation; no payment is ever made and no message leaves this computer."""
+"""Small servers that stand in for the outside world: no payment is made, no AI is asked and no message leaves this computer.
+
+The answers of Stripe and of Claude follow their public documentation. A test that passes here says how Owedback behaves, never how well the real AI reads.
+"""
 
 from __future__ import annotations
 
@@ -100,6 +103,71 @@ class Stripe(_Running):
         stamp = int(time.time()) if at is None else at
         mark = hmac.new((secret or cls.SECRET).encode(), f"{stamp}.".encode() + payload, hashlib.sha256).hexdigest()
         return {"Stripe-Signature": f"t={stamp},v1={mark},v0=old", "Content-Type": "application/json"}
+
+
+class Claude(_Running):
+    """Answers with the pages it was given, in order; the last one is repeated. `mood` makes it refuse, stop in the middle or stay silent."""
+
+    KEY = "sk-ant-simulated"
+
+    def __init__(self) -> None:
+        self.pages: list[dict | str] = []
+        self.moods: list[str] = []
+        self.asked: list[tuple[dict[str, str], dict]] = []
+        world = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:  # noqa: N802
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                world.asked.append(({k.lower(): v for k, v in self.headers.items()} | {"path": self.path}, body))
+                mood = world.moods.pop(0) if world.moods else "fine"
+                if self.headers.get("Authorization") != f"Bearer {world.KEY}":  # how the official package sends it
+                    mood = "401 authentication_error"
+                if mood[:3].isdigit():
+                    data = json.dumps({"type": "error", "error": {"type": mood[4:], "message": "simulated"}}).encode()
+                    self.send_response(int(mood[:3]))
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                for event in world.events(mood, body):
+                    self.wfile.write(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode())
+                self.close_connection = True
+
+            def log_message(self, *_: object) -> None:
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+
+    @property
+    def settings(self) -> dict[str, object]:
+        return {"anthropic_key": self.KEY, "ai_model": "model-of-the-test", "ai_url": f"http://127.0.0.1:{self.port}"}
+
+    def events(self, mood: str, body: dict) -> list[dict]:
+        page = (self.pages.pop(0) if len(self.pages) > 1 else self.pages[0]) if self.pages else {"invoices": []}
+        text = page if isinstance(page, str) else json.dumps(page)
+        ends = {"fine": "end_turn", "refuses": "refusal", "too long": "max_tokens", "other fields": "schema_enforcement_failed"}
+        start = {"id": "msg_1", "type": "message", "role": "assistant", "model": body["model"], "content": [], "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 3100, "output_tokens": 2}}
+        events = [
+            {"type": "message_start", "message": start}, {"type": "ping"},
+            {"type": "content_block_start", "index": 0, "content_block": {"type": "thinking", "thinking": "", "signature": ""}},
+            {"type": "content_block_delta", "index": 0, "delta": {"type": "signature_delta", "signature": "c2lnbmVk"}}, {"type": "content_block_stop", "index": 0},
+            {"type": "content_block_start", "index": 1, "content_block": {"type": "text", "text": ""}},
+            *({"type": "content_block_delta", "index": 1, "delta": {"type": "text_delta", "text": text[k : k + 200]}} for k in range(0, len(text), 200)),
+        ]
+        if mood == "cut":
+            return events
+        if mood == "breaks":
+            return [*events, {"type": "error", "error": {"type": "overloaded_error", "message": "simulated"}}]
+        return [
+            *events, {"type": "content_block_stop", "index": 1}, {"type": "message_delta", "delta": {"stop_reason": ends[mood], "stop_sequence": None}, "usage": {"output_tokens": 900}},
+            {"type": "message_stop"},
+        ]
 
 
 class Mail(_Running):

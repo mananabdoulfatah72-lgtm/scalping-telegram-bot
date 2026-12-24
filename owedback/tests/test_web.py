@@ -271,7 +271,8 @@ def test_every_page_opens_and_is_well_written(app: Flask, language: str) -> None
     crawl([f"{prefix}{p}" for p in ("/", "/pricing", "/compare", "/compare?sample=1", "/privacy", "/terms", "/security", "/developers")] + ["/sign-up", "/sign-in", "/forgot"])
     visitor.post("/demo", lang=language)
     crawl(["/app", *(f"/app/invoices?state={s}" for s in ("hold", "check", "disputed", "ok", "void")), "/app/invoices/new"])
-    others = {"health", "robots", "sitemap", "static", "change_language", "confirm_email", "reset_password", "join", "no_company", "dispute_file", "api_invoices", "api_invoice", "api_disputes"}
+    others = {"health", "robots", "sitemap", "static", "change_language", "confirm_email", "reset_password", "join", "no_company", "dispute_file", "api_invoices", "api_invoice", "api_disputes", "api_file",
+              "file_state", "files_waiting"}
     assert {r.endpoint for r in app.url_map.iter_rules() if "GET" in r.methods} - opened <= others
 
 

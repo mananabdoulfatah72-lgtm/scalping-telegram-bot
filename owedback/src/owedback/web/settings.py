@@ -39,6 +39,8 @@ def save_company(ws: sqlite3.Row) -> Response:
         "country": form.get("country", "") if form.get("country") in auth.COUNTRIES else "", "payment": form.get("payment") if form.get("payment") in ("none", *PAYMENT) else "none",
         "follow_days": min(30, max(1, form.get("follow_days", 5, int))),
     }
+    if config().ai:
+        fields["ai"] = int("ai" in form)
     if form.get("currency") in auth.CURRENCIES and not _has_invoices(ws):
         fields["currency"] = form["currency"]
     accounts.settings(con(), ws, me(), **fields)

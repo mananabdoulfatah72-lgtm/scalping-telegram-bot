@@ -24,6 +24,8 @@
   }],
   "linked_disputes": []
 }</pre>
+  {% if config.ai %}<p>{{ t('A scan or a photo is read by AI, which takes a minute. The answer is then 202, with the address to ask until “waiting” is false:') }}</p>
+  <pre class="shell">{"file": 17, "waiting": true, "status_url": "{{ config.url }}/api/v1/files/17"}</pre>{% endif %}
   <h2>{{ t('Read') }}</h2>
   <ul>
     <li><code>GET /api/v1/invoices?state=ok&amp;unpaid=1</code> {{ t('invoices that can be paid') }}</li>

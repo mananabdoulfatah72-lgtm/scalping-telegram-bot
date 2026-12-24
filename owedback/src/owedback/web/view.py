@@ -26,6 +26,7 @@ from ..model import Invoice, Line
 from ..money import ZERO, from_micros, show_money, show_number, show_percent
 from .base import can, con, config, locale, say
 
+CHOICES = ".pdf,.xml,.csv,.tsv,.txt,.jpg,.jpeg,.png,.webp"  # a phone that keeps its photos in another format converts them for this list
 LANGUAGE_NAMES = {"en": "English", "fr": "French", "de": "German", "nl": "Dutch", "es": "Spanish", "it": "Italian"}
 ROLES = {"owner": "Owner", "member": "Member", "viewer": "Viewer"}
 PLAN_NAMES = {"free": "Free", "starter": "Starter", "pro": "Pro", "firm": "Firm"}
@@ -329,7 +330,7 @@ def other_language() -> tuple[str, str, str]:
 def register(app: Flask) -> None:
     app.jinja_env.filters.update(money=money, number=number, whole=whole, price=price, percent=percent, day=day, trace=trace, unit=unit, since_days=since_days, spaced=explain.spaced)
     app.jinja_env.globals.update(
-        t=say, rich=rich, count=count, asset=asset, can=can, STATES=STATES, DISPUTES=DISPUTES, READING=READING, SOURCES=SOURCES, LANGUAGES=LANGUAGES, LANGUAGE_NAMES=LANGUAGE_NAMES, ROLES=ROLES, PLAN_NAMES=PLAN_NAMES, EVENTS=EVENTS,
+        CHOICES=CHOICES, t=say, rich=rich, count=count, asset=asset, can=can, STATES=STATES, DISPUTES=DISPUTES, READING=READING, SOURCES=SOURCES, LANGUAGES=LANGUAGES, LANGUAGE_NAMES=LANGUAGE_NAMES, ROLES=ROLES, PLAN_NAMES=PLAN_NAMES, EVENTS=EVENTS,
         LOCALES=LOCALES, plan_of=plan_of, titles=explain.TITLES, ZERO=ZERO, companies=companies, other_language=other_language, today=today, months_back=months_back,
     )
 

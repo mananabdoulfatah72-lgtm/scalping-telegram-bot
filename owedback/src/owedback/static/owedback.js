@@ -18,6 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
   menu();
   forms();
   uploads();
+  watch();
   copies();
   letter();
   charts();
@@ -199,6 +200,28 @@ function uploads() {
       row.append(make("p", { class: "bad" }, problem));
       return null;
     }
+    if (result.waiting) {
+      added = true;
+      row.append(make("p", { class: "muted" }, words.ai));
+      follow(row, result.state_url);
+    } else show(row, result);
+    return result;
+  }
+
+  // A scan is read by the AI a little later: ask until it is done, as long as the list is open
+  async function follow(row, address) {
+    for (let turn = 0; turn < 400; turn += 1) {
+      await pause(turn < 20 ? 3000 : 10000);
+      if (!row.isConnected) return;
+      const result = await ask(address);
+      if (!result || result.waiting) continue;
+      one("p", row).remove();
+      show(row, result);
+      return;
+    }
+  }
+
+  function show(row, result) {
     if (result.invoices.length) added = true;
     for (const invoice of result.invoices.slice(0, 5)) {
       const state = result.again ? words.again : invoice.dispute ? words.linked : invoice.problems.join(", ") || words.fine;
@@ -209,7 +232,32 @@ function uploads() {
     }
     if (result.invoices.length > 5) row.append(make("p", { class: "small muted" }, `+ ${result.invoices.length - 5}`));
     if (result.error) row.append(make("p", { class: "bad" }, result.error), result.type_url ? make("a", { href: result.type_url }, words.type) : "");
-    return result;
+  }
+}
+
+// --- what the AI is reading ---------------------------------------------------------------------------------------------------
+
+const pause = (time) => new Promise((done) => setTimeout(done, time));
+
+async function ask(address) {
+  try {
+    const answer = await fetch(address, { headers: { Accept: "application/json" } });
+    return answer.ok ? await answer.json() : null;
+  } catch {
+    return null; // no connection for now: the next turn asks again
+  }
+}
+
+// The page shows a file that is being read: load it again once the reading has moved
+async function watch() {
+  const place = one("[data-watch]");
+  if (!place) return;
+  for (let turn = 0; turn < 400; turn += 1) {
+    await pause(turn < 20 ? 3000 : 10000);
+    if (document.hidden) continue;
+    const now = await ask(place.dataset.watch);
+    const moved = now && String(now.waiting) !== place.dataset.before;
+    if (moved && !one(".tray") && !document.activeElement?.matches("input, textarea, select")) return void location.reload();
   }
 }
 

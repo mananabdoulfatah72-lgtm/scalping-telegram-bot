@@ -10,7 +10,7 @@ from statistics import median
 
 from .matching import Pack, pack, plain, reference, tax_id
 from .model import TO_CONFIRM, Invoice, Line
-from .money import ZERO, cents, show_number
+from .money import ZERO, cents, coin_of, digits, show_number
 from .readers.pdf import iban_ok
 
 HOLD, CHECK, INFO = "hold", "check", "info"
@@ -109,10 +109,16 @@ def _expected(line: Line) -> Decimal:
     return (line.quantity or ZERO) * (line.unit_price or ZERO) / (line.price_base or 1) - line.discount + line.charge
 
 
-def _slack(line: Line) -> Decimal:
+def _slack(line: Line, currency: str = "EUR") -> Decimal:
     """Room left for prices printed with fewer decimals than the supplier used."""
-    places = max(2, -int(line.unit_price.as_tuple().exponent)) if line.unit_price is not None else 2
-    return max(Decimal("0.02"), abs(line.quantity or ZERO) * Decimal(5).scaleb(-places - 1) / (line.price_base or 1) + Decimal("0.01"))
+    coin = coin_of(currency)
+    places = max(digits(currency), -int(line.unit_price.as_tuple().exponent)) if line.unit_price is not None else digits(currency)
+    return max(2 * coin, abs(line.quantity or ZERO) * Decimal(5).scaleb(-places - 1) / (line.price_base or 1) + coin)
+
+
+def multiplies(line: Line, currency: str = "EUR") -> bool:
+    """Quantity x price gives the amount, or one of the three is not printed."""
+    return line.quantity is None or line.unit_price is None or line.net is None or abs(line.net - _expected(line)) <= _slack(line, currency)
 
 
 def check(invoice: Invoice, memory: Memory, rules: Rules | None = None) -> list[Finding]:
@@ -193,20 +199,19 @@ def _arithmetic(invoice: Invoice) -> list[Finding]:
     """Multiplications, sums and VAT, recomputed."""
     found: list[Finding] = []
     for line in invoice.lines:
-        if line.quantity is None or line.unit_price is None or line.net is None:
+        if multiplies(line, invoice.currency) or line.net is None:
             continue
         expected = _expected(line)
         gap = line.net - expected
-        if abs(gap) > _slack(line):
-            found.append(
-                Finding(
-                    "line_math", CHECK if gap > 0 else INFO, line.position, cents(gap, invoice.currency) if gap > 0 else None,
-                    {"billed": str(line.net), "expected": str(cents(expected, invoice.currency))},
-                )
+        found.append(
+            Finding(
+                "line_math", CHECK if gap > 0 else INFO, line.position, cents(gap, invoice.currency) if gap > 0 else None,
+                {"billed": str(line.net), "expected": str(cents(expected, invoice.currency))},
             )
+        )
     if invoice.reading == TO_CONFIRM or not invoice.lines:
         return found
-    room = Decimal("0.02") + Decimal("0.005") * len(invoice.lines)
+    room = coin_of(invoice.currency) * (2 + Decimal("0.5") * len(invoice.lines))
     lines = sum((line.net or ZERO for line in invoice.lines), ZERO)
     net = lines + sum((c.amount for c in invoice.charges), ZERO) - sum((a.amount for a in invoice.allowances), ZERO)
     if invoice.net_total is not None and abs(net - invoice.net_total) > room:

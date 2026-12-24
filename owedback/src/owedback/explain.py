@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from .codes import PROBLEMS
 from .dates import show_day
-from .i18n import translate
+from .i18n import plural, translate
 from .matching import unit_name
 from .model import EXACT, TO_CONFIRM, VERIFIED
 from .money import show_money, show_number, show_percent
@@ -91,15 +91,21 @@ DOUBTS = {
     "no_number": "The invoice number was not found.",
     "no_date": "The invoice date was not found.",
     "line_without_amount": "A line has no amount.",
-    "ai_unproven": "Read by the AI, but the numbers do not add up.",
+    "total_mismatch": "The total before VAT and the VAT do not give the total.",
+    "vat_mismatch": "The amounts of VAT do not match their rates.",
+}
+UNSURE = {
+    "supplier": "the supplier", "number": "the number", "issue_date": "the date", "due_date": "the due date", "bank_account": "the account to pay", "descriptions": "the names of the items",
 }
 FILES = {
     "empty": "This file is empty.",
     "too_large": "This file is too large. The limit is 15 MB.",
     "signed_p7m": "This is a signed file (.p7m). Upload the .xml file it contains.",
     "office_file": "This is a Word or Excel file. Save it as PDF or CSV, then upload it again.",
-    "picture": "This is a picture. It can only be read by the AI, which is not available here. You can type the invoice in.",
-    "scanned_pdf": "This PDF is a scan: it holds a picture, no text. It can only be read by the AI, which is not available here. You can type the invoice in.",
+    "picture": "This is a picture. Only the AI can read it, and it is not switched on here. You can type the invoice in.",
+    "heic_picture": "This photo is in the HEIC format of some phones. Save it as JPEG, then upload it again.",
+    "broken_picture": "This picture is damaged or far too large. Take it again, then upload it.",
+    "scanned_pdf": "This PDF is a scan: it holds a picture, no text. Only the AI can read it, and it is not switched on here. You can type the invoice in.",
     "unknown_format": "This is not an invoice format we can read.",
     "locked_pdf": "This PDF is protected by a password. Save a copy without password, then upload it again.",
     "broken_pdf": "This PDF is damaged and cannot be opened.",
@@ -110,6 +116,11 @@ FILES = {
     "csv_columns": "This file has no column for: {detail}. Its first row must name the columns, with one invoice line on each row below.",
     "no_invoice": "No invoice was found in this file.",
     "ai_failed": "The AI could not read this file. You can type the invoice in.",
+    "ai_busy": "The AI did not answer. Ask it again later, or type the invoice in.",
+    "ai_full": "The AI has no pages left in your plan this month. You can type the invoice in.",
+    "ai_too_long": "The AI reads {detail} pages at most, and this file has more. Split it, or type the invoice in.",
+    "ai_unproven": "The AI did not find better numbers on this page. The first reading was kept.",
+    "plan_full": "Your plan has no room left this month for the invoices of this file.",
 }
 COLUMNS = {"supplier": "the supplier", "number": "the invoice number", "description": "the item", "quantity": "the quantity", "price": "the price"}
 _PRICES = {"price_up", "price_over_agreed", "price_creep", "discount_lost", "pack_shrunk", "price_quoted"}
@@ -129,8 +140,7 @@ def file_error(code: str, detail: str, locale: str) -> str:
 def what(code: str, facts: dict[str, str], currency: str, locale: str, quantity: Decimal | None = None, unit: str = "") -> str:
     """What was seen, with its evidence."""
     if code == "reading":
-        doubts = [translate(DOUBTS[d], locale) for d in facts.get("doubts", "").split(",") if d in DOUBTS]
-        return " ".join(doubts) or translate("This page was read automatically.", locale)
+        return _doubts(facts.get("doubts", "").split(","), locale) or translate("This page was read automatically.", locale)
     extra = facts.get("what", "") if PROBLEMS[code].claim and code not in ("new_charge",) else ""
     text = WHAT.get(code, "")
     if not text:
@@ -158,6 +168,17 @@ def what(code: str, facts: dict[str, str], currency: str, locale: str, quantity:
     if code == "new_charge" and not facts.get("what"):
         values["what"] = translate("Charge", locale)
     return f"{translate(text, locale, **values)} {extra}".strip()
+
+
+def _doubts(codes: list[str], locale: str) -> str:
+    said = [translate(DOUBTS[code], locale) for code in codes if code in DOUBTS]
+    lines = [code.removeprefix("line_math:") for code in codes if code.startswith("line_math:")]
+    if lines:
+        said.append(plural("The numbers of line {lines} do not multiply: misread, or a mistake of the supplier.", "The numbers of lines {lines} do not multiply: misread, or mistakes of the supplier.", len(lines), locale, lines=", ".join(lines)))
+    hard = [translate(UNSURE[name], locale) for code in codes if (name := code.removeprefix("unsure_")) in UNSURE]
+    if hard:
+        said.append(translate("Hard to read: {what}.", locale, what=", ".join(hard)))
+    return " ".join(said)
 
 
 def todo(code: str, locale: str) -> str:
@@ -190,6 +211,10 @@ EVENTS = {
 }
 REFUSED = {
     "plan_full": "Your plan covers {limit} invoices a month and they are used. Change plan in Settings, or wait for next month.",
+    "ai_off": "The AI is switched off for this company. An owner can switch it on in Settings.",
+    "ai_cannot": "The AI cannot open this file.",
+    "ai_full": "Your plan covers {limit} pages read by AI a month, and this file needs more than what is left. Change plan in Settings, or wait for next month.",
+    "ai_too_long": "The AI reads {most} pages at most, and this file has more. Split it, or type the invoice in.",
     "not_found": "This was not found. It may have been deleted.",
     "already_decided": "This was already decided. The page is now up to date.",
     "unknown_problem": "Choose a problem in the list.",
@@ -237,7 +262,7 @@ REFUSED = {
 }
 ACTIONS = {
     "company_created": "Company created", "settings_changed": "Settings changed", "invited": "Invitation created", "joined": "Joined the team", "role_changed": "Role changed",
-    "member_removed": "Removed from the team", "token_created": "Access token created", "token_removed": "Access token deleted", "file_read": "File read", "file_failed": "File not readable",
+    "member_removed": "Removed from the team", "token_created": "Access token created", "token_removed": "Access token deleted", "file_read": "File read", "file_failed": "File not readable", "ai_asked": "Sent to the AI",
     "file_removed": "File deleted", "invoice_removed": "Invoice deleted", "accepted": "Accepted", "reopened": "Reopened", "reported": "Problem added", "report_removed": "Problem removed",
     "corrected": "Reading corrected", "typed": "Invoice typed in", "set_aside": "Set aside", "taken_back": "Taken back", "paid": "Marked as paid", "unpaid": "Marked as not paid",
     "suppliers_merged": "Suppliers merged", "supplier_changed": "Supplier changed", "iban_removed": "Account number forgotten", "items_merged": "Items merged", "price_agreed": "Agreed price written down",

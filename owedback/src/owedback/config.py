@@ -54,7 +54,7 @@ class Config:
 
     @property
     def ai(self) -> bool:
-        return bool(self.anthropic_key)
+        return bool(self.anthropic_key and self.ai_model)
 
     @property
     def billing(self) -> bool:

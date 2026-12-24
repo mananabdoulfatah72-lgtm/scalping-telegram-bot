@@ -22,9 +22,14 @@ def digits(currency: str) -> int:
     return 0 if code in NO_DECIMALS else 3 if code in THREE_DECIMALS else 2
 
 
+def coin_of(currency: str) -> Decimal:
+    """The smallest amount of this currency: 0.01, 1 for the yen."""
+    return Decimal(1).scaleb(-digits(currency))
+
+
 def cents(value: Decimal, currency: str = "EUR") -> Decimal:
     """Round to the smallest coin of the currency, halves away from zero."""
-    return value.quantize(Decimal(1).scaleb(-digits(currency)), rounding=ROUND_HALF_UP)
+    return value.quantize(coin_of(currency), rounding=ROUND_HALF_UP)
 
 
 def decimal(text: object) -> Decimal | None:

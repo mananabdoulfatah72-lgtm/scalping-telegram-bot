@@ -27,6 +27,8 @@ def kind_of(data: bytes, filename: str = "") -> str:
         return "jpeg"
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return "webp"
+    if data[4:8] == b"ftyp" and data[8:12] in (b"heic", b"heix", b"hevc", b"heim", b"heis", b"mif1", b"msf1"):
+        return "heic"
     if head.startswith(b"<") or data[:2] in (b"\xff\xfe", b"\xfe\xff"):
         return "xml"
     if data.startswith(b"0\x80") or data.startswith(b"0\x82") or filename.lower().endswith(".p7m"):
@@ -44,6 +46,12 @@ def read_xml(data: bytes) -> list[Invoice]:
     if reader is None:
         raise ReadError("unknown_format", name(root)[:60])
     return reader(root)
+
+
+def page_count(data: bytes) -> int:
+    from .pdf import page_count as count
+
+    return count(data)
 
 
 def read(data: bytes, filename: str = "", own: tuple[str, ...] = ()) -> list[Invoice]:
@@ -69,4 +77,4 @@ def read(data: bytes, filename: str = "", own: tuple[str, ...] = ()) -> list[Inv
             if problem.code == "csv_columns" and problem.detail.count(",") == 4 and not filename.lower().endswith((".csv", ".tsv")):
                 raise ReadError("unknown_format") from None
             raise
-    raise ReadError({"p7m": "signed_p7m", "office": "office_file", "png": "picture", "jpeg": "picture", "webp": "picture"}.get(kind, "unknown_format"))
+    raise ReadError({"p7m": "signed_p7m", "office": "office_file", "png": "picture", "jpeg": "picture", "webp": "picture", "heic": "heic_picture"}.get(kind, "unknown_format"))

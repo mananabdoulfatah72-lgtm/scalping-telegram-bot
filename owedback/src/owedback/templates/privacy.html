@@ -18,7 +18,7 @@
     <li>{{ t('The host of the server') }}{% if config.host_details %}{{ t(':') }} {{ config.host_details }}{% endif %}.</li>
     {% if config.billing %}<li>{{ t('Stripe, for payment only: your e-mail address, company and card.') }}</li>{% endif %}
     {% if config.mail %}<li>{{ t('The e-mail provider, for the messages sent to you.') }}</li>{% endif %}
-    {% if config.ai %}<li>{{ t('Anthropic, which reads the scans and photos that contain no text. Other files are read here and are never sent.') }}</li>{% endif %}
+    {% if config.ai %}<li>{{ t('Anthropic, whose AI reads the scans and photos, and the files you ask it to read. The others are read here and never sent. You can switch this off in Settings.') }} <a href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention" rel="noopener">{{ t('How long Anthropic keeps them') }}</a></li>{% endif %}
   </ul>
   <h2>{{ t('How long') }}</h2>
   <p>{{ t('Until you delete it. A deleted file, company or account disappears at once from the application, and from the backups when they are replaced. Demonstrations are deleted after 24 hours, and files given to the free comparison are never stored.') }}</p>

@@ -8,10 +8,10 @@ from urllib.parse import quote
 
 from flask import Flask, Response, abort, jsonify, make_response, redirect, render_template, request, send_file, url_for
 
-from .. import accounts, books, codes, db, disputes, explain, export, letters, readers, stats
+from .. import accounts, books, codes, db, disputes, explain, export, letters, readers, scans, stats
 from ..books import Refused
 from ..dates import months_back, parse, today
-from ..model import Invoice, Line, load
+from ..model import TO_CONFIRM, VERIFIED, Invoice, Line, load
 from ..money import ZERO, cents, from_micros, parse_number, show_number
 from . import view
 from .base import back, company_page, con, config, locale, me, note, say, wants_json
@@ -29,11 +29,12 @@ def home(ws: sqlite3.Row) -> object:
     holds, _ = stats.invoices(con(), ws["id"], state="hold", limit=6)
     checks, _ = stats.invoices(con(), ws["id"], state="check", limit=8)
     failed = db.every(con(), "SELECT * FROM documents WHERE workspace_id = ? AND status = 'failed' ORDER BY id DESC LIMIT 5", ws["id"])
+    waiting = db.every(con(), "SELECT * FROM documents WHERE workspace_id = ? AND status IN ('waiting', 'reading') ORDER BY id", ws["id"])
     drafts = db.every(con(), "SELECT d.*, s.name AS supplier FROM disputes d JOIN suppliers s ON s.id = d.supplier_id WHERE d.workspace_id = ? AND d.status = 'draft' ORDER BY d.id", ws["id"])
     return render_template(
         "home.html", sums=stats.sums(con(), ws), states=states, holds=holds, checks=checks, failed=failed, drafts=drafts, due=disputes.due(con(), ws["id"]),
-        rises=[h for h in stats.rises(con(), ws) if h.yearly > 0][:5], empty=not any(states.values()) and not failed, reasons=_reasons,
-        file_text=lambda row: explain.file_error(row["error"], row["detail"], locale()),
+        rises=[h for h in stats.rises(con(), ws) if h.yearly > 0][:5], empty=not any(states.values()) and not failed and not waiting, reasons=_reasons,
+        file_text=lambda row: explain.file_error(row["error"], row["detail"], locale()), waiting=waiting, ai_on=ai_on(ws), again=books.AI_AGAIN if ai_on(ws) else (),
     )
 
 
@@ -75,15 +76,25 @@ def upload(ws: sqlite3.Row) -> object:
 
 
 def _receive(ws: sqlite3.Row, filename: str, data: bytes) -> dict:
-    result: dict = {"file": books.clean_name(filename), "invoices": [], "error": "", "again": False, "type_url": ""}
+    name = books.clean_name(filename)
     try:
-        got = books.receive(con(), ws, me(), config().files, filename, data, ai=_ai(ws))
+        got = books.receive(con(), ws, me(), config().files, filename, data, ai=ai_on(ws))
     except Refused as problem:
-        return {**result, "error": explain.refused(problem.code, problem.facts, locale())}
-    linked = disputes.match_credits(con(), ws, me(), got.invoice_ids) if not got.again else []
+        return {"file": name, "invoices": [], "error": explain.refused(problem.code, problem.facts, locale()), "again": False, "type_url": "", "waiting": False}
+    if got.waiting:
+        scans.announce()
+    elif not got.again:
+        disputes.match_credits(con(), ws, me(), got.invoice_ids)
+    return _result(ws, name, got)
+
+
+def _result(ws: sqlite3.Row, name: str, got: books.Received) -> dict:
+    """What became of one file, for the page that sent it."""
+    result: dict = {"file": name, "invoices": [], "error": "", "again": got.again, "type_url": "", "waiting": got.waiting}
+    if got.waiting:
+        return {**result, "state_url": url_for("file_state", document_id=got.document_id)}
     if got.error:
         return {**result, "error": explain.file_error(got.error, got.detail, locale()), "type_url": url_for("type_invoice", document=got.document_id)}
-    result["again"] = got.again
     for invoice_id in got.invoice_ids:
         row = books.invoice_row(con(), ws, invoice_id)
         found = db.every(con(), "SELECT code, amount FROM findings WHERE invoice_id = ? AND status = 'open' AND level != 'info'", invoice_id)
@@ -92,18 +103,49 @@ def _receive(ws: sqlite3.Row, filename: str, data: bytes) -> dict:
             "id": invoice_id, "url": url_for("invoice", invoice_id=invoice_id), "supplier": row["supplier"] or say("Unknown supplier"), "number": row["number"],
             "total": view.money(row["gross_total"], row["currency"]), "problems": [explain.title(f["code"], locale()) for f in found], "claim": view.money(claim, row["currency"]) if claim else "",
             "state": db.value(con(), f"SELECT {books.STATE_SQL} FROM invoices i WHERE i.id = ?", invoice_id), "credit": row["kind"] == "credit",
-            "dispute": url_for("dispute", dispute_id=linked[0]) if linked else "",
+            "dispute": url_for("dispute", dispute_id=row["dispute_id"]) if row["dispute_id"] and not got.again else "",
         })
     return result
 
 
-def _ai(ws: sqlite3.Row) -> object:
-    """The AI reader, when this installation has one and the plan still has pages."""
-    if not config().ai or ws["is_demo"]:
-        return None
-    from ..readers import ai
+# --- scans and photos -------------------------------------------------------------------------------------------------------
 
-    return ai.reader(config(), con(), ws)
+
+def ai_on(ws: sqlite3.Row) -> bool:
+    """This installation has the AI and this company accepts that it reads its scans."""
+    return bool(config().ai and ws["ai"] and not ws["is_demo"])
+
+
+def received(row: sqlite3.Row) -> books.Received:
+    """Where a file stands now."""
+    ids = books.invoices_of(con(), row["id"])
+    return books.Received(row["id"], ids, "" if ids else row["error"], row["detail"], waiting=row["status"] in ("waiting", "reading"))
+
+
+def document_row(ws: sqlite3.Row, document_id: int) -> sqlite3.Row:
+    return db.one(con(), "SELECT * FROM documents WHERE id = ? AND workspace_id = ?", document_id, ws["id"]) or abort(404)
+
+
+@company_page()
+def file_state(ws: sqlite3.Row, document_id: int) -> Response:
+    row = document_row(ws, document_id)
+    return jsonify(_result(ws, row["filename"], received(row)))
+
+
+@company_page()
+def files_waiting(ws: sqlite3.Row) -> Response:
+    return jsonify(waiting=db.value(con(), "SELECT COUNT(*) FROM documents WHERE workspace_id = ? AND status IN ('waiting', 'reading')", ws["id"]))
+
+
+@company_page("member")
+def ask_ai(ws: sqlite3.Row, document_id: int) -> Response:
+    row = document_row(ws, document_id)
+    if not ai_on(ws):
+        raise Refused("ai_off")
+    books.ask_ai(con(), ws, me(), config().files, row)
+    scans.announce()
+    note("The AI is reading it. This can take a minute.")
+    return back(url_for("home"))
 
 
 @company_page()
@@ -120,15 +162,25 @@ def invoice(ws: sqlite3.Row, invoice_id: int) -> object:
         "invoice.html", row=row, invoice=full, paper=view.paper(full, notes, items), document=document, state=db.value(con(), f"SELECT {books.STATE_SQL} FROM invoices i WHERE i.id = ?", invoice_id),
         claims=open_claims, claim_total=sum((n.amount or ZERO for n in open_claims), ZERO), manual=codes.MANUAL, viewable=document is not None and document["kind"] in ("pdf", "picture"),
         frozen=any(n.status in ("disputed", "settled") for n in notes) or bool(row["dispute_id"]), dispute_number=running.get(row["dispute_id"]),
+        copied=row["source"] == "ai" and row["reading"] == VERIFIED, **_second_reading(ws, row, document),
     )
+
+
+def _second_reading(ws: sqlite3.Row, row: sqlite3.Row, document: sqlite3.Row | None) -> dict[str, object]:
+    """The AI can be asked to read again a page whose numbers are not proven."""
+    if document is None or row["reading"] != TO_CONFIRM:
+        return {"ai_text": "", "ai_waits": False, "can_ask_ai": False}
+    waits, error = document["status"] in ("waiting", "reading"), document["error"]
+    text = say("The AI is reading it. This can take a minute.") if waits else explain.file_error(error, document["detail"], locale()) if error else ""
+    return {"ai_text": text, "ai_waits": waits, "can_ask_ai": ai_on(ws) and row["source"] == "pdf" and not waits and error in ("", *books.AI_AGAIN)}
 
 
 @company_page()
 def document_file(ws: sqlite3.Row, document_id: int) -> Response:
     """The original file, exactly as received."""
-    row = db.one(con(), "SELECT * FROM documents WHERE id = ? AND workspace_id = ?", document_id, ws["id"])
-    path = books.file_path(config().files, ws["id"], row["sha256"]) if row else None
-    if row is None or path is None or not path.exists():
+    row = document_row(ws, document_id)
+    path = books.file_path(config().files, ws["id"], row["sha256"])
+    if not path.exists():
         abort(404)
     with path.open("rb") as file:
         start = file.read(12)
@@ -578,6 +630,9 @@ def register(app: Flask) -> None:
     add("/app/invoices/<int:invoice_id>/<any(aside,restore,paid,unpaid,delete):action>", "invoice_action", invoice_action, methods=post)
     add("/app/problems/<int:finding_id>/<any(accept,reopen,forget):action>", "decide", decide, methods=post)
     add("/app/files/<int:document_id>", "document_file", document_file)
+    add("/app/files/<int:document_id>/state", "file_state", file_state)
+    add("/app/files/<int:document_id>/read", "ask_ai", ask_ai, methods=post)
+    add("/app/files/waiting", "files_waiting", files_waiting)
     add("/app/files/<int:document_id>/delete", "remove_file", remove_file, methods=post)
     add("/app/payments", "payments", payments)
     add("/app/payments", "mark_paid", mark_paid, methods=post)

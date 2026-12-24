@@ -10,7 +10,7 @@
   {% if actions and n.id %}
   <div class="actions">
     {% if n.status == 'open' and can('member') %}
-      {% if n.code == 'reading' %}<a href="{{ url_for('correct_invoice', invoice_id=row.id) }}">{{ t('Correct') }}</a>{{ ui.act(url_for('decide', finding_id=n.id, action='accept'), t('The numbers are right')) }}
+      {% if n.code == 'reading' %}<a href="{{ url_for('correct_invoice', invoice_id=row.id) }}">{{ t('Correct') }}</a>{{ ui.act(url_for('decide', finding_id=n.id, action='accept'), t('The numbers are right')) }}{% if can_ask_ai %}{{ ui.act(url_for('ask_ai', document_id=document.id), t('Let the AI read it')) }}{% endif %}
       {% else %}
         {% if n.claim %}<a href="{{ url_for('new_dispute', supplier=row.supplier_id, finding=n.id) }}">{{ t('Claim') }}</a>{% endif %}
         {% if n.manual %}{{ ui.act(url_for('decide', finding_id=n.id, action='forget'), t('Remove')) }}

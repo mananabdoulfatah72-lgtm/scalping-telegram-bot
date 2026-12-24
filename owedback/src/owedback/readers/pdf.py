@@ -146,6 +146,10 @@ def extract(data: bytes) -> dict:
     return result
 
 
+def page_count(data: bytes) -> int:
+    return extract(data).get("page_count") or 1
+
+
 def read(data: bytes, content: dict | None = None, own: tuple[str, ...] = ()) -> list[Invoice]:
     """`own` holds the names and VAT numbers of the company that receives the invoice: they are never the supplier's."""
     content = content if content is not None else extract(data)
@@ -165,7 +169,7 @@ def read(data: bytes, content: dict | None = None, own: tuple[str, ...] = ()) ->
             return [_complete(invoices[0], content.get("pages", []), own)]
     pages = content.get("pages", [])
     if sum(len(re.findall(r"\w", page)) for page in pages) < 40:
-        raise ReadError("scanned_pdf")
+        raise ReadError("scanned_pdf", str(content.get("page_count") or 1))  # the AI counts by the page
     return [read_text(pages, own)]
 
 
