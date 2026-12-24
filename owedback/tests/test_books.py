@@ -96,7 +96,7 @@ def test_smaller_pack_same_price(shop):
     shop.invoice("F-1", "2026-09-05", ("", "Passata 12x700g", 5, 14.40))
     second = shop.invoice("F-2", "2026-10-05", ("", "Passata 12x600g", 5, 14.40))
     found = shop.findings(second)["pack_shrunk"]
-    assert from_micros(found["amount"]) == D("10.29")
+    assert from_micros(found["amount"]) == D("10.30")
     assert (db.unpack(found["facts"])["before"], db.unpack(found["facts"])["after"]) == ("12x700g", "12x600g")
 
 

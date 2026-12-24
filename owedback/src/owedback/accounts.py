@@ -124,23 +124,40 @@ def set_password(con: sqlite3.Connection, user_id: int, password: str, keep: str
     with db.write(con):
         db.change(con, "users", user_id, password=secret)
         con.execute("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?", (user_id, digest(keep) if keep else ""))
-        con.execute("DELETE FROM resets WHERE user_id = ?", (user_id,))
+        con.execute("DELETE FROM resets WHERE user_id = ? AND purpose = 'password'", (user_id,))
 
 
 def start_reset(con: sqlite3.Connection, email: str) -> str | None:
     """A one-hour token, or None when nobody has this address (the page says the same thing in both cases)."""
-    row = db.one(con, "SELECT id FROM users WHERE email = ?", email.strip().lower())
-    if row is None:
-        return None
+    user_id = db.value(con, "SELECT id FROM users WHERE email = ?", email.strip().lower())
+    return _link(con, user_id, "password", hours=1) if user_id else None
+
+
+def start_confirmation(con: sqlite3.Connection, user_id: int) -> str:
+    return _link(con, user_id, "email", days=7)
+
+
+def _link(con: sqlite3.Connection, user_id: int, purpose: str, **span: float) -> str:
     token = secrets.token_urlsafe(32)
     with db.write(con):
-        con.execute("DELETE FROM resets WHERE user_id = ?", (row["id"],))
-        db.add(con, "resets", token_hash=digest(token), user_id=row["id"], expires_at=later(hours=1))
+        con.execute("DELETE FROM resets WHERE user_id = ? AND purpose = ?", (user_id, purpose))
+        db.add(con, "resets", token_hash=digest(token), user_id=user_id, purpose=purpose, expires_at=later(**span))
     return token
 
 
-def reset_owner(con: sqlite3.Connection, token: str) -> int | None:
-    return db.value(con, "SELECT user_id FROM resets WHERE token_hash = ? AND expires_at > ?", digest(token), now())
+def reset_owner(con: sqlite3.Connection, token: str, purpose: str = "password") -> int | None:
+    return db.value(con, "SELECT user_id FROM resets WHERE token_hash = ? AND purpose = ? AND expires_at > ?", digest(token), purpose, now())
+
+
+def confirm_email(con: sqlite3.Connection, token: str) -> bool:
+    """The person opened the link sent to this address."""
+    user_id = reset_owner(con, token, "email")
+    if user_id is None:
+        return False
+    with db.write(con):
+        db.change(con, "users", user_id, verified_at=now())
+        con.execute("DELETE FROM resets WHERE token_hash = ?", (digest(token),))
+    return True
 
 
 # --- sessions -------------------------------------------------------------------------------------------------------------
@@ -160,7 +177,7 @@ def open_session(con: sqlite3.Connection, user_id: int, ws_id: int | None = None
 
 def session(con: sqlite3.Connection, token: str) -> sqlite3.Row | None:
     row = db.one(
-        con, "SELECT s.*, u.email, u.name, u.locale FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?", digest(token), now()
+        con, "SELECT s.*, u.email, u.name, u.locale, u.digest, u.verified_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?", digest(token), now()
     )
     if row and row["seen_at"][:13] != now()[:13]:
         con.execute("UPDATE sessions SET seen_at = ? WHERE token_hash = ?", (now(), row["token_hash"]))

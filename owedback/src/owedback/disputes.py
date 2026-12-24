@@ -128,23 +128,26 @@ def _event(con: sqlite3.Connection, dispute_id: int, user_id: int | None, kind: 
     )
 
 
-def mark_sent(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, dispute_id: int, text: str, language: str = "") -> None:
+def mark_sent(con: sqlite3.Connection, ws: sqlite3.Row, user_id: int | None, dispute_id: int, text: str, language: str = "", day: date | None = None) -> None:
     """The person says the message left. The next reminder date starts from here."""
     row = dispute_row(con, ws, dispute_id)
+    day = day or today()
     if row["status"] in CLOSED:
         raise Refused("already_closed")
+    if day > today():
+        raise Refused("bad_date")
     first = row["status"] == "draft"
     with db.write(con):
-        fields: dict[str, object] = {"next_on": working_days(today(), ws["follow_days"]).isoformat()}
+        fields: dict[str, object] = {"next_on": working_days(day, ws["follow_days"]).isoformat()}
         if language in letters.LANGUAGES:
             fields["language"] = language
             db.change(con, "suppliers", row["supplier_id"], language=language)
         if first:
-            fields |= {"status": "waiting", "sent_on": today().isoformat()}
+            fields |= {"status": "waiting", "sent_on": day.isoformat()}
         else:
             fields |= {"status": "waiting", "reminders": row["reminders"] + 1}
         db.change(con, "disputes", dispute_id, **fields)
-        _event(con, dispute_id, user_id, "sent" if first else "reminder", text)
+        _event(con, dispute_id, user_id, "sent" if first else "reminder", text, day=day)
         log(con, ws["id"], user_id, "dispute_sent" if first else "dispute_reminded", code_of(row))
 
 

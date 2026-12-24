@@ -115,7 +115,7 @@ def receive(
     kind = readers.kind_of(data, filename) if data else "unknown"
     found, error, detail, reader = [], "", "", "file"
     try:
-        found = readers.read(data, filename)
+        found = readers.read(data, filename, own=(ws["name"], *ws["vat_ids"].split()))
     except ReadError as problem:
         error, detail = problem.code, problem.detail
     if ai and (error in AI_CAN_HELP or (found and any(i.reading == TO_CONFIRM for i in found) and kind == "pdf")):
@@ -340,13 +340,14 @@ def memory(con: sqlite3.Connection, ws: sqlite3.Row, row: sqlite3.Row, invoice: 
         for r in db.every(
             con,
             f"SELECT l.*, i.number, i.issue_date, EXISTS (SELECT 1 FROM findings f WHERE f.invoice_id = l.invoice_id AND f.position = l.position AND f.code IN ({_CONTESTED}) "
-            f"AND f.status != 'accepted') AS contested FROM lines l JOIN invoices i ON i.id = l.invoice_id "
+            f"AND f.status != 'accepted') AS contested, EXISTS (SELECT 1 FROM findings f WHERE f.invoice_id = l.invoice_id AND f.position = l.position AND f.code IN ({_CONTESTED}) "
+            f"AND f.status = 'accepted') AS accepted FROM lines l JOIN invoices i ON i.id = l.invoice_id "
             f"WHERE l.item_id IN ({marks}) AND i.kind = 'invoice' AND i.void = 0 AND i.currency = ? AND l.price > 0 AND {NOT_TWICE} AND {earlier}",
             *by_item, row["currency"], *values,
         ):
             seen = Past(
                 parse(r["issue_date"]) or date.min, r["number"], r["invoice_id"], from_micros(r["quantity"]) or ZERO, from_micros(r["price"]) or ZERO, r["unit"],
-                from_micros(r["list_price"]), from_micros(r["vat_rate"]), r["description"], bool(r["contested"]),
+                from_micros(r["list_price"]), from_micros(r["vat_rate"]), r["description"], bool(r["contested"]), bool(r["accepted"]),
             )
             for position in by_item[r["item_id"]]:
                 known.lines.setdefault(position, []).append(seen)

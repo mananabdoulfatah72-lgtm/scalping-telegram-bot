@@ -34,6 +34,7 @@ class Past:
     vat_rate: Decimal | None = None
     description: str = ""
     contested: bool = False  # the price is questioned, claimed or was refused: never a reference
+    accepted: bool = False  # a person accepted this new price: small rises are counted from here
 
 
 @dataclass(slots=True)
@@ -67,6 +68,7 @@ class Rules:
     tolerance: Decimal = Decimal(1)  # percent
     smallest: Decimal = Decimal(1)  # currency units on the whole line
     creep: Decimal = Decimal(5)  # percent over a year
+    charge_after: int = 2  # invoices seen before a charge can be called new
 
 
 @dataclass(slots=True)
@@ -131,7 +133,7 @@ def check(invoice: Invoice, memory: Memory, rules: Rules | None = None) -> list[
             for line in invoice.lines:
                 found += _line(invoice, line, memory, rules)
             found += _repeated_lines(invoice)
-            found += _charges(invoice, memory)
+            found += _charges(invoice, memory, rules)
         found += _terms(invoice, memory)
     return found
 
@@ -247,7 +249,7 @@ def _line(invoice: Invoice, line: Line, memory: Memory, rules: Rules) -> list[Fi
             found.append(Finding("price_over_agreed", CHECK, line.position, gap, {**_change(agreed[0], price), "date": agreed[1].isoformat() if agreed[1] else ""}))
     sound = [p for p in past if not p.contested]
     if not sound:
-        if not found and FEE.search(line.description) and len(memory.headers) >= 2:
+        if not found and FEE.search(line.description) and len(memory.headers) >= rules.charge_after:
             found.append(Finding("new_charge", CHECK, line.position, line.net, {"what": line.description[:120]}))
         return found
     last = sound[-1]
@@ -257,6 +259,7 @@ def _line(invoice: Invoice, line: Line, memory: Memory, rules: Rules) -> list[Fi
     shrunk = _shrunk(before, now)
     if not found and shrunk and before and now:
         fair = last.price * now.size / before.size
+        fair = cents(fair, invoice.currency) if fair >= 1 else fair.quantize(Decimal("0.0001"))
         gap = _gap(price, fair, line.quantity, invoice.currency, rules)
         if gap is not None:
             found.append(
@@ -264,12 +267,13 @@ def _line(invoice: Invoice, line: Line, memory: Memory, rules: Rules) -> list[Fi
             )
     if not found and not shrunk:
         gap = _gap(price, last.price, line.quantity, invoice.currency, rules)
-        if gap is not None:
+        slow = _creep(invoice, line, price, sound, rules)
+        if slow and (gap is None or (price - last.price) / last.price * 100 <= rules.creep):
+            found += slow
+        elif gap is not None:
             lost = _discount_lost(line, last)
             code = "discount_lost" if lost else "price_up"
             found.append(Finding(code, CHECK, line.position, gap, {**_change(last.price, price), **_origin(last), **({"discount": show_number(lost, "en", 0, 1)} if lost else {})}))
-        else:
-            found += _creep(invoice, line, price, sound, rules)
     if line.vat_rate is not None and last.vat_rate is not None and line.vat_rate != last.vat_rate:
         found.append(Finding("vat_rate_changed", CHECK, line.position, facts={"old": str(last.vat_rate), "new": str(line.vat_rate), **_origin(last)}))
     if len(sound) >= 4:
@@ -316,6 +320,8 @@ def _creep(invoice: Invoice, line: Line, price: Decimal, sound: list[Past], rule
     if invoice.issue_date is None or len(sound) < 3:
         return []
     year = [p for p in sound if p.day >= invoice.issue_date - timedelta(days=372)]
+    restart = max((k for k, p in enumerate(year) if p.accepted), default=0)
+    year = year[restart:]
     if len(year) < 3:
         return []
     first = year[0]
@@ -347,8 +353,8 @@ def charge_key(reason: str) -> str:
     return " ".join(w for w in plain(reason).split() if not any(c.isdigit() for c in w)) or "charge"
 
 
-def _charges(invoice: Invoice, memory: Memory) -> list[Finding]:
-    if len(memory.headers) < 2:
+def _charges(invoice: Invoice, memory: Memory, rules: Rules) -> list[Finding]:
+    if len(memory.headers) < rules.charge_after:
         return []
     return [
         Finding("new_charge", CHECK, amount=c.amount, facts={"what": c.reason[:120]})

@@ -11,7 +11,7 @@ from pathlib import Path
 SCHEMA = """
 CREATE TABLE users (
     id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', password TEXT NOT NULL, locale TEXT NOT NULL DEFAULT 'en',
-    digest INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, last_login_at TEXT);
+    digest INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, verified_at TEXT, last_login_at TEXT);
 CREATE TABLE workspaces (
     id INTEGER PRIMARY KEY, name TEXT NOT NULL, currency TEXT NOT NULL DEFAULT 'EUR', country TEXT NOT NULL DEFAULT '', vat_ids TEXT NOT NULL DEFAULT '',
     signature TEXT NOT NULL DEFAULT '', endpoint TEXT NOT NULL DEFAULT '', payment TEXT NOT NULL DEFAULT 'none', follow_days INTEGER NOT NULL DEFAULT 5,
@@ -26,7 +26,8 @@ CREATE TABLE sessions (
     token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, workspace_id INTEGER REFERENCES workspaces ON DELETE SET NULL,
     csrf TEXT NOT NULL, agent TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, seen_at TEXT NOT NULL, expires_at TEXT NOT NULL);
 CREATE INDEX sessions_user ON sessions (user_id);
-CREATE TABLE resets (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, expires_at TEXT NOT NULL);
+CREATE TABLE resets (
+    token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, purpose TEXT NOT NULL DEFAULT 'password', expires_at TEXT NOT NULL);
 CREATE TABLE invitations (
     id INTEGER PRIMARY KEY, workspace_id INTEGER NOT NULL REFERENCES workspaces ON DELETE CASCADE, email TEXT NOT NULL, role TEXT NOT NULL,
     token_hash TEXT NOT NULL UNIQUE, invited_by INTEGER REFERENCES users ON DELETE SET NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL);

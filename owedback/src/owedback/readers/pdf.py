@@ -17,6 +17,7 @@ from datetime import date
 from decimal import Decimal
 from itertools import combinations
 
+from ..matching import same_company
 from ..model import EXACT, TO_CONFIRM, VERIFIED, Extra, Invoice, Line, ReadError, Tax
 from ..money import SYMBOLS, ZERO, cents, decimal_mark, digits, parse_number
 from .xmlsafe import iban as clean_iban
@@ -90,7 +91,21 @@ _VAT_ID = re.compile(
     r"|(?:ES\s?[A-Z0-9]\d{7}[A-Z0-9])|(?:GB\s?\d{3}\s?\d{4}\s?\d{2})|(?:LU\s?\d{8})|(?:ATU\d{8})|(?:PT\s?\d{9})|(?:IE\s?\d{7}[A-W][A-I]?)|(?:PL\s?\d{10})"
     r"|(?:DK\s?\d{8})|(?:SE\s?\d{12})|(?:FI\s?\d{8})|(?:CHE[- ]?\d{3}\.?\d{3}\.?\d{3}))\b"
 )
-_LEGAL_FORM = re.compile(r"(?i)\b(?:sarl|sas|sasu|sa|eurl|snc|gmbh|ag|kg|ug|e\.k\.|ltd|limited|llc|inc|plc|llp|b\.?v\.?|n\.?v\.?|bvba|srl|s\.r\.l\.?|spa|s\.p\.a\.?|sl|s\.l\.?|s\.a\.?|oy|ab|aps|a/s|as|pty|oü|sp\.\s*z\s*o\.o\.)(?=\W|$)")
+_LEGAL_FORM = re.compile(
+    r"(?i:\b(?:sarl|sas|sasu|eurl|gmbh|e\.k\.|ltd|limited|llc|inc|plc|llp|b\.v\.?|n\.v\.?|bvba|srl|s\.r\.l\.?|s\.p\.a\.?|s\.l\.?|s\.a\.?|aps|a/s|pty|oü|sp\.\s*z\s*o\.o\.)(?=\W|$))"
+    r"|\b(?:SA|SNC|AG|KG|UG|BV|NV|SPA|SpA|SL|OY|Oy|AB|AS|SE|SRLS)(?=\W|$)"
+)
+_BUYER_LABEL = re.compile(
+    r"(?i)\b(?:bill(?:ed)?\s*to|invoice\s*to|sold\s*to|ship\s*to|customer|client|factur[ée]e?\s*[àa]|adresse\s*de\s*(?:facturation|livraison)|destinataire|livr[ée]\s*[àa]"
+    r"|rechnung\s*an|rechnungsempf|lieferadresse|kunde|klant|factuur\s*aan|cliente|destinatario|spett)\b"
+)
+_ANOTHER_INVOICE = re.compile(
+    r"(?i)\b(?:invoice|facture|rechnung|factuur|fattura|factura)s?\s*(?:number|num[ée]ro|nummer|numero|n[°ºo]\.?|nr\.?|no\.?|#)?\s*:?\s*(?P<number>[A-Z]{0,8}[-/_.]?\d[\w\-/.]*)"
+)
+_NOT_A_NAME = re.compile(
+    r"(?i)^(?:tax\s*invoice|invoice|facture|rechnung|factuur|fattura|factura|avoir|credit|gutschrift|page|seite|pagina|date|datum|to:|from:|n[°º]|no\.|due|échéance|original|copy|duplicat"
+    r"|t\.?v\.?a|vat|ust|btw|iva|siret|siren|tel|t[ée]l|phone|fax|e-?mail|www\.|http|iban|bic)|@|^\d+[ ,]"
+)
 _CODE = re.compile(r"^(?=.*\d)[A-Z0-9][A-Z0-9\-./_]{2,24}$|^[A-Z]{2,}[-/][A-Z0-9-]+$")
 
 
@@ -128,7 +143,8 @@ def extract(data: bytes, timeout: int = 45) -> dict:
     return result
 
 
-def read(data: bytes, content: dict | None = None) -> list[Invoice]:
+def read(data: bytes, content: dict | None = None, own: tuple[str, ...] = ()) -> list[Invoice]:
+    """`own` holds the names and VAT numbers of the company that receives the invoice: they are never the supplier's."""
     content = content if content is not None else extract(data)
     from . import read_xml
 
@@ -140,28 +156,28 @@ def read(data: bytes, content: dict | None = None) -> list[Invoice]:
         for invoice in invoices:
             invoice.source = "facturx"
         if invoices and any(invoice.lines for invoice in invoices):
-            _compare(invoices, content.get("pages", []))
+            _compare(invoices, content.get("pages", []), own)
             return invoices
         if invoices:
-            return [_complete(invoices[0], content.get("pages", []))]
+            return [_complete(invoices[0], content.get("pages", []), own)]
     pages = content.get("pages", [])
     if sum(len(re.findall(r"\w", page)) for page in pages) < 40:
         raise ReadError("scanned_pdf")
-    return [read_text(pages)]
+    return [read_text(pages, own)]
 
 
-def _compare(invoices: list[Invoice], pages: list[str]) -> None:
+def _compare(invoices: list[Invoice], pages: list[str], own: tuple[str, ...]) -> None:
     """The page a person reads and the data a machine reads must say the same total."""
     if len(invoices) != 1 or invoices[0].gross_total is None:
         return
-    printed = read_text(pages)
+    printed = read_text(pages, own)
     if printed.reading == VERIFIED and printed.gross_total is not None and abs(abs(printed.gross_total) - abs(invoices[0].gross_total)) > Decimal("0.02"):
         invoices[0].printed_total = abs(printed.gross_total)
 
 
-def _complete(invoice: Invoice, pages: list[str]) -> Invoice:
+def _complete(invoice: Invoice, pages: list[str], own: tuple[str, ...]) -> Invoice:
     """The attached file holds totals only (Factur-X MINIMUM or BASIC WL): take the lines from the page."""
-    printed = read_text(pages)
+    printed = read_text(pages, own)
     invoice.lines = printed.lines
     total = sum((line.net or ZERO for line in invoice.lines), ZERO)
     known = invoice.lines_total if invoice.lines_total is not None else invoice.net_total
@@ -173,7 +189,7 @@ def _complete(invoice: Invoice, pages: list[str]) -> Invoice:
     return invoice
 
 
-def read_text(pages: list[str]) -> Invoice:
+def read_text(pages: list[str], own: tuple[str, ...] = ()) -> Invoice:
     """Read the printed text of an invoice, keeping only what its own arithmetic supports."""
     whole = "\n".join(pages)
     currency = _currency(whole)
@@ -185,7 +201,7 @@ def read_text(pages: list[str]) -> Invoice:
     _totals(rows, used, invoice)
     if invoice.kind == "credit":
         _positive(invoice)
-    _header(rows, whole, invoice)
+    _header(rows, whole, invoice, own, min(used, default=len(rows)))
     return invoice
 
 
@@ -415,7 +431,7 @@ def _totals(rows: list[Row], used: set[int], invoice: Invoice) -> None:
     nets = [abs(v) for label, v, _, _ in labelled if _NET.search(label)]
     grosses = [abs(v) for label, v, _, _ in labelled if _GROSS.search(label) and not _NET.search(label)]
     vats = [abs(v) for label, v, _, before in labelled if _VAT.search(label) and not _EXTRA.search(before)]
-    printed = _printed_taxes(rows, used, step)
+    printed = _printed_taxes(rows, used, step) or _split_taxes(rows, used, coin)
     rates = sorted({n.value for row in rows for n in row.numbers if n.percent and 0 < n.value <= 30} | {t.rate for t in printed if t.rate})
     for net, charges, allowances in _candidates(rows, labelled, size, amounts, nets) if invoice.lines else []:
         proof = _proof(net, amounts, vats, grosses, printed, rates, step)
@@ -553,7 +569,19 @@ def _add(found: list[tuple[int, date]], where: int, year: int, month: int, day: 
         return
 
 
-def _header(rows: list[Row], whole: str, invoice: Invoice) -> None:
+def _split_taxes(rows: list[Row], used: set[int], coin: int) -> list[Tax]:
+    """Several VAT rates, each with its amount and no base: « VAT 5.5 %  28.21 », « VAT 20 %  1.30 »."""
+    found: list[Tax] = []
+    for k, row in enumerate(rows):
+        if k in used or not _VAT.search(row.text) or _NET.search(row.text):
+            continue
+        rates, amounts = [n for n in row.numbers if n.percent], [n for n in row.numbers if not n.percent and n.places == coin and n.value]
+        if len(rates) == 1 and len(amounts) == 1 and 0 < rates[0].value <= 30:
+            found.append(Tax(None, rates[0].value, abs(amounts[0].value)))
+    return found if len({t.rate for t in found}) == len(found) >= 2 else []
+
+
+def _header(rows: list[Row], whole: str, invoice: Invoice, own: tuple[str, ...], first_line: int) -> None:
     top = rows[: max(45, len(rows) // 2)]
     issued: list[tuple[int, date]] = []
     for k, row in enumerate(rows):
@@ -585,12 +613,15 @@ def _header(rows: list[Row], whole: str, invoice: Invoice) -> None:
         account = _valid_iban(match.group())
         if account and account not in invoice.ibans:
             invoice.ibans.append(account)
-    ids = [re.sub(r"[\s.\-]", "", m.group()).upper() for m in _VAT_ID.finditer(whole) if not _valid_iban(m.group())]
-    if ids:
-        invoice.seller.vat_id = Counter(ids).most_common(1)[0][0] if len(set(ids)) == 1 else ids[0]
-        others = [i for i in ids if i != invoice.seller.vat_id]
-        invoice.buyer.vat_id = others[0] if others else ""
-    invoice.seller.name = _seller(rows)
+    ids = list(dict.fromkeys(re.sub(r"[\s.\-]", "", m.group()).upper() for m in _VAT_ID.finditer(whole) if not _valid_iban(m.group())))
+    mine = [i for i in ids if i in own]
+    theirs = [i for i in ids if i not in own]
+    invoice.seller.vat_id = theirs[0] if theirs else ""
+    invoice.buyer.vat_id = mine[0] if mine else theirs[1] if len(theirs) > 1 else ""
+    invoice.seller.name = _seller(rows[: min(first_line, 16)], own)
+    if invoice.kind == "credit":
+        named = [m["number"].strip(".-/") for m in _ANOTHER_INVOICE.finditer(whole)]
+        invoice.refers_to = [n for n in dict.fromkeys(named) if n != invoice.number and not _ISO.fullmatch(n) and not _NUMERIC.fullmatch(n)][:20]
     for missing, value in (("no_number", invoice.number), ("no_date", invoice.issue_date)):
         if not value:
             invoice.doubts.append(missing)
@@ -612,15 +643,16 @@ def iban_ok(account: str) -> bool:
     return int("".join(str(int(c, 36)) for c in turned)) % 97 == 1
 
 
-def _seller(rows: list[Row]) -> str:
-    """Best guess of the supplier's name: a company form near the top, else the first words of the page."""
-    first = ""
-    for row in rows[:14]:
+def _seller(rows: list[Row], own: tuple[str, ...]) -> str:
+    """Best guess of the supplier's name: a company form above the buyer's address, else the first words of the page."""
+    first, buyer = "", False
+    for row in rows:
+        buyer = buyer or bool(_BUYER_LABEL.search(row.text))
         for _, cell in _cells(row.text):
             text = re.split(r"\s[-|•·●]\s", cell)[0].strip(" ,;|•●")
-            if not _is_words(text) or len(text) > 60 or re.search(r"(?i)^(?:invoice|facture|rechnung|factuur|fattura|factura|avoir|credit|gutschrift|page|seite|date|bill to|to:|from:)", text):
+            if not _is_words(text) or len(text) > 60 or _NOT_A_NAME.search(text) or _BUYER_LABEL.search(text) or any(same_company(text, name) for name in own):
                 continue
-            if _LEGAL_FORM.search(text):
+            if _LEGAL_FORM.search(text) and not (buyer and first):
                 return text
             first = first or text
     return first

@@ -46,8 +46,8 @@ def read_xml(data: bytes) -> list[Invoice]:
     return reader(root)
 
 
-def read(data: bytes, filename: str = "") -> list[Invoice]:
-    """Read a file. Raises ReadError with a code the interface can explain."""
+def read(data: bytes, filename: str = "", own: tuple[str, ...] = ()) -> list[Invoice]:
+    """Read a file. Raises ReadError with a code the interface can explain. `own`: names and VAT numbers of the receiver."""
     if not data:
         raise ReadError("empty")
     if len(data) > MAX_FILE:
@@ -58,7 +58,7 @@ def read(data: bytes, filename: str = "") -> list[Invoice]:
     if kind == "pdf":
         from .pdf import read as read_pdf
 
-        return read_pdf(data)
+        return read_pdf(data, own=own)
     if kind == "csv":
         from .csvfile import read as read_csv
 
