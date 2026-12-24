@@ -94,7 +94,8 @@ Several people of a company can share the work (owner, member, read only). The P
   were **not** measured yet.
 - Reading by AI: the whole path was tested with a **simulated** server. The quality of its real readings was **not** measured yet.
 - Payments: tested with a simulated Stripe server, never with a real card.
-- Every package it needs has a version ready for Windows, with Python 3.13 and 3.14, but the program was **never** started on Windows yet.
+- On Windows, all the tests pass with Python 3.13 and 3.14, and the whole practice of `exercice` was played in Edge on a French Windows: the command, the twelve files, the six
+  problems, the erasing checked on the disk, `Ctrl+C`. These are machines of GitHub, which do it again at each change. It was **not** tried on an ordinary PC yet.
 - No real company has used it yet.
 
 ## Put it online
@@ -172,7 +173,8 @@ uv run --group dev pytest
 
 Python 3.13 or later, Flask, SQLite. `readers/` turns a file into an invoice, `checks.py` compares it with the past, `books.py` keeps it, `disputes.py` follows the claims,
 `together.py` finds the photos of one invoice, `summary.py` puts a company on one page, `trial.py` measures a trial then erases it, `web/` shows it all. English is written in the code and French in `i18n_fr.py`. Amounts are
-whole millionths, never floating-point numbers. `uv run --extra scans python tests/practice.py` draws the files of `exercice` again.
+whole millionths, never floating-point numbers. `uv run --extra scans python tests/practice.py` draws the files of `exercice` again, and
+`uv run --extra scans --with playwright python tests/journey.py --browser msedge` does the practice as a person does it, in a real browser.
 
 Sample invoices in `tests/samples` come from the [ZUGFeRD corpus](https://github.com/ZUGFeRD/corpus) (Apache 2.0). The fonts are under the SIL Open Font License. The networks that
 read pictures are PP-OCRv6 of [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Apache 2.0). They are not in this repository: they come inside the package

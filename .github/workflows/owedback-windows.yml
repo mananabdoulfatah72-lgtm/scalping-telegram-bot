@@ -5,6 +5,8 @@ on:
     branches: [claude/quirky-newton-grn2rr]
     paths:
       - "owedback/**"
+      - "!owedback/README.md"
+      - "!owedback/JOURNAL.md"
       - ".github/workflows/owedback-windows.yml"
   workflow_dispatch:
 

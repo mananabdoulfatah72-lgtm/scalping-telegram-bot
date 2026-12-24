@@ -40,7 +40,7 @@ Celui-ci arrive premier (35 sur 45). « Revenue Rescue » arrive douzième (29) 
 
 ## Fait et vérifié
 
-- **367 tests automatiques** réussis avec Python 3.14 et 3.13. L'un d'eux ouvre toutes les pages d'une entreprise avec le compte d'une autre et vérifie que tout est refusé.
+- **368 tests automatiques** réussis avec Python 3.14 et 3.13, sous Linux et sous Windows. L'un d'eux ouvre toutes les pages d'une entreprise avec le compte d'une autre et vérifie que tout est refusé.
 - **Trois essais dans un vrai navigateur**, sur ordinateur et téléphone, en anglais et en français, avec et sans JavaScript.
 - **109 PDF d'exemple publics lus sans leurs données jointes** : 84 prouvés par leurs calculs, 25 renvoyés vers une personne. Les 84 ont le total imprimé sur la page.
 - **77 de ces exemples transformés en photos simulées** (de travers, floues, mal éclairées), lus par l'ordinateur : 43 prouvés, contre 54 quand on lit leur texte. Aucun montant, numéro
@@ -57,9 +57,12 @@ Celui-ci arrive premier (35 sur 45). « Revenue Rescue » arrive douzième (29) 
 - **L'accord à signer** avant un essai, sur une page imprimable, en français et en anglais. Il reprend point par point l'article 28 du RGPD, lu sur le site de la CNIL. Aucun avocat ne l'a relu.
 - **Un dossier pour s'entraîner**, [exercice](exercice/LISEZ-MOI.md) : douze fichiers inventés, dont cinq photos simulées, et la liste des six problèmes à y trouver. Un test relit le dossier
   entier et compare les montants avec cette liste. L'exercice a aussi été joué dans un vrai navigateur, du dépôt des fichiers à l'effacement.
-- **Six défauts trouvés pendant ce travail et corrigés** : un prix lu sur une photo que personne n'avait confirmée pouvait servir de référence ; un fournisseur déjà connu était redemandé
+- **Sur un vrai Windows en français** (les machines gratuites de GitHub), l'entraînement complet joué dans le navigateur Edge : la commande, les douze fichiers lus en 20 secondes, les six
+  problèmes, l'effacement vérifié sur le disque, l'arrêt avec `Ctrl+C`, puis un nouveau départ. Ces machines le rejouent, avec tous les tests, à chaque modification du code.
+- **Huit défauts trouvés pendant ce travail et corrigés** : un prix lu sur une photo que personne n'avait confirmée pouvait servir de référence ; un fournisseur déjà connu était redemandé
   à chaque photo ; un nom mal lu restait écrit après sa correction ; un prix convenu n'était pas comparé aux factures déjà déposées ; la liste des fichiers envoyés disait encore « Rien à
-  signaler » quand une facture plus ancienne arrivait après ; un total faux était annoncé comme une ligne manquante.
+  signaler » quand une facture plus ancienne arrivait après ; un total faux était annoncé comme une ligne manquante ; sous Windows, lancer Owedback deux fois ne prévenait pas ; le
+  navigateur s'ouvrait sur une page d'erreur quand le programme tardait à démarrer.
 
 ## Écrit, mais pas vérifié
 
@@ -67,7 +70,7 @@ Celui-ci arrive premier (35 sur 45). « Revenue Rescue » arrive douzième (29) 
 - La **qualité de l'IA sur de vrais scans** : aucun appel réel n'a été fait, car il faut une clé et chaque page se paie.
 - Un **vrai paiement** avec Stripe.
 - L'**accès en ligne** sur un vrai nom de domaine.
-- Le **fonctionnement sur Windows** : chaque composant existe en version prête pour Windows, avec Python 3.13 et 3.14, mais le programme n'y a jamais été lancé.
+- Le **fonctionnement sur un PC ordinaire** : sous Windows, il n'a tourné que sur les machines de GitHub.
 - Les **codes français de litige** (statut 207) viennent de documents publics et d'extraits. À comparer avec la norme AFNOR XP Z12-012 avant tout branchement à une plateforme.
 - L'**intérêt des entreprises** : personne n'a encore été interrogé. C'est le plus grand risque du projet.
 
