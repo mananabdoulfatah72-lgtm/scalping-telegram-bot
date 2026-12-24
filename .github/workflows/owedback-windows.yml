@@ -39,15 +39,7 @@ jobs:
           uv sync --quiet --extra scans
 
       - name: Faire tout l'entrainement
-        run: uv run --quiet --extra scans --with playwright python tests/journey.py --browser msedge --screens captures
-
-      - name: Garder les captures (donnees inventees)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: captures
-          path: owedback/captures
-          retention-days: 3
+        run: uv run --quiet --extra scans --with playwright python tests/journey.py --browser msedge
 
   tests:
     name: Tous les tests (Python ${{ matrix.python }})

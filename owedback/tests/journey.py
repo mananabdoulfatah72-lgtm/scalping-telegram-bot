@@ -66,6 +66,7 @@ def journey(page: Page, folder: Path, port: int, screens: Path | None) -> None:
 
     def step(told: str) -> None:
         print(f"{time.monotonic() - clock:6.1f} s  {told}", flush=True)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "the page is wider than the window"
         if screens:
             step.count += 1
             page.screenshot(path=screens / f"{step.count}.png", full_page=True)
@@ -85,12 +86,12 @@ def journey(page: Page, folder: Path, port: int, screens: Path | None) -> None:
     page.goto(f"{site}/app")
     files = sorted(path for path in FOLDER.iterdir() if path.suffix in (".pdf", ".jpg"))
     assert len(files) == 12
+    sending, reading = page.evaluate("() => (({ reading, later }) => [reading, later])(document.querySelector('#files').dataset)")
     page.set_input_files("#files", files)
-    limit = time.monotonic() + 600
-    while page.evaluate("async () => (await (await fetch('/app/files/waiting')).json()).waiting") or page.locator(".tray li").count() < 12:
-        assert time.monotonic() < limit, "the files are still waiting after ten minutes"
-        page.wait_for_timeout(1000)
-    page.wait_for_timeout(4000)  # the list asks for the last news
+    expect(page.locator(".tray li")).to_have_count(12)
+    for wait in (sending, reading):
+        expect(page.locator(".tray li", has_text=wait)).to_have_count(0, timeout=600_000)
+    page.wait_for_timeout(2000)  # the list asks for the last news
     step("the twelve files are read")
     for file in page.locator(".tray li").all_inner_texts():
         print("         ", re.sub(r"\s*\n+\s*", " | ", file.strip()))
@@ -137,6 +138,7 @@ def main() -> None:
     chosen = options.parse_args()
     if chosen.screens:
         chosen.screens.mkdir(parents=True, exist_ok=True)
+    sys.stdout.reconfigure(encoding="utf-8")
     which = {"executable_path": chosen.browser} if Path(chosen.browser).exists() else {"channel": chosen.browser}
     wrong: list[str] = []
     with tempfile.TemporaryDirectory(prefix="owedback-journey-", ignore_cleanup_errors=True) as folder, sync_playwright() as tools:
