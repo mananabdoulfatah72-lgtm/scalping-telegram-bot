@@ -129,7 +129,8 @@ def _plan(options: argparse.Namespace) -> int:
 def _remind(options: argparse.Namespace) -> int:
     config = from_environment(options.data)
     db.prepare(config.database)
-    print(f"{jobs.run(config)} e-mail(s) sent.")
+    sent = jobs.run(config, at_once=True)
+    print(f"{sent} e-mail(s) sent." if config.mail else "E-mail is not configured (SMTP_HOST and MAIL_FROM): only the cleaning was done.")
     return 0
 
 

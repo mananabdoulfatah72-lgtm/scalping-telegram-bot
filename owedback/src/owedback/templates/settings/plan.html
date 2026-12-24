@@ -7,11 +7,11 @@
 {% include 'settings/_tabs.html' %}
 <div class="cols even">
 <section class="panel pad"><h2>{{ t('Plan {name}', name=t(PLAN_NAMES[ws.plan])) }}</h2>
-  {% if ws.plan_status == 'past_due' %}<p class="flash error">{{ t('The last payment failed. Update your card to keep this plan.') }}</p>{% elif ws.plan_status == 'ending' and ws.plan_until %}<p>{{ t('Ends on {day}. Your data stays.', day=ws.plan_until | day) }}</p>{% elif ws.plan_status == 'shared' %}<p class="soft">{{ t('Paid by another of your companies.') }}</p>{% endif %}
+  {% if ws.plan_status == 'past_due' %}<p class="flash error">{{ t('The last payment failed. Update your card to keep this plan.') }}</p>{% elif ws.plan_status == 'ending' and ws.plan_until %}<p>{{ t('Ends on {day}. Your data stays.', day=ws.plan_until | day) }}</p>{% elif ws.plan_status == 'active' and ws.plan_until %}<p class="soft">{{ t('Renews on {day}.', day=ws.plan_until | day) }}</p>{% elif ws.plan_status == 'shared' %}<p class="soft">{{ t('Paid by another of your companies.') }}</p>{% endif %}
   <p>{{ t('Invoices this month: {used} of {most}', used=used, most=mine.invoices) }}</p>{{ meter(used, mine.invoices) }}
   <p>{{ t('People: {used} of {most}', used=people, most=mine.members) }}</p>{{ meter(people, mine.members) }}
   {% if config.ai %}<p>{{ t('Pages read by AI this month: {used} of {most}', used=used_ai, most=mine.ai_pages) }}</p>{{ meter(used_ai, mine.ai_pages) }}{% endif %}
-  {% if ws.stripe_customer and config.billing and can('owner') %}<p>{{ ui.act(url_for('manage'), t('Card, invoices, cancellation'), 'button plain') }}</p>{% endif %}
+  {% if ws.stripe_customer and config.billing and can('owner') %}<div class="row">{{ ui.act(url_for('manage'), t('Card, invoices, cancellation'), 'button plain') }}</div>{% endif %}
 </section>
 <section class="panel pad"><h2>{{ t('Other plans') }}</h2>
   {% if ws.is_demo %}<p>{{ t('The demonstration uses the Pro plan.') }}</p>{% elif not config.billing %}<p>{{ t('Paid plans are not open yet on this installation.') }}</p>{% endif %}

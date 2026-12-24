@@ -126,12 +126,15 @@ class Row:
     page: int
 
 
-def extract(data: bytes, timeout: int = 45) -> dict:
+TIME_LIMIT = 25  # seconds for one file; a normal invoice takes less than one
+
+
+def extract(data: bytes) -> dict:
     """Page texts and attached XML, read by a separate process."""
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
         done = subprocess.run(
-            [sys.executable, "-m", "owedback.readers.worker"], input=data, capture_output=True, timeout=timeout, check=False, creationflags=flags
+            [sys.executable, "-m", "owedback.readers.worker"], input=data, capture_output=True, timeout=TIME_LIMIT, check=False, creationflags=flags
         )
     except subprocess.TimeoutExpired:
         raise ReadError("slow_pdf") from None

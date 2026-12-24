@@ -20,9 +20,12 @@ def plural(one: str, many: str, count: int, locale: str = "en", **values: object
 
 
 def best(header: str) -> str:
-    """The first language of the browser that we speak."""
+    """The language the browser prefers among those we speak."""
+    wanted = []
     for part in header.lower().split(","):
-        code = part.split(";")[0].strip()[:2]
-        if code in LOCALES:
-            return code
-    return "en"
+        code, _, weight = part.partition(";")
+        try:
+            wanted.append((float(weight.partition("=")[2] or 1), code.strip()[:2]))
+        except ValueError:
+            continue
+    return next((code for _, code in sorted(wanted, key=lambda w: -w[0]) if code in LOCALES), "en")

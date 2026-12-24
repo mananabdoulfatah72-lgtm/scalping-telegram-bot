@@ -54,12 +54,17 @@ def payments(con: sqlite3.Connection, rows: list[sqlite3.Row], locale: str) -> b
 
 def everything(con: sqlite3.Connection, ws: sqlite3.Row, root: Path, locale: str, target: io.BufferedIOBase) -> None:
     """A ZIP with the tables and every original file."""
-    ws_id, title = ws["id"], lambda code: explain.title(code, locale)
+    ws_id = ws["id"]
+
+    def say(names: dict[str, str], code: str) -> str:
+        return translate(names[code], locale)
+
     tables = {
         "invoices.csv": (
             ["Supplier", "Type", "Invoice number", "Invoice date", "Due date", "Currency", "Total before VAT", "VAT", "Total with VAT", "Paid on", "Set aside", "How it was read"],
             [
-                (r["supplier"], r["kind"], r["number"], r["issue_date"], r["due_date"], r["currency"], *(from_micros(r[k]) for k in ("net_total", "vat_total", "gross_total")), r["paid_at"], r["void"], r["reading"])
+                (r["supplier"], say(explain.KINDS, r["kind"]), r["number"], r["issue_date"], r["due_date"], r["currency"], *(from_micros(r[k]) for k in ("net_total", "vat_total", "gross_total")), r["paid_at"],
+                 translate("Yes", locale) if r["void"] else "", say(explain.READING, r["reading"]))
                 for r in db.every(con, "SELECT i.*, s.name AS supplier FROM invoices i JOIN suppliers s ON s.id = i.supplier_id WHERE i.workspace_id = ? ORDER BY i.issue_date, i.id", ws_id)
             ],
         ),
@@ -76,7 +81,7 @@ def everything(con: sqlite3.Connection, ws: sqlite3.Row, root: Path, locale: str
         "problems.csv": (
             ["Supplier", "Invoice number", "Invoice date", "Line", "Problem", "What was seen", "Amount", "Currency", "Status", "Dispute"],
             [
-                (r["supplier"], r["number"], r["issue_date"], r["position"], title(r["code"]), explain.what(r["code"], db.unpack(r["facts"]), r["currency"], locale), from_micros(r["amount"]), r["currency"], r["status"],
+                (r["supplier"], r["number"], r["issue_date"], r["position"], explain.title(r["code"], locale), explain.what(r["code"], db.unpack(r["facts"]), r["currency"], locale), from_micros(r["amount"]), r["currency"], say(explain.FOUND, r["status"]),
                  f"OWB-{r['dispute']}" if r["dispute"] else "")
                 for r in db.every(
                     con, "SELECT f.*, i.number, i.issue_date, i.currency, s.name AS supplier, d.number AS dispute FROM findings f JOIN invoices i ON i.id = f.invoice_id "
@@ -87,14 +92,14 @@ def everything(con: sqlite3.Connection, ws: sqlite3.Row, root: Path, locale: str
         "disputes.csv": (
             ["Dispute", "Supplier", "Status", "Currency", "Claimed", "Recovered", "First sent on", "Reminders", "Closed on"],
             [
-                (code_of(r), r["supplier"], r["status"], r["currency"], from_micros(r["claimed"]), from_micros(r["recovered"]), r["sent_on"], r["reminders"], r["closed_on"])
+                (code_of(r), r["supplier"], say(explain.DISPUTES, r["status"]), r["currency"], from_micros(r["claimed"]), from_micros(r["recovered"]), r["sent_on"], r["reminders"], r["closed_on"])
                 for r in db.every(con, "SELECT d.*, s.name AS supplier FROM disputes d JOIN suppliers s ON s.id = d.supplier_id WHERE d.workspace_id = ? ORDER BY d.number", ws_id)
             ],
         ),
         "messages.csv": (
             ["Dispute", "Date", "Event", "Amount", "Text"],
             [
-                (code_of(r), r["day"], r["kind"], from_micros(r["amount"]), r["text"])
+                (code_of(r), r["day"], say(explain.EVENTS, r["kind"]), from_micros(r["amount"]), "" if r["text"] == "automatic" else r["text"])
                 for r in db.every(con, "SELECT e.*, d.number FROM dispute_events e JOIN disputes d ON d.id = e.dispute_id WHERE d.workspace_id = ? ORDER BY d.number, e.day, e.id", ws_id)
             ],
         ),

@@ -7,5 +7,5 @@
   {% include '_company_fields.html' %}
   <button class="button">{{ t('Create') }}</button>
 </form>
-<p>{{ ui.act(url_for('sign_out'), t('Sign out')) }}</p>
+<div class="row">{{ ui.act(url_for('sign_out'), t('Sign out')) }}</div>
 {% endblock %}

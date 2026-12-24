@@ -60,7 +60,7 @@
 {% endif %}
 <section class="panel pad"><h2>{{ t('History') }}</h2>
   {% if events %}<ol class="timeline">{% for e in events %}<li class="{{ 'money' if e.kind in ('credit', 'refund') }}"><span class="when">{{ e.day | day }}{% if e.person or e.email and not ws.is_demo %}, {{ e.person or e.email }}{% endif %}</span><br>
-    <strong>{{ t({'sent': 'First message sent', 'reminder': 'Reminder sent', 'promised': 'Credit note promised', 'note': 'Note', 'credit': 'Credit note received', 'refund': 'Refund or deduction', 'partial': 'Closed, partly recovered', 'refused': 'Closed, refused', 'dropped': 'Dropped'}[e.kind]) }}</strong>{% if e.amount %} <strong class="good">{{ e.amount | money(row.currency) }}</strong>{% endif %}
+    <strong>{{ t(EVENTS[e.kind]) }}</strong>{% if e.amount %} <strong class="good">{{ e.amount | money(row.currency) }}</strong>{% endif %}
     {%+ if e.invoice %} <a href="{{ url_for('invoice', invoice_id=e.invoice_id) }}">{{ e.invoice }}</a>{% if e.text == 'automatic' %} <span class="muted small">{{ t('linked by itself') }}</span>{% endif %}{% endif %}
     {%+ if e.kind in ('credit', 'refund') and can('member') and row.status not in ('partial', 'refused', 'dropped') %} {{ ui.act(url_for('dispute_action', dispute_id=row.id, action='undo'), t('Undo'), values={'event': e.id}) }}{% endif %}
     {% if e.text and e.text != 'automatic' %}{% if e.kind in ('sent', 'reminder') %}<details><summary class="small">{{ t('Read the message') }}</summary><pre>{{ e.text }}</pre></details>{% else %}<p>{{ e.text }}</p>{% endif %}{% endif %}</li>{% endfor %}</ol>

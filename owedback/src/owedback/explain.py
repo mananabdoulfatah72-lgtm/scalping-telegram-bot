@@ -8,6 +8,7 @@ from .codes import PROBLEMS
 from .dates import show_day
 from .i18n import translate
 from .matching import unit_name
+from .model import EXACT, TO_CONFIRM, VERIFIED
 from .money import show_money, show_number, show_percent
 
 TITLES = {
@@ -169,6 +170,24 @@ def spaced(account: str) -> str:
     return " ".join(account[k : k + 4] for k in range(0, len(account), 4))
 
 
+# What the codes kept in the database are called on the pages and in the exported tables
+STATES = {"hold": "Do not pay yet", "check": "To check", "disputed": "In dispute", "ok": "Nothing to report", "void": "Set aside"}
+DISPUTES = {
+    "draft": "To send", "waiting": "Waiting for an answer", "promised": "Credit note promised", "recovered": "Recovered", "partial": "Partly recovered", "refused": "Refused",
+    "dropped": "Dropped",
+}
+READING = {
+    EXACT: "Electronic invoice, read exactly", VERIFIED: "Printed page, read and proven by its own sums", TO_CONFIRM: "Printed page, to confirm", "confirmed": "Confirmed by a person",
+}
+SOURCES = {
+    "ubl": "UBL e-invoice", "cii": "CII e-invoice", "facturx": "Factur-X / ZUGFeRD", "fatturapa": "FatturaPA", "csv": "CSV file", "pdf": "PDF", "ai": "Read by AI", "typed": "Typed in",
+}
+KINDS = {"invoice": "Invoice", "credit": "Credit note"}
+FOUND = {"open": "To decide", "accepted": "Accepted", "disputed": "In dispute", "settled": "Settled"}
+EVENTS = {
+    "sent": "First message sent", "reminder": "Reminder sent", "promised": "Credit note promised", "note": "Note", "credit": "Credit note received", "refund": "Refund or deduction",
+    "partial": "Closed, partly recovered", "refused": "Closed, refused", "dropped": "Dropped",
+}
 REFUSED = {
     "plan_full": "Your plan covers {limit} invoices a month and they are used. Change plan in Settings, or wait for next month.",
     "not_found": "This was not found. It may have been deleted.",

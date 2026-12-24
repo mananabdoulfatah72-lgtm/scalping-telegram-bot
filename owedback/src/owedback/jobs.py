@@ -17,13 +17,13 @@ log = logging.getLogger("owedback.jobs")
 _HOUR = 6  # UTC
 
 
-def run(config: Config, clock: datetime | None = None) -> int:
-    """Everything that is due now. Safe to call as often as wanted."""
+def run(config: Config, clock: datetime | None = None, at_once: bool = False) -> int:
+    """Everything that is due now. Safe to call as often as wanted: a company never gets two e-mails the same day."""
     clock = clock or datetime.now(UTC)
     con = db.connect(config.database)
     try:
         accounts.tidy(con, config.files)
-        if config.mail and clock.weekday() < 5 and clock.hour >= _HOUR:
+        if config.mail and (at_once or clock.weekday() < 5 and clock.hour >= _HOUR):
             return digests(con, config)
         return 0
     finally:

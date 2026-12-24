@@ -12,7 +12,7 @@ from pathlib import Path
 class Config:
     data: Path
     url: str = "http://127.0.0.1:8080"
-    secret: str = ""
+    secret: str = field(default="", repr=False)
     signup: bool = True
     proxies: int = 0
     # who runs this service: shown on the legal pages, required before opening it to the public

@@ -467,9 +467,9 @@ def report(
     price: Decimal | None = None, amount: Decimal | None = None, what: str = "",
 ) -> int:
     """A problem only a person can see: missing goods, damage, a quote that was not respected."""
+    row = invoice_row(con, ws, invoice_id)
     if code not in codes.MANUAL:
         raise Refused("unknown_problem")
-    row = invoice_row(con, ws, invoice_id)
     line = next((x for x in load(row["data"]).lines if x.position == position), None)
     if line is None and code != "other":
         raise Refused("choose_line")

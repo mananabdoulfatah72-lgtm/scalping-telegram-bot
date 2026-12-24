@@ -132,7 +132,8 @@ def invite(ws: sqlite3.Row) -> object:
 
 @company_page("owner")
 def drop_invitation(ws: sqlite3.Row, invitation_id: int) -> Response:
-    con().execute("DELETE FROM invitations WHERE id = ? AND workspace_id = ?", (invitation_id, ws["id"]))
+    if not con().execute("DELETE FROM invitations WHERE id = ? AND workspace_id = ?", (invitation_id, ws["id"])).rowcount:
+        abort(404)
     return redirect(url_for("team"), 303)
 
 
@@ -195,14 +196,17 @@ def stripe_event() -> Response | tuple:
     payload = request.get_data()
     if not config().billing or not billing.signed(config(), payload, request.headers.get("Stripe-Signature", "")):
         abort(400)
-    billing.receive(con(), config(), request.get_json(force=True))
+    try:
+        billing.receive(con(), config(), request.get_json(force=True))
+    except Refused:
+        return jsonify(received=False), 503  # Stripe sends the event again later
     return jsonify(received=True)
 
 
 @company_page()
 def data(ws: sqlite3.Row) -> object:
     history = db.every(con(), "SELECT a.*, u.email, u.name FROM audit_log a LEFT JOIN users u ON u.id = a.user_id WHERE a.workspace_id = ? ORDER BY a.id DESC LIMIT 200", ws["id"])
-    alone = [c["name"] for c in accounts.companies_of(con(), me()) if c["role"] == "owner" and db.value(con(), "SELECT COUNT(*) FROM members WHERE workspace_id = ? AND role = 'owner'", c["id"]) == 1]
+    alone = [c["name"] for c in accounts.only_owner(con(), me())]
     return render_template("settings/data.html", tab="data", history=history, actions=explain.ACTIONS, alone=alone)
 
 
@@ -221,6 +225,7 @@ def export_all(ws: sqlite3.Row) -> Response:
 def delete_company(ws: sqlite3.Row) -> Response:
     if request.form.get("confirm", "").strip() != ws["name"]:
         raise Refused("confirm_name")
+    billing.cancel(config(), ws)
     accounts.delete_company(con(), ws["id"], config().files)
     note("The company and its files were deleted.")
     return redirect(url_for("home"), 303)
@@ -230,6 +235,8 @@ def delete_company(ws: sqlite3.Row) -> Response:
 def delete_account(ws: sqlite3.Row) -> Response:
     if request.form.get("confirm", "").strip().lower() != g.user["email"] and not ws["is_demo"]:
         raise Refused("confirm_email")
+    for company in accounts.only_owner(con(), me()):
+        billing.cancel(config(), company)
     accounts.delete_person(con(), me(), config().files)
     answer = redirect(url_for("front", lang=locale()), 303)
     answer.delete_cookie(COOKIE, path="/")

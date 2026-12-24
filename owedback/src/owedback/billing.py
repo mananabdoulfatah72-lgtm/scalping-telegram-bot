@@ -22,7 +22,8 @@ logger = logging.getLogger("owedback.billing")
 _PAID = {"active", "trialing", "past_due"}
 
 
-def _call(config: Config, method: str, path: str, fields: dict[str, object] | None = None, key: str = "") -> dict:
+def _call(config: Config, method: str, path: str, fields: dict[str, object] | None = None, key: str = "", gone: bool = False) -> dict:
+    """One request to Stripe. With `gone`, something Stripe no longer knows is an empty answer, not a failure."""
     data = urllib.parse.urlencode({k: v for k, v in (fields or {}).items() if v is not None}).encode() if method == "POST" else None
     request = urllib.request.Request(f"{config.stripe_url}/v1/{path}", data=data, method=method)  # noqa: S310 - the address comes from the settings
     request.add_header("Authorization", "Basic " + base64.b64encode(f"{config.stripe_key}:".encode()).decode())
@@ -32,6 +33,8 @@ def _call(config: Config, method: str, path: str, fields: dict[str, object] | No
         with urllib.request.urlopen(request, timeout=20) as answer:  # noqa: S310
             return json.loads(answer.read())
     except (urllib.error.URLError, TimeoutError, ValueError) as problem:
+        if gone and isinstance(problem, urllib.error.HTTPError) and problem.code == 404:
+            return {}
         detail = problem.read()[:300].decode("utf-8", "replace") if isinstance(problem, urllib.error.HTTPError) else type(problem).__name__
         logger.warning("stripe refused %s %s: %s", method, path, detail)
         raise Refused("billing_failed") from None
@@ -59,6 +62,12 @@ def portal(config: Config, ws: sqlite3.Row) -> str:
     if not config.billing or not ws["stripe_customer"]:
         raise Refused("billing_failed")
     return _call(config, "POST", "billing_portal/sessions", {"customer": ws["stripe_customer"], "return_url": f"{config.url}/app/settings/plan"})["url"]
+
+
+def cancel(config: Config, ws: sqlite3.Row) -> None:
+    """Before a company disappears: nobody goes on paying for something that no longer exists."""
+    if config.billing and ws["stripe_subscription"] and ws["plan"] != "free" and ws["plan_status"] != "shared":
+        _call(config, "DELETE", f"subscriptions/{urllib.parse.quote(ws['stripe_subscription'], safe='')}", gone=True)
 
 
 def signed(config: Config, payload: bytes, header: str, clock: float | None = None) -> bool:

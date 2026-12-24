@@ -18,24 +18,14 @@ from .. import codes, db, disputes, explain, stats
 from ..books import plan_of
 from ..checks import Finding, unit_price
 from ..dates import months_back, parse, show_day, today
+from ..explain import DISPUTES, EVENTS, READING, SOURCES, STATES
 from ..i18n import LOCALES, plural
 from ..letters import LANGUAGES
 from ..matching import unit_name
-from ..model import EXACT, TO_CONFIRM, VERIFIED, Invoice, Line
+from ..model import Invoice, Line
 from ..money import ZERO, from_micros, show_money, show_number, show_percent
 from .base import can, con, config, locale, say
 
-STATES = {"hold": "Do not pay yet", "check": "To check", "disputed": "In dispute", "ok": "Nothing to report", "void": "Set aside"}
-DISPUTES = {
-    "draft": "To send", "waiting": "Waiting for an answer", "promised": "Credit note promised", "recovered": "Recovered", "partial": "Partly recovered", "refused": "Refused",
-    "dropped": "Dropped",
-}
-READING = {
-    EXACT: "Electronic invoice, read exactly", VERIFIED: "Printed page, read and proven by its own sums", TO_CONFIRM: "Printed page, to confirm", "confirmed": "Confirmed by a person",
-}
-SOURCES = {
-    "ubl": "UBL e-invoice", "cii": "CII e-invoice", "facturx": "Factur-X / ZUGFeRD", "fatturapa": "FatturaPA", "csv": "CSV file", "pdf": "PDF", "ai": "Read by AI", "typed": "Typed in",
-}
 LANGUAGE_NAMES = {"en": "English", "fr": "French", "de": "German", "nl": "Dutch", "es": "Spanish", "it": "Italian"}
 ROLES = {"owner": "Owner", "member": "Member", "viewer": "Viewer"}
 PLAN_NAMES = {"free": "Free", "starter": "Starter", "pro": "Pro", "firm": "Firm"}
@@ -339,7 +329,7 @@ def other_language() -> tuple[str, str, str]:
 def register(app: Flask) -> None:
     app.jinja_env.filters.update(money=money, number=number, whole=whole, price=price, percent=percent, day=day, trace=trace, unit=unit, since_days=since_days, spaced=explain.spaced)
     app.jinja_env.globals.update(
-        t=say, rich=rich, count=count, asset=asset, can=can, STATES=STATES, DISPUTES=DISPUTES, READING=READING, SOURCES=SOURCES, LANGUAGES=LANGUAGES, LANGUAGE_NAMES=LANGUAGE_NAMES, ROLES=ROLES, PLAN_NAMES=PLAN_NAMES,
+        t=say, rich=rich, count=count, asset=asset, can=can, STATES=STATES, DISPUTES=DISPUTES, READING=READING, SOURCES=SOURCES, LANGUAGES=LANGUAGES, LANGUAGE_NAMES=LANGUAGE_NAMES, ROLES=ROLES, PLAN_NAMES=PLAN_NAMES, EVENTS=EVENTS,
         LOCALES=LOCALES, plan_of=plan_of, titles=explain.TITLES, ZERO=ZERO, companies=companies, other_language=other_language, today=today, months_back=months_back,
     )
 

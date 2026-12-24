@@ -6,11 +6,11 @@
   <p class="soft">{{ t('What is really in place today, and what is not.') }}</p>
   <h2>{{ t('In place') }}</h2>
   <ul>
-    <li>{{ t('Each company only sees its own invoices. Automatic tests try to cross that wall at every new version.') }}</li>
+    <li>{{ t('Each company only sees its own invoices. An automatic test tries every address of the application with the numbers of another company.') }}</li>
     <li>{{ t('Passwords are stored as scrypt digests. Session, invitation and access tokens are stored as digests too: a stolen copy of the database opens no account.') }}</li>
     <li>{{ t('Sign-in attempts are limited. Changing the password closes the other sessions.') }}</li>
     <li>{{ t('Pages run no code from another site: no advertising, no audience measurement, no external font.') }}</li>
-    <li>{{ t('Files are opened in a separate process with a time and memory limit, and XML files that carry instructions are refused.') }}</li>
+    <li>{{ t('PDF files are opened in a separate process with a time and memory limit, and XML files that carry instructions are refused.') }}</li>
     <li>{{ t('Three roles: owner, member, and viewer who can change nothing. Every decision is written in the history.') }}</li>
     <li>{{ t('You can download everything, and delete a company or your account yourself, at once.') }}</li>
     <li>{{ t('Card numbers are typed on Stripe’s page and never reach Owedback.') if config.billing else t('No payment is taken on this installation.') }}</li>

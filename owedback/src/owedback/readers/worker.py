@@ -65,7 +65,7 @@ def main() -> None:
 
         limit = 1024 * 1024 * 1024
         resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
-        resource.setrlimit(resource.RLIMIT_CPU, (40, 45))
+        resource.setrlimit(resource.RLIMIT_CPU, (25, 30))
     result = extract(sys.stdin.buffer.read())
     sys.stdout.write(json.dumps(result))
 

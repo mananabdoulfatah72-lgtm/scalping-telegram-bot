@@ -338,13 +338,18 @@ def delete_company(con: sqlite3.Connection, ws_id: int, root: Path) -> None:
     shutil.rmtree(root / str(ws_id), ignore_errors=True)
 
 
+def only_owner(con: sqlite3.Connection, user_id: int) -> list[sqlite3.Row]:
+    """The companies that would have no owner without this person."""
+    return db.every(
+        con, "SELECT w.* FROM workspaces w JOIN members m ON m.workspace_id = w.id WHERE m.user_id = ? AND m.role = 'owner' "
+        "AND NOT EXISTS (SELECT 1 FROM members o WHERE o.workspace_id = w.id AND o.role = 'owner' AND o.user_id != m.user_id) ORDER BY w.id", user_id,
+    )
+
+
 def delete_person(con: sqlite3.Connection, user_id: int, root: Path) -> None:
     """The account, and every company that has no other owner."""
-    mine = db.every(con, "SELECT workspace_id FROM members WHERE user_id = ? AND role = 'owner'", user_id)
-    for row in mine:
-        others = db.value(con, "SELECT COUNT(*) FROM members WHERE workspace_id = ? AND role = 'owner' AND user_id != ?", row["workspace_id"], user_id)
-        if not others:
-            delete_company(con, row["workspace_id"], root)
+    for row in only_owner(con, user_id):
+        delete_company(con, row["id"], root)
     with db.write(con):
         con.execute("DELETE FROM users WHERE id = ?", (user_id,))
 
