@@ -17,18 +17,19 @@ with gzip.open(DOSSIER / "nq.csv.gz", "rt") as f:
 JOURS = sorted(MINUTES)
 
 
-def trade(j, sens, mi, mo, e, s):
-    """Un trade et son chemin : pour chaque minute vecue, (mieux, pire) en dollars, frais compris."""
+def trade(j, sens, mi, mo, e, s, fin=None):
+    """Un trade et son chemin : pour chaque minute vecue, (mieux, pire) en dollars, frais compris. fin : derniere minute vecue."""
     d = MINUTES[j]
-    fin = mo - 1 if mo in d and abs(d[mo][0] - s) < 1e-9 else mo      # sortie a l'ouverture de la minute mo
+    if fin is None: fin = mo - 1 if mo in d and abs(d[mo][0] - s) < 1e-9 else mo      # sortie a l'ouverture de la minute mo
     w = [d[m] for m in range(mi, min(fin, N - 1) + 1) if m in d] or [(e, e, e, e)]
     chemin = [(2 * sens * ((h if sens > 0 else b) - e) - FRAIS, 2 * sens * ((b if sens > 0 else h) - e) - FRAIS, o) for o, h, b, _ in w]
-    return dict(j=j, sens=sens, mi=mi, mo=mo, e=e, s=s, chemin=chemin, gain=2 * sens * (s - e) - FRAIS)
+    return dict(j=j, sens=sens, mi=mi, mo=mo, e=e, s=s, fin=fin, chemin=chemin, gain=2 * sens * (s - e) - FRAIS)
 
 
 def lire(nom):
     if nom.endswith(".csv"):
-        return [trade(t["jour"], int(t["sens"]), int(t["m_in"]), int(t["m_out"]), float(t["entree"]), float(t["sortie"])) for t in csv.DictReader(open(DOSSIER / nom))]
+        return [trade(t["jour"], int(t["sens"]), int(t["m_in"]), int(t["m_out"]), float(t["entree"]), float(t["sortie"]),
+                      384 if t["m_out"] == "385" else None) for t in csv.DictReader(open(DOSSIER / nom))]      # 385 : a plat a la cloture de 15 h 54
     l, cur = [], None                                                 # texte du rejeu C# de la zone
     for x in open(DOSSIER / nom):
         a = re.match(r"(\S+) (achat|vente) (\d+)h(\d+) a ([\d.]+)", x)
@@ -101,7 +102,7 @@ def chances(nom):
     fichier, limite = ROBOTS[nom]; trades = [t for t in lire(fichier) if t["j"] >= DEPARTS]
     jours = [j for j in JOURS if j >= DEPARTS]; departs = range(len(jours) - 22)      # au moins un mois devant chaque depart
     taux = lambda s, n, m, d: sum(challenge(s, jours, k, n, m) == "reussi" for k in d) / len(d)
-    vrai = seances(trades, limite); contre = [trade(t["j"], -t["sens"], t["mi"], t["mo"], t["e"], t["s"]) for t in trades]
+    vrai = seances(trades, limite); contre = [trade(t["j"], -t["sens"], t["mi"], t["mo"], t["e"], t["s"], t["fin"]) for t in trades]
     alea = random.Random(7); lot = {True: [], False: []}
     for _ in range(TIRAGES):                                           # meme robot, sens de chaque trade a pile ou face
         s = seances([a if alea.random() < .5 else b for a, b in zip(trades, contre)], limite)

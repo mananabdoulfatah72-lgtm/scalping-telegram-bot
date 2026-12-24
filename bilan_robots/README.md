@@ -42,6 +42,8 @@ Un challenge suit la perte à la minute, gains en cours compris. Vue ainsi, la b
 
 Supertrend sans limite a perdu 9 563 $ entre le 16 juin et le 13 octobre 2026. Parti le 17 juin, son compte serait à 49 978 $ le 22 décembre, après être descendu à 40 437 $.
 
+Une limite de perte ne règle pas ce problème : 27 limites essayées sur 15 ans, voir `LIMITES.md`.
+
 ## Challenge 50K : +3 000 $ avant −2 500 $
 
 Un départ à chaque séance du 1er octobre 2025 au 20 novembre 2026, avec 1 MNQ.
