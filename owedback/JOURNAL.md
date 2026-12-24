@@ -34,7 +34,7 @@ Celui-ci arrive premier (35 sur 45). « Revenue Rescue » arrive douzième (29) 
 
 ## Fait et vérifié
 
-- **228 tests automatiques** réussis avec Python 3.14 et 3.13. L'un d'eux ouvre toutes les pages d'une entreprise avec le compte d'une autre et vérifie que tout est refusé.
+- **229 tests automatiques** réussis avec Python 3.14 et 3.13. L'un d'eux ouvre toutes les pages d'une entreprise avec le compte d'une autre et vérifie que tout est refusé.
 - **Trois essais dans un vrai navigateur**, sur ordinateur et téléphone, en anglais et en français, avec et sans JavaScript.
 - **109 PDF d'exemple publics lus sans leurs données jointes** : 85 prouvés par leurs calculs, 24 renvoyés vers une personne. Le total était juste dans les 85.
 - **73 factures électroniques d'exemple publiques** lues (UBL, CII, Factur-X, FatturaPA). Trois fichiers sont refusés parce qu'ils ne sont pas des factures valides.
