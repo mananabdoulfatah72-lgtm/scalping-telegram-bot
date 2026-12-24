@@ -79,6 +79,20 @@ def bilan(v):
     return s, pire
 
 
+def baisses(s, debut):
+    """(resultat, pire baisse vue le soir, pire baisse vue a la minute avec les gains en cours), chacune avec ses deux dates."""
+    solde = haut = haut_soir = 0.0; minute = soir = (0.0, debut, debut); jh = js = debut
+    for j in (x for x in JOURS if x >= debut):
+        for chemin, gain in s.get(j, ()):
+            for mieux, pire in chemin:
+                if solde + mieux > haut: haut, jh = solde + mieux, j
+                if solde + pire - haut < minute[0]: minute = (solde + pire - haut, jh, j)
+            solde += gain
+        if solde > haut_soir: haut_soir, js = solde, j
+        if solde - haut_soir < soir[0]: soir = (solde - haut_soir, js, j)
+    return solde, soir, minute
+
+
 ROBOTS = {"Supertrend, sans limite": ("supertrend.csv", None), "Supertrend, limite 400 $": ("supertrend.csv", 400), "Zone de bruit": ("zone.txt", 1000),
           "Zone, reglages du 1er nov.": ("zone_1er_nov.txt", 1000), "W1, limite 400 $": ("W1.csv", 400), "XGBoost, limite 400 $": ("XGBoost.csv", 400)}
 
@@ -99,9 +113,10 @@ def chances(nom):
 if __name__ == "__main__":
     print(f"1. 50 000 $ virtuels, jusqu'au {JOURS[-1]}")
     for nom, (fichier, limite) in ROBOTS.items():
-        g = {j: sum(x[1] for x in l) for j, l in seances(lire(fichier), limite).items()}
-        d = NEUF if nom[:2] in ("W1", "XG") else DEBUT; s, pire = bilan(g.get(j, 0) for j in JOURS if j >= d)
-        print(f"{nom:28s} depuis le {d} : {s:+8.0f} $ -> {50000 + s:7.0f} $ ; pire baisse {pire:+.0f} $")
+        s = seances(lire(fichier), limite)
+        for d in (NEUF,) if nom[:2] in ("W1", "XG") else (DEBUT, DEPARTS):
+            total, soir, minute = baisses(s, d)
+            print(f"{nom:28s} depuis le {d} : {total:+8.0f} $ -> {50000 + total:7.0f} $ ; pire baisse le soir {soir[0]:+.0f} $ ({soir[1]} -> {soir[2]}), a la minute {minute[0]:+.0f} $ ({minute[1]} -> {minute[2]})")
     for nom, fichier in (("Tendance seule", "tendance_robot_journal.csv"), ("Melange", "tendance_robot_journal_melange.csv"), ("Version 7", "version7_robot_journal.csv"), ("Compte de challenge", "zone_robot_journal.csv")):
         l = list(csv.DictReader(open(DOSSIER / fichier))); soldes = [float(x["solde"]) for x in l]
         print(f"{nom:28s} journal du robot au {l[-1]['date']} : {soldes[-1]:7.0f} $ ({soldes[-1] - 50000:+.0f} $)")

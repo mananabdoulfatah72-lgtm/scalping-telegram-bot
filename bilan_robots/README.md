@@ -14,7 +14,7 @@ Le script prend les prix du Nasdaq et les journaux des robots sur `main`, repren
 
 ## Résultats au 22 décembre 2026
 
-| Robot | Période | Résultat | Pire baisse |
+| Robot | Période | Résultat | Pire baisse, vue le soir |
 |---|---|---|---|
 | Supertrend, sans limite | depuis le 28 septembre | +8 614 $ | −1 292 $ |
 | Supertrend, limite de 400 $ par jour | depuis le 28 septembre | +4 364 $ | −2 843 $ |
@@ -29,6 +29,18 @@ Le script prend les prix du Nasdaq et les journaux des robots sur `main`, repren
 | Version 7 | jusqu'au 21 décembre | −8 904 $ | −10 993 $ |
 
 W1 et XGBoost ont appris sur les prix jusqu'au 2 novembre : seule la suite compte. Le Bot 3 en 1 ne peut pas être rejoué avec son filtre, car ses données manquent depuis le 30 octobre.
+
+### Les baisses, vues de plus près
+
+Un challenge suit la perte à la minute, gains en cours compris. Vue ainsi, la baisse est plus forte. Le départ du 28 septembre est aussi flatteur : l'été a été mauvais.
+
+| Pire baisse avec 1 MNQ | Depuis le 28 septembre, le soir | Depuis le 28 septembre, à la minute | Depuis octobre 2025, le soir | Depuis octobre 2025, à la minute |
+|---|---|---|---|---|
+| Supertrend, sans limite | −1 292 $ | −3 249 $ | −9 563 $ | −10 000 $ |
+| Supertrend, limite de 400 $ par jour | −2 843 $ | −4 020 $ | −6 464 $ | −7 056 $ |
+| Zone de bruit | −1 726 $ | −2 075 $ | −3 186 $ | −3 526 $ |
+
+Supertrend sans limite a perdu 9 563 $ entre le 16 juin et le 13 octobre 2026. Parti le 17 juin, son compte serait à 49 978 $ le 22 décembre, après être descendu à 40 437 $.
 
 ## Challenge 50K : +3 000 $ avant −2 500 $
 
