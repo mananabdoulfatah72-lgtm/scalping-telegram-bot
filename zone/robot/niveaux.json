@@ -5,11 +5,11 @@
  "raison": "",
  "rsi2": {
   "tenu": false,
-  "seance": "2026-12-23",
-  "cloture": 28092.25,
-  "achat_au_dessus": 28447.451005025127,
-  "achat_au_dessous": 26052.18367535304,
-  "vente_au_dessus": 28008.6875
+  "seance": "2026-12-24",
+  "cloture": 28276.75,
+  "achat_au_dessus": 28466.070351758794,
+  "achat_au_dessous": 26426.46683767652,
+  "vente_au_dessus": 28061.3125
  },
  "rebond": {
   "achat": false,
