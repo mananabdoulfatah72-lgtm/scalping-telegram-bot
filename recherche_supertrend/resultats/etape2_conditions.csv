@@ -1,0 +1,41 @@
+famille,valeur,c1,part_voisines,c2,c3,rapport_annuel,p_corrige,p_seul,c4,finaliste,dd_dev,dd_val,net_dev,net_val,touche
+stop fixe,100.0,False,0.0,False,False,0.303,1.0,0.955,False,False,-11211.435,-9525.987,5552.228,13666.901,0.59
+stop fixe,150.0,False,0.0,False,False,0.344,1.0,0.946,False,False,-9123.251,-12482.421,11516.105,13627.752,0.402
+stop fixe,200.0,False,0.0,False,False,0.46,1.0,0.916,False,False,-11939.813,-11621.825,21079.571,15838.893,0.264
+stop fixe,300.0,False,0.0,False,True,0.578,1.0,0.868,False,False,-12541.083,-16335.957,33327.037,18535.61,0.11
+stop fixe,400.0,False,0.0,False,True,0.59,1.0,0.888,False,False,-12391.332,-16473.404,30826.361,25025.323,0.051
+stop fixe,600.0,False,0.0,False,True,0.695,1.0,0.801,False,False,-11466.357,-18030.343,35295.099,34084.363,0.014
+stop ATR,1.0,False,0.0,False,False,0.149,1.0,0.996,False,False,-11246.409,-21590.419,5378.907,5654.774,0.726
+stop ATR,1.5,False,0.0,False,False,0.165,1.0,0.998,False,False,-11546.978,-26848.666,10721.972,3667.715,0.59
+stop ATR,2.0,False,0.0,False,False,0.42,1.0,0.986,False,False,-9357.434,-18962.812,26959.868,12790.371,0.454
+stop ATR,2.5,False,0.0,False,True,0.52,1.0,0.976,False,False,-12374.915,-17883.623,31679.588,20207.211,0.329
+stop ATR,3.0,False,0.0,False,True,0.619,1.0,0.974,False,False,-11982.49,-17353.389,35923.17,27270.699,0.208
+stop ATR,4.0,False,0.0,False,True,0.717,1.0,0.878,False,False,-11146.983,-18212.594,39980.437,34851.667,0.043
+stop structurel,3.0,False,0.0,False,False,0.16,1.0,0.997,False,False,-13764.361,-24228.919,22166.958,-9451.994,0.574
+stop structurel,6.0,False,0.0,False,False,0.369,1.0,0.973,False,False,-11900.776,-22931.156,27804.51,2656.195,0.471
+stop structurel,12.0,False,0.0,False,False,0.446,1.0,0.955,False,False,-11590.111,-22121.785,28631.022,8736.423,0.392
+stop structurel,24.0,False,0.0,False,False,0.529,1.0,0.903,False,False,-11618.498,-20977.417,31789.592,12673.183,0.363
+stop structurel,78.0,False,0.0,False,False,0.512,1.0,0.914,False,False,-11684.143,-21585.077,31320.715,11908.88,0.356
+objectif fixe,200.0,False,0.0,False,False,0.29,1.0,0.94,False,False,-33070.498,-10697.353,-8200.223,26778.907,0.389
+objectif fixe,300.0,False,0.0,False,False,0.568,1.0,0.778,False,False,-20963.169,-13337.839,14366.956,27928.186,0.264
+objectif fixe,400.0,False,0.0,False,False,0.705,1.0,0.551,False,False,-18061.036,-9299.727,19064.375,38281.354,0.179
+objectif fixe,600.0,False,0.0,False,True,0.876,0.896,0.234,False,False,-11986.011,-12595.101,37990.164,40858.729,0.09
+objectif fixe,800.0,False,0.0,False,True,0.995,0.598,0.046,False,False,-10676.089,-13095.583,49577.19,47488.539,0.047
+objectif fixe,1200.0,False,0.0,False,True,0.871,0.905,0.104,False,False,-11466.357,-12623.779,47966.898,39844.329,0.013
+objectif en R,1.0,False,0.0,False,False,0.514,1.0,0.931,False,False,-19124.107,-12922.013,18124.927,26578.666,0.351
+objectif en R,1.5,False,0.0,False,True,0.723,1.0,0.593,False,False,-13456.911,-12371.429,37609.29,31879.399,0.214
+objectif en R,2.0,False,0.0,False,True,0.781,0.992,0.405,False,False,-12410.485,-16960.805,44370.438,32964.759,0.137
+objectif en R,3.0,False,0.0,False,True,0.676,1.0,0.888,False,False,-12618.155,-19057.834,41477.65,27080.503,0.061
+objectif en R,4.0,False,0.0,False,True,0.726,1.0,0.713,False,False,-11460.581,-18514.86,42916.323,31846.164,0.037
+trailing,1.5,False,0.0,False,False,-0.449,1.0,1.0,False,False,-25819.878,-16852.651,-23225.524,-71.36,0.966
+trailing,2.0,False,0.0,False,False,0.237,1.0,0.98,False,False,-16079.329,-11157.106,-1921.664,17990.139,0.901
+trailing,3.0,False,0.0,False,False,0.452,1.0,0.97,False,False,-13026.482,-15192.776,22321.666,18762.027,0.649
+trailing,4.0,False,0.0,False,True,0.687,1.0,0.786,False,False,-12855.252,-15614.447,35480.715,33290.471,0.31
+trailing,5.0,False,0.0,False,True,0.723,1.0,0.733,False,False,-10121.973,-16966.284,45297.574,29003.065,0.102
+trailing,6.0,False,0.0,False,True,0.784,0.992,0.196,False,False,-10789.263,-17758.437,45235.027,36461.513,0.04
+break-even,1.0,False,0.0,False,False,0.615,1.0,0.751,False,False,-13051.282,-12247.427,20299.816,30865.805,0.506
+break-even,1.5,False,0.0,False,True,0.788,0.99,0.392,False,False,-10665.603,-12163.184,32269.998,41808.832,0.341
+break-even,2.0,False,0.0,False,True,0.823,0.966,0.242,False,False,-11588.758,-13387.751,45117.528,35704.529,0.222
+break-even,3.0,False,0.0,False,True,0.732,1.0,0.688,False,False,-12570.198,-16927.002,42717.004,32578.061,0.085
+break-even,4.0,False,0.0,False,True,0.775,0.995,0.204,False,False,-10889.783,-17646.753,43433.363,37191.674,0.029
+break-even,5.0,False,0.0,False,True,0.759,0.998,0.396,False,False,-11147.324,-17641.598,42699.642,36785.237,0.011
