@@ -1,11 +1,11 @@
 # Robot multi-marches : tableau de bord (argent virtuel)
 
-Mis a jour le **2026-12-23**. Deux comptes virtuels de 50 000 $, risque vise 12 %/an (environ 6 000 $). Aucun argent reel n'est engage.
+Mis a jour le **2026-12-24**. Deux comptes virtuels de 50 000 $, risque vise 12 %/an (environ 6 000 $). Aucun argent reel n'est engage.
 
 | Compte | Solde | Gain | Etat |
 |---|---|---|---|
-| Melange 50/50 (tendance + achat permanent) | 47,850 $ | -2,150 $ | 🟡 Dans la zone normale |
-| Tendance seule | 50,763 $ | +763 $ | 🟡 Dans la zone normale |
+| Melange 50/50 (tendance + achat permanent) | 47,797 $ | -2,203 $ | 🟡 Dans la zone normale |
+| Tendance seule | 50,491 $ | +491 $ | 🟡 Dans la zone normale |
 
 La zone bleue de chaque graphique montre ou tombaient 8 resultats sur 10 dans l'historique 2007-2026, au meme risque. Tant que la ligne reste dedans, le compte se comporte comme prevu. Des semaines negatives sont normales : il faut plusieurs mois pour juger.
 
@@ -17,10 +17,10 @@ Demarre le 2026-09-25. Historique 2007-2026 au meme risque : Sharpe 0,78, enviro
 
 | Mesure | Valeur |
 |---|---|
-| Solde virtuel | **47,850 $** (depart 50 000 $) |
-| Gain depuis le depart | -2,150 $ (-4.3%) |
-| Baisse depuis le plus haut | -4.8% |
-| Zone normale a ce stade (8 cas sur 10) | de -2,658 $ a +4,947 $ (moyenne +1,144 $) |
+| Solde virtuel | **47,797 $** (depart 50 000 $) |
+| Gain depuis le depart | -2,203 $ (-4.4%) |
+| Baisse depuis le plus haut | -4.9% |
+| Zone normale a ce stade (8 cas sur 10) | de -2,666 $ a +4,981 $ (moyenne +1,157 $) |
 | Challenge Phidias 50K virtuel | perdu le 2026-12-09 |
 
 ![Gain du compte et zone normale](courbe_melange.svg)
@@ -37,6 +37,7 @@ Demarre le 2026-09-25. Historique 2007-2026 au meme risque : Sharpe 0,78, enviro
 
 | Date | Resultat du jour | Solde |
 |---|---|---|
+| 2026-12-24 | -53 $ | 47,797 $ |
 | 2026-12-23 | +49 $ | 47,850 $ |
 | 2026-12-22 | -264 $ | 47,801 $ |
 | 2026-12-21 | -115 $ | 48,066 $ |
@@ -46,7 +47,6 @@ Demarre le 2026-09-25. Historique 2007-2026 au meme risque : Sharpe 0,78, enviro
 | 2026-12-15 | +27 $ | 48,133 $ |
 | 2026-12-14 | +156 $ | 48,106 $ |
 | 2026-12-11 | -45 $ | 47,950 $ |
-| 2026-12-10 | +377 $ | 48,067 $ |
 
 Journal complet : [journal_melange.csv](journal_melange.csv)
 
@@ -60,10 +60,10 @@ Demarre le 2026-09-25. Historique 2007-2026 au meme risque : Sharpe 0,56, enviro
 
 | Mesure | Valeur |
 |---|---|
-| Solde virtuel | **50,763 $** (depart 50 000 $) |
-| Gain depuis le depart | +763 $ (+1.5%) |
-| Baisse depuis le plus haut | -2.7% |
-| Zone normale a ce stade (8 cas sur 10) | de -2,981 $ a +4,624 $ (moyenne +822 $) |
+| Solde virtuel | **50,491 $** (depart 50 000 $) |
+| Gain depuis le depart | +491 $ (+1.0%) |
+| Baisse depuis le plus haut | -3.2% |
+| Zone normale a ce stade (8 cas sur 10) | de -2,993 $ a +4,654 $ (moyenne +831 $) |
 | Challenge Phidias 50K virtuel | perdu le 2026-10-22 |
 
 ![Gain du compte et zone normale](courbe.svg)
@@ -84,6 +84,7 @@ Demarre le 2026-09-25. Historique 2007-2026 au meme risque : Sharpe 0,56, enviro
 
 | Date | Resultat du jour | Solde |
 |---|---|---|
+| 2026-12-24 | -273 $ | 50,491 $ |
 | 2026-12-23 | +86 $ | 50,763 $ |
 | 2026-12-22 | -627 $ | 50,678 $ |
 | 2026-12-21 | -412 $ | 51,304 $ |
@@ -93,7 +94,6 @@ Demarre le 2026-09-25. Historique 2007-2026 au meme risque : Sharpe 0,56, enviro
 | 2026-12-15 | +108 $ | 51,831 $ |
 | 2026-12-14 | +871 $ | 51,723 $ |
 | 2026-12-11 | +3 $ | 50,853 $ |
-| 2026-12-10 | +1,232 $ | 50,905 $ |
 
 Journal complet : [journal.csv](journal.csv)
 
