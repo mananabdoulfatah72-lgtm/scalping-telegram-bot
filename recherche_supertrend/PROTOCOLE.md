@@ -47,3 +47,40 @@ sur l'année, comparé à la référence. Elle informe, elle ne choisit pas.
 ## Étapes suivantes (règles détaillées à enregistrer avant chacune)
 
 2. Sorties, une par une. 3. Filtres, un par un. 4. Combinaison d'au plus deux éléments validés. 5. Challenge 50K. 6. Suivi virtuel.
+
+## Étape 2 : les sorties, une par une (écrit et enregistré le 25 décembre 2026, avant son calcul)
+
+La base est le réglage 10-3 en 5 minutes. Chaque variante lui ajoute **une seule** sortie. Le retournement du Supertrend et la fermeture à
+15 h 55 restent toujours actifs : la base est donc la « sortie sur signal inverse ». Après une sortie ajoutée, pas de nouveau trade avant le
+prochain retournement (comme `Abandonner` dans le moteur).
+
+| Famille | Règle | Valeurs |
+|---|---|---|
+| Stop fixe | perte en dollars pour 1 MNQ, au prix d'aujourd'hui | 100, 150, 200, 300, 400, 600 |
+| Stop ATR | multiple de l'ATR de la dernière bougie finie avant l'entrée | 1 ; 1,5 ; 2 ; 2,5 ; 3 ; 4 |
+| Stop structurel | plus bas (achat) ou plus haut (vente) des n dernières bougies finies de la séance | 3, 6, 12, 24, toute la séance |
+| Objectif fixe | gain en dollars pour 1 MNQ, au prix d'aujourd'hui | 200, 300, 400, 600, 800, 1 200 |
+| Objectif en R | R = distance entre l'entrée et la ligne du Supertrend à l'entrée | 1 ; 1,5 ; 2 ; 3 ; 4 |
+| Trailing | recul depuis le meilleur prix du trade, en ATR de l'entrée | 1,5 ; 2 ; 3 ; 4 ; 5 ; 6 |
+| Break-even | stop ramené au prix d'entrée après un gain en ATR de l'entrée | 1 ; 1,5 ; 2 ; 3 ; 4 ; 5 |
+
+Soit 40 variantes. Sorties partielles exclues : impossibles avec 1 MNQ.
+
+**Remplissage des ordres dans la minute**
+
+- Un stop est actif dès la minute d'entrée. Il est rempli à son prix, ou à l'ouverture de la minute si elle est déjà au-delà, avec
+  1 point de glissement en plus des 3 $.
+- Un objectif n'est rempli que si le prix le dépasse d'un tick (0,25 point), et jamais mieux que son prix.
+- Le trailing et le break-even n'utilisent que les minutes finies : un nouveau plus haut ne déplace le stop qu'à la minute suivante.
+- Baisse du compte : le mieux de la minute de sortie est compté avant la sortie.
+
+**Conditions**, les mêmes qu'à l'étape 1, sur les mêmes périodes :
+
+1. baisse réduite d'au moins 20 % et au moins 80 % du gain de la base, en développement et en validation ;
+2. au moins deux tiers des valeurs voisines de la même famille remplissent aussi la condition 1 ;
+3. gain positif dans les deux périodes avec 7 $ par aller-retour et 3 points de glissement par stop ;
+4. rapport gain / variation meilleur que la base, 2011-2022, maximum des 40 écarts recentrés, blocs de 20 séances, 2 000 tirages, p < 5 %.
+
+Un finaliste au plus par famille (plus grande part de voisines valides, puis plus petite baisse en validation). Il ouvre le contrôle final
+2023 au 25 septembre 2026 et y est retenu avec un gain positif, au moins 80 % du gain de la base et une baisse plus petite.
+Marche en avant de 2015 à 2022 comme à l'étape 1, pour information.
