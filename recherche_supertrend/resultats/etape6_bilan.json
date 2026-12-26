@@ -1,0 +1,206 @@
+{
+ "1 correlation mediane avec la base": {
+  "reglage": 0.59,
+  "sortie": 0.89,
+  "filtre": 0.79
+ },
+ "1 essais effectifs": {
+  "tous": 3.0270703396504786,
+  "reglage": 3.0313690638650868,
+  "sortie": 1.616652535446363,
+  "filtre": 2.514828969793898
+ },
+ "1 variantes au gain total superieur a la base": {
+  "reglage": "4/99",
+  "sortie": "6/40",
+  "filtre": "2/34"
+ },
+ "2 gain total, frais": [
+  79226.21444190908,
+  21951,
+  7317
+ ],
+ "2 gain des meilleurs trades": {
+  "1 %": [
+   73,
+   116097.91396676839
+  ],
+  "2 %": [
+   146,
+   191785.08607500925
+  ],
+  "5 %": [
+   365,
+   358911.8807812946
+  ],
+  "10 %": [
+   731,
+   550990.2114177777
+  ]
+ },
+ "2 trades a retirer pour gain nul": 45,
+ "5 cinq baisses du soir": [
+  {
+   "debut": "2020-02-26",
+   "fin": "2020-03-17",
+   "seances": 15,
+   "baisse": -16336
+  },
+  {
+   "debut": "2012-10-11",
+   "fin": "2013-12-13",
+   "seances": 291,
+   "baisse": -11240
+  },
+  {
+   "debut": "2022-04-25",
+   "fin": "2022-06-23",
+   "seances": 42,
+   "baisse": -10213
+  },
+  {
+   "debut": "2016-10-14",
+   "fin": "2017-12-29",
+   "seances": 302,
+   "baisse": -8982
+  },
+  {
+   "debut": "2014-04-16",
+   "fin": "2014-09-30",
+   "seances": 110,
+   "baisse": -6579
+  }
+ ],
+ "5 mois du creux, validation": {
+  "2020-03": 69,
+  "2020-04": 52,
+  "2022-06": 13,
+  "2022-07": 6,
+  "2022-01": 5,
+  "2022-11": 3
+ },
+ "5 mois du creux, developpement": {
+  "2013-12": 42,
+  "2013-10": 15,
+  "2011-10": 14,
+  "2017-12": 13,
+  "2018-12": 9,
+  "2018-04": 9
+ },
+ "5 condition 1": {
+  "filtre": {
+   "dd_dev": 9,
+   "dd_val": 17,
+   "ga_dev": 13,
+   "ga_val": 10,
+   "dd_2": 4,
+   "ga_2": 5,
+   "tout": 0,
+   "n": 34
+  },
+  "reglage": {
+   "dd_dev": 9,
+   "dd_val": 8,
+   "ga_dev": 21,
+   "ga_val": 21,
+   "dd_2": 3,
+   "ga_2": 7,
+   "tout": 3,
+   "n": 99
+  },
+  "sortie": {
+   "dd_dev": 1,
+   "dd_val": 15,
+   "ga_dev": 17,
+   "ga_val": 17,
+   "dd_2": 1,
+   "ga_2": 14,
+   "tout": 0,
+   "n": 40
+  }
+ },
+ "6 base : rapport annuel, erreur type": [
+  0.7559359537491459,
+  0.27542316779545906
+ ],
+ "6 progres minimal du rapport annuel": {
+  "reglage": {
+   "seul": 0.42990161186730486,
+   "corrige": 0.8485475329665699,
+   "meilleur_obtenu": 0.17389397084321545
+  },
+  "sortie": {
+   "seul": 0.2341782721474877,
+   "corrige": 0.6287686776988999,
+   "meilleur_obtenu": 0.239088606361763
+  },
+  "filtre": {
+   "seul": 0.3019882192322252,
+   "corrige": 0.7221278343673596,
+   "meilleur_obtenu": 0.21911884927357372
+  }
+ },
+ "6 filtre parfait": [
+  {
+   "perdants_enleves": 0.02,
+   "progres_rapport": 0.16497242114601465,
+   "gain_total": 95888.70307523302
+  },
+  {
+   "perdants_enleves": 0.05,
+   "progres_rapport": 0.42229528232760183,
+   "gain_total": 120882.43602521892
+  },
+  {
+   "perdants_enleves": 0.1,
+   "progres_rapport": 0.850368985264601,
+   "gain_total": 162538.65760852877
+  },
+  {
+   "perdants_enleves": 0.15,
+   "progres_rapport": 1.3028511928183293,
+   "gain_total": 204194.87919183858
+  },
+  {
+   "perdants_enleves": 0.2,
+   "progres_rapport": 1.770209337622469,
+   "gain_total": 245851.10077514846
+  }
+ ],
+ "7 persistance j vers j+1 (rang), dev puis val": {
+  "efficacite": [
+   -0.039,
+   -0.092
+  ],
+  "amplitude": [
+   0.51,
+   0.647
+  ],
+  "nombre de trades": [
+   0.027,
+   -0.035
+  ],
+  "gain de la strategie": [
+   -0.028,
+   -0.087
+  ]
+ },
+ "7 seances": [
+  1988,
+  1001
+ ],
+ "7 correlation du gain avec": {
+  "efficacite": [
+   0.466,
+   0.483
+  ],
+  "amplitude": [
+   0.355,
+   0.258
+  ],
+  "nombre de trades": [
+   -0.697,
+   -0.659
+  ]
+ }
+}

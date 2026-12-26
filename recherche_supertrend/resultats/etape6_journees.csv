@@ -1,0 +1,33 @@
+quoi,classe,periode,seances,net,moyenne,gagnantes
+efficacite,1,developpement,418,-66188.406,-158.345,0.309
+efficacite,1,validation,180,-49628.612,-275.715,0.272
+efficacite,2,developpement,410,-63697.453,-155.36,0.32
+efficacite,2,validation,188,-32997.634,-175.519,0.394
+efficacite,3,developpement,392,-17361.429,-44.289,0.436
+efficacite,3,validation,205,-29669.139,-144.728,0.434
+efficacite,4,developpement,377,30094.559,79.826,0.605
+efficacite,4,validation,221,28298.835,128.049,0.624
+efficacite,5,developpement,391,160044.102,409.32,0.844
+efficacite,5,validation,207,120331.392,581.311,0.865
+amplitude,1,developpement,486,-60191.089,-123.85,0.292
+amplitude,1,validation,112,-9286.037,-82.911,0.357
+amplitude,2,developpement,453,-38276.848,-84.496,0.428
+amplitude,2,validation,145,-16938.023,-116.814,0.379
+amplitude,3,developpement,418,-2002.611,-4.791,0.512
+amplitude,3,validation,179,-5610.914,-31.346,0.52
+amplitude,4,developpement,375,60463.844,161.237,0.675
+amplitude,4,validation,223,6839.852,30.672,0.592
+amplitude,5,developpement,256,82898.077,323.821,0.727
+amplitude,5,validation,342,61329.962,179.327,0.611
+nombre de trades,1,developpement,390,162245.996,416.015,0.936
+nombre de trades,1,validation,217,128020.224,589.955,0.917
+nombre de trades,2,developpement,696,114313.394,164.243,0.658
+nombre de trades,2,validation,356,72060.588,202.417,0.654
+nombre de trades,3,developpement,558,-74828.627,-134.101,0.262
+nombre de trades,3,validation,287,-51340.652,-178.887,0.314
+nombre de trades,4,developpement,265,-103862.121,-391.933,0.068
+nombre de trades,4,validation,111,-80329.329,-723.688,0.063
+nombre de trades,5,developpement,62,-37956.487,-612.201,0.032
+nombre de trades,5,validation,26,-27954.259,-1075.164,0.0
+nombre de trades,6,developpement,17,-17020.783,-1001.223,0.0
+nombre de trades,6,validation,4,-4121.732,-1030.433,0.0

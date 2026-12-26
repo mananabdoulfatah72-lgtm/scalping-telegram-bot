@@ -1,0 +1,17 @@
+groupe,periode,trades,net,moyenne,gagnants
+0-15 min,developpement,255,-39619.166,-155.369,0.0
+0-15 min,validation,91,-18116.54,-199.083,0.0
+16-30,developpement,329,-56161.741,-170.704,0.137
+16-30,validation,176,-41571.865,-236.204,0.131
+31-60,developpement,764,-95983.109,-125.632,0.194
+31-60,validation,362,-68506.776,-189.245,0.232
+61-120,developpement,1199,-100408.947,-83.744,0.265
+61-120,validation,550,-91774.942,-166.864,0.244
+121-240,developpement,1212,19162.183,15.81,0.478
+121-240,validation,604,22190.039,36.738,0.518
+> 240,developpement,1170,315902.153,270.002,0.811
+> 240,validation,605,234114.924,386.967,0.825
+ferme par retournement,developpement,3190,-307726.49,-96.466,0.228
+ferme par retournement,validation,1506,-223043.23,-148.103,0.25
+ferme a 15 h 55,developpement,1739,350617.864,201.62,0.754
+ferme a 15 h 55,validation,882,259378.071,294.079,0.768
