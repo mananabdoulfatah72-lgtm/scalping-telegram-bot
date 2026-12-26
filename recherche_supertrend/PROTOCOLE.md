@@ -228,3 +228,37 @@ trade dans la séance, efficacité de la séance en cours dans le sens du trade.
 Un trade refusé n'est pas repris. Contrôle du hasard : décalages circulaires de toutes les variables, apprentissage refait à chaque tirage, maximum des trois règles. La règle 1 est aussi
 rejouée en marche en avant (4 années d'avant, 2015 à 2022). **Validé** et **prometteur** : critères du plan de l'étape 6. Un trade refusé au hasard sert de repère ; la comparaison directe avec la
 base est aussi donnée.
+
+## Étape 8 : axe 3, architectures d'entrée (écrite et enregistrée le 26 décembre 2026, avant son calcul)
+
+Branche séparée `claude/nifty-cerf-5cnum7-axe-3`. Séances 2011 à 2022 ; 2023-2026 fermé, sauf pour une règle validée. Le Supertrend 10-3 donne toujours le signal et la sortie. ATR = ATR 10
+à la dernière bougie finie. Prix du signal = prix d'entrée de la base.
+
+| | Règle | Hypothèse et intérêt |
+|---|---|---|
+| A | Supertrend seul | témoin |
+| B | accepté si le Supertrend 10-3 en 30 minutes (dernière bougie finie) va dans le même sens | un signal contre la grande tendance serait plus souvent faux |
+| C | accepté si la structure va dans le sens du trade | demandé ; pronostic défavorable depuis l'étape 7 |
+| C inverse | refusé si la structure va déjà dans le sens du trade | **idée née de ces mêmes données à l'étape 7** : même réussie, elle ne peut être que « prometteuse » |
+| D | bon côté du VWAP et agitation d'au moins 1 | deux informations différentes : côté et énergie |
+| E | détection de régime | déjà testée à l'étape 7 (règles 1 et 2), échec, pas refaite |
+| F | au moins 3 confirmations sur 4 : 30 minutes, VWAP, agitation d'au moins 1, corps de bougie d'au moins 0,5 dans le sens | aucune ne suffit seule, l'accord pourrait aider |
+| G1 | ordre stop à 1 ATR au-delà du prix du signal | 46 % des perdants ne gagnent jamais 1 ATR : ils ne seraient pas pris |
+| G2 | 15 minutes après, entrée si la dernière clôture dépasse le prix du signal dans le bon sens ; sinon trade abandonné | laisser le mouvement se confirmer sans exiger de distance |
+| G3 | ordre limite à 1 ATR en retrait du prix du signal | 45 % des gagnants reculent d'abord de 1 ATR : meilleur prix, mais les départs directs sont manqués |
+
+**Remplissage.** Ordre valable jusqu'au retournement ou 15 h 30. Stop : à son prix, ou à l'ouverture si elle est au-delà, plus 1 point de glissement. Limite : seulement si le prix la dépasse
+d'un tick, jamais mieux que son prix. Sortie identique à la base. Un trade non pris n'est pas repris.
+
+**Voisines montrées, jamais choisies** : B 15 et 60 minutes ; D agitation 0,9 et 1,1 ; F 2 et 4 confirmations ; G1 et G3 0,5 et 1,5 ATR ; G2 10 et 30 minutes.
+
+**Critères**, les huit règles ensemble :
+
+1. baisse réduite d'au moins 20 % et 80 % du gain gardé, en 2011-2018 et en 2019-2022 ;
+2. gain positif dans les deux périodes à 7 $ par trade et 3 points de glissement par stop ;
+3. p sous 5 % après correction de Holm sur 8 règles. Filtres : contre des refus au hasard qui gardent autant de trades (2 000 décalages circulaires). G1 à G3 : contre la base (blocs de 20 séances,
+   2 000 tirages), sur le rapport gain / variation ;
+4. gain 2015-2022 supérieur à la base.
+
+**Validé** : les quatre. **Prometteur, non prouvé** : 1, 2 et 4, avec p sous 5 % sans correction. Pour information : compte trade par trade (économie sur les perdants, coût sur les gagnants et sur les 5 %
+meilleurs trades), et marche en avant qui choisit chaque année la meilleure architecture des 4 années d'avant.
