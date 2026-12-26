@@ -319,3 +319,39 @@ référence, la valeur est choisie sur 2011-2018 seulement (meilleur rapport gai
 5. marche en avant 2015-2022, valeur rechoisie chaque année sur les 4 années d'avant, supérieure à la référence.
 
 **Retenue** : les cinq. **Prometteuse** : 1, 2, 3 et 5, avec p sous 5 % sans correction. **I. Combinaison** : seulement entre éléments au moins prometteurs pour la même référence, au plus deux.
+
+## Étape 11 : axe 5, le risque et le challenge (écrite et enregistrée le 26 décembre 2026, avant son calcul)
+
+Branche séparée `claude/nifty-cerf-5cnum7-axe-5`. Références figées : A et C inverse. Entrées et sorties d'origine, 1 MNQ. Avec 1 contrat, réduire le risque veut dire ne pas prendre le trade.
+
+**Compte**, comme à l'étape 5 : +3 000 $ (fermeture à +3 050 $), perte permise 2 500 $, planchers intraday fixe, EOD, EOD vérifié le soir et trailing en temps réel, 3 $ par trade et 1 point de plus quand une limite coupe.
+Monte Carlo : 10 000 comptes, journées entières tirées par blocs de 5, 504 séances au plus. Réservoirs : 2011-2018, 2019-2022, 2011-2022, et 2023-25 septembre 2026, **période consommée**, montrée pour les deux références seulement
+(et un finaliste). C inverse a été trouvée sur 2011-2022 : ses chances y sont flattées.
+
+**Partie 1.** Chances de réussite, d'échec, durées et premier retrait (règles de l'étape 5) pour A et C inverse, avec le repère pile ou face. Réponse « oui » seulement avec le seuil de l'étape 5 : au moins 60 % de réussite, au plus
+30 % de perte et 10 points de mieux que pile ou face, avec EOD et trailing, sur 2011-2022 et 2023-2026.
+
+**Partie 2. Sept protections, une valeur principale chacune**
+
+| | Règle | Hypothèse | Voisines montrées, jamais choisies |
+|---|---|---|---|
+| L1 | perte du jour limitée à 400 $ | déjà testée sur A, nouvelle sur C inverse | 300, 500 |
+| L2 | perte du jour limitée à 25 % de la marge, arrêt sous 150 $ | déjà testée sur A, nouvelle sur C inverse | 15 %, 40 % |
+| P1 | après 4 trades perdants de suite, même sur plusieurs jours, plus d'entrée jusqu'à la fin de la séance suivante | les pertes viennent par séries | 3, 5, 6 |
+| P2 | pas de trade tant que le gain cumulé de la référence, suivi en virtuel, est sous sa moyenne de 20 séances | s'arrêter pendant l'usure lente | 10, 40 |
+| P3 | trade refusé si la distance au Supertrend dépasse 300 $ | risque adapté à la volatilité | 200, 400 |
+| P4 | après 400 $ de gain du jour, gains en cours compris, arrêt du jour si la moitié est rendue | protéger la journée | 300, 600 |
+| P5 | dès que le compte dépasse +1 500 $, perte du jour limitée à la moitié du gain acquis | protéger les bénéfices accumulés | 1 000, 2 000 |
+
+P1, P2 et P3 sont calculées dans l'ordre réel de l'histoire, puis les journées sont tirées. P4 utilise le meilleur gain des minutes finies.
+
+**Critères**, par rapport à la même référence
+
+1. chances de réussite : au moins +5 points en moyenne sur quatre cases (EOD et trailing, 2011-2018 et 2019-2022), et aucune case en baisse ;
+2. au moins 80 % du gain de la référence sans compte dans les deux périodes (sauf L2 et P5, qui n'existent que dans un compte) ;
+3. au moins deux tiers des voisines améliorent aussi la moyenne ;
+4. p sous 5 % après correction de Holm sur 14 essais (7 règles, 2 références) : 200 histoires 2011-2022 refaites par blocs de 60 séances, mêmes tirages pour la règle et sa référence, part des histoires sans progrès.
+
+**Retenue** : les quatre. **Prometteuse** : 1 à 3 et p sous 5 % sans correction. Combinaison seulement entre deux règles au moins prometteuses.
+
+**Partie 3, pour information.** Taille fictive de 0,5 et 0,25 MNQ, frais réduits d'autant : impossible à trader, sert seulement à savoir si des variations plus petites en dollars aideraient.
