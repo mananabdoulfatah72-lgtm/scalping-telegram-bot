@@ -84,3 +84,37 @@ Soit 40 variantes. Sorties partielles exclues : impossibles avec 1 MNQ.
 Un finaliste au plus par famille (plus grande part de voisines valides, puis plus petite baisse en validation). Il ouvre le contrôle final
 2023 au 25 septembre 2026 et y est retenu avec un gain positif, au moins 80 % du gain de la base et une baisse plus petite.
 Marche en avant de 2015 à 2022 comme à l'étape 1, pour information.
+
+## Étape 3 : les filtres d'entrée, un par un (écrit et enregistré le 26 décembre 2026, avant son calcul)
+
+La base est le réglage 10-3 en 5 minutes avec ses sorties d'origine (étapes 1 et 2 : rien d'autre retenu). Un filtre accepte ou refuse chaque
+trade au moment d'entrer. Un trade refusé n'est pas repris plus tard : on attend le prochain retournement. Un trade accepté garde les mêmes
+prix et la même sortie que dans la base.
+
+Tout est connu à l'entrée : bougies de 5 minutes finies, minutes finies de la séance, séances précédentes. Si l'indicateur n'existe pas
+encore (début de l'historique), le trade est accepté. ATR = ATR 10 du Supertrend.
+
+| Famille | Le trade est accepté si | Valeurs |
+|---|---|---|
+| Volatilité basse exclue | amplitude moyenne des 20 séances d'avant, en % du prix, classée parmi les 500 dernières séances, au-dessus du seuil | 0,2 ; 0,3 ; 0,4 ; 0,5 ; 0,6 |
+| Volatilité haute exclue | même classement, sous le seuil | 0,9 ; 0,8 ; 0,7 ; 0,6 |
+| ATR relatif | ATR / sa moyenne à la même heure sur les 20 séances d'avant, au moins égal au seuil | 0,7 ; 0,85 ; 1 ; 1,15 ; 1,3 |
+| ADX | ADX 14 (Wilder, bougies de 5 minutes en continu) au moins égal au seuil | 15, 20, 25, 30, 35 |
+| VWAP | prix du bon côté du VWAP de la séance, à au moins k ATR | 0 ; 0,5 ; 1 ; 1,5 ; 2 |
+| EMA | prix du bon côté de l'EMA de n bougies de 5 minutes en continu | 20, 50, 100, 200, 400 |
+| Volume | volume de la dernière bougie / sa moyenne à la même heure sur les 20 séances d'avant, au moins égal au seuil | 0,8 ; 1 ; 1,2 ; 1,5 ; 2 |
+
+Soit 34 variantes. À savoir : le diagnostic du 25 décembre avait déjà montré, sur toutes les années, que les séances peu volatiles rapportent
+moins. La famille « volatilité basse exclue » part donc avec un avantage de choix.
+
+**Conditions**, mêmes périodes :
+
+1. baisse réduite d'au moins 20 % et au moins 80 % du gain de la base, en développement et en validation ;
+2. au moins deux tiers des valeurs voisines de la même famille remplissent aussi la condition 1 ;
+3. gain positif à 7 $ par aller-retour dans les deux périodes ;
+4. mieux que des filtres au hasard qui gardent autant de trades, sur 2011-2022 : la suite des oui / non du filtre est décalée d'un nombre
+   de trades tiré au sort (elle garde donc ses séries). 2 000 tirages, le même décalage pour les 34 filtres, écart réduit du rapport gain /
+   variation, maximum des 34 : p < 5 %.
+
+Pour information : le même test que l'étape 1 contre la base (blocs de 20 séances).
+Un finaliste au plus par famille, choix et contrôle final comme à l'étape 2. Marche en avant de 2015 à 2022 pour information.
