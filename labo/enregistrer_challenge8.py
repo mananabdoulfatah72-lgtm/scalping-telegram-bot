@@ -1,0 +1,5 @@
+"""Suite de CH-DEPART-ROBOTS : taux de reussite sur toute l'histoire pour les lignes du haut du tableau qui n'en avaient pas. Inscrite avant le calcul."""
+import registre as G
+G.hypothese("CH-DEPART-LONG", "Lecture sans verdict : part des challenges 50K EOD reussis sur 2011-2022, sur 2023-2026 et depuis juin 2024, memes tirages que CH-MELANGE-LECTURE, pour (1) zone + Q1 a 3 MNQ ; (2) Supertrend, limite du jour 400 $ ; (3) Supertrend avec renfort et bougie folle, limites 300 $, 400 $ et 1 000 $.",
+            "Un seul depart, le 28 septembre, ne dit presque rien : il faut le taux sur beaucoup de departs avant de comparer.", "sans objet", ["trades des moteurs C# d'origine et du laboratoire"], "challenge reussi avant d'etre perdu", "504 seances au plus", ["NQ"],
+            "Aucun verdict et aucun choix. Le Supertrend relu dans le moteur C# doit d'abord redonner les gains du laboratoire a chaque seance. Le renfort et la bougie folle ont ete ecrits le 20 novembre 2026 en regardant octobre et novembre : 2023-2026 est deja consommee.", 5, famille="CH", parent="CH-DEPART-ROBOTS")
