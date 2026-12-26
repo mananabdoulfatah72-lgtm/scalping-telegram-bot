@@ -1,0 +1,14 @@
+variable,gagnants_mediane,perdants_mediane,auc_dev,auc_val,p_seul,p_corrige,distingue
+VWAP,0.697,0.593,0.507,0.53,0.042,0.336,False
+structure,0.0,0.0,0.477,0.47,0.0,0.0,False
+force dans le sens,0.03,0.033,0.492,0.51,0.777,1.0,False
+agitation,0.994,0.956,0.543,0.518,0.0,0.0,False
+volume,1.13,1.11,0.519,0.495,0.082,0.581,False
+amplitude bougie,1.363,1.45,0.459,0.47,0.0,0.0,True
+corps bougie,0.618,0.564,0.541,0.534,0.0,0.0,True
+distance Supertrend,3.309,3.263,0.543,0.533,0.0,0.0,True
+heure,55.0,35.0,0.54,0.521,0.0,0.0,False
+retournements,2.0,2.0,0.514,0.535,0.001,0.014,False
+duree precedente,28.0,28.0,0.502,0.496,0.965,1.0,False
+rang du trade,2.0,2.0,0.529,0.521,0.0,0.0,False
+efficacite seance,0.081,0.079,0.506,0.524,0.066,0.507,False

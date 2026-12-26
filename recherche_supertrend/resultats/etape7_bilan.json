@@ -1,0 +1,31 @@
+{
+ "regimes refuses par la regle 1": [
+  "retournement",
+  "forte baisse",
+  "compression"
+ ],
+ "AUC de la note combinee, 2015-2018 puis 2019-2022": [
+  0.5413669808201058,
+  0.5256968675195891
+ ],
+ "conditions": {
+  "1 apprise": {
+   "baisse et gain": false,
+   "couts 7 $": true,
+   "p corrige": 0.274,
+   "marche en avant": false
+  },
+  "2 theorique": {
+   "baisse et gain": false,
+   "couts 7 $": false,
+   "p corrige": 0.75,
+   "marche en avant": false
+  },
+  "3 combinee": {
+   "baisse et gain": false,
+   "couts 7 $": true,
+   "p corrige": 0.537,
+   "marche en avant": false
+  }
+ }
+}

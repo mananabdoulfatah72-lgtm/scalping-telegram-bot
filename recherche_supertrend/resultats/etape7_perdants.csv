@@ -1,0 +1,15 @@
+groupe,periode,trades,net,duree_mediane
+"perdant, moins de 1 ATR",dev,1350,-288951.4,55.0
+"perdant, moins de 1 ATR",val,603,-198967.8,55.0
+"perdant, 1 a 3 ATR",dev,1242,-173535.3,100.0
+"perdant, 1 a 3 ATR",val,616,-136687.4,100.0
+"perdant, 3 ATR ou plus",dev,298,-21261.4,110.0
+"perdant, 3 ATR ou plus",val,116,-13721.1,107.5
+"gagnant, moins de 1 ATR",dev,31,1057.7,75.0
+"gagnant, moins de 1 ATR",val,29,1221.5,65.0
+"gagnant, 1 a 3 ATR",dev,534,47292.8,150.0
+"gagnant, 1 a 3 ATR",val,265,39920.8,190.0
+"gagnant, 3 ATR ou plus",dev,1474,478288.8,250.0
+"gagnant, 3 ATR ou plus",val,759,344569.0,245.0
+gagnant ayant recule de 1 ATR ou plus,dev,907,202494.4,240.0
+gagnant ayant recule de 1 ATR ou plus,val,472,148535.8,250.0
