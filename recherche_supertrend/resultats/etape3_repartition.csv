@@ -1,0 +1,841 @@
+famille,valeur,periode,coupe,tranche,trades,net
+base,0.0,developpement,heure_entree_NY,9,2284,20325.7
+base,0.0,developpement,heure_entree_NY,10,576,5225.7
+base,0.0,developpement,heure_entree_NY,11,392,3004.0
+base,0.0,developpement,heure_entree_NY,12,331,4305.5
+base,0.0,developpement,heure_entree_NY,13,427,-1515.7
+base,0.0,developpement,heure_entree_NY,14,588,11154.8
+base,0.0,developpement,heure_entree_NY,15,331,391.3
+base,0.0,developpement,jour_0_lundi,0,930,10255.3
+base,0.0,developpement,jour_0_lundi,1,1049,5154.8
+base,0.0,developpement,jour_0_lundi,2,1042,10966.4
+base,0.0,developpement,jour_0_lundi,3,1001,-3889.7
+base,0.0,developpement,jour_0_lundi,4,907,20404.6
+base,0.0,validation,heure_entree_NY,9,1120,33136.8
+base,0.0,validation,heure_entree_NY,10,269,4682.7
+base,0.0,validation,heure_entree_NY,11,182,-7030.4
+base,0.0,validation,heure_entree_NY,12,191,8737.5
+base,0.0,validation,heure_entree_NY,13,190,4386.8
+base,0.0,validation,heure_entree_NY,14,243,-11275.0
+base,0.0,validation,heure_entree_NY,15,193,3696.5
+base,0.0,validation,jour_0_lundi,0,419,12396.5
+base,0.0,validation,jour_0_lundi,1,516,5628.4
+base,0.0,validation,jour_0_lundi,2,514,-3062.5
+base,0.0,validation,jour_0_lundi,3,479,17005.5
+base,0.0,validation,jour_0_lundi,4,460,4367.0
+volatilite basse exclue,0.2,developpement,heure_entree_NY,9,1718,16252.7
+volatilite basse exclue,0.2,developpement,heure_entree_NY,10,441,7718.5
+volatilite basse exclue,0.2,developpement,heure_entree_NY,11,291,1645.5
+volatilite basse exclue,0.2,developpement,heure_entree_NY,12,238,1021.6
+volatilite basse exclue,0.2,developpement,heure_entree_NY,13,326,1163.9
+volatilite basse exclue,0.2,developpement,heure_entree_NY,14,447,10794.0
+volatilite basse exclue,0.2,developpement,heure_entree_NY,15,253,1234.8
+volatilite basse exclue,0.2,developpement,jour_0_lundi,0,697,7642.6
+volatilite basse exclue,0.2,developpement,jour_0_lundi,1,781,-1147.8
+volatilite basse exclue,0.2,developpement,jour_0_lundi,2,800,11877.5
+volatilite basse exclue,0.2,developpement,jour_0_lundi,3,751,630.2
+volatilite basse exclue,0.2,developpement,jour_0_lundi,4,685,20828.4
+volatilite basse exclue,0.2,validation,heure_entree_NY,9,964,30964.0
+volatilite basse exclue,0.2,validation,heure_entree_NY,10,231,4366.1
+volatilite basse exclue,0.2,validation,heure_entree_NY,11,164,-7146.6
+volatilite basse exclue,0.2,validation,heure_entree_NY,12,162,8715.4
+volatilite basse exclue,0.2,validation,heure_entree_NY,13,170,2965.0
+volatilite basse exclue,0.2,validation,heure_entree_NY,14,215,-11538.4
+volatilite basse exclue,0.2,validation,heure_entree_NY,15,166,4761.9
+volatilite basse exclue,0.2,validation,jour_0_lundi,0,365,9043.9
+volatilite basse exclue,0.2,validation,jour_0_lundi,1,449,3754.6
+volatilite basse exclue,0.2,validation,jour_0_lundi,2,447,-1118.2
+volatilite basse exclue,0.2,validation,jour_0_lundi,3,414,16896.4
+volatilite basse exclue,0.2,validation,jour_0_lundi,4,397,4510.7
+volatilite basse exclue,0.3,developpement,heure_entree_NY,9,1536,14270.3
+volatilite basse exclue,0.3,developpement,heure_entree_NY,10,396,7437.7
+volatilite basse exclue,0.3,developpement,heure_entree_NY,11,261,3033.4
+volatilite basse exclue,0.3,developpement,heure_entree_NY,12,219,2483.1
+volatilite basse exclue,0.3,developpement,heure_entree_NY,13,293,2274.5
+volatilite basse exclue,0.3,developpement,heure_entree_NY,14,397,9829.6
+volatilite basse exclue,0.3,developpement,heure_entree_NY,15,218,1820.9
+volatilite basse exclue,0.3,developpement,jour_0_lundi,0,632,7459.5
+volatilite basse exclue,0.3,developpement,jour_0_lundi,1,712,-2924.0
+volatilite basse exclue,0.3,developpement,jour_0_lundi,2,710,11689.5
+volatilite basse exclue,0.3,developpement,jour_0_lundi,3,662,2650.7
+volatilite basse exclue,0.3,developpement,jour_0_lundi,4,604,22273.7
+volatilite basse exclue,0.3,validation,heure_entree_NY,9,893,34264.2
+volatilite basse exclue,0.3,validation,heure_entree_NY,10,206,3693.9
+volatilite basse exclue,0.3,validation,heure_entree_NY,11,151,-7044.2
+volatilite basse exclue,0.3,validation,heure_entree_NY,12,152,8744.6
+volatilite basse exclue,0.3,validation,heure_entree_NY,13,153,1883.2
+volatilite basse exclue,0.3,validation,heure_entree_NY,14,200,-10730.9
+volatilite basse exclue,0.3,validation,heure_entree_NY,15,157,5293.1
+volatilite basse exclue,0.3,validation,jour_0_lundi,0,339,9116.7
+volatilite basse exclue,0.3,validation,jour_0_lundi,1,417,2591.1
+volatilite basse exclue,0.3,validation,jour_0_lundi,2,406,2380.4
+volatilite basse exclue,0.3,validation,jour_0_lundi,3,378,17407.7
+volatilite basse exclue,0.3,validation,jour_0_lundi,4,372,4608.0
+volatilite basse exclue,0.4,developpement,heure_entree_NY,9,1388,15047.5
+volatilite basse exclue,0.4,developpement,heure_entree_NY,10,353,8155.3
+volatilite basse exclue,0.4,developpement,heure_entree_NY,11,243,2811.7
+volatilite basse exclue,0.4,developpement,heure_entree_NY,12,193,2642.1
+volatilite basse exclue,0.4,developpement,heure_entree_NY,13,267,2531.7
+volatilite basse exclue,0.4,developpement,heure_entree_NY,14,359,10003.6
+volatilite basse exclue,0.4,developpement,heure_entree_NY,15,195,2274.3
+volatilite basse exclue,0.4,developpement,jour_0_lundi,0,561,8413.4
+volatilite basse exclue,0.4,developpement,jour_0_lundi,1,651,-1481.6
+volatilite basse exclue,0.4,developpement,jour_0_lundi,2,632,11708.3
+volatilite basse exclue,0.4,developpement,jour_0_lundi,3,605,2169.7
+volatilite basse exclue,0.4,developpement,jour_0_lundi,4,549,22656.4
+volatilite basse exclue,0.4,validation,heure_entree_NY,9,846,34374.0
+volatilite basse exclue,0.4,validation,heure_entree_NY,10,192,3057.2
+volatilite basse exclue,0.4,validation,heure_entree_NY,11,144,-7247.7
+volatilite basse exclue,0.4,validation,heure_entree_NY,12,145,8703.5
+volatilite basse exclue,0.4,validation,heure_entree_NY,13,149,1415.9
+volatilite basse exclue,0.4,validation,heure_entree_NY,14,194,-10465.6
+volatilite basse exclue,0.4,validation,heure_entree_NY,15,150,5681.3
+volatilite basse exclue,0.4,validation,jour_0_lundi,0,325,6925.1
+volatilite basse exclue,0.4,validation,jour_0_lundi,1,397,3252.3
+volatilite basse exclue,0.4,validation,jour_0_lundi,2,384,3046.1
+volatilite basse exclue,0.4,validation,jour_0_lundi,3,359,18318.6
+volatilite basse exclue,0.4,validation,jour_0_lundi,4,355,3976.5
+volatilite basse exclue,0.5,developpement,heure_entree_NY,9,1197,15112.9
+volatilite basse exclue,0.5,developpement,heure_entree_NY,10,299,7185.2
+volatilite basse exclue,0.5,developpement,heure_entree_NY,11,214,3199.8
+volatilite basse exclue,0.5,developpement,heure_entree_NY,12,159,1898.6
+volatilite basse exclue,0.5,developpement,heure_entree_NY,13,225,1887.4
+volatilite basse exclue,0.5,developpement,heure_entree_NY,14,317,10903.6
+volatilite basse exclue,0.5,developpement,heure_entree_NY,15,167,2559.5
+volatilite basse exclue,0.5,developpement,jour_0_lundi,0,490,10205.7
+volatilite basse exclue,0.5,developpement,jour_0_lundi,1,562,-1187.5
+volatilite basse exclue,0.5,developpement,jour_0_lundi,2,548,12524.5
+volatilite basse exclue,0.5,developpement,jour_0_lundi,3,520,-1721.6
+volatilite basse exclue,0.5,developpement,jour_0_lundi,4,458,22925.7
+volatilite basse exclue,0.5,validation,heure_entree_NY,9,733,29819.8
+volatilite basse exclue,0.5,validation,heure_entree_NY,10,174,2903.5
+volatilite basse exclue,0.5,validation,heure_entree_NY,11,123,-6897.3
+volatilite basse exclue,0.5,validation,heure_entree_NY,12,124,7625.1
+volatilite basse exclue,0.5,validation,heure_entree_NY,13,133,-660.4
+volatilite basse exclue,0.5,validation,heure_entree_NY,14,173,-9961.8
+volatilite basse exclue,0.5,validation,heure_entree_NY,15,132,5580.5
+volatilite basse exclue,0.5,validation,jour_0_lundi,0,289,3430.8
+volatilite basse exclue,0.5,validation,jour_0_lundi,1,341,2674.0
+volatilite basse exclue,0.5,validation,jour_0_lundi,2,342,2085.1
+volatilite basse exclue,0.5,validation,jour_0_lundi,3,310,19836.7
+volatilite basse exclue,0.5,validation,jour_0_lundi,4,310,382.9
+volatilite basse exclue,0.6,developpement,heure_entree_NY,9,930,6549.0
+volatilite basse exclue,0.6,developpement,heure_entree_NY,10,240,6590.2
+volatilite basse exclue,0.6,developpement,heure_entree_NY,11,168,3315.3
+volatilite basse exclue,0.6,developpement,heure_entree_NY,12,117,2904.1
+volatilite basse exclue,0.6,developpement,heure_entree_NY,13,177,2047.2
+volatilite basse exclue,0.6,developpement,heure_entree_NY,14,247,10771.7
+volatilite basse exclue,0.6,developpement,heure_entree_NY,15,132,2378.3
+volatilite basse exclue,0.6,developpement,jour_0_lundi,0,382,5053.9
+volatilite basse exclue,0.6,developpement,jour_0_lundi,1,437,-1996.5
+volatilite basse exclue,0.6,developpement,jour_0_lundi,2,438,11152.6
+volatilite basse exclue,0.6,developpement,jour_0_lundi,3,396,-1038.4
+volatilite basse exclue,0.6,developpement,jour_0_lundi,4,358,21384.2
+volatilite basse exclue,0.6,validation,heure_entree_NY,9,577,20623.2
+volatilite basse exclue,0.6,validation,heure_entree_NY,10,144,2453.3
+volatilite basse exclue,0.6,validation,heure_entree_NY,11,97,-7466.5
+volatilite basse exclue,0.6,validation,heure_entree_NY,12,100,8096.2
+volatilite basse exclue,0.6,validation,heure_entree_NY,13,113,-2968.2
+volatilite basse exclue,0.6,validation,heure_entree_NY,14,139,-9479.0
+volatilite basse exclue,0.6,validation,heure_entree_NY,15,106,6152.6
+volatilite basse exclue,0.6,validation,jour_0_lundi,0,227,2302.4
+volatilite basse exclue,0.6,validation,jour_0_lundi,1,284,-3150.4
+volatilite basse exclue,0.6,validation,jour_0_lundi,2,260,4081.1
+volatilite basse exclue,0.6,validation,jour_0_lundi,3,253,15839.2
+volatilite basse exclue,0.6,validation,jour_0_lundi,4,252,-1660.7
+volatilite haute exclue,0.9,developpement,heure_entree_NY,9,2009,20433.1
+volatilite haute exclue,0.9,developpement,heure_entree_NY,10,514,7663.8
+volatilite haute exclue,0.9,developpement,heure_entree_NY,11,344,-236.7
+volatilite haute exclue,0.9,developpement,heure_entree_NY,12,288,-1024.7
+volatilite haute exclue,0.9,developpement,heure_entree_NY,13,364,-1757.9
+volatilite haute exclue,0.9,developpement,heure_entree_NY,14,511,3962.9
+volatilite haute exclue,0.9,developpement,heure_entree_NY,15,304,-1705.3
+volatilite haute exclue,0.9,developpement,jour_0_lundi,0,819,3849.5
+volatilite haute exclue,0.9,developpement,jour_0_lundi,1,934,2764.4
+volatilite haute exclue,0.9,developpement,jour_0_lundi,2,908,7930.7
+volatilite haute exclue,0.9,developpement,jour_0_lundi,3,873,963.4
+volatilite haute exclue,0.9,developpement,jour_0_lundi,4,800,11827.0
+volatilite haute exclue,0.9,validation,heure_entree_NY,9,988,31511.9
+volatilite haute exclue,0.9,validation,heure_entree_NY,10,235,6637.4
+volatilite haute exclue,0.9,validation,heure_entree_NY,11,160,-1622.3
+volatilite haute exclue,0.9,validation,heure_entree_NY,12,158,8338.3
+volatilite haute exclue,0.9,validation,heure_entree_NY,13,166,8134.3
+volatilite haute exclue,0.9,validation,heure_entree_NY,14,204,-5911.7
+volatilite haute exclue,0.9,validation,heure_entree_NY,15,166,452.3
+volatilite haute exclue,0.9,validation,jour_0_lundi,0,358,22615.3
+volatilite haute exclue,0.9,validation,jour_0_lundi,1,448,12767.2
+volatilite haute exclue,0.9,validation,jour_0_lundi,2,459,-6655.9
+volatilite haute exclue,0.9,validation,jour_0_lundi,3,413,15351.6
+volatilite haute exclue,0.9,validation,jour_0_lundi,4,399,3462.0
+volatilite haute exclue,0.8,developpement,heure_entree_NY,9,1914,21045.4
+volatilite haute exclue,0.8,developpement,heure_entree_NY,10,492,6457.9
+volatilite haute exclue,0.8,developpement,heure_entree_NY,11,333,1481.0
+volatilite haute exclue,0.8,developpement,heure_entree_NY,12,276,789.4
+volatilite haute exclue,0.8,developpement,heure_entree_NY,13,346,-1987.3
+volatilite haute exclue,0.8,developpement,heure_entree_NY,14,484,3492.0
+volatilite haute exclue,0.8,developpement,heure_entree_NY,15,294,-1477.7
+volatilite haute exclue,0.8,developpement,jour_0_lundi,0,773,7320.8
+volatilite haute exclue,0.8,developpement,jour_0_lundi,1,902,1123.0
+volatilite haute exclue,0.8,developpement,jour_0_lundi,2,867,10298.0
+volatilite haute exclue,0.8,developpement,jour_0_lundi,3,837,1752.4
+volatilite haute exclue,0.8,developpement,jour_0_lundi,4,760,9306.4
+volatilite haute exclue,0.8,validation,heure_entree_NY,9,870,30276.6
+volatilite haute exclue,0.8,validation,heure_entree_NY,10,202,5094.8
+volatilite haute exclue,0.8,validation,heure_entree_NY,11,141,481.4
+volatilite haute exclue,0.8,validation,heure_entree_NY,12,140,8782.7
+volatilite haute exclue,0.8,validation,heure_entree_NY,13,142,7568.9
+volatilite haute exclue,0.8,validation,heure_entree_NY,14,173,-4090.3
+volatilite haute exclue,0.8,validation,heure_entree_NY,15,139,-1420.7
+volatilite haute exclue,0.8,validation,jour_0_lundi,0,307,25504.8
+volatilite haute exclue,0.8,validation,jour_0_lundi,1,381,12219.6
+volatilite haute exclue,0.8,validation,jour_0_lundi,2,396,-5413.3
+volatilite haute exclue,0.8,validation,jour_0_lundi,3,368,11636.8
+volatilite haute exclue,0.8,validation,jour_0_lundi,4,355,2745.6
+volatilite haute exclue,0.7,developpement,heure_entree_NY,9,1792,21146.4
+volatilite haute exclue,0.7,developpement,heure_entree_NY,10,456,2775.4
+volatilite haute exclue,0.7,developpement,heure_entree_NY,11,307,1325.3
+volatilite haute exclue,0.7,developpement,heure_entree_NY,12,258,1066.1
+volatilite haute exclue,0.7,developpement,heure_entree_NY,13,329,-974.6
+volatilite haute exclue,0.7,developpement,heure_entree_NY,14,449,1864.0
+volatilite haute exclue,0.7,developpement,heure_entree_NY,15,273,-2349.4
+volatilite haute exclue,0.7,developpement,jour_0_lundi,0,725,4311.5
+volatilite haute exclue,0.7,developpement,jour_0_lundi,1,840,4102.0
+volatilite haute exclue,0.7,developpement,jour_0_lundi,2,807,8528.6
+volatilite haute exclue,0.7,developpement,jour_0_lundi,3,778,2037.6
+volatilite haute exclue,0.7,developpement,jour_0_lundi,4,714,5873.6
+volatilite haute exclue,0.7,validation,heure_entree_NY,9,695,25310.8
+volatilite haute exclue,0.7,validation,heure_entree_NY,10,161,4097.0
+volatilite haute exclue,0.7,validation,heure_entree_NY,11,109,-1606.6
+volatilite haute exclue,0.7,validation,heure_entree_NY,12,112,1762.1
+volatilite haute exclue,0.7,validation,heure_entree_NY,13,104,6990.0
+volatilite haute exclue,0.7,validation,heure_entree_NY,14,137,-4994.1
+volatilite haute exclue,0.7,validation,heure_entree_NY,15,103,-2268.9
+volatilite haute exclue,0.7,validation,jour_0_lundi,0,241,16876.7
+volatilite haute exclue,0.7,validation,jour_0_lundi,1,297,11658.7
+volatilite haute exclue,0.7,validation,jour_0_lundi,2,317,-8532.5
+volatilite haute exclue,0.7,validation,jour_0_lundi,3,293,6150.4
+volatilite haute exclue,0.7,validation,jour_0_lundi,4,273,3136.8
+volatilite haute exclue,0.6,developpement,heure_entree_NY,9,1636,17850.0
+volatilite haute exclue,0.6,developpement,heure_entree_NY,10,414,1149.4
+volatilite haute exclue,0.6,developpement,heure_entree_NY,11,278,1449.9
+volatilite haute exclue,0.6,developpement,heure_entree_NY,12,241,1003.4
+volatilite haute exclue,0.6,developpement,heure_entree_NY,13,307,-1022.8
+volatilite haute exclue,0.6,developpement,heure_entree_NY,14,408,2771.2
+volatilite haute exclue,0.6,developpement,heure_entree_NY,15,250,-1833.5
+volatilite haute exclue,0.6,developpement,jour_0_lundi,0,668,5839.8
+volatilite haute exclue,0.6,developpement,jour_0_lundi,1,758,7007.2
+volatilite haute exclue,0.6,developpement,jour_0_lundi,2,730,7180.6
+volatilite haute exclue,0.6,developpement,jour_0_lundi,3,716,-1363.0
+volatilite haute exclue,0.6,developpement,jour_0_lundi,4,662,2702.9
+volatilite haute exclue,0.6,validation,heure_entree_NY,9,536,9860.7
+volatilite haute exclue,0.6,validation,heure_entree_NY,10,125,2229.4
+volatilite haute exclue,0.6,validation,heure_entree_NY,11,84,-35.0
+volatilite haute exclue,0.6,validation,heure_entree_NY,12,91,641.2
+volatilite haute exclue,0.6,validation,heure_entree_NY,13,77,7355.0
+volatilite haute exclue,0.6,validation,heure_entree_NY,14,103,-1377.3
+volatilite haute exclue,0.6,validation,heure_entree_NY,15,85,-2452.5
+volatilite haute exclue,0.6,validation,jour_0_lundi,0,192,10094.0
+volatilite haute exclue,0.6,validation,jour_0_lundi,1,228,7190.9
+volatilite haute exclue,0.6,validation,jour_0_lundi,2,250,-8009.8
+volatilite haute exclue,0.6,validation,jour_0_lundi,3,226,1166.3
+volatilite haute exclue,0.6,validation,jour_0_lundi,4,205,5780.0
+ATR relatif,0.7,developpement,heure_entree_NY,9,1816,27592.0
+ATR relatif,0.7,developpement,heure_entree_NY,10,529,6970.4
+ATR relatif,0.7,developpement,heure_entree_NY,11,358,3242.9
+ATR relatif,0.7,developpement,heure_entree_NY,12,307,3279.4
+ATR relatif,0.7,developpement,heure_entree_NY,13,380,-968.9
+ATR relatif,0.7,developpement,heure_entree_NY,14,501,12321.3
+ATR relatif,0.7,developpement,heure_entree_NY,15,274,975.0
+ATR relatif,0.7,developpement,jour_0_lundi,0,762,10306.7
+ATR relatif,0.7,developpement,jour_0_lundi,1,853,6373.5
+ATR relatif,0.7,developpement,jour_0_lundi,2,894,15671.8
+ATR relatif,0.7,developpement,jour_0_lundi,3,902,-649.5
+ATR relatif,0.7,developpement,jour_0_lundi,4,754,21709.6
+ATR relatif,0.7,validation,heure_entree_NY,9,854,21465.8
+ATR relatif,0.7,validation,heure_entree_NY,10,235,2739.2
+ATR relatif,0.7,validation,heure_entree_NY,11,166,-7174.7
+ATR relatif,0.7,validation,heure_entree_NY,12,172,9248.0
+ATR relatif,0.7,validation,heure_entree_NY,13,163,3750.2
+ATR relatif,0.7,validation,heure_entree_NY,14,204,-9947.7
+ATR relatif,0.7,validation,heure_entree_NY,15,151,2551.0
+ATR relatif,0.7,validation,jour_0_lundi,0,335,6707.5
+ATR relatif,0.7,validation,jour_0_lundi,1,382,514.2
+ATR relatif,0.7,validation,jour_0_lundi,2,423,-6002.4
+ATR relatif,0.7,validation,jour_0_lundi,3,416,16588.0
+ATR relatif,0.7,validation,jour_0_lundi,4,389,4824.6
+ATR relatif,0.85,developpement,heure_entree_NY,9,1406,34676.8
+ATR relatif,0.85,developpement,heure_entree_NY,10,403,7934.1
+ATR relatif,0.85,developpement,heure_entree_NY,11,303,1464.1
+ATR relatif,0.85,developpement,heure_entree_NY,12,258,2647.7
+ATR relatif,0.85,developpement,heure_entree_NY,13,316,1341.7
+ATR relatif,0.85,developpement,heure_entree_NY,14,399,12441.2
+ATR relatif,0.85,developpement,heure_entree_NY,15,221,2162.1
+ATR relatif,0.85,developpement,jour_0_lundi,0,573,14622.1
+ATR relatif,0.85,developpement,jour_0_lundi,1,670,4660.1
+ATR relatif,0.85,developpement,jour_0_lundi,2,713,19867.8
+ATR relatif,0.85,developpement,jour_0_lundi,3,750,3282.4
+ATR relatif,0.85,developpement,jour_0_lundi,4,600,20235.4
+ATR relatif,0.85,validation,heure_entree_NY,9,664,21950.6
+ATR relatif,0.85,validation,heure_entree_NY,10,193,2483.1
+ATR relatif,0.85,validation,heure_entree_NY,11,141,-4781.3
+ATR relatif,0.85,validation,heure_entree_NY,12,135,6352.4
+ATR relatif,0.85,validation,heure_entree_NY,13,128,2318.6
+ATR relatif,0.85,validation,heure_entree_NY,14,154,-9713.9
+ATR relatif,0.85,validation,heure_entree_NY,15,113,1496.4
+ATR relatif,0.85,validation,jour_0_lundi,0,253,6666.5
+ATR relatif,0.85,validation,jour_0_lundi,1,288,1863.2
+ATR relatif,0.85,validation,jour_0_lundi,2,346,-6916.4
+ATR relatif,0.85,validation,jour_0_lundi,3,336,14021.4
+ATR relatif,0.85,validation,jour_0_lundi,4,305,4471.2
+ATR relatif,1.0,developpement,heure_entree_NY,9,1027,20816.8
+ATR relatif,1.0,developpement,heure_entree_NY,10,290,5385.1
+ATR relatif,1.0,developpement,heure_entree_NY,11,222,1426.1
+ATR relatif,1.0,developpement,heure_entree_NY,12,195,1981.0
+ATR relatif,1.0,developpement,heure_entree_NY,13,233,-3412.4
+ATR relatif,1.0,developpement,heure_entree_NY,14,299,10709.3
+ATR relatif,1.0,developpement,heure_entree_NY,15,162,1160.3
+ATR relatif,1.0,developpement,jour_0_lundi,0,414,9335.9
+ATR relatif,1.0,developpement,jour_0_lundi,1,481,-1690.1
+ATR relatif,1.0,developpement,jour_0_lundi,2,512,17845.3
+ATR relatif,1.0,developpement,jour_0_lundi,3,582,-332.1
+ATR relatif,1.0,developpement,jour_0_lundi,4,439,12907.3
+ATR relatif,1.0,validation,heure_entree_NY,9,475,21134.3
+ATR relatif,1.0,validation,heure_entree_NY,10,139,-4998.4
+ATR relatif,1.0,validation,heure_entree_NY,11,104,-5705.7
+ATR relatif,1.0,validation,heure_entree_NY,12,97,9074.9
+ATR relatif,1.0,validation,heure_entree_NY,13,97,3408.3
+ATR relatif,1.0,validation,heure_entree_NY,14,126,-8232.7
+ATR relatif,1.0,validation,heure_entree_NY,15,82,1369.0
+ATR relatif,1.0,validation,jour_0_lundi,0,175,3915.1
+ATR relatif,1.0,validation,jour_0_lundi,1,208,1657.5
+ATR relatif,1.0,validation,jour_0_lundi,2,256,-4476.3
+ATR relatif,1.0,validation,jour_0_lundi,3,250,10818.3
+ATR relatif,1.0,validation,jour_0_lundi,4,231,4135.0
+ATR relatif,1.15,developpement,heure_entree_NY,9,701,12714.9
+ATR relatif,1.15,developpement,heure_entree_NY,10,167,4451.7
+ATR relatif,1.15,developpement,heure_entree_NY,11,145,1880.3
+ATR relatif,1.15,developpement,heure_entree_NY,12,138,558.1
+ATR relatif,1.15,developpement,heure_entree_NY,13,158,-1700.2
+ATR relatif,1.15,developpement,heure_entree_NY,14,207,13268.6
+ATR relatif,1.15,developpement,heure_entree_NY,15,112,-298.1
+ATR relatif,1.15,developpement,jour_0_lundi,0,274,6183.6
+ATR relatif,1.15,developpement,jour_0_lundi,1,306,-4984.9
+ATR relatif,1.15,developpement,jour_0_lundi,2,354,17275.4
+ATR relatif,1.15,developpement,jour_0_lundi,3,393,1759.7
+ATR relatif,1.15,developpement,jour_0_lundi,4,301,10641.4
+ATR relatif,1.15,validation,heure_entree_NY,9,335,9440.8
+ATR relatif,1.15,validation,heure_entree_NY,10,87,-6407.0
+ATR relatif,1.15,validation,heure_entree_NY,11,66,-3867.6
+ATR relatif,1.15,validation,heure_entree_NY,12,62,6356.0
+ATR relatif,1.15,validation,heure_entree_NY,13,64,1467.0
+ATR relatif,1.15,validation,heure_entree_NY,14,96,-6878.6
+ATR relatif,1.15,validation,heure_entree_NY,15,53,120.5
+ATR relatif,1.15,validation,jour_0_lundi,0,119,495.0
+ATR relatif,1.15,validation,jour_0_lundi,1,140,1176.5
+ATR relatif,1.15,validation,jour_0_lundi,2,182,-6278.6
+ATR relatif,1.15,validation,jour_0_lundi,3,177,7864.4
+ATR relatif,1.15,validation,jour_0_lundi,4,145,-3025.9
+ATR relatif,1.3,developpement,heure_entree_NY,9,455,14178.5
+ATR relatif,1.3,developpement,heure_entree_NY,10,89,-1650.3
+ATR relatif,1.3,developpement,heure_entree_NY,11,84,-1937.6
+ATR relatif,1.3,developpement,heure_entree_NY,12,84,1500.9
+ATR relatif,1.3,developpement,heure_entree_NY,13,100,-2353.2
+ATR relatif,1.3,developpement,heure_entree_NY,14,140,8760.5
+ATR relatif,1.3,developpement,heure_entree_NY,15,72,957.6
+ATR relatif,1.3,developpement,jour_0_lundi,0,173,740.4
+ATR relatif,1.3,developpement,jour_0_lundi,1,194,-2375.5
+ATR relatif,1.3,developpement,jour_0_lundi,2,225,11088.2
+ATR relatif,1.3,developpement,jour_0_lundi,3,246,1797.3
+ATR relatif,1.3,developpement,jour_0_lundi,4,186,8206.0
+ATR relatif,1.3,validation,heure_entree_NY,9,243,16186.2
+ATR relatif,1.3,validation,heure_entree_NY,10,55,-2449.8
+ATR relatif,1.3,validation,heure_entree_NY,11,48,-2853.1
+ATR relatif,1.3,validation,heure_entree_NY,12,44,7075.0
+ATR relatif,1.3,validation,heure_entree_NY,13,42,1101.3
+ATR relatif,1.3,validation,heure_entree_NY,14,70,-6811.0
+ATR relatif,1.3,validation,heure_entree_NY,15,45,833.9
+ATR relatif,1.3,validation,jour_0_lundi,0,85,41.0
+ATR relatif,1.3,validation,jour_0_lundi,1,99,4464.1
+ATR relatif,1.3,validation,jour_0_lundi,2,130,295.4
+ATR relatif,1.3,validation,jour_0_lundi,3,137,11164.8
+ATR relatif,1.3,validation,jour_0_lundi,4,96,-2882.8
+ADX,15.0,developpement,heure_entree_NY,9,2109,13965.8
+ADX,15.0,developpement,heure_entree_NY,10,539,5651.6
+ADX,15.0,developpement,heure_entree_NY,11,348,918.5
+ADX,15.0,developpement,heure_entree_NY,12,283,3609.6
+ADX,15.0,developpement,heure_entree_NY,13,334,-2736.9
+ADX,15.0,developpement,heure_entree_NY,14,479,10893.0
+ADX,15.0,developpement,heure_entree_NY,15,261,1657.1
+ADX,15.0,developpement,jour_0_lundi,0,806,9379.4
+ADX,15.0,developpement,jour_0_lundi,1,927,961.3
+ADX,15.0,developpement,jour_0_lundi,2,936,11753.4
+ADX,15.0,developpement,jour_0_lundi,3,882,-3462.6
+ADX,15.0,developpement,jour_0_lundi,4,802,15327.0
+ADX,15.0,validation,heure_entree_NY,9,1055,27365.8
+ADX,15.0,validation,heure_entree_NY,10,248,863.9
+ADX,15.0,validation,heure_entree_NY,11,164,-4604.0
+ADX,15.0,validation,heure_entree_NY,12,168,5369.0
+ADX,15.0,validation,heure_entree_NY,13,164,2915.7
+ADX,15.0,validation,heure_entree_NY,14,208,-11313.6
+ADX,15.0,validation,heure_entree_NY,15,156,5755.8
+ADX,15.0,validation,jour_0_lundi,0,385,10023.3
+ADX,15.0,validation,jour_0_lundi,1,483,6772.6
+ADX,15.0,validation,jour_0_lundi,2,465,-5126.8
+ADX,15.0,validation,jour_0_lundi,3,427,15192.8
+ADX,15.0,validation,jour_0_lundi,4,403,-509.3
+ADX,20.0,developpement,heure_entree_NY,9,1584,4809.2
+ADX,20.0,developpement,heure_entree_NY,10,383,1153.3
+ADX,20.0,developpement,heure_entree_NY,11,228,484.6
+ADX,20.0,developpement,heure_entree_NY,12,181,4817.4
+ADX,20.0,developpement,heure_entree_NY,13,201,114.0
+ADX,20.0,developpement,heure_entree_NY,14,261,5607.2
+ADX,20.0,developpement,heure_entree_NY,15,154,1914.4
+ADX,20.0,developpement,jour_0_lundi,0,557,6450.9
+ADX,20.0,developpement,jour_0_lundi,1,642,4259.9
+ADX,20.0,developpement,jour_0_lundi,2,636,6880.6
+ADX,20.0,developpement,jour_0_lundi,3,613,-9860.6
+ADX,20.0,developpement,jour_0_lundi,4,544,11169.3
+ADX,20.0,validation,heure_entree_NY,9,767,24958.8
+ADX,20.0,validation,heure_entree_NY,10,190,-3976.5
+ADX,20.0,validation,heure_entree_NY,11,119,-192.8
+ADX,20.0,validation,heure_entree_NY,12,110,1591.8
+ADX,20.0,validation,heure_entree_NY,13,99,-1035.4
+ADX,20.0,validation,heure_entree_NY,14,109,-3594.5
+ADX,20.0,validation,heure_entree_NY,15,90,-192.8
+ADX,20.0,validation,jour_0_lundi,0,252,10583.3
+ADX,20.0,validation,jour_0_lundi,1,344,184.2
+ADX,20.0,validation,jour_0_lundi,2,324,-4437.4
+ADX,20.0,validation,jour_0_lundi,3,290,4318.4
+ADX,20.0,validation,jour_0_lundi,4,274,6910.1
+ADX,25.0,developpement,heure_entree_NY,9,1052,860.5
+ADX,25.0,developpement,heure_entree_NY,10,227,-2021.4
+ADX,25.0,developpement,heure_entree_NY,11,132,998.5
+ADX,25.0,developpement,heure_entree_NY,12,93,673.5
+ADX,25.0,developpement,heure_entree_NY,13,121,208.3
+ADX,25.0,developpement,heure_entree_NY,14,127,1726.5
+ADX,25.0,developpement,heure_entree_NY,15,82,1212.1
+ADX,25.0,developpement,jour_0_lundi,0,345,-968.0
+ADX,25.0,developpement,jour_0_lundi,1,424,2092.6
+ADX,25.0,developpement,jour_0_lundi,2,385,48.6
+ADX,25.0,developpement,jour_0_lundi,3,359,-8004.7
+ADX,25.0,developpement,jour_0_lundi,4,321,10489.6
+ADX,25.0,validation,heure_entree_NY,9,519,16951.8
+ADX,25.0,validation,heure_entree_NY,10,115,-3626.5
+ADX,25.0,validation,heure_entree_NY,11,70,614.7
+ADX,25.0,validation,heure_entree_NY,12,56,1893.1
+ADX,25.0,validation,heure_entree_NY,13,51,1836.6
+ADX,25.0,validation,heure_entree_NY,14,53,-2851.3
+ADX,25.0,validation,heure_entree_NY,15,42,-1236.7
+ADX,25.0,validation,jour_0_lundi,0,145,6390.2
+ADX,25.0,validation,jour_0_lundi,1,235,564.2
+ADX,25.0,validation,jour_0_lundi,2,197,-4399.4
+ADX,25.0,validation,jour_0_lundi,3,177,3842.2
+ADX,25.0,validation,jour_0_lundi,4,152,7184.4
+ADX,30.0,developpement,heure_entree_NY,9,656,1013.3
+ADX,30.0,developpement,heure_entree_NY,10,139,999.6
+ADX,30.0,developpement,heure_entree_NY,11,69,3142.5
+ADX,30.0,developpement,heure_entree_NY,12,45,-516.7
+ADX,30.0,developpement,heure_entree_NY,13,53,-840.1
+ADX,30.0,developpement,heure_entree_NY,14,51,1088.9
+ADX,30.0,developpement,heure_entree_NY,15,36,-296.9
+ADX,30.0,developpement,jour_0_lundi,0,198,852.6
+ADX,30.0,developpement,jour_0_lundi,1,250,1148.7
+ADX,30.0,developpement,jour_0_lundi,2,212,5953.0
+ADX,30.0,developpement,jour_0_lundi,3,212,-5331.1
+ADX,30.0,developpement,jour_0_lundi,4,177,1967.3
+ADX,30.0,validation,heure_entree_NY,9,317,9656.0
+ADX,30.0,validation,heure_entree_NY,10,71,-3710.3
+ADX,30.0,validation,heure_entree_NY,11,47,-120.8
+ADX,30.0,validation,heure_entree_NY,12,32,3082.5
+ADX,30.0,validation,heure_entree_NY,13,28,108.2
+ADX,30.0,validation,heure_entree_NY,14,24,2202.6
+ADX,30.0,validation,heure_entree_NY,15,19,-905.3
+ADX,30.0,validation,jour_0_lundi,0,89,1294.9
+ADX,30.0,validation,jour_0_lundi,1,139,4334.5
+ADX,30.0,validation,jour_0_lundi,2,110,517.7
+ADX,30.0,validation,jour_0_lundi,3,106,-331.4
+ADX,30.0,validation,jour_0_lundi,4,94,4497.1
+ADX,35.0,developpement,heure_entree_NY,9,387,910.5
+ADX,35.0,developpement,heure_entree_NY,10,72,811.9
+ADX,35.0,developpement,heure_entree_NY,11,35,-342.7
+ADX,35.0,developpement,heure_entree_NY,12,12,-858.6
+ADX,35.0,developpement,heure_entree_NY,13,24,-459.0
+ADX,35.0,developpement,heure_entree_NY,14,27,412.5
+ADX,35.0,developpement,heure_entree_NY,15,18,-349.8
+ADX,35.0,developpement,jour_0_lundi,0,106,781.0
+ADX,35.0,developpement,jour_0_lundi,1,142,-88.8
+ADX,35.0,developpement,jour_0_lundi,2,100,-2002.7
+ADX,35.0,developpement,jour_0_lundi,3,139,-1422.9
+ADX,35.0,developpement,jour_0_lundi,4,88,2858.1
+ADX,35.0,validation,heure_entree_NY,9,187,11130.9
+ADX,35.0,validation,heure_entree_NY,10,47,-4195.6
+ADX,35.0,validation,heure_entree_NY,11,17,1214.4
+ADX,35.0,validation,heure_entree_NY,12,14,1150.5
+ADX,35.0,validation,heure_entree_NY,13,12,1884.5
+ADX,35.0,validation,heure_entree_NY,14,13,-489.9
+ADX,35.0,validation,heure_entree_NY,15,10,-84.8
+ADX,35.0,validation,jour_0_lundi,0,44,5144.1
+ADX,35.0,validation,jour_0_lundi,1,84,1746.8
+ADX,35.0,validation,jour_0_lundi,2,54,838.0
+ADX,35.0,validation,jour_0_lundi,3,67,-3142.7
+ADX,35.0,validation,jour_0_lundi,4,51,6023.7
+VWAP,0.0,developpement,heure_entree_NY,9,1349,19662.0
+VWAP,0.0,developpement,heure_entree_NY,10,576,5225.7
+VWAP,0.0,developpement,heure_entree_NY,11,390,3009.7
+VWAP,0.0,developpement,heure_entree_NY,12,299,6000.3
+VWAP,0.0,developpement,heure_entree_NY,13,317,-2244.8
+VWAP,0.0,developpement,heure_entree_NY,14,380,9411.4
+VWAP,0.0,developpement,heure_entree_NY,15,187,179.1
+VWAP,0.0,developpement,jour_0_lundi,0,669,10909.4
+VWAP,0.0,developpement,jour_0_lundi,1,760,7533.2
+VWAP,0.0,developpement,jour_0_lundi,2,745,8380.8
+VWAP,0.0,developpement,jour_0_lundi,3,719,-621.0
+VWAP,0.0,developpement,jour_0_lundi,4,605,15041.0
+VWAP,0.0,validation,heure_entree_NY,9,678,23291.4
+VWAP,0.0,validation,heure_entree_NY,10,269,4682.7
+VWAP,0.0,validation,heure_entree_NY,11,178,-7647.4
+VWAP,0.0,validation,heure_entree_NY,12,173,9365.9
+VWAP,0.0,validation,heure_entree_NY,13,139,1613.3
+VWAP,0.0,validation,heure_entree_NY,14,150,-7757.9
+VWAP,0.0,validation,heure_entree_NY,15,112,4086.3
+VWAP,0.0,validation,jour_0_lundi,0,300,6813.5
+VWAP,0.0,validation,jour_0_lundi,1,365,6639.7
+VWAP,0.0,validation,jour_0_lundi,2,363,-5476.6
+VWAP,0.0,validation,jour_0_lundi,3,349,19244.6
+VWAP,0.0,validation,jour_0_lundi,4,322,413.0
+VWAP,0.5,developpement,heure_entree_NY,9,709,19729.0
+VWAP,0.5,developpement,heure_entree_NY,10,573,5405.4
+VWAP,0.5,developpement,heure_entree_NY,11,384,3821.4
+VWAP,0.5,developpement,heure_entree_NY,12,266,4290.8
+VWAP,0.5,developpement,heure_entree_NY,13,275,-3743.2
+VWAP,0.5,developpement,heure_entree_NY,14,315,7784.6
+VWAP,0.5,developpement,heure_entree_NY,15,153,-46.0
+VWAP,0.5,developpement,jour_0_lundi,0,526,11417.0
+VWAP,0.5,developpement,jour_0_lundi,1,575,2827.8
+VWAP,0.5,developpement,jour_0_lundi,2,577,11238.6
+VWAP,0.5,developpement,jour_0_lundi,3,551,1334.2
+VWAP,0.5,developpement,jour_0_lundi,4,446,10424.4
+VWAP,0.5,validation,heure_entree_NY,9,355,4848.1
+VWAP,0.5,validation,heure_entree_NY,10,269,4682.7
+VWAP,0.5,validation,heure_entree_NY,11,174,-6396.3
+VWAP,0.5,validation,heure_entree_NY,12,154,9126.1
+VWAP,0.5,validation,heure_entree_NY,13,125,3491.8
+VWAP,0.5,validation,heure_entree_NY,14,131,-5956.9
+VWAP,0.5,validation,heure_entree_NY,15,95,4588.2
+VWAP,0.5,validation,jour_0_lundi,0,228,5364.0
+VWAP,0.5,validation,jour_0_lundi,1,281,4911.6
+VWAP,0.5,validation,jour_0_lundi,2,276,-11667.1
+VWAP,0.5,validation,jour_0_lundi,3,270,14919.7
+VWAP,0.5,validation,jour_0_lundi,4,248,855.4
+VWAP,1.0,developpement,heure_entree_NY,9,303,7367.8
+VWAP,1.0,developpement,heure_entree_NY,10,547,2829.0
+VWAP,1.0,developpement,heure_entree_NY,11,351,1762.7
+VWAP,1.0,developpement,heure_entree_NY,12,225,1837.3
+VWAP,1.0,developpement,heure_entree_NY,13,209,-4886.9
+VWAP,1.0,developpement,heure_entree_NY,14,250,5437.6
+VWAP,1.0,developpement,heure_entree_NY,15,129,-126.6
+VWAP,1.0,developpement,jour_0_lundi,0,401,7664.7
+VWAP,1.0,developpement,jour_0_lundi,1,441,-4737.6
+VWAP,1.0,developpement,jour_0_lundi,2,434,3168.5
+VWAP,1.0,developpement,jour_0_lundi,3,397,-462.5
+VWAP,1.0,developpement,jour_0_lundi,4,341,8587.7
+VWAP,1.0,validation,heure_entree_NY,9,129,-374.9
+VWAP,1.0,validation,heure_entree_NY,10,261,5893.4
+VWAP,1.0,validation,heure_entree_NY,11,162,-6714.6
+VWAP,1.0,validation,heure_entree_NY,12,126,7594.1
+VWAP,1.0,validation,heure_entree_NY,13,103,2935.1
+VWAP,1.0,validation,heure_entree_NY,14,110,-3396.8
+VWAP,1.0,validation,heure_entree_NY,15,81,4277.8
+VWAP,1.0,validation,jour_0_lundi,0,161,3317.9
+VWAP,1.0,validation,jour_0_lundi,1,212,3479.1
+VWAP,1.0,validation,jour_0_lundi,2,219,-11101.7
+VWAP,1.0,validation,jour_0_lundi,3,195,11318.1
+VWAP,1.0,validation,jour_0_lundi,4,185,3200.7
+VWAP,1.5,developpement,heure_entree_NY,9,156,3224.4
+VWAP,1.5,developpement,heure_entree_NY,10,428,3198.9
+VWAP,1.5,developpement,heure_entree_NY,11,286,-357.6
+VWAP,1.5,developpement,heure_entree_NY,12,166,15.9
+VWAP,1.5,developpement,heure_entree_NY,13,157,-3013.5
+VWAP,1.5,developpement,heure_entree_NY,14,183,2850.5
+VWAP,1.5,developpement,heure_entree_NY,15,100,-614.0
+VWAP,1.5,developpement,jour_0_lundi,0,270,4134.3
+VWAP,1.5,developpement,jour_0_lundi,1,313,-5287.9
+VWAP,1.5,developpement,jour_0_lundi,2,322,195.4
+VWAP,1.5,developpement,jour_0_lundi,3,306,-1610.2
+VWAP,1.5,developpement,jour_0_lundi,4,265,7873.0
+VWAP,1.5,validation,heure_entree_NY,9,56,-4672.1
+VWAP,1.5,validation,heure_entree_NY,10,212,4522.2
+VWAP,1.5,validation,heure_entree_NY,11,137,-5912.4
+VWAP,1.5,validation,heure_entree_NY,12,104,6778.4
+VWAP,1.5,validation,heure_entree_NY,13,68,5901.4
+VWAP,1.5,validation,heure_entree_NY,14,82,-2071.9
+VWAP,1.5,validation,heure_entree_NY,15,59,4542.4
+VWAP,1.5,validation,jour_0_lundi,0,124,855.9
+VWAP,1.5,validation,jour_0_lundi,1,160,2972.4
+VWAP,1.5,validation,jour_0_lundi,2,156,-6838.1
+VWAP,1.5,validation,jour_0_lundi,3,137,10006.5
+VWAP,1.5,validation,jour_0_lundi,4,141,2091.3
+VWAP,2.0,developpement,heure_entree_NY,9,42,1367.6
+VWAP,2.0,developpement,heure_entree_NY,10,164,4120.7
+VWAP,2.0,developpement,heure_entree_NY,11,157,1783.2
+VWAP,2.0,developpement,heure_entree_NY,12,115,-262.2
+VWAP,2.0,developpement,heure_entree_NY,13,105,-1283.5
+VWAP,2.0,developpement,heure_entree_NY,14,125,2416.2
+VWAP,2.0,developpement,heure_entree_NY,15,73,-21.8
+VWAP,2.0,developpement,jour_0_lundi,0,150,3228.8
+VWAP,2.0,developpement,jour_0_lundi,1,160,-421.2
+VWAP,2.0,developpement,jour_0_lundi,2,163,-33.1
+VWAP,2.0,developpement,jour_0_lundi,3,153,-4246.7
+VWAP,2.0,developpement,jour_0_lundi,4,155,9592.2
+VWAP,2.0,validation,heure_entree_NY,9,17,-2484.1
+VWAP,2.0,validation,heure_entree_NY,10,87,3789.9
+VWAP,2.0,validation,heure_entree_NY,11,73,-3205.2
+VWAP,2.0,validation,heure_entree_NY,12,62,4469.9
+VWAP,2.0,validation,heure_entree_NY,13,42,93.8
+VWAP,2.0,validation,heure_entree_NY,14,60,-411.6
+VWAP,2.0,validation,heure_entree_NY,15,45,4621.3
+VWAP,2.0,validation,jour_0_lundi,0,64,845.0
+VWAP,2.0,validation,jour_0_lundi,1,76,-617.2
+VWAP,2.0,validation,jour_0_lundi,2,90,-3089.8
+VWAP,2.0,validation,jour_0_lundi,3,76,7252.4
+VWAP,2.0,validation,jour_0_lundi,4,80,2483.5
+EMA,20.0,developpement,heure_entree_NY,9,2015,21866.4
+EMA,20.0,developpement,heure_entree_NY,10,542,4884.4
+EMA,20.0,developpement,heure_entree_NY,11,392,3004.0
+EMA,20.0,developpement,heure_entree_NY,12,331,4305.5
+EMA,20.0,developpement,heure_entree_NY,13,426,-1509.8
+EMA,20.0,developpement,heure_entree_NY,14,588,11154.8
+EMA,20.0,developpement,heure_entree_NY,15,331,391.3
+EMA,20.0,developpement,jour_0_lundi,0,870,8316.4
+EMA,20.0,developpement,jour_0_lundi,1,978,5843.1
+EMA,20.0,developpement,jour_0_lundi,2,980,12924.7
+EMA,20.0,developpement,jour_0_lundi,3,946,-4371.3
+EMA,20.0,developpement,jour_0_lundi,4,851,21383.7
+EMA,20.0,validation,heure_entree_NY,9,989,27259.7
+EMA,20.0,validation,heure_entree_NY,10,251,2969.9
+EMA,20.0,validation,heure_entree_NY,11,181,-7377.7
+EMA,20.0,validation,heure_entree_NY,12,191,8737.5
+EMA,20.0,validation,heure_entree_NY,13,190,4386.8
+EMA,20.0,validation,heure_entree_NY,14,243,-11275.0
+EMA,20.0,validation,heure_entree_NY,15,191,4086.1
+EMA,20.0,validation,jour_0_lundi,0,395,10153.0
+EMA,20.0,validation,jour_0_lundi,1,473,4101.7
+EMA,20.0,validation,jour_0_lundi,2,478,-136.2
+EMA,20.0,validation,jour_0_lundi,3,447,14629.3
+EMA,20.0,validation,jour_0_lundi,4,443,39.5
+EMA,50.0,developpement,heure_entree_NY,9,2030,23573.7
+EMA,50.0,developpement,heure_entree_NY,10,429,3840.2
+EMA,50.0,developpement,heure_entree_NY,11,327,2629.6
+EMA,50.0,developpement,heure_entree_NY,12,271,1253.7
+EMA,50.0,developpement,heure_entree_NY,13,347,-1852.1
+EMA,50.0,developpement,heure_entree_NY,14,496,10106.9
+EMA,50.0,developpement,heure_entree_NY,15,289,613.5
+EMA,50.0,developpement,jour_0_lundi,0,783,9023.3
+EMA,50.0,developpement,jour_0_lundi,1,877,654.4
+EMA,50.0,developpement,jour_0_lundi,2,890,11100.7
+EMA,50.0,developpement,jour_0_lundi,3,851,-1614.7
+EMA,50.0,developpement,jour_0_lundi,4,788,21001.8
+EMA,50.0,validation,heure_entree_NY,9,998,19481.3
+EMA,50.0,validation,heure_entree_NY,10,192,8931.5
+EMA,50.0,validation,heure_entree_NY,11,138,-7855.1
+EMA,50.0,validation,heure_entree_NY,12,148,9076.9
+EMA,50.0,validation,heure_entree_NY,13,155,6111.3
+EMA,50.0,validation,heure_entree_NY,14,201,-10981.5
+EMA,50.0,validation,heure_entree_NY,15,163,4512.0
+EMA,50.0,validation,jour_0_lundi,0,350,7378.3
+EMA,50.0,validation,jour_0_lundi,1,416,4247.5
+EMA,50.0,validation,jour_0_lundi,2,429,1855.5
+EMA,50.0,validation,jour_0_lundi,3,400,13332.6
+EMA,50.0,validation,jour_0_lundi,4,400,2462.6
+EMA,100.0,developpement,heure_entree_NY,9,1871,20322.0
+EMA,100.0,developpement,heure_entree_NY,10,343,-611.2
+EMA,100.0,developpement,heure_entree_NY,11,237,2871.1
+EMA,100.0,developpement,heure_entree_NY,12,196,-1633.4
+EMA,100.0,developpement,heure_entree_NY,13,237,-1538.1
+EMA,100.0,developpement,heure_entree_NY,14,350,4021.8
+EMA,100.0,developpement,heure_entree_NY,15,200,605.7
+EMA,100.0,developpement,jour_0_lundi,0,630,3656.4
+EMA,100.0,developpement,jour_0_lundi,1,711,-4570.4
+EMA,100.0,developpement,jour_0_lundi,2,747,7769.4
+EMA,100.0,developpement,jour_0_lundi,3,704,-3331.9
+EMA,100.0,developpement,jour_0_lundi,4,642,20514.3
+EMA,100.0,validation,heure_entree_NY,9,927,23911.4
+EMA,100.0,validation,heure_entree_NY,10,148,8855.9
+EMA,100.0,validation,heure_entree_NY,11,106,-4119.5
+EMA,100.0,validation,heure_entree_NY,12,95,7307.1
+EMA,100.0,validation,heure_entree_NY,13,105,3679.5
+EMA,100.0,validation,heure_entree_NY,14,149,-5305.1
+EMA,100.0,validation,heure_entree_NY,15,104,3809.0
+EMA,100.0,validation,jour_0_lundi,0,271,17623.6
+EMA,100.0,validation,jour_0_lundi,1,336,6153.7
+EMA,100.0,validation,jour_0_lundi,2,366,-840.8
+EMA,100.0,validation,jour_0_lundi,3,330,13059.6
+EMA,100.0,validation,jour_0_lundi,4,331,2142.1
+EMA,200.0,developpement,heure_entree_NY,9,1689,25966.4
+EMA,200.0,developpement,heure_entree_NY,10,303,2884.8
+EMA,200.0,developpement,heure_entree_NY,11,204,2007.8
+EMA,200.0,developpement,heure_entree_NY,12,164,-4.1
+EMA,200.0,developpement,heure_entree_NY,13,201,1160.2
+EMA,200.0,developpement,heure_entree_NY,14,298,1027.9
+EMA,200.0,developpement,heure_entree_NY,15,170,-1203.6
+EMA,200.0,developpement,jour_0_lundi,0,566,3983.4
+EMA,200.0,developpement,jour_0_lundi,1,624,-1050.3
+EMA,200.0,developpement,jour_0_lundi,2,644,5521.5
+EMA,200.0,developpement,jour_0_lundi,3,629,1505.9
+EMA,200.0,developpement,jour_0_lundi,4,566,21878.8
+EMA,200.0,validation,heure_entree_NY,9,835,23873.7
+EMA,200.0,validation,heure_entree_NY,10,128,3582.2
+EMA,200.0,validation,heure_entree_NY,11,84,-2055.1
+EMA,200.0,validation,heure_entree_NY,12,76,3324.1
+EMA,200.0,validation,heure_entree_NY,13,84,2407.7
+EMA,200.0,validation,heure_entree_NY,14,127,-4098.7
+EMA,200.0,validation,heure_entree_NY,15,90,2308.6
+EMA,200.0,validation,jour_0_lundi,0,239,15224.6
+EMA,200.0,validation,jour_0_lundi,1,301,3286.1
+EMA,200.0,validation,jour_0_lundi,2,316,-5761.4
+EMA,200.0,validation,jour_0_lundi,3,285,10186.0
+EMA,200.0,validation,jour_0_lundi,4,283,6407.3
+EMA,400.0,developpement,heure_entree_NY,9,1526,14604.4
+EMA,400.0,developpement,heure_entree_NY,10,295,5273.5
+EMA,400.0,developpement,heure_entree_NY,11,204,1078.5
+EMA,400.0,developpement,heure_entree_NY,12,166,2137.1
+EMA,400.0,developpement,heure_entree_NY,13,200,1205.0
+EMA,400.0,developpement,heure_entree_NY,14,274,1491.9
+EMA,400.0,developpement,heure_entree_NY,15,158,-1589.0
+EMA,400.0,developpement,jour_0_lundi,0,521,4684.2
+EMA,400.0,developpement,jour_0_lundi,1,599,-3358.6
+EMA,400.0,developpement,jour_0_lundi,2,598,4879.8
+EMA,400.0,developpement,jour_0_lundi,3,577,-2703.3
+EMA,400.0,developpement,jour_0_lundi,4,528,20699.2
+EMA,400.0,validation,heure_entree_NY,9,763,17215.6
+EMA,400.0,validation,heure_entree_NY,10,129,6027.9
+EMA,400.0,validation,heure_entree_NY,11,85,-241.8
+EMA,400.0,validation,heure_entree_NY,12,78,3110.6
+EMA,400.0,validation,heure_entree_NY,13,87,1157.1
+EMA,400.0,validation,heure_entree_NY,14,116,-4463.8
+EMA,400.0,validation,heure_entree_NY,15,89,38.5
+EMA,400.0,validation,jour_0_lundi,0,246,10709.3
+EMA,400.0,validation,jour_0_lundi,1,283,-1159.4
+EMA,400.0,validation,jour_0_lundi,2,289,-5449.5
+EMA,400.0,validation,jour_0_lundi,3,267,7238.4
+EMA,400.0,validation,jour_0_lundi,4,262,11505.2
+volume,0.8,developpement,heure_entree_NY,9,1671,20111.1
+volume,0.8,developpement,heure_entree_NY,10,487,5032.3
+volume,0.8,developpement,heure_entree_NY,11,342,2187.2
+volume,0.8,developpement,heure_entree_NY,12,298,4985.5
+volume,0.8,developpement,heure_entree_NY,13,354,-2680.8
+volume,0.8,developpement,heure_entree_NY,14,472,11801.0
+volume,0.8,developpement,heure_entree_NY,15,258,1417.4
+volume,0.8,developpement,jour_0_lundi,0,682,13646.3
+volume,0.8,developpement,jour_0_lundi,1,832,5586.9
+volume,0.8,developpement,jour_0_lundi,2,839,12339.5
+volume,0.8,developpement,jour_0_lundi,3,836,-2171.7
+volume,0.8,developpement,jour_0_lundi,4,693,13452.6
+volume,0.8,validation,heure_entree_NY,9,966,32996.6
+volume,0.8,validation,heure_entree_NY,10,249,4348.3
+volume,0.8,validation,heure_entree_NY,11,161,-3308.4
+volume,0.8,validation,heure_entree_NY,12,165,10694.0
+volume,0.8,validation,heure_entree_NY,13,162,953.9
+volume,0.8,validation,heure_entree_NY,14,205,-7674.6
+volume,0.8,validation,heure_entree_NY,15,158,1316.6
+volume,0.8,validation,jour_0_lundi,0,345,20317.8
+volume,0.8,validation,jour_0_lundi,1,430,7460.2
+volume,0.8,validation,jour_0_lundi,2,461,-6228.8
+volume,0.8,validation,jour_0_lundi,3,437,13886.3
+volume,0.8,validation,jour_0_lundi,4,393,3890.8
+volume,1.0,developpement,heure_entree_NY,9,1087,9164.2
+volume,1.0,developpement,heure_entree_NY,10,409,5923.1
+volume,1.0,developpement,heure_entree_NY,11,306,-1479.1
+volume,1.0,developpement,heure_entree_NY,12,272,6619.5
+volume,1.0,developpement,heure_entree_NY,13,323,-1852.0
+volume,1.0,developpement,heure_entree_NY,14,387,9289.1
+volume,1.0,developpement,heure_entree_NY,15,207,595.3
+volume,1.0,developpement,jour_0_lundi,0,491,7816.4
+volume,1.0,developpement,jour_0_lundi,1,620,2399.2
+volume,1.0,developpement,jour_0_lundi,2,649,13500.0
+volume,1.0,developpement,jour_0_lundi,3,650,-6773.6
+volume,1.0,developpement,jour_0_lundi,4,581,11318.0
+volume,1.0,validation,heure_entree_NY,9,610,8066.3
+volume,1.0,validation,heure_entree_NY,10,213,4804.3
+volume,1.0,validation,heure_entree_NY,11,139,-5133.6
+volume,1.0,validation,heure_entree_NY,12,143,8954.3
+volume,1.0,validation,heure_entree_NY,13,137,3321.3
+volume,1.0,validation,heure_entree_NY,14,178,-7797.7
+volume,1.0,validation,heure_entree_NY,15,127,1510.2
+volume,1.0,validation,jour_0_lundi,0,238,12469.3
+volume,1.0,validation,jour_0_lundi,1,313,2705.7
+volume,1.0,validation,jour_0_lundi,2,353,-13711.6
+volume,1.0,validation,jour_0_lundi,3,335,11480.0
+volume,1.0,validation,jour_0_lundi,4,308,781.7
+volume,1.2,developpement,heure_entree_NY,9,630,12975.1
+volume,1.2,developpement,heure_entree_NY,10,326,593.6
+volume,1.2,developpement,heure_entree_NY,11,252,-3451.6
+volume,1.2,developpement,heure_entree_NY,12,230,1079.6
+volume,1.2,developpement,heure_entree_NY,13,271,-1246.3
+volume,1.2,developpement,heure_entree_NY,14,316,8890.0
+volume,1.2,developpement,heure_entree_NY,15,151,685.2
+volume,1.2,developpement,jour_0_lundi,0,350,5775.3
+volume,1.2,developpement,jour_0_lundi,1,456,560.9
+volume,1.2,developpement,jour_0_lundi,2,473,13067.1
+volume,1.2,developpement,jour_0_lundi,3,481,-11227.7
+volume,1.2,developpement,jour_0_lundi,4,416,11350.1
+volume,1.2,validation,heure_entree_NY,9,267,-7256.4
+volume,1.2,validation,heure_entree_NY,10,167,7426.1
+volume,1.2,validation,heure_entree_NY,11,112,-2129.2
+volume,1.2,validation,heure_entree_NY,12,115,7073.8
+volume,1.2,validation,heure_entree_NY,13,111,3514.8
+volume,1.2,validation,heure_entree_NY,14,143,-6087.4
+volume,1.2,validation,heure_entree_NY,15,96,1863.0
+volume,1.2,validation,jour_0_lundi,0,149,11110.7
+volume,1.2,validation,jour_0_lundi,1,213,4004.6
+volume,1.2,validation,jour_0_lundi,2,239,-16257.7
+volume,1.2,validation,jour_0_lundi,3,214,9499.6
+volume,1.2,validation,jour_0_lundi,4,196,-3952.6
+volume,1.5,developpement,heure_entree_NY,9,272,422.5
+volume,1.5,developpement,heure_entree_NY,10,217,34.4
+volume,1.5,developpement,heure_entree_NY,11,188,-2548.5
+volume,1.5,developpement,heure_entree_NY,12,183,1967.9
+volume,1.5,developpement,heure_entree_NY,13,219,-2401.6
+volume,1.5,developpement,heure_entree_NY,14,230,8699.0
+volume,1.5,developpement,heure_entree_NY,15,111,-83.2
+volume,1.5,developpement,jour_0_lundi,0,212,-323.9
+volume,1.5,developpement,jour_0_lundi,1,315,-2294.3
+volume,1.5,developpement,jour_0_lundi,2,310,11030.7
+volume,1.5,developpement,jour_0_lundi,3,327,-6377.3
+volume,1.5,developpement,jour_0_lundi,4,256,4055.4
+volume,1.5,validation,heure_entree_NY,9,62,-2022.4
+volume,1.5,validation,heure_entree_NY,10,94,2167.7
+volume,1.5,validation,heure_entree_NY,11,78,-2472.0
+volume,1.5,validation,heure_entree_NY,12,81,7678.2
+volume,1.5,validation,heure_entree_NY,13,74,3336.8
+volume,1.5,validation,heure_entree_NY,14,95,-3058.7
+volume,1.5,validation,heure_entree_NY,15,61,985.2
+volume,1.5,validation,jour_0_lundi,0,73,6636.9
+volume,1.5,validation,jour_0_lundi,1,111,3848.7
+volume,1.5,validation,jour_0_lundi,2,141,-5942.0
+volume,1.5,validation,jour_0_lundi,3,130,-505.4
+volume,1.5,validation,jour_0_lundi,4,90,2576.7
+volume,2.0,developpement,heure_entree_NY,9,75,-621.8
+volume,2.0,developpement,heure_entree_NY,10,97,-1440.8
+volume,2.0,developpement,heure_entree_NY,11,112,-3224.5
+volume,2.0,developpement,heure_entree_NY,12,110,54.1
+volume,2.0,developpement,heure_entree_NY,13,127,126.5
+volume,2.0,developpement,heure_entree_NY,14,135,6709.1
+volume,2.0,developpement,heure_entree_NY,15,59,-735.0
+volume,2.0,developpement,jour_0_lundi,0,105,-149.6
+volume,2.0,developpement,jour_0_lundi,1,156,2401.8
+volume,2.0,developpement,jour_0_lundi,2,166,2193.5
+volume,2.0,developpement,jour_0_lundi,3,172,-5636.3
+volume,2.0,developpement,jour_0_lundi,4,116,2058.1
+volume,2.0,validation,heure_entree_NY,9,8,62.3
+volume,2.0,validation,heure_entree_NY,10,29,2519.0
+volume,2.0,validation,heure_entree_NY,11,35,1267.3
+volume,2.0,validation,heure_entree_NY,12,33,768.0
+volume,2.0,validation,heure_entree_NY,13,38,2433.1
+volume,2.0,validation,heure_entree_NY,14,62,-2581.7
+volume,2.0,validation,heure_entree_NY,15,19,-87.9
+volume,2.0,validation,jour_0_lundi,0,21,4321.8
+volume,2.0,validation,jour_0_lundi,1,43,3385.4
+volume,2.0,validation,jour_0_lundi,2,70,-4151.0
+volume,2.0,validation,jour_0_lundi,3,60,-1174.2
+volume,2.0,validation,jour_0_lundi,4,30,1998.1

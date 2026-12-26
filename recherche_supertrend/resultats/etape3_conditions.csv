@@ -1,0 +1,35 @@
+famille,valeur,c1,part_voisines,c2,c3,rapport_annuel,p_hasard_corrige,p_hasard_seul,c4,p_base_corrige,finaliste,garde,net_dev,dd_dev,net_val,dd_val
+volatilite basse exclue,0.2,False,0.0,False,True,0.724,1.0,0.324,False,1.0,False,0.791,39831.062,-10454.705,33087.395,-18082.655
+volatilite basse exclue,0.3,False,0.0,False,True,0.781,0.962,0.15,False,0.999,False,0.715,41149.459,-8113.12,36103.926,-18082.655
+volatilite basse exclue,0.4,False,0.0,False,True,0.81,0.9,0.098,False,0.996,False,0.658,43466.289,-7828.769,35518.604,-18082.655
+volatilite basse exclue,0.5,False,0.0,False,True,0.753,0.957,0.152,False,1.0,False,0.57,42746.874,-6415.142,28409.454,-18082.655
+volatilite basse exclue,0.6,False,0.0,False,True,0.58,1.0,0.379,False,1.0,False,0.449,34555.794,-7131.724,17411.536,-18082.655
+volatilite haute exclue,0.9,False,0.0,False,True,0.862,0.76,0.07,False,0.977,False,0.876,27335.031,-11466.357,47540.12,-6859.653
+volatilite haute exclue,0.8,False,0.0,False,True,0.975,0.201,0.01,False,0.821,False,0.813,29800.668,-11466.357,46693.416,-4614.288
+volatilite haute exclue,0.7,False,0.0,False,True,0.773,0.968,0.174,False,0.999,False,0.722,24853.333,-12438.569,29290.137,-5315.293
+volatilite haute exclue,0.6,False,0.0,False,True,0.617,1.0,0.458,False,1.0,False,0.633,21367.671,-12582.869,16221.508,-4459.751
+ATR relatif,0.7,False,0.0,False,True,0.757,1.0,0.282,False,1.0,False,0.835,53412.126,-9736.583,22631.833,-18292.664
+ATR relatif,0.85,False,0.0,False,True,0.884,0.716,0.062,False,0.958,False,0.661,62667.756,-9427.255,20105.855,-18082.655
+ATR relatif,1.0,False,0.0,False,True,0.631,1.0,0.316,False,1.0,False,0.485,38066.23,-11938.452,16049.528,-18082.655
+ATR relatif,1.15,False,0.0,False,False,0.411,1.0,0.549,False,1.0,False,0.327,30875.121,-10755.694,231.267,-18488.253
+ATR relatif,1.3,False,0.0,False,True,0.482,1.0,0.298,False,1.0,False,0.215,19456.386,-8600.059,13082.489,-18082.655
+ADX,15.0,False,0.0,False,True,0.605,1.0,0.876,False,1.0,False,0.891,33958.582,-10859.789,26352.541,-15299.562
+ADX,20.0,False,0.0,False,True,0.437,1.0,0.81,False,1.0,False,0.612,18900.172,-9853.158,17558.532,-11250.366
+ADX,25.0,False,0.0,False,False,0.255,1.0,0.808,False,1.0,False,0.374,3658.033,-11497.163,13581.61,-11941.619
+ADX,30.0,False,0.0,False,True,0.284,1.0,0.606,False,1.0,False,0.217,4590.525,-8153.262,10312.791,-11985.501
+ADX,35.0,False,0.0,False,False,0.277,1.0,0.47,False,1.0,False,0.12,124.683,-7829.198,10609.971,-9763.158
+VWAP,0.0,False,0.0,False,True,0.772,0.986,0.206,False,0.999,False,0.71,41243.42,-13661.094,27634.292,-19559.229
+VWAP,0.5,False,0.0,False,True,0.682,1.0,0.268,False,1.0,False,0.544,37242.066,-11620.236,14383.656,-15561.665
+VWAP,1.0,False,0.0,False,True,0.379,1.0,0.701,False,1.0,False,0.408,14220.766,-13198.603,10214.079,-11237.776
+VWAP,1.5,False,0.0,False,False,0.27,1.0,0.742,False,1.0,False,0.3,5304.569,-10826.468,9087.927,-8698.747
+VWAP,2.0,False,0.0,False,True,0.401,1.0,0.364,False,1.0,False,0.159,8120.114,-6753.574,6873.975,-7457.85
+EMA,20.0,False,0.0,False,True,0.718,1.0,0.578,False,1.0,False,0.938,44096.616,-10782.584,28787.265,-20830.214
+EMA,50.0,False,0.0,False,True,0.729,1.0,0.398,False,1.0,False,0.845,40165.506,-14226.787,29276.421,-18593.072
+EMA,100.0,False,0.0,False,True,0.712,1.0,0.31,False,1.0,False,0.693,24037.836,-15509.502,38138.231,-15972.407
+EMA,200.0,False,0.0,False,True,0.768,0.972,0.176,False,0.999,False,0.609,31839.412,-8181.912,29342.502,-10620.463
+EMA,400.0,False,0.0,False,True,0.619,1.0,0.402,False,1.0,False,0.57,24201.429,-11135.718,22843.995,-11588.021
+volume,0.8,False,0.0,False,True,0.865,0.79,0.066,False,0.976,False,0.813,42853.687,-12061.435,39326.3,-11285.085
+volume,1.0,False,0.0,False,True,0.496,1.0,0.727,False,1.0,False,0.62,28260.019,-13389.441,13725.053,-13149.904
+volume,1.2,False,0.0,False,True,0.332,1.0,0.808,False,1.0,False,0.436,19525.698,-19104.834,4404.662,-16625.824
+volume,1.5,False,0.0,False,True,0.23,1.0,0.772,False,1.0,False,0.269,6090.554,-16344.515,6614.844,-11007.72
+volume,2.0,False,0.0,False,False,0.136,1.0,0.71,False,1.0,False,0.128,867.538,-11527.605,4380.122,-6988.291
