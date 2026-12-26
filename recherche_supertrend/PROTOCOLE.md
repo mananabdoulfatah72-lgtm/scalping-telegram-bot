@@ -164,3 +164,20 @@ de retrait sont génériques : chaque firme a les siennes.
 
 **Réponse à « peut-elle réussir avec 1 MNQ sans dépasser les limites ? »** Oui seulement si un scénario atteint, avec EOD et trailing, sur les
 réservoirs 2011-2026 et 2023-2026 : au moins 60 % de réussite, au plus 30 % de comptes perdus, et 10 points de mieux que pile ou face.
+
+# Phase 2 : les raisons structurelles (demandée le 26 décembre 2026)
+
+Pas de suivi virtuel et pas de nouvelle grille de réglages. La stratégie d'origine reste intacte et sert de témoin.
+
+## Étape 6 : autopsie des 173 variantes (écrite et enregistrée le 26 décembre 2026, avant son calcul)
+
+Description seulement : aucune variante nouvelle, aucun choix. Séances 2011 à 2022 ; 2023-2026 n'est pas regardé. Questions :
+
+1. **Les variantes sont-elles de vrais essais différents ?** Corrélation des gains par séance avec la base, nombre effectif d'essais indépendants.
+2. **D'où vient le gain ?** Part des meilleurs trades, durée des trades, trades fermés par retournement ou à 15 h 55.
+3. **Sorties : que gagne-t-on, que perd-on ?** Trade par trade contre la base : argent économisé sur ses perdants, argent perdu sur ses gagnants.
+4. **Filtres : que refusent-ils ?** Résultat des trades refusés ; pouvoir de séparer gagnants et perdants (AUC, 0,5 = hasard).
+5. **D'où viennent les baisses ?** Cinq plus grandes baisses de la base ; mois du creux de chaque variante ; quelle partie de la condition 1 échoue.
+6. **Le test pouvait-il voir un progrès ?** Progrès minimal détectable, et part des perdants qu'un filtre parfait devrait enlever pour passer.
+7. **Type de journée.** Gain selon l'efficacité de la séance (|clôture − ouverture| / somme des mouvements de 5 minutes) et son amplitude, connues seulement après ;
+   puis persistance d'une séance à la suivante, pour savoir si ce type peut être connu avant.
