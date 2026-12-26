@@ -1,0 +1,25 @@
+reservoir,scenario,plancher,reussi_5,reussi_95
+2011-2026,A originale,intraday fixe,0.5377,0.679
+2011-2026,A originale,EOD,0.389,0.51
+2011-2026,A originale,EOD verifie le soir,0.4588,0.5902
+2011-2026,A originale,trailing,0.3409,0.4422
+2011-2026,B risque restreint,intraday fixe,0.4567,0.5942
+2011-2026,B risque restreint,EOD,0.3007,0.4092
+2011-2026,B risque restreint,EOD verifie le soir,0.3007,0.4092
+2011-2026,B risque restreint,trailing,0.2408,0.334
+2011-2026,C limite et arret,intraday fixe,0.5498,0.7056
+2011-2026,C limite et arret,EOD,0.4029,0.5442
+2011-2026,C limite et arret,EOD verifie le soir,0.4368,0.5701
+2011-2026,C limite et arret,trailing,0.3557,0.4882
+2023-2026,A originale,intraday fixe,0.4528,0.6362
+2023-2026,A originale,EOD,0.318,0.4801
+2023-2026,A originale,EOD verifie le soir,0.3746,0.5502
+2023-2026,A originale,trailing,0.277,0.4233
+2023-2026,B risque restreint,intraday fixe,0.3617,0.5472
+2023-2026,B risque restreint,EOD,0.2289,0.371
+2023-2026,B risque restreint,EOD verifie le soir,0.2289,0.371
+2023-2026,B risque restreint,trailing,0.1798,0.3011
+2023-2026,C limite et arret,intraday fixe,0.4048,0.6646
+2023-2026,C limite et arret,EOD,0.293,0.5054
+2023-2026,C limite et arret,EOD verifie le soir,0.313,0.5326
+2023-2026,C limite et arret,trailing,0.263,0.4565

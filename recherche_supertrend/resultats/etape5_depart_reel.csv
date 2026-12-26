@@ -1,0 +1,25 @@
+scenario,plancher,consistency,issue,seances,dernier_jour,solde,meilleur_jour
+A originale,intraday fixe,False,reussi,29,2026-11-05,3050.0,1136.53
+A originale,intraday fixe,True,reussi,29,2026-11-05,3050.0,1136.53
+A originale,EOD,False,reussi,29,2026-11-05,3050.0,1136.53
+A originale,EOD,True,reussi,29,2026-11-05,3050.0,1136.53
+A originale,EOD verifie le soir,False,reussi,29,2026-11-05,3050.0,1136.53
+A originale,EOD verifie le soir,True,reussi,29,2026-11-05,3050.0,1136.53
+A originale,trailing,False,reussi,29,2026-11-05,3050.0,1136.53
+A originale,trailing,True,reussi,29,2026-11-05,3050.0,1136.53
+B risque restreint,intraday fixe,False,reussi,29,2026-11-05,3050.0,1624.5
+B risque restreint,intraday fixe,True,reussi,35,2026-11-13,4347.8,2173.9
+B risque restreint,EOD,False,reussi,34,2026-11-12,3050.0,2173.9
+B risque restreint,EOD,True,reussi,37,2026-11-17,4347.8,2173.9
+B risque restreint,EOD verifie le soir,False,reussi,34,2026-11-12,3050.0,2173.9
+B risque restreint,EOD verifie le soir,True,reussi,37,2026-11-17,4347.8,2173.9
+B risque restreint,trailing,False,reussi,31,2026-11-09,3050.0,2173.9
+B risque restreint,trailing,True,reussi,37,2026-11-17,4347.8,2173.9
+C limite et arret,intraday fixe,False,reussi,29,2026-11-05,3050.0,1136.53
+C limite et arret,intraday fixe,True,reussi,29,2026-11-05,3050.0,1136.53
+C limite et arret,EOD,False,reussi,29,2026-11-05,3050.0,1136.53
+C limite et arret,EOD,True,reussi,29,2026-11-05,3050.0,1136.53
+C limite et arret,EOD verifie le soir,False,reussi,29,2026-11-05,3050.0,1136.53
+C limite et arret,EOD verifie le soir,True,reussi,29,2026-11-05,3050.0,1136.53
+C limite et arret,trailing,False,reussi,29,2026-11-05,3050.0,1136.53
+C limite et arret,trailing,True,reussi,29,2026-11-05,3050.0,1136.53

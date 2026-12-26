@@ -1,0 +1,97 @@
+reservoir,scenario,plancher,consistency,valide,premier_retrait,perdu_avant,arrete,jours_retrait,valide_et_retrait
+2011-2026,A originale,intraday fixe,False,0.6138,0.563,0.437,0.0,47.9531,0.3456
+2011-2026,A originale,intraday fixe,True,0.5972,0.5571,0.4428,0.0,50.7078,0.3327
+2011-2026,A originale,EOD,False,0.4545,0.3753,0.6247,0.0,33.5119,0.1706
+2011-2026,A originale,EOD,True,0.4326,0.3681,0.6319,0.0,34.9267,0.1592
+2011-2026,A originale,EOD verifie le soir,False,0.5277,0.4452,0.5548,0.0,36.9007,0.2349
+2011-2026,A originale,EOD verifie le soir,True,0.5034,0.4373,0.5627,0.0,38.6476,0.2201
+2011-2026,A originale,trailing,False,0.3957,0.3267,0.6733,0.0,31.3961,0.1293
+2011-2026,A originale,trailing,True,0.3772,0.3214,0.6786,0.0,32.6923,0.1212
+2011-2026,B risque restreint,intraday fixe,False,0.5216,0.4772,0.0,0.5228,48.0082,0.2489
+2011-2026,B risque restreint,intraday fixe,True,0.5044,0.471,0.0,0.529,50.9289,0.2376
+2011-2026,B risque restreint,EOD,False,0.3515,0.2729,0.0,0.7271,32.1022,0.0959
+2011-2026,B risque restreint,EOD,True,0.3284,0.2653,0.0,0.7347,33.5032,0.0871
+2011-2026,B risque restreint,EOD verifie le soir,False,0.3515,0.2729,0.0,0.7271,32.1022,0.0959
+2011-2026,B risque restreint,EOD verifie le soir,True,0.3284,0.2653,0.0,0.7347,33.5032,0.0871
+2011-2026,B risque restreint,trailing,False,0.2781,0.2213,0.0043,0.7744,30.2571,0.0615
+2011-2026,B risque restreint,trailing,True,0.2613,0.2157,0.0043,0.78,31.4627,0.0564
+2011-2026,C limite et arret,intraday fixe,False,0.6171,0.5897,0.4102,0.0,69.4911,0.3639
+2011-2026,C limite et arret,intraday fixe,True,0.6005,0.5824,0.4169,0.0,75.6655,0.3497
+2011-2026,C limite et arret,EOD,False,0.4679,0.3929,0.6071,0.0,44.7722,0.1838
+2011-2026,C limite et arret,EOD,True,0.4413,0.384,0.616,0.0,47.6148,0.1695
+2011-2026,C limite et arret,EOD verifie le soir,False,0.4954,0.4214,0.5786,0.0,47.3125,0.2088
+2011-2026,C limite et arret,EOD verifie le soir,True,0.4674,0.4123,0.5877,0.0,50.4298,0.1927
+2011-2026,C limite et arret,trailing,False,0.4145,0.347,0.653,0.0,41.4885,0.1438
+2011-2026,C limite et arret,trailing,True,0.3904,0.3394,0.6606,0.0,44.1479,0.1325
+2019-2026,A originale,intraday fixe,False,0.6042,0.5494,0.4506,0.0,38.955,0.3319
+2019-2026,A originale,intraday fixe,True,0.5819,0.54,0.46,0.0,42.6393,0.3142
+2019-2026,A originale,EOD,False,0.4508,0.3692,0.6308,0.0,27.302,0.1664
+2019-2026,A originale,EOD,True,0.426,0.359,0.641,0.0,29.1404,0.1529
+2019-2026,A originale,EOD verifie le soir,False,0.5299,0.4443,0.5557,0.0,30.3698,0.2354
+2019-2026,A originale,EOD verifie le soir,True,0.5017,0.4324,0.5676,0.0,32.8326,0.2169
+2019-2026,A originale,trailing,False,0.3912,0.3229,0.6771,0.0,25.6671,0.1263
+2019-2026,A originale,trailing,True,0.3701,0.3147,0.6853,0.0,27.3476,0.1165
+2019-2026,B risque restreint,intraday fixe,False,0.5169,0.4844,0.0,0.5156,39.7058,0.2504
+2019-2026,B risque restreint,intraday fixe,True,0.4953,0.4771,0.0,0.5229,43.1574,0.2363
+2019-2026,B risque restreint,EOD,False,0.3491,0.2821,0.0,0.7179,27.3499,0.0985
+2019-2026,B risque restreint,EOD,True,0.3201,0.2729,0.0,0.7271,29.1033,0.0874
+2019-2026,B risque restreint,EOD verifie le soir,False,0.3491,0.2821,0.0,0.7179,27.3499,0.0985
+2019-2026,B risque restreint,EOD verifie le soir,True,0.3201,0.2729,0.0,0.7271,29.1033,0.0874
+2019-2026,B risque restreint,trailing,False,0.2708,0.2203,0.0069,0.7728,25.2147,0.0597
+2019-2026,B risque restreint,trailing,True,0.2485,0.2134,0.0069,0.7797,26.8238,0.053
+2019-2026,C limite et arret,intraday fixe,False,0.6305,0.5964,0.4036,0.0,56.7743,0.376
+2019-2026,C limite et arret,intraday fixe,True,0.6088,0.585,0.4148,0.0,64.3238,0.3561
+2019-2026,C limite et arret,EOD,False,0.4863,0.4101,0.5899,0.0,38.2134,0.1994
+2019-2026,C limite et arret,EOD,True,0.4496,0.396,0.604,0.0,42.1374,0.178
+2019-2026,C limite et arret,EOD verifie le soir,False,0.515,0.4389,0.5611,0.0,40.2183,0.226
+2019-2026,C limite et arret,EOD verifie le soir,True,0.4784,0.4245,0.5755,0.0,44.3656,0.2031
+2019-2026,C limite et arret,trailing,False,0.421,0.3551,0.6449,0.0,35.0648,0.1495
+2019-2026,C limite et arret,trailing,True,0.3892,0.3445,0.6555,0.0,38.8456,0.1341
+2023-2026,A originale,intraday fixe,False,0.5619,0.5028,0.4972,0.0,50.7772,0.2825
+2023-2026,A originale,intraday fixe,True,0.5477,0.4998,0.4997,0.0,54.2763,0.2737
+2023-2026,A originale,EOD,False,0.4141,0.3252,0.6748,0.0,33.0166,0.1347
+2023-2026,A originale,EOD,True,0.4001,0.3214,0.6785,0.0,35.262,0.1286
+2023-2026,A originale,EOD verifie le soir,False,0.4737,0.3866,0.6134,0.0,37.1668,0.1831
+2023-2026,A originale,EOD verifie le soir,True,0.456,0.382,0.6179,0.0,40.2764,0.1742
+2023-2026,A originale,trailing,False,0.3619,0.2825,0.7175,0.0,30.6655,0.1022
+2023-2026,A originale,trailing,True,0.3493,0.2797,0.7202,0.0,32.8284,0.0977
+2023-2026,B risque restreint,intraday fixe,False,0.4727,0.4133,0.0,0.5867,48.2444,0.1954
+2023-2026,B risque restreint,intraday fixe,True,0.4623,0.4103,0.0,0.5897,49.1894,0.1897
+2023-2026,B risque restreint,EOD,False,0.3025,0.2237,0.0,0.7763,30.1006,0.0677
+2023-2026,B risque restreint,EOD,True,0.2892,0.2215,0.0,0.7785,30.5842,0.0641
+2023-2026,B risque restreint,EOD verifie le soir,False,0.3025,0.2237,0.0,0.7763,30.1006,0.0677
+2023-2026,B risque restreint,EOD verifie le soir,True,0.2892,0.2215,0.0,0.7785,30.5842,0.0641
+2023-2026,B risque restreint,trailing,False,0.2393,0.1788,0.0,0.8212,27.524,0.0428
+2023-2026,B risque restreint,trailing,True,0.2292,0.1773,0.0,0.8227,28.088,0.0406
+2023-2026,C limite et arret,intraday fixe,False,0.5441,0.4976,0.5023,0.0,67.3159,0.2707
+2023-2026,C limite et arret,intraday fixe,True,0.5309,0.4941,0.5058,0.0,68.8737,0.2623
+2023-2026,C limite et arret,EOD,False,0.4004,0.3279,0.6721,0.0,43.0189,0.1313
+2023-2026,C limite et arret,EOD,True,0.3857,0.3248,0.6752,0.0,43.7709,0.1253
+2023-2026,C limite et arret,EOD verifie le soir,False,0.4255,0.3516,0.6484,0.0,45.409,0.1496
+2023-2026,C limite et arret,EOD verifie le soir,True,0.4099,0.348,0.652,0.0,46.2333,0.1426
+2023-2026,C limite et arret,trailing,False,0.3572,0.2882,0.7118,0.0,39.67,0.1029
+2023-2026,C limite et arret,trailing,True,0.3445,0.2858,0.7142,0.0,40.3971,0.0985
+61 dernieres,A originale,intraday fixe,False,0.9586,0.9321,0.0679,0.0,24.6974,0.8935
+61 dernieres,A originale,intraday fixe,True,0.9586,0.9321,0.0679,0.0,27.4681,0.8935
+61 dernieres,A originale,EOD,False,0.8304,0.7925,0.2075,0.0,22.1519,0.6581
+61 dernieres,A originale,EOD,True,0.8209,0.7914,0.2086,0.0,24.6545,0.6497
+61 dernieres,A originale,EOD verifie le soir,False,0.9623,0.9535,0.0465,0.0,24.4201,0.9176
+61 dernieres,A originale,EOD verifie le soir,True,0.9601,0.9533,0.0467,0.0,27.2715,0.9153
+61 dernieres,A originale,trailing,False,0.6801,0.6468,0.3532,0.0,20.8636,0.4399
+61 dernieres,A originale,trailing,True,0.6729,0.646,0.354,0.0,23.1638,0.4347
+61 dernieres,B risque restreint,intraday fixe,False,0.7111,0.6774,0.0,0.3226,26.864,0.4817
+61 dernieres,B risque restreint,intraday fixe,True,0.7049,0.6759,0.0,0.3241,29.2096,0.4764
+61 dernieres,B risque restreint,EOD,False,0.5426,0.4602,0.0,0.5398,22.9489,0.2497
+61 dernieres,B risque restreint,EOD,True,0.5154,0.4463,0.0,0.5537,25.1824,0.23
+61 dernieres,B risque restreint,EOD verifie le soir,False,0.5426,0.4602,0.0,0.5398,22.9489,0.2497
+61 dernieres,B risque restreint,EOD verifie le soir,True,0.5154,0.4463,0.0,0.5537,25.1824,0.23
+61 dernieres,B risque restreint,trailing,False,0.395,0.3357,0.0,0.6643,21.0834,0.1326
+61 dernieres,B risque restreint,trailing,True,0.3679,0.3257,0.0,0.6743,23.743,0.1198
+61 dernieres,C limite et arret,intraday fixe,False,0.8238,0.8115,0.1885,0.0,37.9616,0.6685
+61 dernieres,C limite et arret,intraday fixe,True,0.8208,0.8092,0.1908,0.0,42.0167,0.6642
+61 dernieres,C limite et arret,EOD,False,0.7144,0.6601,0.3399,0.0,29.3519,0.4716
+61 dernieres,C limite et arret,EOD,True,0.6995,0.6507,0.3493,0.0,32.3784,0.4552
+61 dernieres,C limite et arret,EOD verifie le soir,False,0.7446,0.6951,0.3049,0.0,30.8056,0.5176
+61 dernieres,C limite et arret,EOD verifie le soir,True,0.7305,0.6863,0.3137,0.0,33.9285,0.5013
+61 dernieres,C limite et arret,trailing,False,0.6121,0.5626,0.4374,0.0,26.2819,0.3444
+61 dernieres,C limite et arret,trailing,True,0.6,0.5542,0.4458,0.0,29.1839,0.3325
