@@ -1,0 +1,6 @@
+"""Suite de CH-DEPART-28-SEPT : options des robots deja livres, retrouvees dans les branches. Inscrite avant le calcul."""
+import registre as G
+G.hypothese("CH-DEPART-ROBOTS", "Lecture sans verdict, meme compte et memes departs que CH-DEPART-28-SEPT, pour les options deja livrees des robots : (1) Supertrend, limite du jour 300 $ ; bougie folle seule ; renfort seul ; renfort et bougie folle, limites 300 $, 400 $ et 1 000 $ ; (2) Bot 3 en 1, 1 MNQ : zone + Q2, zone + Q1 + Q2, regle du 26 octobre, regle du 27 octobre ; "
+            "(3) zone + Q1 a 3 MNQ et zone sans les jours de la Fed ; (4) W1 et XGBoost seulement a partir du 3 novembre, car ils ont appris les prix jusqu'au 2 novembre.",
+            "Que la liste demandee par l'utilisateur soit complete.", "sans objet", ["trades des moteurs C# d'origine, sans changement"], "solde et issue au 23 decembre 2026", "du 28 septembre au 23 decembre 2026", ["NQ"],
+            "Aucun verdict et aucun choix. Les trades relus dans les moteurs C# doivent d'abord redonner ceux du laboratoire pour la zone, Q1, C2 et le Supertrend. Renfort : un second contrat pendant une partie du trade. Regles des 26 et 27 octobre ecrites en regardant octobre : leur resultat d'octobre est flatte.", 17, famille="CH", parent="CH-DEPART-28-SEPT")
