@@ -1,0 +1,5 @@
+"""Suite de CH-DEPART-LONG : le filtre Q2 ressort bien sur le seul depart du 28 septembre ; son taux sur toute l'histoire manque. Inscrite avant le calcul."""
+import registre as G
+G.hypothese("CH-DEPART-LONG-Q2", "Lecture sans verdict : part des challenges 50K EOD reussis sur 2011-2022, sur 2023-2026 et depuis juin 2024, memes tirages que CH-DEPART-LONG, pour la zone avec le filtre Q2 (achat seulement si la derniere seance a cloture au-dessus de la moyenne des 20 dernieres clotures, vente seulement en dessous) : 1 MNQ, 2 MNQ, et 1 MNQ avec Q1 en plus.",
+            "Suivre la tendance de fond pourrait eviter des entrees perdantes, mais le filtre a ete ecrit le 27 octobre 2026 en regardant ces donnees, et juge trop lent alors.", "sans objet", ["trades du moteur C# d'origine Bot3en1.Replay, sans changement"], "challenge reussi avant d'etre perdu", "504 seances au plus", ["NQ"],
+            "Aucun verdict et aucun choix. La zone et Q1 relus dans le meme moteur doivent d'abord redonner les gains du laboratoire a chaque seance depuis 2011.", 3, famille="CH", parent="CH-DEPART-LONG")
