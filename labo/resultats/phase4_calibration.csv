@@ -1,0 +1,19 @@
+essai,test,taux,mondes,marge_95
+moyenne_60,HAC,0.0695,2000,0.0111
+moyenne_60,signes,0.059,2000,0.0103
+moyenne_130,HAC,0.058,2000,0.0102
+moyenne_130,signes,0.049,2000,0.0095
+moyenne_250,HAC,0.064,2000,0.0107
+moyenne_250,signes,0.0565,2000,0.0101
+moyenne_500,HAC,0.0485,2000,0.0094
+moyenne_500,bootstrap de blocs,0.0555,2000,0.01
+moyenne_1000,HAC,0.046,2000,0.0092
+moyenne_1000,bootstrap de blocs,0.05,2000,0.0096
+famille,max-T,0.046,2000,0.0092
+famille,Holm,0.042,2000,0.0088
+information,Clark-West,0.0315,2000,0.0077
+information,R2 positif,0.128,2000,0.0146
+puissance,HAC,0.836,2000,0.0162
+puissance,bootstrap de blocs,0.8225,2000,0.0167
+information_vraie,Clark-West,0.5885,2000,0.0216
+information_vraie,R2 positif,0.625,2000,0.0212
