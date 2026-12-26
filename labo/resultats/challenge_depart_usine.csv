@@ -1,0 +1,27 @@
+robot,limite,issue,date,solde,marge_la_plus_basse,finance,finance_date,finance_solde,finance_marge,sans_regles,trades,departs_reussis,departs_perdus
+"Supertrend, arret apres bougie folle",400.0,reussi,2026-11-05,53050.0,1112.0,perdu,2026-12-16,48963.0,0.0,56162.0,95,0.688,0.312
+"Cassure du plus haut ou du plus bas de la veille, reglage de l'usine {'marge': 0.001, 'derniere_entree': 150, 'sortie': 1}",1000.0,reussi,2026-11-05,53050.0,495.0,perdu,2026-12-14,50100.0,0.0,55452.5,45,0.953,0.047
+"Supertrend NQ, bougies de 5 minutes, reglage de l'usine {'atr': 30, 'multiple': 3.0}",400.0,reussi,2026-11-04,53050.0,948.5,perdu,2026-12-03,50100.0,0.0,55108.0,110,0.734,0.266
+Supertrend 10-3,400.0,reussi,2026-11-05,53050.0,1112.0,perdu,2026-12-14,48879.5,0.0,55084.0,100,0.656,0.344
+"Supertrend, stop ramene a l'entree",400.0,reussi,2026-11-05,53050.0,780.0,perdu,2026-11-30,48636.0,0.0,54979.5,104,0.422,0.578
+"Range Filter Buy and Sell (DonovanWall, guikroth), reglage de l'usine {'p': 150, 'm': 3.0}",400.0,perdu,2026-11-02,50100.0,0.0,,,,,54902.5,115,0.203,0.797
+"Hull Suite (InSilico), reglage de l'usine {'n': 144}",400.0,reussi,2026-11-05,53050.0,647.0,en cours,2026-12-23,51799.5,627.0,54640.5,107,0.75,0.25
+"Range Filter Buy and Sell (DonovanWall, guikroth), reglage du robot {'p': 100, 'm': 3.0}",400.0,reussi,2026-10-22,53050.0,1136.5,perdu,2026-11-02,47500.0,0.0,54529.0,115,0.219,0.781
+"Zone de bruit (Bot 3 en 1 sans filtres), reglage du robot {'k': 1.0, 'jours': 14}",1000.0,reussi,2026-12-11,53050.0,747.5,en cours,2026-12-23,50913.0,2016.0,53662.5,51,0.969,0.0
+"UT Bot Alerts (QuantNomad), reglage de l'usine {'a': 3.0, 'c': 30}",400.0,reussi,2026-11-02,53050.0,489.0,perdu,2026-12-03,50100.0,0.0,53359.5,111,0.641,0.359
+"Zone de bruit, bande large, reglage de l'usine {'k': 2.2, 'jours': 30}",1000.0,reussi,2026-11-20,53050.0,1471.0,en cours,2026-12-23,50000.0,2500.0,52829.0,16,0.969,0.0
+"Zone de bruit (Bot 3 en 1 sans filtres), reglage de l'usine {'k': 1.4, 'jours': 30}",1000.0,en cours,2026-12-23,52824.0,1081.5,,,,,52824.0,42,0.766,0.0
+"SSL Channel (ErwinBeckers), reglage de l'usine {'n': 30}",400.0,reussi,2026-11-04,53050.0,1076.0,perdu,2026-12-10,50100.0,0.0,52749.5,141,0.734,0.266
+"Chandelier Exit (everget), reglage du robot {'n': 22, 'mult': 3.0}",400.0,reussi,2026-10-22,53050.0,1375.5,perdu,2026-11-30,50100.0,0.0,52624.0,140,0.734,0.266
+"Cassure du range d'ouverture (ORB), reglage de l'usine {'duree': 5, 'derniere_entree': 90}",1000.0,perdu,2026-11-04,47622.0,0.0,,,,,51458.5,61,0.328,0.672
+"Squeeze Momentum (LazyBear), reglage du robot {'n': 20, 'mkc': 1.5}",400.0,reussi,2026-11-17,53050.0,1045.5,perdu,2026-11-30,47500.0,0.0,51400.5,116,0.266,0.734
+"WaveTrend (LazyBear), reglage du robot {'n1': 10, 'n2': 21}",400.0,reussi,2026-11-05,53050.0,1004.5,perdu,2026-12-18,49439.5,0.0,50920.5,82,0.453,0.547
+"WaveTrend (LazyBear), reglage de l'usine {'n1': 8, 'n2': 35}",400.0,perdu,2026-11-24,49451.5,0.0,,,,,50322.5,66,0.0,1.0
+"Fade du gap d'ouverture, reglage de l'usine {'seuil': 0.008, 'duree_max': 30}",1000.0,en cours,2026-12-23,49983.0,146.5,,,,,49983.0,26,0.0,0.0
+"Hull Suite (InSilico), reglage du robot {'n': 55}",400.0,reussi,2026-11-05,53050.0,534.5,perdu,2026-12-03,48507.5,0.0,49933.5,176,0.578,0.422
+"SSL Channel (ErwinBeckers), reglage du robot {'n': 10}",400.0,reussi,2026-11-05,53050.0,783.0,perdu,2026-11-24,47750.0,0.0,49528.5,272,0.422,0.578
+"Squeeze Momentum (LazyBear), reglage de l'usine {'n': 15, 'mkc': 1.25}",400.0,reussi,2026-11-02,53050.0,1633.0,perdu,2026-11-23,47840.5,0.0,49376.5,122,0.641,0.359
+"Supertrend, sortie quand l'elan s'arrete",400.0,perdu,2026-11-30,48555.5,0.0,,,,,49067.0,121,0.031,0.969
+"Momentum de la première demi-heure, reglage de l'usine {'fin_signal': 90, 'reference': 1, 'debut_position': 360}",1000.0,perdu,2026-11-24,47566.5,0.0,,,,,48387.0,61,0.0,0.984
+"Mouvement de fin de séance, reglage de l'usine {'debut': 360, 'seuil': 0.01}",1000.0,en cours,2026-12-23,48109.0,143.5,,,,,48109.0,32,0.0,0.0
+"UT Bot Alerts (QuantNomad), reglage du robot {'a': 1.0, 'c': 10}",400.0,perdu,2026-10-23,47500.0,0.0,,,,,41303.0,331,0.0,1.0

@@ -1,0 +1,9 @@
+regle,famille,issue,date,solde,marge_la_plus_basse,sans_regles,trades,departs_reussis,departs_perdus,finance,finance_date,finance_solde,finance_marge
+"A01 mouvement du matin, 15 h 30 - 16 h",laboratoire,perdu,2026-12-17,47553.5,0.0,47591.5,59,0.0,0.656,,,,
+"A02 mouvement du jour, 15 h 30 - 16 h",laboratoire,perdu,2026-12-09,47553.5,0.0,47590.5,59,0.0,0.859,,,,
+"A03 meme regle, grand mouvement",laboratoire,en cours,2026-12-23,48100.0,296.5,48100.0,34,0.0,0.0,,,,
+A04 cassure de la premiere demi-heure,laboratoire,reussi,2026-11-17,53050.0,1014.5,51423.5,32,0.844,0.0,en cours,2026-12-23,49086.0,586.0
+A05 retour apres un mouvement extreme,laboratoire,en cours,2026-12-23,49088.0,120.5,49088.0,40,0.0,0.312,,,,
+A08 achat le matin des jours de Fed,laboratoire,en cours,2026-12-23,50296.0,2171.5,50296.0,2,0.0,0.0,,,,
+A09 achat au changement de mois,laboratoire,en cours,2026-12-23,50306.0,391.5,50306.0,12,0.0,0.0,,,,
+A12 achat quand la volatilite prevue est basse,laboratoire,en cours,2026-12-23,49287.5,551.5,49287.5,18,0.031,0.0,,,,

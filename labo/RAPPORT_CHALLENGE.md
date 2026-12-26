@@ -10,11 +10,13 @@ C'est le meilleur taux du projet, mais il faut 4 à 5 mois. **Si c'est trop long
 
 Rien de tout cela n'est une stratégie validée. Toutes les séances utilisées ici avaient déjà été regardées.
 
+**Et si le challenge avait été lancé le 28 septembre 2026 ?** Chaque configuration testée, avec sa date de réussite ou de perte et son solde au 23 décembre : `DEPART_28_SEPTEMBRE.md`. Un seul départ mesure surtout la chance. Zone + Q1 à 2 MNQ réussit le 20 novembre, après être passée à 48 $ du plancher. Zone + Q1 et C inverse ensemble perd le 14 octobre.
+
 ## Aller plus vite : mélanger la zone et C inverse
 
 Demande du 26 décembre : la vitesse du Supertrend ou de C inverse, avec le risque plus faible de la zone.
 
-**Le meilleur mélange fait tourner les deux en même temps.** Il va plus vite que C inverse seule et demande un peu moins de challenges. Son gain de réussite n'est pas prouvé, et aucun robot ne sait encore le jouer.
+**Le meilleur mélange fait tourner les deux en même temps.** Il va plus vite que C inverse seule et demande un peu moins de challenges. Son gain de réussite n'est pas prouvé. Un robot Quantower qui le joue a été écrit le 26 décembre et remis à part, hors de ce dépôt.
 
 Plancher EOD, +3 000 $ avant −2 500 $. Chaque case donne 2011-2022 / 2023-2026 / depuis juin 2024. Un mois = 21 séances.
 
@@ -58,7 +60,7 @@ Plancher EOD, +3 000 $ avant −2 500 $. Chaque case donne 2011-2022 / 2023-2026
 
 ### Ce qu'il faut pour le brancher
 
-- **Un nouveau robot.** Aucun robot du projet ne joue C inverse. Et deux robots sur le même compte se ferment mutuellement leurs positions (`usine/RISQUE.md`). Il faut un seul robot qui calcule les deux signaux et envoie la position nette.
+- **Un robot à part.** Écrit le 26 décembre, testé avec une imitation de Quantower, jamais lancé dans le vrai Quantower. Deux robots sur le même compte se ferment mutuellement leurs positions (`usine/RISQUE.md`). Il en faut donc un seul, qui calcule les deux signaux et envoie la position nette.
 - **Son code devra rester privé.** D'après les notes du projet du 13 octobre, Bulenox interdit les robots distribués publiquement, et ce dépôt est public.
 - **Sans nouveau robot :** Bot 3 en 1, zone + Q1, réglage « MNQ par source » à 2. C'est la ligne « Zone + Q1 à 2 MNQ » du tableau. Attention à la règle d'inactivité : 6 séances sur 10 restent sans trade.
 

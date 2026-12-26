@@ -1,0 +1,73 @@
+configuration,frais,issue,date,solde,marge_la_plus_basse,sans_regles
+Zone d'origine,"1,50 $",reussi,2026-12-11,53050.0,768.5,53730.0
+Zone + Q1,"1,50 $",reussi,2026-12-11,53050.0,917.0,53590.0
+Zone + C2,"1,50 $",reussi,2026-11-20,53050.0,1205.0,53669.0
+Zone + C2 + Q1,"1,50 $",reussi,2026-11-20,53050.0,1131.0,53521.5
+Zone d'origine a 2 MNQ,"1,50 $",perdu,2026-11-04,49652.0,0.0,58084.0
+Zone + Q1 a 2 MNQ,"1,50 $",reussi,2026-11-20,53050.0,84.0,57902.0
+Zone + Q1 a 4 MNQ,"1,50 $",reussi,2026-10-16,53050.0,402.0,66964.0
+Zone + Q1 a 6 MNQ,"1,50 $",perdu,2026-10-14,47500.0,0.0,67577.0
+C inverse,"1,50 $",perdu,2026-11-19,48336.0,0.0,52338.0
+C inverse a 2 MNQ,"1,50 $",perdu,2026-10-09,47500.0,0.0,48991.0
+Supertrend A,"1,50 $",reussi,2026-11-05,53050.0,1230.5,58462.5
+"Supertrend A, limite du jour 400 $","1,50 $",reussi,2026-11-05,53050.0,1135.5,55201.0
+Supertrend A a 2 MNQ,"1,50 $",perdu,2026-10-09,47783.0,0.0,58529.0
+Zone + Q1 et C inverse ensemble,"1,50 $",perdu,2026-11-18,49181.5,0.0,56040.0
+Zone + Q1 et Supertrend ensemble,"1,50 $",reussi,2026-11-05,53050.0,870.5,62161.5
+Zone d'origine et C inverse ensemble,"1,50 $",perdu,2026-11-18,49281.5,0.0,55901.5
+Zone d'origine et Supertrend ensemble,"1,50 $",reussi,2026-11-04,53050.0,835.0,62023.0
+"Un seul contrat : zone + Q1, sinon C inverse","1,50 $",perdu,2026-11-19,48706.5,0.0,54412.5
+"Relais C inverse, puis zone + Q1 sous 1 750 $ de marge","1,50 $",en cours,2026-12-23,52878.0,96.0,52878.0
+"Relais Supertrend, puis zone + Q1 sous 1 750 $ de marge","1,50 $",en cours,2026-12-23,52163.5,102.5,52163.5
+"Zone d'origine, Supertrend en secours","1,50 $",reussi,2026-11-20,53050.0,1337.5,55626.0
+"Zone d'origine, C inverse en secours","1,50 $",reussi,2026-11-20,53050.0,1337.5,55211.5
+"Zone + Q1, Supertrend en secours","1,50 $",reussi,2026-11-25,53050.0,936.0,54378.0
+"Zone + Q1, C inverse en secours","1,50 $",reussi,2026-11-25,53050.0,936.0,54334.0
+Zone d'origine,3 $,reussi,2026-12-11,53050.0,741.5,53644.5
+Zone + Q1,3 $,reussi,2026-12-11,53050.0,894.5,53531.5
+Zone + C2,3 $,reussi,2026-12-11,53050.0,1185.5,53607.5
+Zone + C2 + Q1,3 $,reussi,2026-11-20,53050.0,1120.5,53478.0
+Zone d'origine a 2 MNQ,3 $,perdu,2026-11-04,49625.0,0.0,57930.0
+Zone + Q1 a 2 MNQ,3 $,reussi,2026-11-20,53050.0,48.0,57795.0
+Zone + Q1 a 4 MNQ,3 $,reussi,2026-10-16,53050.0,368.0,66796.0
+Zone + Q1 a 6 MNQ,3 $,perdu,2026-10-12,47500.0,0.0,67370.0
+C inverse,3 $,perdu,2026-11-19,48273.0,0.0,52211.0
+C inverse a 2 MNQ,3 $,perdu,2026-10-09,47500.0,0.0,48783.0
+Supertrend A,3 $,reussi,2026-11-05,53050.0,1203.5,58289.5
+"Supertrend A, limite du jour 400 $",3 $,reussi,2026-11-05,53050.0,1111.5,55079.0
+Supertrend A a 2 MNQ,3 $,perdu,2026-10-09,47777.0,0.0,58270.0
+Zone + Q1 et C inverse ensemble,3 $,perdu,2026-10-14,47500.0,0.0,55863.0
+Zone + Q1 et Supertrend ensemble,3 $,reussi,2026-11-05,53050.0,846.5,61939.5
+Zone d'origine et C inverse ensemble,3 $,perdu,2026-11-18,49176.5,0.0,55700.5
+Zone d'origine et Supertrend ensemble,3 $,reussi,2026-11-05,53050.0,809.5,61777.0
+"Un seul contrat : zone + Q1, sinon C inverse",3 $,perdu,2026-11-19,48630.0,0.0,54263.0
+"Relais C inverse, puis zone + Q1 sous 1 750 $ de marge",3 $,reussi,2026-12-18,53050.0,62.0,53767.0
+"Relais Supertrend, puis zone + Q1 sous 1 750 $ de marge",3 $,reussi,2026-12-18,53050.0,259.5,53044.0
+"Zone d'origine, Supertrend en secours",3 $,reussi,2026-11-20,53050.0,1315.5,55524.0
+"Zone d'origine, C inverse en secours",3 $,reussi,2026-11-20,53050.0,1315.5,55114.0
+"Zone + Q1, Supertrend en secours",3 $,reussi,2026-11-25,53050.0,924.0,54295.5
+"Zone + Q1, C inverse en secours",3 $,reussi,2026-11-25,53050.0,924.0,54256.0
+Zone d'origine,7 $ et une minute de retard,reussi,2026-12-18,53050.0,597.0,53258.5
+Zone + Q1,7 $ et une minute de retard,reussi,2026-12-17,53050.0,821.0,53030.5
+Zone + C2,7 $ et une minute de retard,reussi,2026-12-17,53050.0,1099.5,53355.5
+Zone + C2 + Q1,7 $ et une minute de retard,reussi,2026-12-17,53050.0,1136.5,53027.5
+Zone d'origine a 2 MNQ,7 $ et une minute de retard,perdu,2026-11-04,49551.0,0.0,56558.0
+Zone + Q1 a 2 MNQ,7 $ et une minute de retard,perdu,2026-11-04,49057.0,0.0,56237.0
+Zone + Q1 a 4 MNQ,7 $ et une minute de retard,perdu,2026-10-12,47500.0,0.0,64404.0
+Zone + Q1 a 6 MNQ,7 $ et une minute de retard,perdu,2026-10-08,47500.0,0.0,62574.0
+C inverse,7 $ et une minute de retard,perdu,2026-11-18,48091.0,0.0,51773.0
+C inverse a 2 MNQ,7 $ et une minute de retard,perdu,2026-10-08,47500.0,0.0,48967.0
+Supertrend A,7 $ et une minute de retard,reussi,2026-11-05,53050.0,978.5,57739.0
+"Supertrend A, limite du jour 400 $",7 $ et une minute de retard,reussi,2026-11-05,53050.0,994.5,54083.0
+Supertrend A a 2 MNQ,7 $ et une minute de retard,perdu,2026-10-09,47500.0,0.0,58838.0
+Zone + Q1 et C inverse ensemble,7 $ et une minute de retard,perdu,2026-10-13,47500.0,0.0,55217.0
+Zone + Q1 et Supertrend ensemble,7 $ et une minute de retard,reussi,2026-11-05,53050.0,515.5,61185.0
+Zone d'origine et C inverse ensemble,7 $ et une minute de retard,perdu,2026-11-18,48764.0,0.0,55067.0
+Zone d'origine et Supertrend ensemble,7 $ et une minute de retard,reussi,2026-11-05,53050.0,762.5,61035.0
+"Un seul contrat : zone + Q1, sinon C inverse",7 $ et une minute de retard,perdu,2026-10-14,47500.0,0.0,53319.0
+"Relais C inverse, puis zone + Q1 sous 1 750 $ de marge",7 $ et une minute de retard,reussi,2026-12-11,53050.0,176.5,53867.5
+"Relais Supertrend, puis zone + Q1 sous 1 750 $ de marge",7 $ et une minute de retard,en cours,2026-12-23,52045.0,342.5,52045.0
+"Zone d'origine, Supertrend en secours",7 $ et une minute de retard,reussi,2026-11-20,53050.0,1239.0,54985.5
+"Zone d'origine, C inverse en secours",7 $ et une minute de retard,reussi,2026-11-25,53050.0,1239.0,54629.5
+"Zone + Q1, Supertrend en secours",7 $ et une minute de retard,reussi,2026-12-17,53050.0,924.0,53853.5
+"Zone + Q1, C inverse en secours",7 $ et une minute de retard,reussi,2026-11-25,53050.0,924.0,53865.0

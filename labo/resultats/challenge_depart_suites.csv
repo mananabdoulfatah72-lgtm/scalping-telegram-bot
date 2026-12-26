@@ -1,0 +1,25 @@
+configuration,challenges_ouverts,challenges_reussis,challenges_perdus,comptes_finances_perdus,dernier_compte,ouvert_le,etat,solde,suite
+Zone d'origine,1,1,0,0,finance,2026-12-14,en cours,50913.0,challenge 09-28 -> 12-11 reussi 53050 ; finance 12-14 -> 12-23 en cours 50913
+Zone + Q1,1,1,0,0,finance,2026-12-14,en cours,50589.0,challenge 09-28 -> 12-11 reussi 53050 ; finance 12-14 -> 12-23 en cours 50589
+Zone + C2,1,1,0,0,finance,2026-12-14,en cours,50913.0,challenge 09-28 -> 12-11 reussi 53050 ; finance 12-14 -> 12-23 en cours 50913
+Zone + C2 + Q1,1,1,0,0,finance,2026-11-23,en cours,50734.5,challenge 09-28 -> 11-20 reussi 53050 ; finance 11-23 -> 12-23 en cours 50734
+Zone d'origine a 2 MNQ,2,1,1,0,finance,2026-11-06,en cours,55391.0,challenge 09-28 -> 11-04 perdu 49625 ; challenge 11-05 -> 11-05 reussi 53050 ; finance 11-06 -> 12-23 en cours 55391
+Zone + Q1 a 2 MNQ,1,1,0,0,finance,2026-11-23,en cours,52877.0,challenge 09-28 -> 11-20 reussi 53050 ; finance 11-23 -> 12-23 en cours 52877
+Zone + Q1 a 4 MNQ,2,2,0,1,finance,2026-11-06,en cours,61606.0,challenge 09-28 -> 10-16 reussi 53050 ; finance 10-19 -> 11-02 perdu 47642 ; challenge 11-03 -> 11-05 reussi 53050 ; finance 11-06 -> 12-23 en cours 61606
+Zone + Q1 a 6 MNQ,6,4,2,3,finance,2026-12-18,en cours,49286.0,challenge 09-28 -> 10-12 perdu 47500 ; challenge 10-13 -> 10-14 reussi 53050 ; finance 10-15 -> 10-21 perdu 47500 ; challenge 10-22 -> 10-22 reussi 53050 ; finance 10-23 -> 11-02 perdu 47500 ; challenge 11-03 -> 11-05 reussi 53050 ; finance 11-06 -> 11-20 perdu 49581 ; challenge 11-23 -> 12-11 perdu 47500 ; challenge 12-14 -> 12-17 reussi 53050 ; finance 12-18 -> 12-23 en cours 49286
+C inverse,2,1,1,0,finance,2026-11-30,en cours,51532.5,challenge 09-28 -> 11-19 perdu 48273 ; challenge 11-20 -> 11-25 reussi 53050 ; finance 11-30 -> 12-23 en cours 51532
+C inverse a 2 MNQ,6,2,3,2,challenge,2026-12-17,en cours,52910.0,challenge 09-28 -> 10-09 perdu 47500 ; challenge 10-12 -> 10-30 perdu 49172 ; challenge 11-02 -> 11-04 reussi 53050 ; finance 11-05 -> 11-18 perdu 47500 ; challenge 11-19 -> 11-23 perdu 47500 ; challenge 11-24 -> 12-01 reussi 53050 ; finance 12-02 -> 12-16 perdu 47500 ; challenge 12-17 -> 12-23 en cours 52910
+Supertrend A,2,2,0,1,finance,2026-12-21,en cours,50013.5,challenge 09-28 -> 11-05 reussi 53050 ; finance 11-06 -> 11-20 perdu 48206 ; challenge 11-23 -> 12-18 reussi 53050 ; finance 12-21 -> 12-23 en cours 50014
+"Supertrend A, limite du jour 400 $",2,1,0,1,challenge,2026-12-15,en cours,51483.0,challenge 09-28 -> 11-05 reussi 53050 ; finance 11-06 -> 12-14 perdu 48884 ; challenge 12-15 -> 12-23 en cours 51483
+Supertrend A a 2 MNQ,3,2,1,1,finance,2026-11-05,en cours,54898.0,challenge 09-28 -> 10-09 perdu 47777 ; challenge 10-12 -> 10-22 reussi 53050 ; finance 10-23 -> 10-30 perdu 47500 ; challenge 11-02 -> 11-04 reussi 53050 ; finance 11-05 -> 12-23 en cours 54898
+Zone + Q1 et C inverse ensemble,3,1,2,0,finance,2026-11-23,en cours,54299.0,challenge 09-28 -> 10-14 perdu 47500 ; challenge 10-15 -> 11-18 perdu 50100 ; challenge 11-19 -> 11-20 reussi 53050 ; finance 11-23 -> 12-23 en cours 54299
+Zone + Q1 et Supertrend ensemble,2,2,0,1,finance,2026-12-18,en cours,50920.0,challenge 09-28 -> 11-05 reussi 53050 ; finance 11-06 -> 11-20 perdu 48165 ; challenge 11-23 -> 12-17 reussi 53050 ; finance 12-18 -> 12-23 en cours 50920
+Zone d'origine et C inverse ensemble,2,1,1,0,finance,2026-11-23,en cours,54468.0,challenge 09-28 -> 11-18 perdu 49176 ; challenge 11-19 -> 11-20 reussi 53050 ; finance 11-23 -> 12-23 en cours 54468
+Zone d'origine et Supertrend ensemble,2,2,0,1,finance,2026-11-23,en cours,54881.0,challenge 09-28 -> 11-05 reussi 53050 ; finance 11-06 -> 11-19 perdu 48196 ; challenge 11-20 -> 11-20 reussi 53050 ; finance 11-23 -> 12-23 en cours 54881
+"Un seul contrat : zone + Q1, sinon C inverse",2,1,1,0,finance,2026-11-30,en cours,52499.0,challenge 09-28 -> 11-19 perdu 48630 ; challenge 11-20 -> 11-25 reussi 53050 ; finance 11-30 -> 12-23 en cours 52499
+"Relais C inverse, puis zone + Q1 sous 1 750 $ de marge",1,1,0,0,finance,2026-12-21,en cours,50429.5,challenge 09-28 -> 12-18 reussi 53050 ; finance 12-21 -> 12-23 en cours 50430
+"Relais Supertrend, puis zone + Q1 sous 1 750 $ de marge",1,1,0,0,finance,2026-12-21,en cours,50013.5,challenge 09-28 -> 12-18 reussi 53050 ; finance 12-21 -> 12-23 en cours 50014
+"Zone d'origine, Supertrend en secours",1,1,0,0,finance,2026-11-23,en cours,52112.0,challenge 09-28 -> 11-20 reussi 53050 ; finance 11-23 -> 12-23 en cours 52112
+"Zone d'origine, C inverse en secours",1,1,0,0,finance,2026-11-23,en cours,52372.5,challenge 09-28 -> 11-20 reussi 53050 ; finance 11-23 -> 12-23 en cours 52372
+"Zone + Q1, Supertrend en secours",1,1,0,0,finance,2026-11-30,en cours,51329.5,challenge 09-28 -> 11-25 reussi 53050 ; finance 11-30 -> 12-23 en cours 51330
+"Zone + Q1, C inverse en secours",1,1,0,0,finance,2026-11-30,en cours,51015.5,challenge 09-28 -> 11-25 reussi 53050 ; finance 11-30 -> 12-23 en cours 51016

@@ -1,0 +1,255 @@
+regle,famille,issue,date,solde,marge_la_plus_basse,finance,finance_date,finance_solde,finance_marge,sans_regles,trades,departs_reussis,departs_perdus
+Supertrend A,reference,reussi,2026-11-05,53050.0,1203.5,perdu,2026-11-20,48205.5,0.0,58289.5,124.0,0.422,0.578
+C inverse,reference,perdu,2026-11-19,48273.0,0.0,,,,,52211.0,91.0,0.031,0.969
+"reglage ATR 7, multiple 2.0, 3 min",reglage,perdu,2026-10-13,48007.5,0.0,,,,,44533.5,332.0,0.328,0.672
+"reglage ATR 7, multiple 2.5, 3 min",reglage,perdu,2026-10-13,47751.5,0.0,,,,,48339.0,251.0,0.156,0.844
+"reglage ATR 7, multiple 3.0, 3 min",reglage,reussi,2026-11-05,53050.0,4.0,perdu,2026-11-19,47900.5,0.0,51277.0,203.0,0.203,0.797
+"reglage ATR 7, multiple 3.5, 3 min",reglage,reussi,2026-10-27,53050.0,1101.5,perdu,2026-11-19,49773.0,0.0,55106.5,162.0,0.75,0.25
+"reglage ATR 7, multiple 4.0, 3 min",reglage,reussi,2026-11-02,53050.0,831.0,perdu,2026-11-20,49866.5,0.0,54389.5,142.0,0.734,0.266
+"reglage ATR 10, multiple 2.0, 3 min",reglage,perdu,2026-10-14,48034.5,0.0,,,,,47534.5,328.0,0.344,0.656
+"reglage ATR 10, multiple 2.5, 3 min",reglage,perdu,2026-10-13,47841.5,0.0,,,,,43248.0,258.0,0.031,0.969
+"reglage ATR 10, multiple 3.0, 3 min",reglage,reussi,2026-11-05,53050.0,144.5,perdu,2026-11-20,48063.5,0.0,48182.5,204.0,0.391,0.609
+"reglage ATR 10, multiple 3.5, 3 min",reglage,reussi,2026-11-04,53050.0,53.5,perdu,2026-12-02,50100.0,0.0,52391.0,167.0,0.391,0.609
+"reglage ATR 10, multiple 4.0, 3 min",reglage,reussi,2026-11-02,53050.0,683.0,en cours,2026-12-23,55179.5,583.0,58111.0,133.0,0.734,0.266
+"reglage ATR 14, multiple 2.0, 3 min",reglage,reussi,2026-11-05,53050.0,19.5,perdu,2026-11-24,49177.5,0.0,52205.0,321.0,0.406,0.594
+"reglage ATR 14, multiple 2.5, 3 min",reglage,perdu,2026-10-14,47864.5,0.0,,,,,42034.5,256.0,0.031,0.969
+"reglage ATR 14, multiple 3.0, 3 min",reglage,perdu,2026-10-13,47570.5,0.0,,,,,48421.0,204.0,0.328,0.672
+"reglage ATR 14, multiple 3.5, 3 min",reglage,reussi,2026-11-04,53050.0,62.5,perdu,2026-12-03,50100.0,0.0,53303.0,168.0,0.391,0.609
+"reglage ATR 14, multiple 4.0, 3 min",reglage,perdu,2026-10-13,47758.5,0.0,,,,,55536.5,135.0,0.328,0.672
+"reglage ATR 20, multiple 2.0, 3 min",reglage,perdu,2026-11-25,49603.0,0.0,,,,,51671.5,324.0,0.25,0.75
+"reglage ATR 20, multiple 2.5, 3 min",reglage,perdu,2026-10-14,47872.5,0.0,,,,,45656.5,260.0,0.062,0.938
+"reglage ATR 20, multiple 3.0, 3 min",reglage,perdu,2026-10-13,47591.5,0.0,,,,,41981.5,210.0,0.312,0.688
+"reglage ATR 20, multiple 3.5, 3 min",reglage,reussi,2026-11-04,53050.0,168.5,perdu,2026-12-16,50100.0,0.0,54478.0,166.0,0.406,0.594
+"reglage ATR 20, multiple 4.0, 3 min",reglage,perdu,2026-10-14,47758.5,0.0,,,,,56774.5,140.0,0.359,0.641
+"reglage ATR 30, multiple 2.0, 3 min",reglage,perdu,2026-10-15,48082.5,0.0,,,,,49207.0,334.0,0.0,1.0
+"reglage ATR 30, multiple 2.5, 3 min",reglage,perdu,2026-10-30,48144.0,0.0,,,,,44504.0,256.0,0.0,1.0
+"reglage ATR 30, multiple 3.0, 3 min",reglage,perdu,2026-10-14,47591.5,0.0,,,,,44786.0,216.0,0.062,0.938
+"reglage ATR 30, multiple 3.5, 3 min",reglage,perdu,2026-10-13,47978.5,0.0,,,,,49496.0,175.0,0.344,0.656
+"reglage ATR 30, multiple 4.0, 3 min",reglage,perdu,2026-10-13,47758.5,0.0,,,,,58099.5,144.0,0.359,0.641
+"reglage ATR 7, multiple 2.0, 5 min",reglage,perdu,2026-10-30,48164.0,0.0,,,,,47435.0,216.0,0.047,0.953
+"reglage ATR 7, multiple 2.5, 5 min",reglage,reussi,2026-11-04,53050.0,981.0,en cours,2026-12-23,52868.5,652.0,55607.0,156.0,0.422,0.578
+"reglage ATR 7, multiple 3.0, 5 min",reglage,reussi,2026-11-05,53050.0,1342.5,perdu,2026-11-20,47630.0,0.0,58735.0,125.0,0.75,0.25
+"reglage ATR 7, multiple 3.5, 5 min",reglage,reussi,2026-11-02,53050.0,1496.5,en cours,2026-12-23,55451.5,96.0,58379.0,105.0,0.766,0.234
+"reglage ATR 7, multiple 4.0, 5 min",reglage,reussi,2026-11-04,53050.0,1556.0,en cours,2026-12-23,57083.0,1697.0,59486.0,95.0,0.797,0.203
+"reglage ATR 10, multiple 2.0, 5 min",reglage,perdu,2026-10-13,47500.0,0.0,,,,,46611.5,217.0,0.094,0.906
+"reglage ATR 10, multiple 2.5, 5 min",reglage,reussi,2026-11-05,53050.0,371.0,en cours,2026-12-23,52428.5,547.5,53521.5,166.0,0.406,0.594
+"reglage ATR 10, multiple 3.5, 5 min",reglage,reussi,2026-11-05,53050.0,1208.0,perdu,2026-11-20,48438.0,0.0,59290.0,106.0,0.75,0.25
+"reglage ATR 10, multiple 4.0, 5 min",reglage,reussi,2026-11-02,53050.0,1606.5,perdu,2026-11-20,50100.0,0.0,57494.5,94.0,0.75,0.25
+"reglage ATR 14, multiple 2.0, 5 min",reglage,perdu,2026-10-14,47500.0,0.0,,,,,47491.5,213.0,0.359,0.641
+"reglage ATR 14, multiple 2.5, 5 min",reglage,reussi,2026-11-05,53050.0,380.5,perdu,2026-11-20,49426.5,0.0,52593.0,160.0,0.422,0.578
+"reglage ATR 14, multiple 3.0, 5 min",reglage,reussi,2026-11-04,53050.0,1131.0,en cours,2026-12-23,56333.0,772.5,59344.5,126.0,0.422,0.578
+"reglage ATR 14, multiple 3.5, 5 min",reglage,reussi,2026-11-04,53050.0,1242.0,en cours,2026-12-23,56235.0,361.0,59076.5,110.0,0.688,0.312
+"reglage ATR 14, multiple 4.0, 5 min",reglage,reussi,2026-11-05,53050.0,1366.5,perdu,2026-11-20,48514.5,0.0,56747.0,98.0,0.719,0.281
+"reglage ATR 20, multiple 2.0, 5 min",reglage,reussi,2026-11-05,53050.0,3.0,perdu,2026-11-18,48863.5,0.0,45952.0,216.0,0.328,0.672
+"reglage ATR 20, multiple 2.5, 5 min",reglage,perdu,2026-10-30,47880.5,0.0,,,,,52804.5,164.0,0.078,0.922
+"reglage ATR 20, multiple 3.0, 5 min",reglage,reussi,2026-11-02,53050.0,1340.5,en cours,2026-12-23,54941.5,772.5,58475.5,129.0,0.797,0.203
+"reglage ATR 20, multiple 3.5, 5 min",reglage,reussi,2026-11-02,53050.0,1501.5,en cours,2026-12-23,55663.5,652.0,58916.5,115.0,0.719,0.281
+"reglage ATR 20, multiple 4.0, 5 min",reglage,reussi,2026-11-04,53050.0,1366.5,perdu,2026-11-20,50100.0,0.0,57084.0,100.0,0.703,0.297
+"reglage ATR 30, multiple 2.0, 5 min",reglage,perdu,2026-10-14,47500.0,0.0,,,,,43213.0,223.0,0.188,0.812
+"reglage ATR 30, multiple 2.5, 5 min",reglage,reussi,2026-11-05,53050.0,34.0,perdu,2026-11-25,50100.0,0.0,52780.5,162.0,0.406,0.594
+"reglage ATR 30, multiple 3.0, 5 min",reglage,reussi,2026-11-04,53050.0,545.0,en cours,2026-12-23,55866.5,1481.5,57917.5,135.0,0.766,0.234
+"reglage ATR 30, multiple 3.5, 5 min",reglage,reussi,2026-11-04,53050.0,951.0,en cours,2026-12-23,55101.0,772.5,57940.0,121.0,0.75,0.25
+"reglage ATR 30, multiple 4.0, 5 min",reglage,reussi,2026-11-04,53050.0,1366.5,en cours,2026-12-23,56127.5,652.0,58782.5,105.0,0.688,0.312
+"reglage ATR 7, multiple 2.0, 10 min",reglage,reussi,2026-11-02,53050.0,1554.0,en cours,2026-12-23,56900.0,1184.0,60640.0,113.0,0.734,0.266
+"reglage ATR 7, multiple 2.5, 10 min",reglage,reussi,2026-11-09,53050.0,535.0,en cours,2026-12-23,55310.5,1167.5,58444.0,96.0,0.391,0.609
+"reglage ATR 7, multiple 3.0, 10 min",reglage,reussi,2026-11-05,53050.0,1179.5,perdu,2026-12-14,50100.0,0.0,55638.5,83.0,0.734,0.266
+"reglage ATR 7, multiple 3.5, 10 min",reglage,reussi,2026-11-05,53050.0,1409.5,perdu,2026-12-11,49918.5,0.0,55377.0,75.0,1.0,0.0
+"reglage ATR 7, multiple 4.0, 10 min",reglage,reussi,2026-11-05,53050.0,989.0,perdu,2026-12-11,50100.0,0.0,53496.5,73.0,1.0,0.0
+"reglage ATR 10, multiple 2.0, 10 min",reglage,reussi,2026-11-02,53050.0,1529.0,en cours,2026-12-23,57162.0,1184.0,60660.0,115.0,0.688,0.312
+"reglage ATR 10, multiple 2.5, 10 min",reglage,reussi,2026-11-05,53050.0,759.0,en cours,2026-12-23,53438.0,143.5,57084.0,98.0,0.391,0.609
+"reglage ATR 10, multiple 3.0, 10 min",reglage,reussi,2026-11-17,53050.0,628.0,perdu,2026-12-14,48771.5,0.0,53729.0,84.0,0.391,0.609
+"reglage ATR 10, multiple 3.5, 10 min",reglage,reussi,2026-11-05,53050.0,1343.5,perdu,2026-12-11,49522.0,0.0,54106.5,79.0,1.0,0.0
+"reglage ATR 10, multiple 4.0, 10 min",reglage,reussi,2026-10-30,53050.0,1524.5,en cours,2026-12-23,53305.5,323.0,55758.5,73.0,1.0,0.0
+"reglage ATR 14, multiple 2.0, 10 min",reglage,reussi,2026-11-02,53050.0,1195.0,en cours,2026-12-23,54521.5,1018.5,57817.5,121.0,0.719,0.281
+"reglage ATR 14, multiple 2.5, 10 min",reglage,reussi,2026-11-05,53050.0,1138.0,en cours,2026-12-23,53855.5,1102.0,55938.5,105.0,0.703,0.297
+"reglage ATR 14, multiple 3.0, 10 min",reglage,reussi,2026-11-05,53050.0,628.0,perdu,2026-12-15,50100.0,0.0,55427.0,85.0,0.391,0.609
+"reglage ATR 14, multiple 3.5, 10 min",reglage,reussi,2026-11-05,53050.0,1369.0,perdu,2026-12-11,48632.5,0.0,53268.5,81.0,0.938,0.062
+"reglage ATR 14, multiple 4.0, 10 min",reglage,reussi,2026-11-05,53050.0,759.5,perdu,2026-12-14,50100.0,0.0,54704.5,77.0,1.0,0.0
+"reglage ATR 20, multiple 2.0, 10 min",reglage,reussi,2026-11-02,53050.0,1259.0,en cours,2026-12-23,54545.0,1018.5,57788.0,122.0,0.719,0.281
+"reglage ATR 20, multiple 2.5, 10 min",reglage,reussi,2026-11-05,53050.0,1138.0,en cours,2026-12-23,53857.5,1102.0,55820.5,106.0,0.719,0.281
+"reglage ATR 20, multiple 3.0, 10 min",reglage,reussi,2026-11-05,53050.0,765.0,en cours,2026-12-23,54405.0,869.5,57963.0,88.0,0.656,0.344
+"reglage ATR 20, multiple 3.5, 10 min",reglage,reussi,2026-11-04,53050.0,1369.0,perdu,2026-12-14,50100.0,0.0,54368.0,81.0,0.797,0.203
+"reglage ATR 20, multiple 4.0, 10 min",reglage,reussi,2026-11-04,53050.0,782.5,en cours,2026-12-23,52831.0,704.5,54978.5,77.0,0.797,0.203
+"reglage ATR 30, multiple 2.0, 10 min",reglage,reussi,2026-11-02,53050.0,1259.0,en cours,2026-12-23,53869.0,1018.5,57233.5,123.0,0.719,0.281
+"reglage ATR 30, multiple 2.5, 10 min",reglage,reussi,2026-11-05,53050.0,1271.0,en cours,2026-12-23,57020.5,890.0,59364.5,105.0,0.719,0.281
+"reglage ATR 30, multiple 3.0, 10 min",reglage,reussi,2026-11-05,53050.0,759.0,en cours,2026-12-23,55170.0,869.5,57394.0,88.0,0.391,0.609
+"reglage ATR 30, multiple 3.5, 10 min",reglage,reussi,2026-11-05,53050.0,190.0,en cours,2026-12-23,52757.5,173.0,55684.0,85.0,0.672,0.328
+"reglage ATR 30, multiple 4.0, 10 min",reglage,reussi,2026-11-05,53050.0,866.5,perdu,2026-12-11,50100.0,0.0,53361.5,82.0,0.844,0.156
+"reglage ATR 7, multiple 2.0, 15 min",reglage,perdu,2026-10-08,47500.0,0.0,,,,,51580.0,92.0,0.297,0.703
+"reglage ATR 7, multiple 2.5, 15 min",reglage,reussi,2026-11-10,53050.0,973.0,perdu,2026-11-20,48848.0,0.0,52945.5,79.0,0.688,0.312
+"reglage ATR 7, multiple 3.0, 15 min",reglage,reussi,2026-11-05,53050.0,1131.0,perdu,2026-11-20,48369.5,0.0,53018.0,73.0,0.766,0.234
+"reglage ATR 7, multiple 3.5, 15 min",reglage,reussi,2026-11-05,53050.0,914.0,perdu,2026-12-14,50100.0,0.0,54086.5,70.0,0.688,0.312
+"reglage ATR 7, multiple 4.0, 15 min",reglage,reussi,2026-11-09,53050.0,619.0,perdu,2026-12-11,50069.0,0.0,53467.5,70.0,0.75,0.25
+"reglage ATR 10, multiple 2.0, 15 min",reglage,perdu,2026-10-09,47500.0,0.0,,,,,53428.0,93.0,0.375,0.625
+"reglage ATR 10, multiple 2.5, 15 min",reglage,perdu,2026-11-20,49515.0,0.0,,,,,50793.5,80.0,0.453,0.547
+"reglage ATR 10, multiple 3.0, 15 min",reglage,reussi,2026-11-05,53050.0,749.0,perdu,2026-11-20,49754.0,0.0,53729.5,74.0,0.75,0.25
+"reglage ATR 10, multiple 3.5, 15 min",reglage,reussi,2026-11-06,53050.0,914.0,perdu,2026-12-11,49492.0,0.0,53124.0,74.0,0.75,0.25
+"reglage ATR 10, multiple 4.0, 15 min",reglage,reussi,2026-11-09,53050.0,758.0,perdu,2026-12-09,49892.5,0.0,52181.5,71.0,0.672,0.328
+"reglage ATR 14, multiple 2.0, 15 min",reglage,reussi,2026-11-05,53050.0,380.5,perdu,2026-12-11,50100.0,0.0,55164.0,96.0,0.391,0.609
+"reglage ATR 14, multiple 2.5, 15 min",reglage,perdu,2026-11-20,49350.0,0.0,,,,,50628.5,84.0,0.391,0.609
+"reglage ATR 14, multiple 3.0, 15 min",reglage,reussi,2026-11-09,53050.0,589.0,perdu,2026-11-20,48468.0,0.0,52798.0,79.0,0.688,0.312
+"reglage ATR 14, multiple 3.5, 15 min",reglage,reussi,2026-11-09,53050.0,758.0,perdu,2026-12-10,48309.0,0.0,50990.0,78.0,0.688,0.312
+"reglage ATR 14, multiple 4.0, 15 min",reglage,reussi,2026-11-09,53050.0,758.0,perdu,2026-12-10,49892.5,0.0,52161.5,70.0,0.688,0.312
+"reglage ATR 20, multiple 2.0, 15 min",reglage,reussi,2026-11-05,53050.0,402.5,perdu,2026-12-11,50100.0,0.0,53205.0,98.0,0.391,0.609
+"reglage ATR 20, multiple 2.5, 15 min",reglage,reussi,2026-11-17,53050.0,226.5,perdu,2026-11-20,47500.0,0.0,51264.0,84.0,0.625,0.375
+"reglage ATR 20, multiple 3.0, 15 min",reglage,reussi,2026-11-17,53050.0,676.0,perdu,2026-11-20,47500.0,0.0,51205.0,81.0,0.703,0.297
+"reglage ATR 20, multiple 3.5, 15 min",reglage,reussi,2026-11-09,53050.0,593.0,perdu,2026-11-20,47935.5,0.0,50516.0,78.0,0.75,0.25
+"reglage ATR 20, multiple 4.0, 15 min",reglage,reussi,2026-11-10,53050.0,414.0,perdu,2026-12-10,50100.0,0.0,50949.5,73.0,0.594,0.406
+"reglage ATR 30, multiple 2.0, 15 min",reglage,reussi,2026-11-05,53050.0,445.5,perdu,2026-11-20,47886.0,0.0,53229.0,99.0,0.328,0.672
+"reglage ATR 30, multiple 2.5, 15 min",reglage,reussi,2026-11-17,53050.0,168.5,perdu,2026-11-20,47500.0,0.0,51340.0,85.0,0.609,0.391
+"reglage ATR 30, multiple 3.0, 15 min",reglage,reussi,2026-11-17,53050.0,676.0,perdu,2026-11-20,47500.0,0.0,50111.0,84.0,0.609,0.391
+"reglage ATR 30, multiple 3.5, 15 min",reglage,reussi,2026-11-09,53050.0,249.0,perdu,2026-11-20,47500.5,0.0,49274.0,79.0,0.688,0.312
+"reglage ATR 30, multiple 4.0, 15 min",reglage,reussi,2026-11-10,53050.0,414.0,perdu,2026-12-11,50100.0,0.0,52616.5,72.0,0.594,0.406
+sortie stop fixe 100,sortie,perdu,2026-11-02,47638.5,0.0,,,,,54817.506,128.0,0.359,0.641
+sortie stop fixe 150,sortie,reussi,2026-12-14,53050.0,164.916,en cours,2026-12-23,51739.145,1866.083,54795.356,128.0,0.391,0.609
+sortie stop fixe 200,sortie,perdu,2026-10-30,47638.5,0.0,,,,,55053.513,128.0,0.359,0.641
+sortie stop fixe 300,sortie,reussi,2026-11-05,53050.0,1115.789,en cours,2026-12-23,52975.66,566.488,55869.408,128.0,0.422,0.578
+sortie stop fixe 400,sortie,reussi,2026-11-05,53050.0,1068.141,en cours,2026-12-23,52302.852,813.779,56404.572,126.0,0.422,0.578
+sortie stop fixe 600,sortie,reussi,2026-11-05,53050.0,1203.5,en cours,2026-12-23,52197.033,724.669,56439.533,125.0,0.422,0.578
+sortie stop ATR 1,sortie,reussi,2026-12-17,53050.0,435.596,en cours,2026-12-23,51485.655,2074.775,54800.952,128.0,0.422,0.578
+sortie stop ATR 1.5,sortie,reussi,2026-12-18,53050.0,59.643,en cours,2026-12-23,50360.076,1998.257,54256.953,128.0,0.406,0.594
+sortie stop ATR 2,sortie,perdu,2026-10-15,47638.5,0.0,,,,,55472.818,128.0,0.266,0.734
+sortie stop ATR 2.5,sortie,reussi,2026-11-05,53050.0,292.577,en cours,2026-12-23,52740.687,769.59,55670.887,127.0,0.391,0.609
+sortie stop ATR 3,sortie,reussi,2026-11-05,53050.0,1160.562,en cours,2026-12-23,54981.579,660.008,59128.854,125.0,0.422,0.578
+sortie stop ATR 4,sortie,reussi,2026-11-05,53050.0,969.13,perdu,2026-11-20,48205.5,0.0,57934.213,124.0,0.422,0.578
+sortie stop structurel 3,sortie,perdu,2026-10-30,47638.5,0.0,,,,,53560.5,128.0,0.359,0.641
+sortie stop structurel 6,sortie,perdu,2026-10-30,47638.5,0.0,,,,,53769.0,127.0,0.141,0.859
+sortie stop structurel 12,sortie,perdu,2026-10-30,48037.5,0.0,,,,,54257.0,127.0,0.141,0.859
+sortie stop structurel 24,sortie,reussi,2026-11-12,53050.0,153.0,en cours,2026-12-23,51864.5,114.5,54425.5,127.0,0.406,0.594
+sortie stop structurel 78,sortie,reussi,2026-11-12,53050.0,153.0,en cours,2026-12-23,51864.5,114.5,54425.5,127.0,0.406,0.594
+sortie objectif fixe 200,sortie,perdu,2026-11-20,49253.72,0.0,,,,,50845.253,125.0,0.0,1.0
+sortie objectif fixe 300,sortie,en cours,2026-12-23,51858.997,172.461,,,,,51858.997,124.0,0.047,0.594
+sortie objectif fixe 400,sortie,reussi,2026-12-10,53035.212,271.13,en cours,2026-12-23,50998.592,826.0,54033.804,124.0,0.516,0.391
+sortie objectif fixe 600,sortie,reussi,2026-11-16,53050.0,1127.476,en cours,2026-12-23,52455.597,465.445,55202.559,124.0,0.422,0.578
+sortie objectif fixe 800,sortie,reussi,2026-11-05,53050.0,1203.5,perdu,2026-11-20,48521.079,0.0,55117.098,124.0,0.422,0.578
+sortie objectif fixe 1200,sortie,reussi,2026-11-05,53050.0,1203.5,perdu,2026-11-20,49700.868,0.0,57895.604,124.0,0.422,0.578
+sortie objectif en R 1,sortie,perdu,2026-11-20,49705.417,0.0,,,,,52879.895,124.0,0.188,0.812
+sortie objectif en R 1.5,sortie,reussi,2026-11-09,53050.0,1007.983,perdu,2026-11-20,47704.947,0.0,55070.337,124.0,0.406,0.594
+sortie objectif en R 2,sortie,reussi,2026-11-05,53050.0,1346.686,perdu,2026-11-20,49022.516,0.0,57279.449,124.0,0.578,0.422
+sortie objectif en R 3,sortie,reussi,2026-11-05,53050.0,1244.721,perdu,2026-11-20,49076.393,0.0,58569.411,124.0,0.422,0.578
+sortie objectif en R 4,sortie,reussi,2026-11-05,53050.0,1275.628,perdu,2026-11-20,48794.254,0.0,58330.891,124.0,0.422,0.578
+sortie trailing 1.5,sortie,perdu,2026-11-18,48310.304,0.0,,,,,50101.013,128.0,0.0,1.0
+sortie trailing 2,sortie,perdu,2026-11-20,49339.861,0.0,,,,,50564.746,128.0,0.062,0.938
+sortie trailing 3,sortie,perdu,2026-10-15,47898.057,0.0,,,,,48921.153,128.0,0.234,0.766
+sortie trailing 4,sortie,perdu,2026-10-30,48012.268,0.0,,,,,56694.122,124.0,0.078,0.922
+sortie trailing 5,sortie,reussi,2026-11-05,53050.0,1100.125,perdu,2026-11-20,48710.351,0.0,58020.54,124.0,0.422,0.578
+sortie trailing 6,sortie,reussi,2026-11-05,53050.0,1043.35,perdu,2026-11-20,48516.921,0.0,57478.114,124.0,0.406,0.594
+sortie break-even 1,sortie,perdu,2026-10-29,47695.5,0.0,,,,,51476.0,124.0,0.359,0.641
+sortie break-even 1.5,sortie,reussi,2026-11-05,53050.0,651.5,perdu,2026-11-19,47981.5,0.0,54283.0,124.0,0.406,0.594
+sortie break-even 2,sortie,reussi,2026-11-05,53050.0,860.0,perdu,2026-11-19,47981.5,0.0,56481.0,124.0,0.422,0.578
+sortie break-even 3,sortie,reussi,2026-11-05,53050.0,1194.0,perdu,2026-11-20,48205.5,0.0,56807.0,124.0,0.422,0.578
+sortie break-even 4,sortie,reussi,2026-11-05,53050.0,1203.5,perdu,2026-11-20,48205.5,0.0,58333.0,124.0,0.422,0.578
+sortie break-even 5,sortie,reussi,2026-11-05,53050.0,1203.5,perdu,2026-11-20,48205.5,0.0,58266.5,124.0,0.422,0.578
+filtre volatilite basse exclue 0.2,filtre,reussi,2026-11-05,53050.0,1285.0,perdu,2026-11-20,48205.5,0.0,58628.5,99.0,0.797,0.203
+filtre volatilite basse exclue 0.3,filtre,reussi,2026-11-05,53050.0,1285.0,perdu,2026-11-20,48205.5,0.0,57944.0,92.0,0.797,0.203
+filtre volatilite basse exclue 0.4,filtre,reussi,2026-11-05,53050.0,1496.5,perdu,2026-11-20,48205.5,0.0,57793.0,76.0,0.797,0.203
+filtre volatilite basse exclue 0.5,filtre,reussi,2026-11-05,53050.0,2147.5,perdu,2026-11-20,48205.5,0.0,57470.0,70.0,0.922,0.078
+filtre volatilite basse exclue 0.6,filtre,reussi,2026-11-13,53050.0,1238.0,perdu,2026-11-20,47509.0,0.0,56208.0,63.0,0.969,0.031
+filtre volatilite haute exclue 0.9,filtre,reussi,2026-11-05,53050.0,1203.5,en cours,2026-12-23,49340.0,358.0,53582.5,86.0,0.422,0.578
+filtre volatilite haute exclue 0.8,filtre,reussi,2026-11-05,53050.0,1203.5,en cours,2026-12-23,50481.5,1697.0,54724.0,65.0,0.422,0.578
+filtre volatilite haute exclue 0.7,filtre,reussi,2026-11-05,53050.0,1203.5,en cours,2026-12-23,50000.0,2500.0,54242.5,62.0,0.422,0.578
+filtre volatilite haute exclue 0.6,filtre,en cours,2026-12-23,52081.5,1203.5,,,,,52081.5,61.0,0.141,0.578
+filtre ATR relatif 0.7,filtre,reussi,2026-11-05,53050.0,1115.0,perdu,2026-11-19,47981.5,0.0,57033.0,98.0,0.406,0.594
+filtre ATR relatif 0.85,filtre,reussi,2026-11-05,53050.0,469.0,perdu,2026-11-19,47981.5,0.0,55737.5,83.0,0.406,0.594
+filtre ATR relatif 1,filtre,reussi,2026-11-05,53050.0,1122.5,perdu,2026-11-19,47981.5,0.0,55375.5,65.0,0.422,0.578
+filtre ATR relatif 1.15,filtre,reussi,2026-11-11,53050.0,841.0,en cours,2026-12-23,52217.5,392.5,55239.0,46.0,0.422,0.578
+filtre ATR relatif 1.3,filtre,reussi,2026-11-05,53050.0,1243.5,en cours,2026-12-23,51775.5,235.0,54683.0,29.0,0.656,0.344
+filtre ADX 15,filtre,reussi,2026-11-05,53050.0,785.0,perdu,2026-11-20,48205.5,0.0,57922.0,113.0,0.422,0.578
+filtre ADX 20,filtre,reussi,2026-11-05,53050.0,947.5,en cours,2026-12-23,54258.5,545.0,57818.5,81.0,0.422,0.578
+filtre ADX 25,filtre,reussi,2026-11-25,53050.0,678.5,en cours,2026-12-23,48620.0,42.5,51910.0,53.0,0.781,0.0
+filtre ADX 30,filtre,perdu,2026-12-15,47637.0,0.0,,,,,48606.5,30.0,0.0,1.0
+filtre ADX 35,filtre,en cours,2026-12-23,50369.5,854.5,,,,,50369.5,16.0,0.0,0.0
+filtre VWAP 0,filtre,reussi,2026-11-05,53050.0,1306.5,en cours,2026-12-23,52735.5,181.0,56860.0,96.0,0.734,0.266
+filtre VWAP 0.5,filtre,reussi,2026-11-05,53050.0,1521.5,perdu,2026-12-03,48871.0,0.0,55107.0,70.0,0.734,0.266
+filtre VWAP 1,filtre,reussi,2026-11-05,53050.0,1662.0,en cours,2026-12-23,51600.5,978.0,54614.0,49.0,0.719,0.281
+filtre VWAP 1.5,filtre,reussi,2026-12-14,53050.0,1399.5,en cours,2026-12-23,49472.0,1943.5,52728.5,33.0,0.391,0.406
+filtre VWAP 2,filtre,en cours,2026-12-23,50982.0,1034.0,,,,,50982.0,17.0,0.0,0.0
+filtre EMA 20,filtre,reussi,2026-11-05,53050.0,1285.0,en cours,2026-12-23,54530.5,317.0,59090.0,115.0,0.422,0.578
+filtre EMA 50,filtre,reussi,2026-11-05,53050.0,1216.0,en cours,2026-12-23,54837.5,388.5,58172.0,98.0,0.75,0.25
+filtre EMA 100,filtre,reussi,2026-11-04,53050.0,1063.0,en cours,2026-12-23,55375.0,626.0,58067.0,89.0,0.734,0.266
+filtre EMA 200,filtre,reussi,2026-11-05,53050.0,1454.0,en cours,2026-12-23,55793.0,252.5,60248.5,83.0,0.734,0.266
+filtre EMA 400,filtre,reussi,2026-11-05,53050.0,1322.5,en cours,2026-12-23,53579.0,93.5,57234.5,68.0,0.75,0.25
+filtre volume 0.8,filtre,reussi,2026-11-05,53050.0,1203.5,perdu,2026-11-20,48205.5,0.0,58473.0,109.0,0.422,0.578
+filtre volume 1,filtre,reussi,2026-11-05,53050.0,712.5,en cours,2026-12-23,52776.0,829.0,56931.5,80.0,0.406,0.594
+filtre volume 1.2,filtre,perdu,2026-10-21,47500.0,0.0,,,,,51646.5,52.0,0.359,0.641
+filtre volume 1.5,filtre,en cours,2026-12-23,50195.0,1109.5,,,,,50195.0,23.0,0.0,0.0
+filtre volume 2,filtre,en cours,2026-12-23,50243.5,1375.0,,,,,50243.5,11.0,0.0,0.0
+regime apprise,regime,reussi,2026-11-04,53050.0,978.5,perdu,2026-11-30,50100.0,0.0,54913.0,74.0,0.422,0.578
+regime theorique,regime,perdu,2026-10-29,47638.5,0.0,,,,,53275.0,75.0,0.156,0.844
+regime combinee,regime,reussi,2026-11-05,53050.0,1365.5,perdu,2026-11-20,48046.5,0.0,57422.0,91.0,0.75,0.25
+entree B,entree,reussi,2026-11-20,53050.0,1299.0,en cours,2026-12-23,51652.5,1583.5,54940.0,53.0,0.953,0.047
+entree C,entree,reussi,2026-11-05,53050.0,1666.0,en cours,2026-12-23,52312.5,903.5,55782.0,35.0,1.0,0.0
+entree C inverse,entree,perdu,2026-11-19,48273.0,0.0,,,,,52211.0,91.0,0.031,0.969
+entree D,entree,reussi,2026-11-05,53050.0,1234.5,perdu,2026-11-20,47981.5,0.0,56037.0,53.0,1.0,0.0
+entree F,entree,reussi,2026-11-05,53050.0,1250.0,en cours,2026-12-23,52670.0,181.0,57133.0,61.0,0.906,0.094
+entree G1,entree,reussi,2026-11-05,53050.0,1028.262,perdu,2026-12-14,50100.0,0.0,56284.987,86.0,0.734,0.266
+entree G2,entree,en cours,2026-12-23,51642.0,219.0,,,,,51642.0,63.0,0.266,0.594
+entree G3,entree,reussi,2026-11-12,53050.0,1661.069,en cours,2026-12-23,50720.625,521.312,53699.036,88.0,0.734,0.266
+sortie B stop ATR dynamique 2,sortie axe 4,perdu,2026-10-15,47638.5,0.0,,,,,55533.515,128.0,0.359,0.641
+sortie B stop ATR dynamique 2 sur C inverse,complement,perdu,2026-10-29,47500.0,0.0,,,,,50255.667,93.0,0.016,0.719
+sortie B stop ATR dynamique 3,sortie axe 4,reussi,2026-11-05,53050.0,1061.314,en cours,2026-12-23,54709.706,618.315,58683.925,125.0,0.406,0.594
+sortie B stop ATR dynamique 3 sur C inverse,complement,perdu,2026-11-18,47978.092,0.0,,,,,52603.194,92.0,0.0,1.0
+sortie B stop ATR dynamique 4,sortie axe 4,reussi,2026-11-05,53050.0,764.776,perdu,2026-11-20,48196.5,0.0,56357.826,124.0,0.406,0.594
+sortie B stop ATR dynamique 4 sur C inverse,complement,perdu,2026-10-30,47500.0,0.0,,,,,50279.326,91.0,0.0,1.0
+sortie B stop ATR dynamique 6,sortie axe 4,reussi,2026-11-05,53050.0,1203.5,perdu,2026-11-20,48205.5,0.0,58279.5,124.0,0.422,0.578
+sortie B stop ATR dynamique 6 sur C inverse,complement,perdu,2026-11-19,48263.0,0.0,,,,,52201.0,91.0,0.031,0.969
+sortie C1 trailing ATR 3,sortie axe 4,perdu,2026-10-30,47871.887,0.0,,,,,50052.929,128.0,0.266,0.734
+sortie C1 trailing ATR 3 sur C inverse,complement,perdu,2026-10-30,47500.0,0.0,,,,,46030.091,93.0,0.0,1.0
+sortie C1 trailing ATR 4,sortie axe 4,reussi,2026-11-05,53050.0,557.642,perdu,2026-11-20,48464.791,0.0,55235.966,125.0,0.406,0.594
+sortie C1 trailing ATR 4 sur C inverse,complement,perdu,2026-11-19,48037.802,0.0,,,,,51023.257,92.0,0.031,0.969
+sortie C1 trailing ATR 6,sortie axe 4,reussi,2026-11-05,53050.0,1275.178,perdu,2026-11-20,48120.42,0.0,58284.033,124.0,0.422,0.578
+sortie C1 trailing ATR 6 sur C inverse,complement,perdu,2026-11-18,48541.744,0.0,,,,,52160.235,91.0,0.031,0.969
+sortie C1 trailing ATR 8,sortie axe 4,reussi,2026-11-05,53050.0,1203.5,perdu,2026-11-20,48205.5,0.0,58331.409,124.0,0.422,0.578
+sortie C1 trailing ATR 8 sur C inverse,complement,perdu,2026-11-19,48300.28,0.0,,,,,52252.909,91.0,0.031,0.969
+sortie C2 trailing progressif 0.3,sortie axe 4,reussi,2026-11-05,53050.0,966.65,perdu,2026-11-20,48246.0,0.0,54322.9,124.0,0.406,0.594
+sortie C2 trailing progressif 0.3 sur C inverse,complement,perdu,2026-11-19,47500.0,0.0,,,,,49792.9,91.0,0.0,1.0
+sortie C2 trailing progressif 0.5,sortie axe 4,reussi,2026-11-05,53050.0,1087.25,perdu,2026-11-20,48755.0,0.0,53653.5,124.0,0.422,0.578
+sortie C2 trailing progressif 0.5 sur C inverse,complement,perdu,2026-11-18,47500.0,0.0,,,,,48891.5,91.0,0.0,1.0
+sortie C2 trailing progressif 0.7,sortie axe 4,reussi,2026-11-05,53050.0,1210.4,perdu,2026-11-20,48358.0,0.0,55995.55,124.0,0.422,0.578
+sortie C2 trailing progressif 0.7 sur C inverse,complement,perdu,2026-10-29,47500.0,0.0,,,,,50272.15,91.0,0.0,1.0
+sortie D break-even conditionnel 1,sortie axe 4,reussi,2026-11-05,53050.0,1233.0,perdu,2026-11-20,48205.5,0.0,58598.0,124.0,0.422,0.578
+sortie D break-even conditionnel 1 sur C inverse,complement,perdu,2026-11-19,48569.0,0.0,,,,,52698.5,91.0,0.031,0.969
+sortie D break-even conditionnel 2,sortie axe 4,reussi,2026-11-05,53050.0,1285.0,perdu,2026-11-20,48205.5,0.0,58712.5,124.0,0.422,0.578
+sortie D break-even conditionnel 2 sur C inverse,complement,perdu,2026-11-19,48569.0,0.0,,,,,52704.5,91.0,0.031,0.969
+sortie D break-even conditionnel 3,sortie axe 4,reussi,2026-11-05,53050.0,1281.0,perdu,2026-11-20,48205.5,0.0,58669.5,124.0,0.422,0.578
+sortie D break-even conditionnel 3 sur C inverse,complement,perdu,2026-11-19,48390.5,0.0,,,,,52534.0,91.0,0.031,0.969
+sortie D break-even conditionnel 4,sortie axe 4,reussi,2026-11-05,53050.0,1203.5,perdu,2026-11-20,48205.5,0.0,58289.5,124.0,0.422,0.578
+sortie D break-even conditionnel 4 sur C inverse,complement,perdu,2026-11-19,48273.0,0.0,,,,,52211.0,91.0,0.031,0.969
+sortie E objectif adaptatif 0.5,sortie axe 4,reussi,2026-12-10,53050.0,420.824,en cours,2026-12-23,51054.039,826.0,54086.444,124.0,0.406,0.578
+sortie E objectif adaptatif 0.5 sur C inverse,complement,perdu,2026-11-19,47500.0,0.0,,,,,51096.015,91.0,0.0,1.0
+sortie E objectif adaptatif 0.75,sortie axe 4,reussi,2026-11-16,53050.0,1195.5,perdu,2026-11-20,48005.757,0.0,54768.302,124.0,0.391,0.609
+sortie E objectif adaptatif 0.75 sur C inverse,complement,perdu,2026-11-19,47705.248,0.0,,,,,50095.195,91.0,0.0,1.0
+sortie E objectif adaptatif 1,sortie axe 4,reussi,2026-11-05,53020.839,1203.5,perdu,2026-11-20,49203.426,0.0,57219.098,124.0,0.609,0.391
+sortie E objectif adaptatif 1 sur C inverse,complement,perdu,2026-11-19,47965.909,0.0,,,,,51057.243,91.0,0.0,1.0
+sortie E objectif adaptatif 1.25,sortie axe 4,reussi,2026-11-04,53050.0,1203.5,perdu,2026-11-20,49264.221,0.0,57420.889,124.0,0.422,0.578
+sortie E objectif adaptatif 1.25 sur C inverse,complement,perdu,2026-11-19,48861.261,0.0,,,,,52104.978,91.0,0.062,0.938
+sortie G1 stagnation 12,sortie axe 4,reussi,2026-11-05,53050.0,1277.5,perdu,2026-11-20,49196.5,0.0,57750.0,124.0,0.734,0.266
+sortie G1 stagnation 12 sur C inverse,complement,perdu,2026-11-19,48780.5,0.0,,,,,52280.5,91.0,0.031,0.969
+sortie G1 stagnation 24,sortie axe 4,reussi,2026-11-04,53050.0,1263.5,en cours,2026-12-23,56323.0,574.5,59046.5,124.0,0.734,0.266
+sortie G1 stagnation 24 sur C inverse,complement,perdu,2026-11-19,48781.5,0.0,,,,,52858.0,91.0,0.031,0.969
+sortie G1 stagnation 36,sortie axe 4,reussi,2026-11-04,53050.0,1303.0,perdu,2026-11-20,50100.0,0.0,57977.0,124.0,0.422,0.578
+sortie G1 stagnation 36 sur C inverse,complement,perdu,2026-11-18,48535.0,0.0,,,,,51970.5,91.0,0.031,0.969
+sortie G2 perte de force 0.3,sortie axe 4,reussi,2026-11-04,53050.0,1190.5,perdu,2026-11-20,50001.0,0.0,56496.5,126.0,0.766,0.234
+sortie G2 perte de force 0.3 sur C inverse,complement,perdu,2026-11-19,48804.5,0.0,,,,,51534.0,92.0,0.031,0.969
+sortie G2 perte de force 0.5,sortie axe 4,reussi,2026-11-05,53050.0,1143.0,perdu,2026-11-20,48372.0,0.0,56436.5,124.0,0.406,0.594
+sortie G2 perte de force 0.5 sur C inverse,complement,perdu,2026-11-18,48131.0,0.0,,,,,50846.0,91.0,0.031,0.969
+sortie G2 perte de force 0.7,sortie axe 4,reussi,2026-11-05,53050.0,1250.0,perdu,2026-11-20,48120.5,0.0,58306.5,124.0,0.422,0.578
+sortie G2 perte de force 0.7 sur C inverse,complement,perdu,2026-11-18,48422.5,0.0,,,,,52181.5,91.0,0.031,0.969
+sortie H1 regime de tendance 0.5,sortie axe 4,reussi,2026-11-04,53050.0,1115.5,en cours,2026-12-23,55357.0,210.5,57741.0,124.0,0.656,0.344
+sortie H1 regime de tendance 0.5 sur C inverse,complement,perdu,2026-11-19,48093.0,0.0,,,,,51180.0,91.0,0.031,0.969
+sortie H1 regime de tendance 0.67,sortie axe 4,reussi,2026-11-05,53050.0,1025.0,perdu,2026-11-20,48205.5,0.0,57437.5,124.0,0.406,0.594
+sortie H1 regime de tendance 0.67 sur C inverse,complement,perdu,2026-11-19,48429.0,0.0,,,,,51431.5,91.0,0.031,0.969
+sortie H1 regime de tendance 0.8,sortie axe 4,reussi,2026-11-05,53050.0,1045.5,perdu,2026-11-20,48426.5,0.0,58586.0,124.0,0.406,0.594
+sortie H1 regime de tendance 0.8 sur C inverse,complement,perdu,2026-11-19,48188.0,0.0,,,,,52507.5,91.0,0.031,0.969
+sortie H2 regime de structure 2,sortie axe 4,reussi,2026-11-05,53050.0,1004.5,en cours,2026-12-23,54291.5,488.5,56827.5,125.0,0.766,0.234
+sortie H2 regime de structure 2 sur C inverse,complement,perdu,2026-11-19,47872.5,0.0,,,,,52147.0,91.0,0.0,1.0
+sortie H2 regime de structure 3,sortie axe 4,reussi,2026-11-05,53050.0,782.5,perdu,2026-11-23,49354.5,0.0,55923.5,128.0,0.422,0.578
+sortie H2 regime de structure 3 sur C inverse,complement,perdu,2026-11-19,49309.0,0.0,,,,,51751.0,93.0,0.219,0.781
+sortie H2 regime de structure 4,sortie axe 4,reussi,2026-11-04,53050.0,1172.5,en cours,2026-12-23,55816.0,589.5,58341.0,127.0,0.922,0.078
+sortie H2 regime de structure 4 sur C inverse,complement,perdu,2026-11-19,48952.0,0.0,,,,,52603.0,93.0,0.094,0.906
+protection P1 pause apres 4 pertes,protection,reussi,2026-11-05,53050.0,1285.0,en cours,2026-12-23,54966.5,816.0,59305.0,117.0,0.734,0.266
+protection P2 sous la moyenne du gain,protection,reussi,2026-11-05,53050.0,1285.0,perdu,2026-11-20,48205.5,0.0,57944.0,92.0,0.797,0.203
+protection P3 risque de 300 $ au plus,protection,en cours,2026-12-23,50916.0,848.0,,,,,50916.0,56.0,0.0,0.422
+protection L2 quart de la marge par jour,complement,reussi,2026-11-09,53050.0,,arrete,2026-11-24,48686.16,,,,0.391,0.0
+protection P4 moitie du gain du jour,protection,reussi,2026-11-02,53050.0,,en cours,2026-12-23,52095.5,,,,0.734,0.266
+protection P5 moitie du gain acquis,protection,reussi,2026-11-05,53050.0,,perdu,2026-11-20,48205.5,,,,0.422,0.578

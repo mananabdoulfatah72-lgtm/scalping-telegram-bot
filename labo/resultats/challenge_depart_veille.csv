@@ -1,0 +1,8 @@
+strategie,seances,seances_avec_trade,issue_au_soir,date,solde,sans_regles
+Cassure ratee (S2b),61,28,en cours,2026-12-23,50172.2,50172.2
+Achat 13 h 30 en haut du range (radar),61,9,en cours,2026-12-23,50677.0,50677.0
+Achat 13 h au-dessus de la veille (radar),61,5,en cours,2026-12-23,50350.5,50350.5
+Cassure des 5 premieres minutes (H1),61,59,reussi,2026-11-09,53052.5,51482.0
+Cassure de la veille (H5),61,50,perdu,2026-12-14,49791.5,51209.5
+Supertrend 10-3 (H12),61,60,reussi,2026-11-05,54245.4,58908.0
+Pivots R1/S1 (F3),61,26,reussi,2026-12-10,53116.5,51991.0
