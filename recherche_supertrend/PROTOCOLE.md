@@ -118,3 +118,49 @@ moins. La famille « volatilité basse exclue » part donc avec un avantage de c
 
 Pour information : le même test que l'étape 1 contre la base (blocs de 20 séances).
 Un finaliste au plus par famille, choix et contrôle final comme à l'étape 2. Marche en avant de 2015 à 2022 pour information.
+
+## Étape 5 : le challenge 50K, en probabilités (écrit et enregistré le 26 décembre 2026, avant son calcul)
+
+L'étape 4 est annulée : rien n'a été validé aux étapes 1 à 3. La stratégie est l'originale, signaux et réglages inchangés, 1 MNQ.
+« Résultats journaliers réels » veut dire ici : résultats du rejeu sur de vrais prix. Aucun ordre n'a été exécuté.
+
+**Compte.** 50 000 $, objectif +3 000 $ (le robot ferme tout à +3 050 $, gains en cours compris : son réglage « Objectif »), perte permise
+2 500 $. Quatre règles de plancher, simulées séparément :
+
+| Règle | Le plancher | Quand le compte est perdu |
+|---|---|---|
+| Intraday fixe | reste à 47 500 $ | dès que la valeur du compte le touche, gains et pertes en cours compris |
+| EOD | plus haut solde du soir − 2 500 $, bloqué à 50 100 $ | dès que la valeur du compte le touche en séance |
+| EOD vérifié le soir | comme EOD | seulement si le solde du soir est sous le plancher |
+| Trailing en temps réel | plus haute valeur du compte à la minute, gains en cours compris, − 2 500 $, bloqué à 50 100 $ | dès que la valeur du compte le touche |
+
+Dans une minute, le mieux est compté avant le pire. Montants au prix actuel du Nasdaq, 3 $ de frais et glissement par aller-retour, 1 point de
+plus quand une limite coupe un trade. Test sévère : 7 $ et 3 points. Fermeture à 15 h 55, aucune position la nuit.
+
+**Scénarios** (signaux identiques, 1 MNQ)
+
+| | Règle | Variantes de sensibilité, montrées sans choisir |
+|---|---|---|
+| A. Originale | aucune limite | |
+| B. Risque restreint | perte du jour limitée à 25 % de la marge restante avant le plancher ; arrêt définitif si cette limite passe sous 150 $ | 15 %, 40 % |
+| C. Limite et arrêt | perte du jour limitée à 400 $ ; arrêt jusqu'au lendemain après 2 trades perdants de suite dans la journée | 300 $, 500 $ ; 3 pertes |
+
+**Histoire.** Un départ à chaque séance, dans l'ordre réel, jusqu'à la réussite, la perte, l'arrêt ou 504 séances. Départs qui ont 504 séances
+devant eux. Aussi : fin à 30 jours et à 126 séances. Les départs se chevauchent : résultats donnés aussi par année.
+
+**Monte Carlo.** Journées entières tirées avec remise, avec leur chemin à la minute, par blocs de 5 séances (contrôles : 1 et 20). 10 000 comptes par
+cas. Réservoirs : 2011-2026, 2019-2026 (depuis mai 2019, le MNQ existe), 2023-2026. Les 61 dernières séances seules sont montrées pour
+mesurer l'erreur qu'on ferait en s'y fiant. Incertitude sur l'histoire elle-même : 100 réservoirs refaits par blocs de 60 séances, 1 000
+comptes chacun, intervalle de 90 %.
+
+**Repère sans avantage.** Mêmes trades, sens de chacun tiré à pile ou face (20 réservoirs).
+
+**Consistency 50 %.** Meilleure journée au plus égale à la moitié du gain total. Pour valider, il faut +3 000 $ et cette condition ; sinon on
+continue. Pour retirer, compte financé neuf de 50 000 $ avec le même plancher : premier retrait un soir avec au moins 10 séances et
+53 600 $ (1 000 $ de retrait, 2 500 $ de marge au-dessus du plancher bloqué), avec ou sans la condition. 504 séances au plus. Ces règles
+de retrait sont génériques : chaque firme a les siennes.
+
+**Risque de ruine.** Part des comptes qui touchent le plancher en 126 et 252 séances, sans objectif.
+
+**Réponse à « peut-elle réussir avec 1 MNQ sans dépasser les limites ? »** Oui seulement si un scénario atteint, avec EOD et trailing, sur les
+réservoirs 2011-2026 et 2023-2026 : au moins 60 % de réussite, au plus 30 % de comptes perdus, et 10 points de mieux que pile ou face.
