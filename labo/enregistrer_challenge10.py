@@ -1,0 +1,6 @@
+"""Suite de CH-DEPART-28-SEPT : les robots de l'usine (comparaison du 20 novembre 2026) et les strategies de la machine de veille. Inscrite avant le calcul."""
+import registre as G
+G.hypothese("CH-DEPART-USINE", "Lecture sans verdict, meme compte et memes departs que CH-DEPART-28-SEPT, pour les 23 robots de usine/comparaison_mois.py (Supertrend et ses 3 variantes, zone, cassure d'ouverture, elan de la premiere demi-heure, cassure de la veille, ecart d'ouverture, fin de seance, 7 indicateurs TradingView), avec le centre de plateau de l'usine pour la zone, la zone a bande large et le Supertrend : 26 lignes. Limite du jour de l'usine : 400 $ ou 1 000 $ selon la strategie. "
+            "A part, si leurs donnees suffisent : les strategies de flux/veille.py, en gain du soir seulement.",
+            "Que la liste demandee par l'utilisateur soit complete.", "sans objet", ["positions a la minute du code de l'usine, sans changement"], "solde et issue au 23 decembre 2026", "du 28 septembre au 23 decembre 2026", ["NQ"],
+            "Aucun verdict et aucun choix. Ordres executes a l'ouverture de la minute suivante, dollars du jour, 3 $ par aller-retour. Le Supertrend et la zone de l'usine doivent d'abord redonner ceux du laboratoire.", 26, famille="CH", parent="CH-DEPART-28-SEPT")
