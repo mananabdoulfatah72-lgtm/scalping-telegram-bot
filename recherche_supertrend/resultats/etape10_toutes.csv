@@ -1,0 +1,211 @@
+reference,sens,famille,valeur,rapport,rapport_ref,p_seul,p_corrige,c1
+A,ensemble,B stop ATR dynamique,2.0,0.308,0.7559,0.996,1.0,False
+A,ensemble,B stop ATR dynamique,3.0,0.5438,0.7559,0.988,1.0,False
+A,ensemble,B stop ATR dynamique,4.0,0.6894,0.7559,0.9295,1.0,False
+A,ensemble,B stop ATR dynamique,6.0,0.7352,0.7559,0.9115,1.0,False
+A,ensemble,C1 trailing ATR,3.0,0.0474,0.7559,1.0,1.0,False
+A,ensemble,C1 trailing ATR,4.0,0.6871,0.7559,0.7226,1.0,False
+A,ensemble,C1 trailing ATR,6.0,0.7821,0.7559,0.1989,0.999,False
+A,ensemble,C1 trailing ATR,8.0,0.7509,0.7559,0.6232,1.0,False
+A,ensemble,C2 trailing progressif,0.3,0.5906,0.7559,0.8741,1.0,False
+A,ensemble,C2 trailing progressif,0.5,0.747,0.7559,0.5417,1.0,False
+A,ensemble,C2 trailing progressif,0.7,0.7831,0.7559,0.3798,1.0,False
+A,ensemble,D break-even conditionnel,1.0,0.6855,0.7559,0.9255,1.0,False
+A,ensemble,D break-even conditionnel,2.0,0.7577,0.7559,0.4953,1.0,False
+A,ensemble,D break-even conditionnel,3.0,0.7646,0.7559,0.3838,1.0,False
+A,ensemble,D break-even conditionnel,4.0,0.7674,0.7559,0.2264,0.9995,False
+A,ensemble,E objectif adaptatif,0.5,0.4265,0.7559,0.9745,1.0,False
+A,ensemble,E objectif adaptatif,0.75,0.6646,0.7559,0.6972,1.0,False
+A,ensemble,E objectif adaptatif,1.0,0.8541,0.7559,0.1599,0.999,False
+A,ensemble,E objectif adaptatif,1.25,0.8566,0.7559,0.1254,0.9955,False
+A,ensemble,F sortie partielle,0.5,0.6264,0.7559,0.9485,1.0,False
+A,ensemble,F sortie partielle,0.75,0.7269,0.7559,0.6057,1.0,False
+A,ensemble,F sortie partielle,1.0,0.8127,0.7559,0.1224,0.996,False
+A,ensemble,F sortie partielle,1.25,0.8115,0.7559,0.1074,0.9905,False
+A,ensemble,G1 stagnation,12.0,0.1513,0.7559,1.0,1.0,False
+A,ensemble,G1 stagnation,24.0,0.5029,0.7559,0.9975,1.0,False
+A,ensemble,G1 stagnation,36.0,0.5851,0.7559,0.9985,1.0,False
+A,ensemble,G2 perte de force,0.3,0.4279,0.7559,0.9835,1.0,False
+A,ensemble,G2 perte de force,0.5,0.6478,0.7559,0.8921,1.0,False
+A,ensemble,G2 perte de force,0.7,0.7499,0.7559,0.5832,1.0,False
+A,ensemble,H1 regime de tendance,0.5,0.5354,0.7559,0.982,1.0,False
+A,ensemble,H1 regime de tendance,0.67,0.6525,0.7559,0.9055,1.0,False
+A,ensemble,H1 regime de tendance,0.8,0.792,0.7559,0.1594,0.996,False
+A,ensemble,H2 regime de structure,2.0,0.097,0.7559,1.0,1.0,False
+A,ensemble,H2 regime de structure,3.0,0.221,0.7559,1.0,1.0,False
+A,ensemble,H2 regime de structure,4.0,0.3154,0.7559,1.0,1.0,False
+A,achats,B stop ATR dynamique,2.0,0.3143,0.7928,0.999,1.0,False
+A,achats,B stop ATR dynamique,3.0,0.5528,0.7928,0.982,1.0,False
+A,achats,B stop ATR dynamique,4.0,0.7037,0.7928,0.951,1.0,False
+A,achats,B stop ATR dynamique,6.0,0.7618,0.7928,0.9285,1.0,False
+A,achats,C1 trailing ATR,3.0,0.2693,0.7928,0.9965,1.0,False
+A,achats,C1 trailing ATR,4.0,0.6771,0.7928,0.8476,1.0,False
+A,achats,C1 trailing ATR,6.0,0.8053,0.7928,0.3378,1.0,False
+A,achats,C1 trailing ATR,8.0,0.8006,0.7928,0.2959,0.9995,False
+A,achats,C2 trailing progressif,0.3,0.7243,0.7928,0.7066,1.0,False
+A,achats,C2 trailing progressif,0.5,0.9395,0.7928,0.064,0.949,False
+A,achats,C2 trailing progressif,0.7,0.9011,0.7928,0.068,0.9645,False
+A,achats,D break-even conditionnel,1.0,0.7349,0.7928,0.914,1.0,False
+A,achats,D break-even conditionnel,2.0,0.783,0.7928,0.6337,1.0,False
+A,achats,D break-even conditionnel,3.0,0.807,0.7928,0.2684,0.9995,False
+A,achats,D break-even conditionnel,4.0,0.8182,0.7928,0.048,0.7736,False
+A,achats,E objectif adaptatif,0.5,0.4154,0.7928,0.9995,1.0,False
+A,achats,E objectif adaptatif,0.75,0.635,0.7928,0.958,1.0,False
+A,achats,E objectif adaptatif,1.0,0.7394,0.7928,0.7616,1.0,False
+A,achats,E objectif adaptatif,1.25,0.7947,0.7928,0.4228,1.0,False
+A,achats,F sortie partielle,0.5,0.6307,0.7928,0.999,1.0,False
+A,achats,F sortie partielle,0.75,0.7242,0.7928,0.9345,1.0,False
+A,achats,F sortie partielle,1.0,0.7708,0.7928,0.7026,1.0,False
+A,achats,F sortie partielle,1.25,0.7963,0.7928,0.3813,1.0,False
+A,achats,G1 stagnation,12.0,0.3775,0.7928,0.996,1.0,False
+A,achats,G1 stagnation,24.0,0.5892,0.7928,0.988,1.0,False
+A,achats,G1 stagnation,36.0,0.5916,0.7928,0.997,1.0,False
+A,achats,G2 perte de force,0.3,0.5957,0.7928,0.933,1.0,False
+A,achats,G2 perte de force,0.5,0.7576,0.7928,0.6607,1.0,False
+A,achats,G2 perte de force,0.7,0.7627,0.7928,0.8981,1.0,False
+A,achats,H1 regime de tendance,0.5,0.6505,0.7928,0.9035,1.0,False
+A,achats,H1 regime de tendance,0.67,0.6944,0.7928,0.8606,1.0,False
+A,achats,H1 regime de tendance,0.8,0.8264,0.7928,0.1759,0.998,False
+A,achats,H2 regime de structure,2.0,0.2881,0.7928,0.9985,1.0,False
+A,achats,H2 regime de structure,3.0,0.2796,0.7928,0.999,1.0,False
+A,achats,H2 regime de structure,4.0,0.3313,0.7928,1.0,1.0,False
+A,ventes,B stop ATR dynamique,2.0,0.134,0.3017,0.8911,1.0,False
+A,ventes,B stop ATR dynamique,3.0,0.2349,0.3017,0.8421,1.0,False
+A,ventes,B stop ATR dynamique,4.0,0.2948,0.3017,0.6152,1.0,False
+A,ventes,B stop ATR dynamique,6.0,0.3022,0.3017,0.5002,1.0,False
+A,ventes,C1 trailing ATR,3.0,-0.1995,0.3017,0.994,1.0,False
+A,ventes,C1 trailing ATR,4.0,0.3098,0.3017,0.4678,1.0,False
+A,ventes,C1 trailing ATR,6.0,0.3245,0.3017,0.2064,0.9995,False
+A,ventes,C1 trailing ATR,8.0,0.2866,0.3017,0.7986,1.0,False
+A,ventes,C2 trailing progressif,0.3,0.1034,0.3017,0.914,1.0,False
+A,ventes,C2 trailing progressif,0.5,0.1068,0.3017,0.9455,1.0,False
+A,ventes,C2 trailing progressif,0.7,0.2224,0.3017,0.7976,1.0,False
+A,ventes,D break-even conditionnel,1.0,0.2578,0.3017,0.7981,1.0,False
+A,ventes,D break-even conditionnel,2.0,0.3143,0.3017,0.3678,1.0,False
+A,ventes,D break-even conditionnel,3.0,0.3,0.3017,0.5382,1.0,False
+A,ventes,D break-even conditionnel,4.0,0.2925,0.3017,0.7276,1.0,False
+A,ventes,E objectif adaptatif,0.5,0.191,0.3017,0.7096,1.0,False
+A,ventes,E objectif adaptatif,0.75,0.3099,0.3017,0.4648,1.0,False
+A,ventes,E objectif adaptatif,1.0,0.467,0.3017,0.049,0.9255,False
+A,ventes,E objectif adaptatif,1.25,0.4253,0.3017,0.083,0.976,False
+A,ventes,F sortie partielle,0.5,0.2637,0.3017,0.6557,1.0,False
+A,ventes,F sortie partielle,0.75,0.3136,0.3017,0.4228,1.0,False
+A,ventes,F sortie partielle,1.0,0.389,0.3017,0.043,0.8931,False
+A,ventes,F sortie partielle,1.25,0.3674,0.3017,0.078,0.964,False
+A,ventes,G1 stagnation,12.0,-0.1456,0.3017,0.9885,1.0,False
+A,ventes,G1 stagnation,24.0,0.1425,0.3017,0.965,1.0,False
+A,ventes,G1 stagnation,36.0,0.2579,0.3017,0.8506,1.0,False
+A,ventes,G2 perte de force,0.3,0.0269,0.3017,0.968,1.0,False
+A,ventes,G2 perte de force,0.5,0.1785,0.3017,0.9305,1.0,False
+A,ventes,G2 perte de force,0.7,0.3189,0.3017,0.2679,0.9995,False
+A,ventes,H1 regime de tendance,0.5,0.1342,0.3017,0.97,1.0,False
+A,ventes,H1 regime de tendance,0.67,0.2567,0.3017,0.7756,1.0,False
+A,ventes,H1 regime de tendance,0.8,0.3223,0.3017,0.2459,0.9995,False
+A,ventes,H2 regime de structure,2.0,-0.144,0.3017,0.9895,1.0,False
+A,ventes,H2 regime de structure,3.0,0.0412,0.3017,0.962,1.0,False
+A,ventes,H2 regime de structure,4.0,0.1279,0.3017,0.926,1.0,False
+C inverse,ensemble,B stop ATR dynamique,2.0,0.7039,1.1371,0.9975,1.0,False
+C inverse,ensemble,B stop ATR dynamique,3.0,0.9903,1.1371,0.9585,1.0,False
+C inverse,ensemble,B stop ATR dynamique,4.0,1.1111,1.1371,0.7511,1.0,False
+C inverse,ensemble,B stop ATR dynamique,6.0,1.1158,1.1371,0.8881,1.0,False
+C inverse,ensemble,C1 trailing ATR,3.0,0.5485,1.1371,0.999,1.0,False
+C inverse,ensemble,C1 trailing ATR,4.0,1.1309,1.1371,0.5202,1.0,False
+C inverse,ensemble,C1 trailing ATR,6.0,1.1537,1.1371,0.2884,0.9995,False
+C inverse,ensemble,C1 trailing ATR,8.0,1.1206,1.1371,0.8236,1.0,False
+C inverse,ensemble,C2 trailing progressif,0.3,0.9015,1.1371,0.956,1.0,False
+C inverse,ensemble,C2 trailing progressif,0.5,1.0939,1.1371,0.6637,1.0,False
+C inverse,ensemble,C2 trailing progressif,0.7,1.1803,1.1371,0.3188,0.9995,False
+C inverse,ensemble,D break-even conditionnel,1.0,1.1107,1.1371,0.7426,1.0,False
+C inverse,ensemble,D break-even conditionnel,2.0,1.1574,1.1371,0.2874,0.9995,False
+C inverse,ensemble,D break-even conditionnel,3.0,1.1473,1.1371,0.3428,1.0,False
+C inverse,ensemble,D break-even conditionnel,4.0,1.1437,1.1371,0.2529,0.9995,False
+C inverse,ensemble,E objectif adaptatif,0.5,0.6758,1.1371,0.9985,1.0,False
+C inverse,ensemble,E objectif adaptatif,0.75,0.9661,1.1371,0.9045,1.0,False
+C inverse,ensemble,E objectif adaptatif,1.0,1.0953,1.1371,0.6552,1.0,False
+C inverse,ensemble,E objectif adaptatif,1.25,1.1664,1.1371,0.3033,1.0,False
+C inverse,ensemble,F sortie partielle,0.5,0.9593,1.1371,0.997,1.0,False
+C inverse,ensemble,F sortie partielle,0.75,1.0778,1.1371,0.8101,1.0,False
+C inverse,ensemble,F sortie partielle,1.0,1.1278,1.1371,0.5637,1.0,False
+C inverse,ensemble,F sortie partielle,1.25,1.1586,1.1371,0.2424,0.9995,False
+C inverse,ensemble,G1 stagnation,12.0,0.5935,1.1371,0.999,1.0,False
+C inverse,ensemble,G1 stagnation,24.0,0.969,1.1371,0.975,1.0,False
+C inverse,ensemble,G1 stagnation,36.0,1.0042,1.1371,0.996,1.0,False
+C inverse,ensemble,G2 perte de force,0.3,0.8543,1.1371,0.9755,1.0,False
+C inverse,ensemble,G2 perte de force,0.5,1.0572,1.1371,0.8086,1.0,False
+C inverse,ensemble,G2 perte de force,0.7,1.1468,1.1371,0.3458,1.0,False
+C inverse,ensemble,H1 regime de tendance,0.5,0.9637,1.1371,0.9395,1.0,False
+C inverse,ensemble,H1 regime de tendance,0.67,1.0388,1.1371,0.8781,1.0,False
+C inverse,ensemble,H1 regime de tendance,0.8,1.169,1.1371,0.1899,0.999,False
+C inverse,ensemble,H2 regime de structure,2.0,0.4478,1.1371,1.0,1.0,False
+C inverse,ensemble,H2 regime de structure,3.0,0.637,1.1371,0.999,1.0,False
+C inverse,ensemble,H2 regime de structure,4.0,0.7303,1.1371,0.998,1.0,False
+C inverse,achats,B stop ATR dynamique,2.0,0.4944,0.9479,0.999,1.0,False
+C inverse,achats,B stop ATR dynamique,3.0,0.7809,0.9479,0.9565,1.0,False
+C inverse,achats,B stop ATR dynamique,4.0,0.902,0.9479,0.8456,1.0,False
+C inverse,achats,B stop ATR dynamique,6.0,0.9182,0.9479,0.9075,1.0,False
+C inverse,achats,C1 trailing ATR,3.0,0.4997,0.9479,0.993,1.0,False
+C inverse,achats,C1 trailing ATR,4.0,0.9377,0.9479,0.5347,1.0,False
+C inverse,achats,C1 trailing ATR,6.0,0.9662,0.9479,0.2494,0.9995,False
+C inverse,achats,C1 trailing ATR,8.0,0.9439,0.9479,0.6432,1.0,False
+C inverse,achats,C2 trailing progressif,0.3,0.8326,0.9479,0.8266,1.0,False
+C inverse,achats,C2 trailing progressif,0.5,1.0558,0.9479,0.1119,0.9895,False
+C inverse,achats,C2 trailing progressif,0.7,1.0521,0.9479,0.0585,0.9495,False
+C inverse,achats,D break-even conditionnel,1.0,0.903,0.9479,0.8501,1.0,False
+C inverse,achats,D break-even conditionnel,2.0,0.9479,0.9479,0.5447,1.0,False
+C inverse,achats,D break-even conditionnel,3.0,0.9524,0.9479,0.4543,1.0,False
+C inverse,achats,D break-even conditionnel,4.0,0.9612,0.9479,0.0525,0.8081,False
+C inverse,achats,E objectif adaptatif,0.5,0.5908,0.9479,0.9995,1.0,False
+C inverse,achats,E objectif adaptatif,0.75,0.8167,0.9479,0.903,1.0,False
+C inverse,achats,E objectif adaptatif,1.0,0.9053,0.9479,0.6827,1.0,False
+C inverse,achats,E objectif adaptatif,1.25,0.96,0.9479,0.3323,1.0,False
+C inverse,achats,F sortie partielle,0.5,0.8033,0.9479,0.997,1.0,False
+C inverse,achats,F sortie partielle,0.75,0.8956,0.9479,0.8406,1.0,False
+C inverse,achats,F sortie partielle,1.0,0.9332,0.9479,0.6002,1.0,False
+C inverse,achats,F sortie partielle,1.25,0.9577,0.9479,0.2929,1.0,False
+C inverse,achats,G1 stagnation,12.0,0.549,0.9479,0.993,1.0,False
+C inverse,achats,G1 stagnation,24.0,0.8234,0.9479,0.9415,1.0,False
+C inverse,achats,G1 stagnation,36.0,0.8394,0.9479,0.978,1.0,False
+C inverse,achats,G2 perte de force,0.3,0.7418,0.9479,0.935,1.0,False
+C inverse,achats,G2 perte de force,0.5,0.9292,0.9479,0.5832,1.0,False
+C inverse,achats,G2 perte de force,0.7,0.9288,0.9479,0.7751,1.0,False
+C inverse,achats,H1 regime de tendance,0.5,0.8374,0.9479,0.8326,1.0,False
+C inverse,achats,H1 regime de tendance,0.67,0.837,0.9479,0.8781,1.0,False
+C inverse,achats,H1 regime de tendance,0.8,0.9781,0.9479,0.2134,0.999,False
+C inverse,achats,H2 regime de structure,2.0,0.4602,0.9479,0.995,1.0,False
+C inverse,achats,H2 regime de structure,3.0,0.475,0.9479,0.9985,1.0,False
+C inverse,achats,H2 regime de structure,4.0,0.5257,0.9479,0.998,1.0,False
+C inverse,ventes,B stop ATR dynamique,2.0,0.4916,0.6431,0.8741,1.0,False
+C inverse,ventes,B stop ATR dynamique,3.0,0.5993,0.6431,0.7561,1.0,False
+C inverse,ventes,B stop ATR dynamique,4.0,0.6517,0.6431,0.4623,1.0,False
+C inverse,ventes,B stop ATR dynamique,6.0,0.6427,0.6431,0.5352,1.0,False
+C inverse,ventes,C1 trailing ATR,3.0,0.2703,0.6431,0.9725,1.0,False
+C inverse,ventes,C1 trailing ATR,4.0,0.6409,0.6431,0.4993,1.0,False
+C inverse,ventes,C1 trailing ATR,6.0,0.6481,0.6431,0.4458,1.0,False
+C inverse,ventes,C1 trailing ATR,8.0,0.6234,0.6431,0.8266,1.0,False
+C inverse,ventes,C2 trailing progressif,0.3,0.4257,0.6431,0.935,1.0,False
+C inverse,ventes,C2 trailing progressif,0.5,0.4629,0.6431,0.9355,1.0,False
+C inverse,ventes,C2 trailing progressif,0.7,0.6016,0.6431,0.6962,1.0,False
+C inverse,ventes,D break-even conditionnel,1.0,0.6539,0.6431,0.3938,1.0,False
+C inverse,ventes,D break-even conditionnel,2.0,0.6726,0.6431,0.1269,0.996,False
+C inverse,ventes,D break-even conditionnel,3.0,0.6514,0.6431,0.3513,1.0,False
+C inverse,ventes,D break-even conditionnel,4.0,0.6382,0.6431,0.6822,1.0,False
+C inverse,ventes,E objectif adaptatif,0.5,0.3658,0.6431,0.964,1.0,False
+C inverse,ventes,E objectif adaptatif,0.75,0.5407,0.6431,0.7951,1.0,False
+C inverse,ventes,E objectif adaptatif,1.0,0.6221,0.6431,0.5847,1.0,False
+C inverse,ventes,E objectif adaptatif,1.25,0.6714,0.6431,0.3448,1.0,False
+C inverse,ventes,F sortie partielle,0.5,0.5417,0.6431,0.927,1.0,False
+C inverse,ventes,F sortie partielle,0.75,0.6097,0.6431,0.7126,1.0,False
+C inverse,ventes,F sortie partielle,1.0,0.641,0.6431,0.5197,1.0,False
+C inverse,ventes,F sortie partielle,1.25,0.6623,0.6431,0.3038,0.9995,False
+C inverse,ventes,G1 stagnation,12.0,0.2884,0.6431,0.9835,1.0,False
+C inverse,ventes,G1 stagnation,24.0,0.5379,0.6431,0.9085,1.0,False
+C inverse,ventes,G1 stagnation,36.0,0.5667,0.6431,0.9445,1.0,False
+C inverse,ventes,G2 perte de force,0.3,0.4535,0.6431,0.929,1.0,False
+C inverse,ventes,G2 perte de force,0.5,0.5494,0.6431,0.8706,1.0,False
+C inverse,ventes,G2 perte de force,0.7,0.6737,0.6431,0.1049,0.991,False
+C inverse,ventes,H1 regime de tendance,0.5,0.5153,0.6431,0.9115,1.0,False
+C inverse,ventes,H1 regime de tendance,0.67,0.6225,0.6431,0.6372,1.0,False
+C inverse,ventes,H1 regime de tendance,0.8,0.6591,0.6431,0.3073,1.0,False
+C inverse,ventes,H2 regime de structure,2.0,0.1722,0.6431,0.9975,1.0,False
+C inverse,ventes,H2 regime de structure,3.0,0.4208,0.6431,0.962,1.0,False
+C inverse,ventes,H2 regime de structure,4.0,0.4971,0.6431,0.8916,1.0,False
