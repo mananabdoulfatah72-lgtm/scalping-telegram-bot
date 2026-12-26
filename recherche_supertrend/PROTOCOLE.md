@@ -277,3 +277,45 @@ Une seule règle, définition figée : refuser un signal si les deux derniers so
 **Réussi** seulement si les quatre conditions sont remplies : gain positif ; au moins 80 % du gain de la base ; pire baisse à la minute plus petite ; rapport gain / variation par séance supérieur. Sinon la piste est
 **rejetée** et n'est pas retouchée. Pour information, sans effet sur le verdict : résultats par année, achats et ventes, 7 $ par trade, refus au hasard (2 000 décalages), intervalle de l'écart avec la base (blocs de
 20 séances), et séances à partir du 28 septembre 2026.
+
+## Étape 10 : axe 4, les sorties (écrite et enregistrée le 26 décembre 2026, avant son calcul)
+
+Branche séparée `claude/nifty-cerf-5cnum7-axe-4`. Deux références figées : **A**, Supertrend original ; **C inverse**, définition de l'étape 9. Entrées jamais modifiées. Le retournement et 15 h 55 restent
+toujours actifs. Après une sortie ajoutée, pas de nouveau trade avant le prochain retournement.
+
+**Périodes.** Choix : 2011-2018. Validation : 2019-2022, déjà vue par les 40 sorties de l'étape 2 et par la découverte de C inverse, donc pas neuve. 2023-2026 : consommée, montrée seulement pour un finaliste
+et jamais appelée indépendante. **Seule période intacte : les séances à partir du 28 décembre 2026.** Elle n'existe pas encore, donc aucune sortie ne pourra être dite « prouvée » ici.
+
+**Diagnostic**, par référence, sens et période : durée, MFE, MAE, gain abandonné (MFE moins résultat), pertes par retournement, gagnants après un recul d'au moins 1 et 2 ATR, et ce qu'aurait donné chaque trade fermé
+par retournement s'il avait été gardé jusqu'à 15 h 55.
+
+**Architectures.** ATR = ATR 10, bougies de 5 minutes finies.
+
+| | Règle | Hypothèse | Valeurs |
+|---|---|---|---|
+| B. Stop ATR dynamique | stop à k ATR de l'entrée, ATR recalculé à chaque bougie | le stop s'écarte quand le marché s'agite | 2, 3, 4, 6 |
+| C1. Trailing ATR | k ATR actuels sous le meilleur prix, ne recule jamais | suit la volatilité du moment | 3, 4, 6, 8 |
+| C2. Trailing progressif | après 3 ATR de gain, rend au plus une part f du meilleur gain | serre seulement les trades bien partis | 0,3 ; 0,5 ; 0,7 |
+| D. Break-even conditionnel | stop à l'entrée après k ATR de gain **et** un creux (achat) ou sommet (vente) confirmé au-delà de l'entrée | évite de couper les reculs normaux | 1, 2, 3, 4 |
+| E. Objectif adaptatif | k fois l'amplitude moyenne des 20 séances d'avant | un objectif à l'échelle du marché ; prolonge la piste de 800 $ | 0,5 ; 0,75 ; 1 ; 1,25 |
+| F. Sortie partielle | moitié à l'objectif E, moitié sortie d'origine, ramené à 1 contrat | garde les longs trades | mêmes valeurs |
+| G1. Stagnation | sortie si aucun nouveau meilleur prix depuis n bougies | la tendance ne progresse plus | 12, 24, 36 |
+| G2. Perte de force | sortie si l'efficacité sur 12 bougies devient contraire d'au moins x | le mouvement se retourne avant la ligne | 0,3 ; 0,5 ; 0,7 |
+| H1. Régime de tendance | sortie quand une tendance contraire de force f apparaît (mesures de l'étape 7) | le régime ne soutient plus le trade | 0,5 ; 0,67 ; 0,8 |
+| H2. Régime de structure | sortie quand la structure devient contraire (k bougies de chaque côté) | même idée, avec les sommets et creux | 2, 3, 4 |
+
+F demande 2 MNQ : impossible à la taille de référence, montrée pour information, jamais retenue à 1 MNQ. Stops : actifs dès l'entrée, à leur prix ou à l'ouverture si elle est au-delà, 1 point de plus ;
+le meilleur prix n'utilise que les minutes finies. Objectif : dépassé d'un tick. G et H : décision à la clôture de la bougie, exécution à l'ouverture suivante.
+
+**Achats et ventes séparés.** Chaque valeur est jugée trois fois : sur les achats seuls, sur les ventes seules, sur l'ensemble ; chaque fois contre la même partie de sa référence. Pour chaque famille, sens et
+référence, la valeur est choisie sur 2011-2018 seulement (meilleur rapport gain / variation).
+
+**Critères pour la valeur choisie**
+
+1. baisse réduite d'au moins 20 % et 80 % du gain gardé, en 2011-2018 et en 2019-2022 ;
+2. gain positif dans les deux périodes à 7 $ par trade et 3 points par stop ;
+3. au moins deux tiers des valeurs voisines remplissent aussi le critère 1 ;
+4. rapport gain / variation meilleur que la référence, 2011-2022, p sous 5 % après correction sur **toutes** les valeurs, sens et références (blocs de 20 séances, 2 000 tirages, maximum des écarts normalisés) ;
+5. marche en avant 2015-2022, valeur rechoisie chaque année sur les 4 années d'avant, supérieure à la référence.
+
+**Retenue** : les cinq. **Prometteuse** : 1, 2, 3 et 5, avec p sous 5 % sans correction. **I. Combinaison** : seulement entre éléments au moins prometteurs pour la même référence, au plus deux.
