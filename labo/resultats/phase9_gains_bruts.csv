@@ -1,0 +1,28 @@
+mesure,1000,3000
+couv_moyenne,0.884,0.881
+couv_ecart_type,0.395,0.452
+couv_p_perte_1R,0.605,0.631
+couv_quantile_5,0.58,0.624
+couv_perte_moyenne_5pc,0.477,0.527
+couv_croissance_2pc,0.878,0.88
+"nulle|sans avantage, 1 essai",0.994,0.968
+"mise|sans avantage, 1 essai",0.0001,0.0002
+"classique|sans avantage, 1 essai",0.0135,0.0082
+"croissance|sans avantage, 1 essai",-0.0001,-0.0002
+"croissance_classique|sans avantage, 1 essai",-0.0916,-0.0254
+"nulle|sans avantage, meilleur de 20",1.0,1.0
+"mise|sans avantage, meilleur de 20",0.0,0.0
+"classique|sans avantage, meilleur de 20",0.0565,0.033
+"croissance|sans avantage, meilleur de 20",0.0,0.0
+"croissance_classique|sans avantage, meilleur de 20",-0.6617,-0.1563
+nulle|Sharpe 1,0.573,0.07
+mise|Sharpe 1,0.0039,0.0073
+classique|Sharpe 1,0.0781,0.0698
+croissance|Sharpe 1,0.0569,0.1084
+croissance_classique|Sharpe 1,-0.5337,0.06
+nulle|Sharpe 2,0.066,0.005
+mise|Sharpe 2,0.0087,0.0094
+classique|Sharpe 2,0.154,0.1425
+croissance|Sharpe 2,0.2649,0.2861
+croissance_classique|Sharpe 2,-3.0422,-1.2311
+couv_avantage_posterieur,0.889,0.892

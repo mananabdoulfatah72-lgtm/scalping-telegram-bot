@@ -1,0 +1,13 @@
+serie,densite,seances,sous_1pc,sous_5pc,au_dessus_95pc,crps,t_contre_normale
+Supertrend A,melange,3147,0.01303,0.05338,0.0518,0.59182,2.22688
+Supertrend A,normale,3147,0.01621,0.0448,0.0537,0.59292,0.0
+Supertrend A,empirique,3147,0.01144,0.0537,0.05052,0.59185,2.18903
+C inverse,melange,3147,0.0108,0.05052,0.04894,0.50579,6.44838
+C inverse,normale,3147,0.01303,0.0394,0.05624,0.51064,0.0
+C inverse,empirique,3147,0.01017,0.0483,0.04671,0.50574,6.5404
+Fin de mois ES,melange,1908,0.01468,0.05294,0.04769,0.08023,41.65385
+Fin de mois ES,normale,1908,0.01782,0.02516,0.0283,0.13808,0.0
+Fin de mois ES,empirique,1908,0.01415,0.05451,0.0456,0.08023,41.77152
+Tendance 7 marches,melange,3200,0.00562,0.03562,0.02719,0.44681,5.71161
+Tendance 7 marches,normale,3200,0.01625,0.03906,0.02625,0.45498,0.0
+Tendance 7 marches,empirique,3200,0.00594,0.03688,0.02906,0.44661,5.79493

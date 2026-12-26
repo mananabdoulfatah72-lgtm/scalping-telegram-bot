@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import donnees as D, stats as S, variables as V
 R = Path(__file__).parent / "resultats"; M7 = ("NQ", "ES", "YM", "RTY", "GC", "CL", "6E"); FIN = "2022-12-31"
 FRAIS = dict(NQ=1.5, ES=.65, YM=6.0, RTY=.6, GC=.3, CL=.03, **{"6E": .00026})  # aller-retour au marche pour un micro, en points (un echelon d'ecart plus commissions, arrondi au-dessus)
+REF = {'NQ': 30891.5, 'ES': 7804.75, 'YM': 52171.0, 'RTY': 2859.2, 'GC': 4321.3, 'CL': 92.24, '6E': 1.1437}  # cloture du 25 sept. 2026 : convertit les rendements en points et les frais en proportion
 
 
 @lru_cache(1)
@@ -34,7 +35,7 @@ def minute(a):
     if quoi == "volatilite": X1 = np.concatenate([np.stack([np.log(o[m]["v30"]), np.log(o[m]["v5"])], 2) for m in au], 2); r2 = V.recul(x["r"] ** 2, hb); y = np.full((S_, K), np.nan); y[:, :-hb] = np.log(np.maximum(np.sqrt(r2[:, hb:] / hb), .1 * np.median(x["v30"][:60])))
     else: X1 = np.concatenate([nr(o[m]) for m in (("IEF", "TLT") if quoi == "taux" else au)], 2); br = V.avenir(x["ent"], hb); y = np.clip(br / (x["v30"] * np.sqrt(hb)), -8, 8)
     k = np.zeros((S_, K), bool); k[1:, 30 // pas - 1::max(1, (1 if h == 1 else 5) // pas)] = True; k &= ~np.isnan(y) & ~np.isnan(X0).any(2) & ~np.isnan(X1).any(2); s, _ = np.nonzero(k); r, p0, p1 = juger(y[k], X0[k], X1[k], s, J, S.plis(S_, 12, .2))
-    if quoi != "volatilite": z = ~np.isnan(p1) & (J[s] <= FIN); d = p1[z]; e = np.abs(d) >= np.quantile(np.abs(d), .9); mv = br[k][z] / 1e4 * x["prix"][k][z]; r |= dict(points_decile=float((np.sign(d) * mv)[e].mean()), frais=FRAIS[n])
+    if quoi != "volatilite": z = ~np.isnan(p1) & (J[s] <= FIN); d = p1[z]; e = np.abs(d) >= np.quantile(np.abs(d), .9); mv = br[k][z] / 1e4 * REF[n]; r |= dict(points_decile=float((np.sign(d) * mv)[e].mean()), frais=FRAIS[n])
     return dict(essai=quoi, marche=n, minutes=h, **r)
 
 

@@ -1,0 +1,3 @@
+import registre as G
+G.hypothese("P10-PONDERATION", "Au moins une ponderation (volatilite inverse, variance minimale Ledoit-Wolf, contributions egales, perte extreme minimale, Sharpe retreci) fait mieux que les parts egales.", "La covariance est plus stable que les moyennes.", "sans objet", ["covariance des 500 seances precedentes"], "Sharpe et perte moyenne des 5 % pires jours", "recalcul tous les 63 jours", ["8 series : tendance d'un an sur 7 marches, C inverse"],
+            "ecart de Sharpe positif, bootstrap de blocs apparie, Holm sur 5 < 5 %, jusqu'a fin 2022 ; sinon parts egales gardees", 5, famille="P10")
