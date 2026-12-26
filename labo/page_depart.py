@@ -38,7 +38,7 @@ def taux():
     ajoute(lire("reglages_taux"), "candidat", "periode", {"N sans jours de la Fed": "Zone d'origine, sans les jours de la Fed"})
     ajoute(lire("melange_taux"), "candidat", "periode", {"MU un seul contrat": "Un seul contrat : zone + Q1, sinon C inverse", "Supertrend A seul": "Supertrend A, sans limite du jour", "MS zone + Supertrend ensemble": "Zone + Q1 et Supertrend ensemble, sans limite du jour"})
     ajoute(lire("melange_autour"), "lecture", "periode", {"a zone d'origine a 2 MNQ": "Zone d'origine a 2 MNQ", "b C inverse a 2 MNQ": "C inverse a 2 MNQ", "b Supertrend A a 2 MNQ": "Supertrend A a 2 MNQ", "c C inverse, limite du jour": "C inverse", "c Supertrend A, limite du jour": "Supertrend A", "c zone + C inverse ensemble, limite du jour": "Zone + Q1 et C inverse ensemble", "c zone + Supertrend ensemble, limite du jour": "Zone + Q1 et Supertrend ensemble", "a zone d'origine + C inverse ensemble": "Zone d'origine et C inverse ensemble", "a zone d'origine + Supertrend ensemble": "Zone d'origine et Supertrend ensemble", "c relais C inverse / zone, limite du jour": "Relais C inverse, puis zone + Q1 sous 1 750 $ de marge", "c relais Supertrend / zone, limite du jour": "Relais Supertrend, puis zone + Q1 sous 1 750 $ de marge", "d zone + Q1, C inverse en secours": "Zone + Q1, C inverse en secours", "d zone + Q1, Supertrend en secours": "Zone + Q1, Supertrend en secours"})
-    ajoute(lire("depart_long"), "configuration", "periode", {"Zone + Q1 a 2 MNQ (controle)": "Zone + Q1 a 2 MNQ", "Supertrend, limite 400 $": "Supertrend A, limite du jour 400 $", **{x: x for x in ("Zone + Q1 a 3 MNQ", "Zone + Q1 a 4 MNQ", "Zone + Q1 a 6 MNQ", "Zone + Q2", "Zone + Q2 a 2 MNQ", "Zone + Q1 + Q2")}, **{f"Supertrend avec renfort et bougie folle, limite {l} $": f"Supertrend avec renfort et bougie folle, limite {l} $" for l in (300, 400, 1000)}}); return t
+    ajoute(lire("depart_long"), "configuration", "periode", {"Zone + Q1 a 2 MNQ (controle)": "Zone + Q1 a 2 MNQ", "Supertrend, limite 400 $": "Supertrend A, limite du jour 400 $", **{x: x for x in ("Zone + Q1 a 3 MNQ", "Zone + Q1 a 4 MNQ", "Zone + Q1 a 6 MNQ", "Zone + Q2", "Zone + Q2 a 2 MNQ", "Zone + Q1 + Q2", "Zone + C2 + Q1 a 2 MNQ")}, **{f"Supertrend avec renfort et bougie folle, limite {l} $": f"Supertrend avec renfort et bougie folle, limite {l} $" for l in (300, 400, 1000)}}); return t
 
 
 if __name__ == "__main__":
@@ -78,6 +78,7 @@ Pour les deux robots « ensemble » avec la zone d’origine, « Un seul contrat
 
 - Réussi le 20 novembre, après 40 séances dont 21 avec un trade. **Le 4 novembre, il ne restait que 48 $ avant le plancher.** Le lendemain a rapporté 3 114 $.
 - Avec 5 $ de frais au lieu de 3 $, ou avec 7 $ et une minute de retard, le challenge est perdu le 4 novembre. Sans Q1, ou avec C2 en plus, aussi.
+- La case C2 est cochée d’office dans le Bot 3 en 1. Sur l’histoire, elle change peu à 2 MNQ : 67 / 60 / 55 % de réussites avec, 62 / 59 / 53 % sans, et environ une semaine de plus pour réussir.
 - Une firme qui ferme le compte après 5 séances sans trade l’aurait fermé le 7 octobre.
 - À 3 MNQ, le compte financé est descendu à 19 $ du plancher. À 4 MNQ, il est perdu le 2 novembre. À 6 MNQ, le challenge est perdu le 12 octobre.
 

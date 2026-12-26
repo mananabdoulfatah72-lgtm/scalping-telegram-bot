@@ -53,7 +53,7 @@
 | Un seul contrat : zone + Q1, sinon C inverse | **perdu le 19/11** | 0 : challenge perdu | – | 3 / 97 | 53 / 42 |
 | Zone d’origine et C inverse ensemble | **perdu le 18/11** | 0 : challenge perdu | – | 8 / 92 | 56 / 46 / 42 |
 | Zone d’origine à 2 MNQ | **perdu le 04/11** | 0 : challenge perdu | – | 80 / 20 | 56 / 50 / 42 |
-| Zone + C2 + Q1 à 2 MNQ | **perdu le 04/11** | 0 : challenge perdu | – | 80 / 20 | – |
+| Zone + C2 + Q1 à 2 MNQ | **perdu le 04/11** | 0 : challenge perdu | – | 80 / 20 | 67 / 60 / 55 |
 | Zone + Q1 et C inverse ensemble | **perdu le 14/10** | 0 : challenge perdu | – | 9 / 91 | 58 / 47 / 44 |
 | Zone + Q1 à 6 MNQ | **perdu le 12/10** | 0 : challenge perdu | – | 41 / 59 | 54 / 52 / 46 |
 | C inverse à 2 MNQ | **perdu le 09/10** | 0 : challenge perdu | – | 20 / 80 | 49 / 41 / 41 |
@@ -71,6 +71,7 @@ Pour les deux robots « ensemble » avec la zone d’origine, « Un seul contrat
 
 - Réussi le 20 novembre, après 40 séances dont 21 avec un trade. **Le 4 novembre, il ne restait que 48 $ avant le plancher.** Le lendemain a rapporté 3 114 $.
 - Avec 5 $ de frais au lieu de 3 $, ou avec 7 $ et une minute de retard, le challenge est perdu le 4 novembre. Sans Q1, ou avec C2 en plus, aussi.
+- La case C2 est cochée d’office dans le Bot 3 en 1. Sur l’histoire, elle change peu à 2 MNQ : 67 / 60 / 55 % de réussites avec, 62 / 59 / 53 % sans, et environ une semaine de plus pour réussir.
 - Une firme qui ferme le compte après 5 séances sans trade l’aurait fermé le 7 octobre.
 - À 3 MNQ, le compte financé est descendu à 19 $ du plancher. À 4 MNQ, il est perdu le 2 novembre. À 6 MNQ, le challenge est perdu le 12 octobre.
 
