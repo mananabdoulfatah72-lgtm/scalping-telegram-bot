@@ -1,0 +1,41 @@
+{
+ "conditions": {
+  "gain positif": true,
+  "80 % du gain": true,
+  "baisse plus petite": true,
+  "rapport superieur": true
+ },
+ "verdict": "reussi",
+ "rapport base, C inverse": [
+  0.471,
+  0.658
+ ],
+ "p refus au hasard": 0.1654,
+ "ecart de gain et intervalle 90 %": [
+  4312,
+  -6972,
+  15334
+ ],
+ "trades refuses": [
+  535,
+  -4312
+ ],
+ "par annee, base puis C inverse": {
+  "2023": [
+   3142,
+   3811
+  ],
+  "2024": [
+   1255,
+   1330
+  ],
+  "2025": [
+   6620,
+   9690
+  ],
+  "2026": [
+   4117,
+   4616
+  ]
+ }
+}
