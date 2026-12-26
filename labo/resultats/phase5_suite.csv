@@ -1,0 +1,18 @@
+etude,bloc,minutes,r2,t,quarts_positifs,t_sans_5_meilleurs,ES_r2,ES_t
+volatilite,carnet,5,1.7017,5.5515,4.0,3.8764,-1.1234,-0.1687
+volatilite,carnet,15,2.2389,5.4427,4.0,2.9009,-2.2716,-0.432
+volatilite,carnet,30,2.5067,4.9456,4.0,2.6472,-0.4192,0.0805
+volatilite,carnet,60,2.5112,3.8284,4.0,2.0739,-0.2001,0.5532
+volatilite,intensite,5,0.9109,6.3882,4.0,2.9219,-4.0668,6.0593
+volatilite,intensite,15,2.4644,6.9664,4.0,3.3399,-1.8452,3.0453
+volatilite,intensite,30,2.514,6.1274,4.0,2.4998,-1.9841,2.7173
+volatilite,intensite,60,2.6052,4.9535,4.0,2.2616,-0.7756,3.2181
+"volatilite, une variable",carnet 10 s,15,0.0006,0.8431,,,,
+"volatilite, une variable",carnet fin,15,-0.0377,-1.2822,,,,
+"volatilite, une variable",ecart achat-vente,15,2.3005,5.5659,,,,
+"rendement 1 min, depart immediat",carnet,1,0.0128,1.556,,,0.6459,6.7853
+"rendement 1 min, depart minute suivante",carnet,1,-0.0083,-0.7843,,,0.0406,2.3923
+"rendement 1 min, depart immediat",ofi,1,-0.0149,-0.4625,,,-0.0729,0.7886
+"rendement 1 min, depart minute suivante",ofi,1,-0.0227,-1.3021,,,-0.0452,1.2655
+"rendement 1 min, depart immediat",flux,1,-0.0184,-0.2423,,,-0.2477,-0.962
+"rendement 1 min, depart minute suivante",flux,1,-0.0227,-1.1352,,,-0.2562,-1.1185

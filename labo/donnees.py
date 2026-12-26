@@ -14,6 +14,7 @@ MINUTES = {"NQ": (_K, "intraday/donnees/nasdaq100_1min.csv.gz", 570, 960, 1, .25
            "RTY": (_K, "zone_multi/donnees/russell_1min.csv.gz", 570, 960, 1, .1, 5.0, CME), "GC": (_K, "zone_multi/donnees/or_1min.csv.gz", 500, 810, 1, .1, 10.0, CME), "CL": (_K, "zone_multi/donnees/petrole_1min.csv.gz", 540, 870, 1, .01, 100.0, CME),
            "6E": (_K, "zone_multi/donnees/euro_1min.csv.gz", 500, 900, 1, .00005, 12500.0, CME), "IEF": (_A, "donnees_libres/etf_5min/IEF.csv.gz", 570, 960, 5, .01, np.nan, "Alpaca, usage personnel ; approximation des taux, pas ZN"), "TLT": (_A, "donnees_libres/etf_5min/TLT.csv.gz", 570, 960, 5, .01, np.nan, "Alpaca, usage personnel")}
 FLUX = {"NQ_flux_3": (_K, "orderflow/donnees/nq_secondes_3.csv.gz"), "NQ_flux_2": (_K, "orderflow/donnees/nq_secondes_2.csv.gz"), "NQ_flux_1": (_K, "orderflow/donnees/nq_secondes_1.csv.gz"), "ES_flux": (_K, "ordres/donnees/es_secondes.csv.gz")}
+FED = ("7b74a5a438486427043ab7c1933523c9bf536245", "ml/arene/donnees/fomc.txt")
 JOURNALIER = {"FUTURES": (_K, "fonds/donnees/futures_1d.csv.gz"), "VIX": (_A, "donnees_libres/yahoo/jour/VIX.csv.gz")}
 
 
