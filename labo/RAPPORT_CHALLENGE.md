@@ -6,7 +6,61 @@
 
 **La zone de bruit du Bot 3 en 1, 1 MNQ, filtre Q1 coché, sur un challenge à plancher de fin de journée (EOD), sans limite de temps.**
 
-C'est le meilleur candidat du projet, pas une stratégie validée. Toutes les séances utilisées ici avaient déjà été regardées.
+C'est le meilleur taux du projet, mais il faut 4 à 5 mois. **Si c'est trop long : zone + Q1 et C inverse ensemble, 1 MNQ chacune, toujours en EOD** (section suivante).
+
+Rien de tout cela n'est une stratégie validée. Toutes les séances utilisées ici avaient déjà été regardées.
+
+## Aller plus vite : mélanger la zone et C inverse
+
+Demande du 26 décembre : la vitesse du Supertrend ou de C inverse, avec le risque plus faible de la zone.
+
+**Le meilleur mélange fait tourner les deux en même temps.** Il va plus vite que C inverse seule et demande un peu moins de challenges. Son gain de réussite n'est pas prouvé, et aucun robot ne sait encore le jouer.
+
+Plancher EOD, +3 000 $ avant −2 500 $. Chaque case donne 2011-2022 / 2023-2026 / depuis juin 2024. Un mois = 21 séances.
+
+| | Réussi, en % | Réussi en 1 mois, en % | Réussi en 2 mois, en % | Challenges payés pour 1 réussi | Séances pour 1 réussi, échecs compris |
+|---|---|---|---|---|---|
+| **Zone + Q1 et C inverse ensemble** | **59 / 48 / 46** | **35 / 28 / 30** | **54 / 43 / 42** | **1,7 / 2,1 / 2,2** | **36 / 46 / 44** |
+| Zone + Q1 et Supertrend ensemble | 52 / 46 / 47 | 36 / 32 / 35 | 50 / 44 / 45 | 1,9 / 2,2 / 2,1 | 34 / 39 / 35 |
+| C inverse seule | 55 / 42 / 43 | 22 / 16 / 19 | 43 / 32 / 35 | 1,8 / 2,4 / 2,3 | 53 / 70 / 64 |
+| Supertrend A seul | 47 / 42 / 44 | 24 / 21 / 24 | 41 / 36 / 39 | 2,1 / 2,4 / 2,3 | 49 / 58 / 52 |
+| Zone + Q1 à 2 MNQ | 62 / 59 / 54 | 21 / 21 / 23 | 42 / 41 / 41 | 1,6 / 1,7 / 1,9 | 61 / 61 / 58 |
+| Un seul contrat : zone, sinon C inverse | 53 / 42 / 44 | 22 / 17 / 21 | 43 / 33 / 37 | 1,9 / 2,4 / 2,3 | 52 / 67 / 59 |
+| Zone + Q1, plus le Supertrend après 2 séances sans trade | 65 / 65 / 59 | 10 / 9 / 11 | 29 / 28 / 29 | 1,5 / 1,5 / 1,7 | 83 / 86 / 88 |
+| Relais : C inverse, puis zone + Q1 sous 1 750 $ de marge | 62 / 54 / 49 | 18 / 14 / 16 | 33 / 25 / 28 | 1,6 / 1,9 / 2,0 | 97 / 127 / 110 |
+| Relais : Supertrend, puis zone + Q1 sous 1 750 $ | 53 / 52 / 46 | 19 / 16 / 18 | 30 / 26 / 29 | 1,9 / 1,9 / 2,2 | 110 / 125 / 110 |
+| Zone + Q1 seule, 1 MNQ | 79 / 74 / 62 | 2 / 2 / 3 | 11 / 10 / 11 | 1,3 / 1,3 / 1,6 | 142 / 153 / 159 |
+
+**Verdict : aucun des six mélanges ne remplit le critère fixé avant le calcul.** Il demandait au moins 5 points de plus que C inverse seule sur les deux périodes, au plus 42 séances pour réussir et un p corrigé sous 5 %.
+
+| Mélange | Écart avec C inverse seule, 2011-2022 et 2023-2026 (moyenne EOD et trailing) | p corrigé |
+|---|---|---|
+| Zone + Q1 et C inverse ensemble | +3 et +4 points | 40 % |
+| Zone + Q1 et Supertrend ensemble | −4 et +3 | 100 % |
+| Un seul contrat | −1 et 0 | 100 % |
+| Relais C inverse, puis zone | +8 et +14, mais 46 séances en 2023-2026 | 10 % |
+| Zone + Q1 à 2 MNQ | +6 et +14 | 48 % |
+| Relais Supertrend, puis zone | −2 et +11 | 100 % |
+
+**Ce que disent les contrôles sur « zone + Q1 et C inverse ensemble »**
+- **Ce qui tient partout, c'est la vitesse, pas la réussite.** Avec la zone d'origine à la place de zone + Q1, il réussit 56 / 46 / 42 %, comme C inverse seule, mais en 34 / 41 / 43 séances au lieu de 53 / 70 / 64.
+- **Ce n'est pas un simple doublement.** C inverse à 2 MNQ ne réussit que 49 / 41 / 41 %. Les gains du jour des deux stratégies ne se suivent qu'en partie (corrélation 0,34 puis 0,26).
+- Limite de perte du jour de 1 000 $ sur l'ensemble du compte : 58 / 47 / 44 %.
+- Trailing au lieu d'EOD : 51 / 40 / 39 %.
+- Perte maximale de 2 000 $ : 49 et 38 %. Frais et glissement sévères : 53 et 38 %.
+- Départs dans l'ordre réel des séances : 55 % en 2011-2022, 46 % en 2023-2026, contre 52 et 42 % pour C inverse seule.
+
+**Les relais protègent, mais ils traînent.** Près du plancher, la zone évite la perte sans faire remonter le compte vite : 97 à 127 séances en moyenne pour un challenge réussi.
+
+**Le nombre de contrats.** Le mélange monte à 2 MNQ, au-dessus de la référence d'1 MNQ, et bouge de 592 à 604 $ par séance. Zone + Q1 à 2 MNQ bouge de 428 à 436 $, moins qu'1 MNQ de C inverse (476 à 509 $).
+
+**Après la réussite.** En gardant le mélange, 49 / 38 / 36 % des comptes atteignent un premier retrait de 1 000 $, en 23 à 26 séances. En repassant à zone + Q1 seule, 1 MNQ : 74 / 70 / 55 %, mais en 118 à 131 séances.
+
+### Ce qu'il faut pour le brancher
+
+- **Un nouveau robot.** Aucun robot du projet ne joue C inverse. Et deux robots sur le même compte se ferment mutuellement leurs positions (`usine/RISQUE.md`). Il faut un seul robot qui calcule les deux signaux et envoie la position nette.
+- **Son code devra rester privé.** D'après les notes du projet du 13 octobre, Bulenox interdit les robots distribués publiquement, et ce dépôt est public.
+- **Sans nouveau robot :** Bot 3 en 1, zone + Q1, réglage « MNQ par source » à 2. C'est la ligne « Zone + Q1 à 2 MNQ » du tableau. Attention à la règle d'inactivité : 6 séances sur 10 restent sans trade.
 
 ## Chances de réussir : +3 000 $ avant −2 500 $, 1 MNQ
 
@@ -77,6 +131,8 @@ Il faudrait plus de contrats, ce qui sort de la règle d'1 MNQ. Zone + Q1, EOD, 
 
 Plus de contrats ne crée aucun avantage : le compte finit seulement plus vite, dans un sens ou dans l'autre.
 
+Le mélange zone + Q1 et C inverse, 1 MNQ chacune, réussit 35 / 28 / 30 % en 21 séances.
+
 ## Réussir n'est pas être payé
 
 Réussir le challenge **puis** atteindre un premier retrait de 1 000 $ (EOD, 2011-2022 et 2023-2026) : 59 % et 52 % pour zone + Q1, 38 % et 36 % pour la zone d'origine, 25 % et 14 % pour C inverse. Règles de retrait génériques : les règles de régularité des firmes ne sont pas comptées.
@@ -103,13 +159,14 @@ Version de novembre du Bot 3 en 1. Celle de `main` date du 3 octobre et n'a ni Q
 - Second simulateur de compte, écrit autrement : 2 880 comptes comparés, 0 différence.
 - Taux de l'étape 11 retrouvés à environ un point près.
 - L'écart avec le bilan du 24 décembre est expliqué : sa convention redonne ses 50 % et 80 % ; ramener les prix à aujourd'hui et arrêter dès que l'objectif est touché donne 58 % et 77 %.
-- Deux exécutions complètes, fichiers identiques. Tests automatiques du laboratoire : 41 sur 41.
+- Deux exécutions complètes, fichiers identiques. Tests automatiques du laboratoire : 45 sur 45.
+- Mélanges : 3 300 comptes refaits avec un second simulateur, 0 différence. Deux exécutions complètes, fichiers identiques.
 
 ## Limites
 
-- **Rien ici n'est une validation indépendante.** La seconde vague de tests a été écrite après avoir vu la première.
+- **Rien ici n'est une validation indépendante.** Il y a eu quatre vagues de tests, chacune écrite après avoir vu la précédente.
 - L'avantage de la zone a baissé : t = 1,0 depuis juin 2024. Sa pire baisse du soir depuis 2023 est de 6 861 $, bien plus que les 2 500 $ autorisés.
 - Le simulateur rejoue le passé par blocs. Il ne connaît ni les pannes, ni les vrais prix d'exécution, ni les règles propres à une firme.
 - Le bilan du 24 décembre conseillait d'attendre un contrôle vers le 19 mars 2027 avant d'acheter un challenge. Rien ici ne l'invalide.
 
-Calculs : `challenge.py`, `challenge_suite.py`. Résultats : `resultats/challenge_*.csv`. Hypothèses et critères : registre, `CH-*`.
+Calculs : `challenge.py`, `challenge_suite.py`, `challenge_melange.py`. Résultats : `resultats/challenge_*.csv`. Hypothèses et critères : registre, `CH-*`.

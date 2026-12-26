@@ -29,7 +29,9 @@ Elle reste la meilleure candidate : positive même avec deux minutes de retard e
 
 ## Pour un challenge 50K
 
-Question posée après la phase 12 : quel candidat brancher ? **La zone de bruit du Bot 3 en 1, avec le filtre Q1, sur un plancher EOD.** Avec 1 MNQ, elle réussit 74 % des challenges simulés sur 2023-2026 et 62 % depuis juin 2024, contre 42 % et 43 % pour C inverse. Son avance sur C inverse n'est pas prouvée, et Q1 a été choisi en regardant cet historique. Détails : `RAPPORT_CHALLENGE.md`.
+Question posée après la phase 12 : quel candidat brancher ? **La zone de bruit du Bot 3 en 1, avec le filtre Q1, sur un plancher EOD.** Avec 1 MNQ, elle réussit 74 % des challenges simulés sur 2023-2026 et 62 % depuis juin 2024, contre 42 % et 43 % pour C inverse. Son avance sur C inverse n'est pas prouvée, et Q1 a été choisi en regardant cet historique.
+
+Il lui faut 4 à 5 mois. Pour aller plus vite, le meilleur mélange est zone + Q1 et C inverse ensemble, 1 MNQ chacune : 48 % sur 2023-2026 et 46 % depuis juin 2024, environ 2 mois par challenge réussi, échecs compris, contre 3 mois pour C inverse seule. Il ne remplit pas le critère fixé d'avance, et aucun robot ne le joue encore. Détails : `RAPPORT_CHALLENGE.md`.
 
 ## Limites
 

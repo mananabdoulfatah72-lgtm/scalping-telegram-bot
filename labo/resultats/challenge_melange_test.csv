@@ -1,0 +1,7 @@
+melange,ecart 2011-2022 EOD,ecart 2011-2022 trailing,ecart 2023-2026 EOD,ecart 2023-2026 trailing,moyenne_2011_2022,moyenne_2023_2026,jours_2011_2022,jours_2023_2026,borne_5,borne_95,p,gain_ok,vitesse_ok,p_holm,verdict
+ME zone + C inverse ensemble,0.0435,0.0233,0.0533,0.0358,0.0334,0.0446,18.0,18.0,-0.0092,0.0617,0.0997,False,True,0.3987,non
+MS zone + Supertrend ensemble,-0.0278,-0.0514,0.0369,0.0149,-0.0396,0.0259,15.0,15.0,-0.0867,0.0108,0.8804,False,True,1.0,non
+MU un seul contrat,-0.014,-0.0122,-0.0051,-0.0022,-0.0131,-0.0036,25.0,26.0,-0.0442,0.02,0.7542,False,True,1.0,non
+MR relais selon la marge,0.0733,0.0844,0.1166,0.1577,0.0788,0.1372,38.0,46.0,0.0125,0.1525,0.0199,True,False,0.0997,non
+Z2 zone a 2 MNQ,0.0764,0.0345,0.1728,0.1035,0.0554,0.1382,30.0,29.0,-0.0442,0.155,0.1595,True,True,0.4784,non
+MA relais Supertrend / zone,-0.0193,-0.0213,0.0946,0.1207,-0.0203,0.1076,35.0,42.0,-0.0842,0.0629,0.6013,False,True,1.0,non
