@@ -15,7 +15,7 @@ def cadre(noms):
     ent = np.c_[lp[:, 1:], np.full(n, np.nan)]  # prix de decision : debut de la minute suivante
     fin = np.log(pd.DataFrame(M["fin"]).ffill(axis=1).to_numpy()) * 1e4; rf = np.nan_to_num(np.diff(fin, axis=1, prepend=lp[:, :1])); vol = M["achat"] + M["vente"]; sg = M["achat"] - M["vente"]; sig = np.sqrt(V.recul(rf ** 2, 30) / np.minimum(np.arange(390) + 1, 30)); sig = np.maximum(sig, .5)
     im = lambda w: V.recul(sg, w) / np.maximum(V.recul(vol, w), 1); ofi = M["ofi"] / np.maximum(M["taille"], 1); lv = np.log(sig); veille = np.r_[np.nan, np.log(np.sqrt((rf ** 2).mean(1)))[:-1]][:, None] * np.ones(390)
-    B = dict(M0=V.heures(390, n), M1=np.stack([V.recul(rf, w) / sig / np.sqrt(w) for w in HZ], 2), M2=np.stack([lv, np.log(np.maximum(np.sqrt(V.recul(rf ** 2, 5) / 5), .3)), veille], 2), flux=np.stack([im(w) for w in HZ], 2), carnet=np.stack([M["carnet"], M["carnet_fin"], M["ecart"] / np.nanmedian(M["ecart"])], 2),
+    B = dict(M0=V.heures(390, n), M1=np.stack([V.recul(rf, w) / sig / np.sqrt(w) for w in HZ], 2), M2=np.stack([lv, np.log(np.maximum(np.sqrt(V.recul(rf ** 2, 5) / 5), .3)), veille], 2), flux=np.stack([im(w) for w in HZ], 2), carnet=np.stack([M["carnet"], M["carnet_fin"], M["ecart"] / np.nanmedian(M["ecart"][:10])], 2),
              ofi=np.stack([np.tanh(V.recul(ofi, w) / np.sqrt(w) / 20) for w in (1, 5)], 2), intensite=np.stack([np.log(np.maximum(V.relatif(M["n"]), .05)), np.log(np.maximum(V.relatif(vol), .05)), np.log(np.maximum(V.relatif(M["n"]), .05)) * np.sign(rf)], 2))
     B["flux_abs"] = np.abs(B["flux"]); return J, B, ent, fin, sig, M
 
