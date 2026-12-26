@@ -268,3 +268,12 @@ meilleurs trades), et marche en avant qui choisit chaque année la meilleure arc
 Pour chercher à le mettre en défaut, sans rien choisir ; 2023-2026 reste fermé. (a) Structure avec 2, 4 et 5 bougies de chaque côté au lieu de 3. (b) p corrigé de sa découverte : 26 filtres
 possibles à l'étape 7 (refuser le tiers bas ou haut de chacune des 13 variables, seuils 2011-2018 ; pour la structure, refuser −1 ou +1), maximum sur les 26, 2 000 décalages. (c) Écart avec la base par année,
 sans mars 2020, sans les 5 % meilleurs trades, à l'achat et à la vente.
+
+## Étape 9 : contrôle final de C inverse (écrite et enregistrée le 26 décembre 2026, avant l'ouverture, autorisée par l'utilisateur)
+
+Une seule règle, définition figée : refuser un signal si les deux derniers sommets et les deux derniers creux confirmés (3 bougies de 5 minutes de chaque côté) vont déjà dans son sens. Une seule ouverture, du
+1er janvier 2023 au 25 septembre 2026. Mêmes frais, mêmes prix, mêmes séances que la base.
+
+**Réussi** seulement si les quatre conditions sont remplies : gain positif ; au moins 80 % du gain de la base ; pire baisse à la minute plus petite ; rapport gain / variation par séance supérieur. Sinon la piste est
+**rejetée** et n'est pas retouchée. Pour information, sans effet sur le verdict : résultats par année, achats et ventes, 7 $ par trade, refus au hasard (2 000 décalages), intervalle de l'écart avec la base (blocs de
+20 séances), et séances à partir du 28 septembre 2026.
