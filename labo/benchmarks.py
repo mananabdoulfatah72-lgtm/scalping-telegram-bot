@@ -8,10 +8,37 @@ VERSION = "1.0"; REF = 28143.5  # prix du NQ au 23 decembre 2026 : 1 MNQ exprime
 def nq_complet():
     """Archive Databento jusqu'au 23 sept. 2025, puis fichier du robot (Databento, puis Yahoo depuis le 30 sept. 2026) : meme montage que les rapports."""
     a, _ = D.table(*D.MINUTES["NQ"][:2]); b, _ = D.table(D._M, "zone/robot/nq_1min.csv.gz")
-    d = pd.concat([a[a.t < "2025-09-24"], b[b.t >= "2025-09-24"]], ignore_index=True)[["t", "o", "h", "l", "c", "v"]]; pc = d.c.shift().where(d.t.str[:10] == d.t.str[:10].shift())
+    d = pd.concat([a[a.t < "2025-09-24"], b[b.t >= "2025-09-24"]], ignore_index=True)[["t", "o", "h", "l", "c", "v", "contrat"]]; pc = d.c.shift().where(d.t.str[:10] == d.t.str[:10].shift())
     for k in "ohl":  # faux prix : plus de 300 points et de 1 % d'ecart avec les deux clotures voisines
         f = np.minimum((d[k] - pc).abs(), (d[k] - d.c).abs()) > np.maximum(300, .01 * d.c); d.loc[f, k] = pc[f] if k == "o" else np.nan
     d["h"], d["l"] = d[["o", "h", "c"]].max(axis=1), d[["o", "l", "c"]].min(axis=1); return D.ranger(d, "NQ", 570, 960, 1, .25, 2.0, "montage")
+
+
+def jour_court(j):
+    """Fetes et demi-seances ou la zone ne trade pas (regle du robot, connue d'avance)."""
+    import datetime as dt
+    d = dt.date.fromisoformat(j); a, m, n, w = d.year, d.month, d.day, d.weekday(); ouvre, lundi = w < 5, w == 0
+    return (m in (1, 2) and lundi and 15 <= n <= 21) or (m == 5 and lundi and n >= 25) or (m == 9 and lundi and n <= 7) or (a >= 2022 and m == 6 and ((n == 19 and ouvre) or (n == 18 and w == 4) or (n == 20 and lundi))) \
+        or (m == 7 and ((n in (3, 4) and ouvre) or (n == 5 and lundi))) or (m == 11 and ((w == 3 and 22 <= n <= 28) or (w == 4 and 23 <= n <= 29))) or (m == 12 and n == 24 and ouvre)
+
+
+def zone(m, sans_retour=False, q1=False):
+    """Zone de bruit d'origine du Bot 3 en 1, reecrite a part, sans filtre delta. Decision a la cloture des minutes 30, 60 ... 360 ; m_in, m_out = minute de decision ; prix = cloture de cette minute, comme le robot.
+    sans_retour (C2) : plus d'entree dans un sens qui a perdu dans la seance. q1 (Q1) : achat refuse si l'ouverture est sous la veille, vente refusee si elle est au-dessus."""
+    u = ~np.isnan(m.c); ok = u[:, 0] & u[:, -1] & (u.sum(1) >= 370); c = pd.DataFrame(m.c).ffill(axis=1).to_numpy(); h, l = np.where(u, m.h, c), np.where(u, m.l, c); v = np.nan_to_num(m.v); vw = np.cumsum((h + l + c) / 3 * v, 1) / np.maximum(np.cumsum(v, 1), 1e-12); K = np.arange(30, 361, 30); mv = np.abs(c[:, K] / m.o[:, :1] - 1); T = []; passe = []
+    for s in range(len(m.J)):
+        veille = next((c[i, -1] for i in range(s - 1, -1, -1) if ok[i] or m.contrat[i] != m.contrat[s]), np.nan) if s else np.nan; i = next((i for i in range(s - 1, -1, -1) if ok[i] or m.contrat[i] != m.contrat[s]), None)
+        if ok[s] and len(passe) >= 14 and i is not None and m.contrat[i] == m.contrat[s] and not jour_court(m.J[s]):
+            sg = mv[passe[-14:]].mean(0); o0 = m.o[s, 0]; H, B = max(o0, veille), min(o0, veille); pos = None; perdu = 0
+            for k, q in enumerate(K):
+                p = c[s, q]; a, b = H * (1 + sg[k]), B * (1 - sg[k])
+                if pos and ((pos[0] > 0 and p <= max(a, vw[s, q])) or (pos[0] < 0 and p >= min(b, vw[s, q]))):
+                    T.append((m.J[s], pos[0], pos[1], q, pos[2], p)); perdu = pos[0] if pos[0] * (p - pos[2]) < 1.5 else perdu; pos = None
+                x = 1 if p > a else -1 if p < b else 0
+                if pos is None and x and not (sans_retour and x == perdu) and not (q1 and x * (o0 - veille) < 0): pos = (x, q, p)
+            if pos: T.append((m.J[s], pos[0], pos[1], 389, pos[2], c[s, 389]))
+        if ok[s]: passe.append(s)
+    return pd.DataFrame(T, columns=["jour", "sens", "m_in", "m_out", "entree", "sortie"])
 
 
 def supertrend(m):
