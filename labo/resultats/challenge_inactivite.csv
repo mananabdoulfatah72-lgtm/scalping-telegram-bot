@@ -1,0 +1,25 @@
+candidat,periode,plancher,reussi_sans_regle,jours_median_sans_regle,vides_20_seances,reussi_regle_5,perdu_plancher,perdu_inactivite
+Zone,2011-2022,EOD,0.6436,73.0,0.0,0.3263,0.1774,0.4963
+Zone,2011-2022,trailing,0.5704,68.0,0.0,0.3032,0.2389,0.4579
+Zone,2023-2026,EOD,0.6382,75.0,0.0,0.2631,0.1525,0.5844
+Zone,2023-2026,trailing,0.5649,69.0,0.0,0.2486,0.2108,0.5406
+Zone + Q1,2011-2022,EOD,0.7817,98.0,0.0025,0.0834,0.0231,0.8935
+Zone + Q1,2011-2022,trailing,0.7075,91.0,0.0021,0.0821,0.0492,0.8687
+Zone + Q1,2023-2026,EOD,0.7518,97.0,0.0006,0.0814,0.0275,0.8911
+Zone + Q1,2023-2026,trailing,0.6829,90.0,0.0005,0.081,0.0469,0.8721
+Zone + C2 + Q1,2011-2022,EOD,0.8277,116.0,0.0031,0.0696,0.0097,0.9207
+Zone + C2 + Q1,2011-2022,trailing,0.757,109.0,0.0029,0.0689,0.0266,0.9045
+Zone + C2 + Q1,2023-2026,EOD,0.8115,114.0,0.0007,0.0692,0.0129,0.9179
+Zone + C2 + Q1,2023-2026,trailing,0.7546,108.0,0.0007,0.0688,0.0203,0.9109
+S1 zone + Supertrend A en secours,2011-2022,EOD,0.6183,49.0,0.0,0.6183,0.3817,0.0
+S1 zone + Supertrend A en secours,2011-2022,trailing,0.5378,45.0,0.0,0.5378,0.4622,0.0
+S1 zone + Supertrend A en secours,2023-2026,EOD,0.6081,49.0,0.0,0.6081,0.3919,0.0
+S1 zone + Supertrend A en secours,2023-2026,trailing,0.5211,43.0,0.0,0.5211,0.4789,0.0
+S2 zone + C inverse en secours,2011-2022,EOD,0.6406,53.0,0.0,0.6406,0.3594,0.0
+S2 zone + C inverse en secours,2011-2022,trailing,0.5614,48.0,0.0,0.5614,0.4386,0.0
+S2 zone + C inverse en secours,2023-2026,EOD,0.5946,53.0,0.0,0.5946,0.4054,0.0
+S2 zone + C inverse en secours,2023-2026,trailing,0.5186,48.0,0.0,0.5186,0.4814,0.0
+Zone + Q1 + C inverse en secours,2011-2022,EOD,0.6707,52.0,0.0,0.6706,0.3291,0.0003
+Zone + Q1 + C inverse en secours,2011-2022,trailing,0.5946,48.0,0.0,0.5945,0.4052,0.0003
+Zone + Q1 + C inverse en secours,2023-2026,EOD,0.6492,54.0,0.0,0.6492,0.3508,0.0
+Zone + Q1 + C inverse en secours,2023-2026,trailing,0.5712,49.0,0.0,0.5712,0.4288,0.0

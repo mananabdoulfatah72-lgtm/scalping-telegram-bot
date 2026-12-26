@@ -27,6 +27,10 @@
 
 Elle reste la meilleure candidate : positive même avec deux minutes de retard et des frais triplés, et presque indépendante des autres séries. Mais après correction pour les 224 règles essayées, la probabilité que son avantage soit réel est de 84 %. Le seuil est 95 %.
 
+## Pour un challenge 50K
+
+Question posée après la phase 12 : quel candidat brancher ? **La zone de bruit du Bot 3 en 1, avec le filtre Q1, sur un plancher EOD.** Avec 1 MNQ, elle réussit 74 % des challenges simulés sur 2023-2026 et 62 % depuis juin 2024, contre 42 % et 43 % pour C inverse. Son avance sur C inverse n'est pas prouvée, et Q1 a été choisi en regardant cet historique. Détails : `RAPPORT_CHALLENGE.md`.
+
 ## Limites
 
 - Tout l'historique est consommé : rien ici n'est une validation indépendante.

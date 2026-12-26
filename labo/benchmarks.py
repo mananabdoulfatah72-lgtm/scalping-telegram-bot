@@ -22,20 +22,21 @@ def jour_court(j):
         or (m == 7 and ((n in (3, 4) and ouvre) or (n == 5 and lundi))) or (m == 11 and ((w == 3 and 22 <= n <= 28) or (w == 4 and 23 <= n <= 29))) or (m == 12 and n == 24 and ouvre)
 
 
-def zone(m, sans_retour=False, q1=False):
+def zone(m, sans_retour=False, q1=False, permis=None):
     """Zone de bruit d'origine du Bot 3 en 1, reecrite a part, sans filtre delta. Decision a la cloture des minutes 30, 60 ... 360 ; m_in, m_out = minute de decision ; prix = cloture de cette minute, comme le robot.
-    sans_retour (C2) : plus d'entree dans un sens qui a perdu dans la seance. q1 (Q1) : achat refuse si l'ouverture est sous la veille, vente refusee si elle est au-dessus."""
+    sans_retour (C2) : plus d'entree dans un sens qui a perdu dans la seance. q1 (Q1) : achat refuse si l'ouverture est sous la veille, vente refusee si elle est au-dessus.
+    permis : sens autorise par seance (1 achats seuls, -1 ventes seules, 0 les deux)."""
     u = ~np.isnan(m.c); ok = u[:, 0] & u[:, -1] & (u.sum(1) >= 370); c = pd.DataFrame(m.c).ffill(axis=1).to_numpy(); h, l = np.where(u, m.h, c), np.where(u, m.l, c); v = np.nan_to_num(m.v); vw = np.cumsum((h + l + c) / 3 * v, 1) / np.maximum(np.cumsum(v, 1), 1e-12); K = np.arange(30, 361, 30); mv = np.abs(c[:, K] / m.o[:, :1] - 1); T = []; passe = []
     for s in range(len(m.J)):
         veille = next((c[i, -1] for i in range(s - 1, -1, -1) if ok[i] or m.contrat[i] != m.contrat[s]), np.nan) if s else np.nan; i = next((i for i in range(s - 1, -1, -1) if ok[i] or m.contrat[i] != m.contrat[s]), None)
         if ok[s] and len(passe) >= 14 and i is not None and m.contrat[i] == m.contrat[s] and not jour_court(m.J[s]):
-            sg = mv[passe[-14:]].mean(0); o0 = m.o[s, 0]; H, B = max(o0, veille), min(o0, veille); pos = None; perdu = 0
+            sg = mv[passe[-14:]].mean(0); o0 = m.o[s, 0]; H, B = max(o0, veille), min(o0, veille); pos = None; perdu = 0; seul = permis[s] if permis is not None else np.sign(o0 - veille) if q1 else 0
             for k, q in enumerate(K):
                 p = c[s, q]; a, b = H * (1 + sg[k]), B * (1 - sg[k])
                 if pos and ((pos[0] > 0 and p <= max(a, vw[s, q])) or (pos[0] < 0 and p >= min(b, vw[s, q]))):
                     T.append((m.J[s], pos[0], pos[1], q, pos[2], p)); perdu = pos[0] if pos[0] * (p - pos[2]) < 1.5 else perdu; pos = None
                 x = 1 if p > a else -1 if p < b else 0
-                if pos is None and x and not (sans_retour and x == perdu) and not (q1 and x * (o0 - veille) < 0): pos = (x, q, p)
+                if pos is None and x and not (sans_retour and x == perdu) and x * seul >= 0: pos = (x, q, p)
             if pos: T.append((m.J[s], pos[0], pos[1], 389, pos[2], c[s, 389]))
         if ok[s]: passe.append(s)
     return pd.DataFrame(T, columns=["jour", "sens", "m_in", "m_out", "entree", "sortie"])
