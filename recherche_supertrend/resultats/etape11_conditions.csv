@@ -1,0 +1,15 @@
+reference,regle,valeur,ecart_moyen,pire_case,c1,c2,c3,ecart_5,ecart_95,p_seul,p_holm,verdict
+A,P5,1500,0.0101,0.0069,False,True,True,-0.005,0.0225,0.1841,1.0,echec
+C inverse,P1,4,0.0114,-0.0009,False,True,False,-0.0159,0.0458,0.2139,1.0,echec
+A,L1,400,0.0319,-0.0048,False,False,True,-0.0267,0.0684,0.2637,1.0,echec
+C inverse,P5,1500,0.0023,0.0003,False,True,True,-0.01,0.0158,0.3781,1.0,echec
+A,P1,4,0.0025,-0.0002,False,True,True,-0.0326,0.0375,0.4826,1.0,echec
+C inverse,L1,400,0.0008,-0.0222,False,False,False,-0.0535,0.0467,0.5572,1.0,echec
+A,P4,400,-0.0051,-0.031,False,False,True,-0.0575,0.0342,0.6368,1.0,echec
+C inverse,P4,400,-0.0217,-0.0442,False,False,False,-0.0618,0.0259,0.7662,1.0,echec
+C inverse,P2,20,-0.0391,-0.0774,False,False,False,-0.087,0.0226,0.8109,1.0,echec
+A,P3,300,-0.0358,-0.138,False,False,False,-0.1733,0.0244,0.9005,1.0,echec
+C inverse,P3,300,-0.0998,-0.1363,False,False,False,-0.2175,-0.0288,0.9751,1.0,echec
+A,P2,20,-0.0629,-0.0976,False,False,False,-0.1142,-0.0192,0.995,1.0,echec
+A,L2,25 %,-0.0953,-0.1069,False,True,False,-0.1376,-0.0623,1.0,1.0,echec
+C inverse,L2,25 %,-0.1205,-0.1373,False,True,False,-0.1709,-0.075,1.0,1.0,echec
