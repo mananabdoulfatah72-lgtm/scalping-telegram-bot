@@ -181,3 +181,50 @@ Description seulement : aucune variante nouvelle, aucun choix. Séances 2011 à 
 6. **Le test pouvait-il voir un progrès ?** Progrès minimal détectable, et part des perdants qu'un filtre parfait devrait enlever pour passer.
 7. **Type de journée.** Gain selon l'efficacité de la séance (|clôture − ouverture| / somme des mouvements de 5 minutes) et son amplitude, connues seulement après ;
    puis persistance d'une séance à la suivante, pour savoir si ce type peut être connu avant.
+
+## Étape 7 : axes 1 et 2, régimes et trades perdants (écrite et enregistrée le 26 décembre 2026, avant son calcul)
+
+Branche séparée `claude/nifty-cerf-5cnum7-axes-1-2`. Stratégie d'origine intacte. Séances 2011 à 2022 ; 2023-2026 fermé, sauf pour une règle validée.
+
+**Hypothèse.** Un état visible à l'entrée distingue les journées d'allers-retours, où la stratégie perd (étape 6). **Intérêt.** Les filtres simples ne séparaient pas gagnants et
+perdants ; ni les retournements récents, ni la structure, ni l'efficacité en cours de séance n'ont été essayés. **Rejet.** Séparation proche du hasard, ou de sens contraire
+entre 2011-2018 et 2019-2022.
+
+Tout est calculé à la dernière bougie de 5 minutes finie avant l'entrée. Bougies de séance mises bout à bout, comme pour le Supertrend. Une seule définition par idée.
+
+**Mesures de base.** E = déplacement net sur 78 bougies / somme des mouvements. Force = rang de |E| parmi les 250 séances d'avant à la même heure. Agitation = amplitude vraie moyenne
+des 12 dernières bougies / sa moyenne à la même heure sur 20 séances. Retournements = changements de sens du Supertrend sur 78 bougies.
+
+**Axe 1. Régimes exclusifs, dans cet ordre de priorité**
+
+| Régime | Règle |
+|---|---|
+| Instable | au moins 4 retournements |
+| Retournement | force d'au moins 2/3 il y a 12 bougies, puis mouvement contraire d'au moins un tiers du déplacement |
+| Forte hausse, forte baisse | force d'au moins 2/3, selon le signe de E |
+| Expansion | agitation d'au moins 1,25 |
+| Compression | agitation d'au plus 0,8 |
+| Latéral | force d'au plus 1/3 |
+| Intermédiaire | le reste, historique trop court compris |
+
+Chaque état est aussi montré seul, sans priorité. Un régime « porte un avantage » ou « détruit » seulement si son gain moyen en ATR s'écarte des autres trades dans le même sens dans
+les deux périodes, avec p corrigé sous 5 % (décalages circulaires, maximum sur les régimes).
+
+**Pendant la séance.** À 30, 60, 90, 120 et 180 minutes : lien entre efficacité ou nombre de retournements déjà vus et efficacité du reste de la séance, puis gain des trades pris ensuite.
+
+**Axe 2. Treize caractéristiques** : distance au VWAP, structure (deux derniers sommets et creux confirmés, 3 bougies de chaque côté), E dans le sens du trade, agitation, volume relatif,
+amplitude de la bougie du signal en ATR, corps de cette bougie dans le sens du trade, distance au Supertrend en ATR, heure, retournements, durée du mouvement Supertrend précédent, rang du
+trade dans la séance, efficacité de la séance en cours dans le sens du trade.
+
+- Une variable « distingue » si son AUC gagnant/perdant s'écarte de 0,5 d'au moins 0,03 du même côté dans les deux périodes, avec p corrigé sous 5 % sur les 13.
+- Chaque perdant est aussi classé après coup par son meilleur gain en cours : moins de 1 ATR, 1 à 3 ATR, plus de 3 ATR. Journal complet trade par trade enregistré.
+
+**Trois règles de blocage, pas une de plus**
+
+1. **Apprise** : refuser les régimes à gain moyen négatif en 2011-2018 (au moins 100 trades).
+2. **Théorique** : refuser latéral, compression et instable.
+3. **Combinée** : régression linéaire pénalisée des 13 variables sur le gain en ATR, réapprise chaque année sur tout le passé ; à partir de 2015, refuser le tiers le moins bien noté (seuil appris sur le passé).
+
+Un trade refusé n'est pas repris. Contrôle du hasard : décalages circulaires de toutes les variables, apprentissage refait à chaque tirage, maximum des trois règles. La règle 1 est aussi
+rejouée en marche en avant (4 années d'avant, 2015 à 2022). **Validé** et **prometteur** : critères du plan de l'étape 6. Un trade refusé au hasard sert de repère ; la comparaison directe avec la
+base est aussi donnée.
