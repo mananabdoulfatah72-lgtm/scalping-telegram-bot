@@ -262,3 +262,9 @@ d'un tick, jamais mieux que son prix. Sortie identique à la base. Un trade non 
 
 **Validé** : les quatre. **Prometteur, non prouvé** : 1, 2 et 4, avec p sous 5 % sans correction. Pour information : compte trade par trade (économie sur les perdants, coût sur les gagnants et sur les 5 %
 meilleurs trades), et marche en avant qui choisit chaque année la meilleure architecture des 4 années d'avant.
+
+### Étape 8, complément sur « C inverse » (écrit après ses premiers résultats, avant ce calcul)
+
+Pour chercher à le mettre en défaut, sans rien choisir ; 2023-2026 reste fermé. (a) Structure avec 2, 4 et 5 bougies de chaque côté au lieu de 3. (b) p corrigé de sa découverte : 26 filtres
+possibles à l'étape 7 (refuser le tiers bas ou haut de chacune des 13 variables, seuils 2011-2018 ; pour la structure, refuser −1 ou +1), maximum sur les 26, 2 000 décalages. (c) Écart avec la base par année,
+sans mars 2020, sans les 5 % meilleurs trades, à l'achat et à la vente.

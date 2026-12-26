@@ -1,0 +1,27 @@
+filtre,garde,rapport,z,p_corrige_26
+structure : refuse haut,0.7789,1.1371,3.474,0.007
+corps bougie : refuse bas,0.6668,0.9565,2.0219,0.3778
+retournements : refuse bas,0.7716,0.8911,1.5797,0.7116
+force dans le sens : refuse haut,0.6634,0.7949,1.0213,0.9685
+agitation : refuse bas,0.6609,0.7868,1.0211,0.969
+efficacite seance : refuse bas,0.6607,0.7774,0.9708,0.9765
+rang du trade : refuse haut,0.734,0.7866,0.9333,0.9845
+amplitude bougie : refuse haut,0.6597,0.7208,0.6684,0.9985
+agitation : refuse haut,0.6708,0.6906,0.4161,0.9995
+VWAP : refuse haut,0.6661,0.6846,0.4075,0.9995
+distance Supertrend : refuse bas,0.6689,0.6761,0.2928,0.9995
+VWAP : refuse bas,0.6698,0.6735,0.2863,0.9995
+retournements : refuse haut,0.7965,0.6985,0.1978,1.0
+heure : refuse haut,0.6705,0.641,0.104,1.0
+volume : refuse bas,0.6877,0.6201,-0.0676,1.0
+volume : refuse haut,0.6843,0.5945,-0.1747,1.0
+distance Supertrend : refuse haut,0.6715,0.5735,-0.3038,1.0
+corps bougie : refuse haut,0.6678,0.4908,-0.7845,1.0
+duree precedente : refuse bas,0.6831,0.4743,-0.9296,1.0
+heure : refuse bas,1.0,0.7559,-1.0,1.0
+rang du trade : refuse bas,1.0,0.7559,-1.0,1.0
+force dans le sens : refuse bas,0.6638,0.4319,-1.1589,1.0
+duree precedente : refuse haut,0.6678,0.4221,-1.2734,1.0
+amplitude bougie : refuse bas,0.6642,0.3223,-1.8472,1.0
+efficacite seance : refuse haut,0.6623,0.2033,-2.5071,1.0
+structure : refuse bas,0.7343,0.2665,-2.6133,1.0

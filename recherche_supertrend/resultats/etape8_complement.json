@@ -1,0 +1,105 @@
+{
+ "a. taille des sommets": {
+  "base": {
+   "garde": 1.0,
+   "rapport": 0.756,
+   "net_dev": 42891.37,
+   "baisse_dev": -11466.36,
+   "pf_dev": 1.09,
+   "net_val": 36334.84,
+   "baisse_val": -18082.66,
+   "pf_val": 1.1
+  },
+  "2": {
+   "garde": 0.732,
+   "rapport": 1.19,
+   "net_dev": 61240.53,
+   "baisse_dev": -7718.81,
+   "pf_dev": 1.17,
+   "net_val": 44411.86,
+   "baisse_val": -10506.41,
+   "pf_val": 1.19
+  },
+  "3": {
+   "garde": 0.779,
+   "rapport": 1.137,
+   "net_dev": 55880.67,
+   "baisse_dev": -8477.99,
+   "pf_dev": 1.15,
+   "net_val": 46129.03,
+   "baisse_val": -13973.28,
+   "pf_val": 1.19
+  },
+  "4": {
+   "garde": 0.804,
+   "rapport": 1.107,
+   "net_dev": 54198.86,
+   "baisse_dev": -7628.2,
+   "pf_dev": 1.14,
+   "net_val": 47982.17,
+   "baisse_val": -17161.44,
+   "pf_val": 1.19
+  },
+  "5": {
+   "garde": 0.809,
+   "rapport": 0.937,
+   "net_dev": 48894.68,
+   "baisse_dev": -8281.22,
+   "pf_dev": 1.13,
+   "net_val": 37943.4,
+   "baisse_val": -13558.45,
+   "pf_val": 1.14
+  }
+ },
+ "b. C inverse parmi 26": {
+  "rang": 1,
+  "z": 3.47,
+  "p_corrige": 0.007
+ },
+ "c. ecart avec la base par annee": {
+  "2011": -3101.0,
+  "2012": 2106.0,
+  "2013": 2356.0,
+  "2014": -907.0,
+  "2015": -3015.0,
+  "2016": 6761.0,
+  "2017": 4192.0,
+  "2018": 4597.0,
+  "2019": 212.0,
+  "2020": 426.0,
+  "2021": -463.0,
+  "2022": 9619.0
+ },
+ "c. ecart": {
+  "total": [
+   12989,
+   9794
+  ],
+  "sans mars 2020": [
+   12989,
+   6180
+  ],
+  "achats": [
+   1857,
+   1421
+  ],
+  "ventes": [
+   11132,
+   8373
+  ],
+  "sans les 5 % meilleurs trades": [
+   37656,
+   56085
+  ]
+ },
+ "c. base sans mars 2020, 2019-2022": {
+  "net": 47613.56,
+  "pf_net": 1.15,
+  "baisse_minute": -11289.74
+ },
+ "c. C inverse sans mars 2020, 2019-2022": {
+  "net": 53793.16,
+  "pf_net": 1.23,
+  "baisse_minute": -6833.21
+ }
+}
