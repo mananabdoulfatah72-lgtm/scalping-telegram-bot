@@ -1,0 +1,992 @@
+[
+ {
+  "famille": "F1",
+  "nom": "Zone de bruit",
+  "marche": "NQ",
+  "periode": "2011-2026",
+  "seances": 3958,
+  "t": 3.537014509984477,
+  "sharpe": 0.806619738895867
+ },
+ {
+  "famille": "F1",
+  "nom": "Zone de bruit",
+  "marche": "NQ",
+  "periode": "2014-2026",
+  "seances": 3231,
+  "t": 3.3684502069097837,
+  "sharpe": 0.8259118931723788
+ },
+ {
+  "famille": "F1",
+  "nom": "Zone de bruit",
+  "marche": "NQ",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": 1.9247486908102638,
+  "sharpe": 0.800155291686667
+ },
+ {
+  "famille": "F1",
+  "nom": "Zone de bruit",
+  "marche": "NQ",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": 2.1692330985132604,
+  "sharpe": 0.9207982236493641
+ },
+ {
+  "famille": "F1",
+  "nom": "Zone de bruit",
+  "marche": "NQ",
+  "periode": "2023-2026",
+  "seances": 989,
+  "t": 1.7867771590768482,
+  "sharpe": 0.7863971227409797
+ },
+ {
+  "famille": "F1",
+  "nom": "Zone de bruit",
+  "marche": "ES",
+  "periode": "2011-2026",
+  "seances": 3897,
+  "t": 0.4124097552087934,
+  "sharpe": 0.09418379339005961
+ },
+ {
+  "famille": "F1",
+  "nom": "Zone de bruit",
+  "marche": "ES",
+  "periode": "2014-2026",
+  "seances": 3170,
+  "t": 0.09198950951241855,
+  "sharpe": 0.02329478105899168
+ },
+ {
+  "famille": "F1",
+  "nom": "Zone de bruit",
+  "marche": "ES",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -0.27263243668239867,
+  "sharpe": -0.11733951999371814
+ },
+ {
+  "famille": "F1",
+  "nom": "Zone de bruit",
+  "marche": "ES",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": 1.7858235933765498,
+  "sharpe": 0.7552329153702466
+ },
+ {
+  "famille": "F1",
+  "nom": "Zone de bruit",
+  "marche": "ES",
+  "periode": "2023-2026",
+  "seances": 928,
+  "t": -1.2529713977069497,
+  "sharpe": -0.5825862079532917
+ },
+ {
+  "famille": "F2",
+  "nom": "Cassure de l'ouverture",
+  "marche": "NQ",
+  "periode": "2011-2026",
+  "seances": 3958,
+  "t": 0.9723475230520062,
+  "sharpe": 0.22428619270871647
+ },
+ {
+  "famille": "F2",
+  "nom": "Cassure de l'ouverture",
+  "marche": "NQ",
+  "periode": "2014-2026",
+  "seances": 3231,
+  "t": 1.1719979741262117,
+  "sharpe": 0.29395316387857606
+ },
+ {
+  "famille": "F2",
+  "nom": "Cassure de l'ouverture",
+  "marche": "NQ",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -0.214823589867353,
+  "sharpe": -0.08531399926367403
+ },
+ {
+  "famille": "F2",
+  "nom": "Cassure de l'ouverture",
+  "marche": "NQ",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": 1.7179546600250981,
+  "sharpe": 0.7958835808342284
+ },
+ {
+  "famille": "F2",
+  "nom": "Cassure de l'ouverture",
+  "marche": "NQ",
+  "periode": "2023-2026",
+  "seances": 989,
+  "t": 0.6559999112265458,
+  "sharpe": 0.3027520845065144
+ },
+ {
+  "famille": "F2",
+  "nom": "Cassure de l'ouverture",
+  "marche": "ES",
+  "periode": "2011-2026",
+  "seances": 3897,
+  "t": -1.527518498353524,
+  "sharpe": -0.3550797823068828
+ },
+ {
+  "famille": "F2",
+  "nom": "Cassure de l'ouverture",
+  "marche": "ES",
+  "periode": "2014-2026",
+  "seances": 3170,
+  "t": -1.0456449685259819,
+  "sharpe": -0.2677733668251254
+ },
+ {
+  "famille": "F2",
+  "nom": "Cassure de l'ouverture",
+  "marche": "ES",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -1.5509799562687552,
+  "sharpe": -0.617480654366189
+ },
+ {
+  "famille": "F2",
+  "nom": "Cassure de l'ouverture",
+  "marche": "ES",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": 0.2640401445460083,
+  "sharpe": 0.11974892319384885
+ },
+ {
+  "famille": "F2",
+  "nom": "Cassure de l'ouverture",
+  "marche": "ES",
+  "periode": "2023-2026",
+  "seances": 928,
+  "t": -0.43530301346107275,
+  "sharpe": -0.21613077295997374
+ },
+ {
+  "famille": "F3",
+  "nom": "Momentum temporel",
+  "marche": "NQ",
+  "periode": "2011-2026",
+  "seances": 3958,
+  "t": 0.23398296930214502,
+  "sharpe": 0.053794040871694954
+ },
+ {
+  "famille": "F3",
+  "nom": "Momentum temporel",
+  "marche": "NQ",
+  "periode": "2014-2026",
+  "seances": 3231,
+  "t": 0.3395339474850844,
+  "sharpe": 0.08387742102428421
+ },
+ {
+  "famille": "F3",
+  "nom": "Momentum temporel",
+  "marche": "NQ",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": 0.607851523820211,
+  "sharpe": 0.2571821331354471
+ },
+ {
+  "famille": "F3",
+  "nom": "Momentum temporel",
+  "marche": "NQ",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": 1.0036250825893038,
+  "sharpe": 0.4237461594406239
+ },
+ {
+  "famille": "F3",
+  "nom": "Momentum temporel",
+  "marche": "NQ",
+  "periode": "2023-2026",
+  "seances": 989,
+  "t": -1.0490067051244867,
+  "sharpe": -0.4594648557927388
+ },
+ {
+  "famille": "F3",
+  "nom": "Momentum temporel",
+  "marche": "ES",
+  "periode": "2011-2026",
+  "seances": 3897,
+  "t": -3.022141012479579,
+  "sharpe": -0.7322495573076431
+ },
+ {
+  "famille": "F3",
+  "nom": "Momentum temporel",
+  "marche": "ES",
+  "periode": "2014-2026",
+  "seances": 3170,
+  "t": -2.662749026878171,
+  "sharpe": -0.7076727752955987
+ },
+ {
+  "famille": "F3",
+  "nom": "Momentum temporel",
+  "marche": "ES",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -2.34960676411455,
+  "sharpe": -1.083990835115173
+ },
+ {
+  "famille": "F3",
+  "nom": "Momentum temporel",
+  "marche": "ES",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": 0.10713854391794919,
+  "sharpe": 0.048259804945266147
+ },
+ {
+  "famille": "F3",
+  "nom": "Momentum temporel",
+  "marche": "ES",
+  "periode": "2023-2026",
+  "seances": 928,
+  "t": -2.1796860512894787,
+  "sharpe": -1.0232594392297891
+ },
+ {
+  "famille": "F4",
+  "nom": "Tendance autour du VWAP",
+  "marche": "NQ",
+  "periode": "2011-2026",
+  "seances": 3958,
+  "t": 2.2446945843043666,
+  "sharpe": 0.5034908337608849
+ },
+ {
+  "famille": "F4",
+  "nom": "Tendance autour du VWAP",
+  "marche": "NQ",
+  "periode": "2014-2026",
+  "seances": 3231,
+  "t": 2.202096476916543,
+  "sharpe": 0.5333264775151147
+ },
+ {
+  "famille": "F4",
+  "nom": "Tendance autour du VWAP",
+  "marche": "NQ",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": 1.0704697568519146,
+  "sharpe": 0.4382365465173523
+ },
+ {
+  "famille": "F4",
+  "nom": "Tendance autour du VWAP",
+  "marche": "NQ",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": 3.053440027048891,
+  "sharpe": 1.29775369040422
+ },
+ {
+  "famille": "F4",
+  "nom": "Tendance autour du VWAP",
+  "marche": "NQ",
+  "periode": "2023-2026",
+  "seances": 989,
+  "t": -0.17533396252746097,
+  "sharpe": -0.07266763185644312
+ },
+ {
+  "famille": "F4",
+  "nom": "Tendance autour du VWAP",
+  "marche": "ES",
+  "periode": "2011-2026",
+  "seances": 3897,
+  "t": -0.3847049912126126,
+  "sharpe": -0.08489924257457283
+ },
+ {
+  "famille": "F4",
+  "nom": "Tendance autour du VWAP",
+  "marche": "ES",
+  "periode": "2014-2026",
+  "seances": 3170,
+  "t": -0.5985594081157357,
+  "sharpe": -0.14742562724355351
+ },
+ {
+  "famille": "F4",
+  "nom": "Tendance autour du VWAP",
+  "marche": "ES",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -0.633405593307425,
+  "sharpe": -0.25488550080473954
+ },
+ {
+  "famille": "F4",
+  "nom": "Tendance autour du VWAP",
+  "marche": "ES",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": 0.45824537471881144,
+  "sharpe": 0.20358885056630904
+ },
+ {
+  "famille": "F4",
+  "nom": "Tendance autour du VWAP",
+  "marche": "ES",
+  "periode": "2023-2026",
+  "seances": 928,
+  "t": -0.8401605161159644,
+  "sharpe": -0.3716136287980078
+ },
+ {
+  "famille": "F5",
+  "nom": "Cassure des extrêmes récents",
+  "marche": "NQ",
+  "periode": "2011-2026",
+  "seances": 3958,
+  "t": 0.3228751519027901,
+  "sharpe": 0.07555637983782865
+ },
+ {
+  "famille": "F5",
+  "nom": "Cassure des extrêmes récents",
+  "marche": "NQ",
+  "periode": "2014-2026",
+  "seances": 3231,
+  "t": 0.29963670716741203,
+  "sharpe": 0.07727896721799815
+ },
+ {
+  "famille": "F5",
+  "nom": "Cassure des extrêmes récents",
+  "marche": "NQ",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": 0.6933851444004865,
+  "sharpe": 0.29901397677024877
+ },
+ {
+  "famille": "F5",
+  "nom": "Cassure des extrêmes récents",
+  "marche": "NQ",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": -1.138431296495879,
+  "sharpe": -0.5137894402414991
+ },
+ {
+  "famille": "F5",
+  "nom": "Cassure des extrêmes récents",
+  "marche": "NQ",
+  "periode": "2023-2026",
+  "seances": 989,
+  "t": 0.7790651784664121,
+  "sharpe": 0.3622522261524964
+ },
+ {
+  "famille": "F5",
+  "nom": "Cassure des extrêmes récents",
+  "marche": "ES",
+  "periode": "2011-2026",
+  "seances": 3897,
+  "t": -2.054146146099135,
+  "sharpe": -0.47368996675856173
+ },
+ {
+  "famille": "F5",
+  "nom": "Cassure des extrêmes récents",
+  "marche": "ES",
+  "periode": "2014-2026",
+  "seances": 3170,
+  "t": -1.8051435690387672,
+  "sharpe": -0.466287313947766
+ },
+ {
+  "famille": "F5",
+  "nom": "Cassure des extrêmes récents",
+  "marche": "ES",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -0.18047352976654724,
+  "sharpe": -0.08001908606543956
+ },
+ {
+  "famille": "F5",
+  "nom": "Cassure des extrêmes récents",
+  "marche": "ES",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": -1.8057966700316963,
+  "sharpe": -0.8029671837163572
+ },
+ {
+  "famille": "F5",
+  "nom": "Cassure des extrêmes récents",
+  "marche": "ES",
+  "periode": "2023-2026",
+  "seances": 928,
+  "t": -1.5037533353190113,
+  "sharpe": -0.6850332217297794
+ },
+ {
+  "famille": "F6",
+  "nom": "Repli dans la tendance",
+  "marche": "NQ",
+  "periode": "2011-2026",
+  "seances": 3958,
+  "t": 0.32721661511880445,
+  "sharpe": 0.07811239657962779
+ },
+ {
+  "famille": "F6",
+  "nom": "Repli dans la tendance",
+  "marche": "NQ",
+  "periode": "2014-2026",
+  "seances": 3231,
+  "t": 0.9326236290463041,
+  "sharpe": 0.23883415843004538
+ },
+ {
+  "famille": "F6",
+  "nom": "Repli dans la tendance",
+  "marche": "NQ",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -0.3171057771799483,
+  "sharpe": -0.1262703944597473
+ },
+ {
+  "famille": "F6",
+  "nom": "Repli dans la tendance",
+  "marche": "NQ",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": 1.2796529998400343,
+  "sharpe": 0.5893705917278201
+ },
+ {
+  "famille": "F6",
+  "nom": "Repli dans la tendance",
+  "marche": "NQ",
+  "periode": "2023-2026",
+  "seances": 989,
+  "t": 0.7425713402854286,
+  "sharpe": 0.3628312510867604
+ },
+ {
+  "famille": "F6",
+  "nom": "Repli dans la tendance",
+  "marche": "ES",
+  "periode": "2011-2026",
+  "seances": 3897,
+  "t": -2.162398161833761,
+  "sharpe": -0.5132551460179666
+ },
+ {
+  "famille": "F6",
+  "nom": "Repli dans la tendance",
+  "marche": "ES",
+  "periode": "2014-2026",
+  "seances": 3170,
+  "t": -1.6675575150808246,
+  "sharpe": -0.4395445561342057
+ },
+ {
+  "famille": "F6",
+  "nom": "Repli dans la tendance",
+  "marche": "ES",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -1.4873549239575405,
+  "sharpe": -0.6024788694886977
+ },
+ {
+  "famille": "F6",
+  "nom": "Repli dans la tendance",
+  "marche": "ES",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": -1.3269591656852322,
+  "sharpe": -0.6010275559896343
+ },
+ {
+  "famille": "F6",
+  "nom": "Repli dans la tendance",
+  "marche": "ES",
+  "periode": "2023-2026",
+  "seances": 928,
+  "t": -0.04942127793845918,
+  "sharpe": -0.025884395649755167
+ },
+ {
+  "famille": "F7",
+  "nom": "Retour à la moyenne",
+  "marche": "NQ",
+  "periode": "2011-2026",
+  "seances": 3958,
+  "t": -6.537644329173176,
+  "sharpe": -1.5094955936817978
+ },
+ {
+  "famille": "F7",
+  "nom": "Retour à la moyenne",
+  "marche": "NQ",
+  "periode": "2014-2026",
+  "seances": 3231,
+  "t": -5.970341117624311,
+  "sharpe": -1.5070713833941876
+ },
+ {
+  "famille": "F7",
+  "nom": "Retour à la moyenne",
+  "marche": "NQ",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -3.9565295464065975,
+  "sharpe": -1.6214479208176398
+ },
+ {
+  "famille": "F7",
+  "nom": "Retour à la moyenne",
+  "marche": "NQ",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": -4.905214808209241,
+  "sharpe": -2.3609682303294606
+ },
+ {
+  "famille": "F7",
+  "nom": "Retour à la moyenne",
+  "marche": "NQ",
+  "periode": "2023-2026",
+  "seances": 989,
+  "t": -1.2310849814505367,
+  "sharpe": -0.5193385121690243
+ },
+ {
+  "famille": "F7",
+  "nom": "Retour à la moyenne",
+  "marche": "ES",
+  "periode": "2011-2026",
+  "seances": 3897,
+  "t": -11.759559310299895,
+  "sharpe": -2.7073465498624065
+ },
+ {
+  "famille": "F7",
+  "nom": "Retour à la moyenne",
+  "marche": "ES",
+  "periode": "2014-2026",
+  "seances": 3170,
+  "t": -10.647705242926751,
+  "sharpe": -2.6838846122434163
+ },
+ {
+  "famille": "F7",
+  "nom": "Retour à la moyenne",
+  "marche": "ES",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -6.987153198608564,
+  "sharpe": -2.833963670116916
+ },
+ {
+  "famille": "F7",
+  "nom": "Retour à la moyenne",
+  "marche": "ES",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": -5.849013892667752,
+  "sharpe": -2.7166055926355823
+ },
+ {
+  "famille": "F7",
+  "nom": "Retour à la moyenne",
+  "marche": "ES",
+  "periode": "2023-2026",
+  "seances": 928,
+  "t": -5.452138194818415,
+  "sharpe": -2.4884535319032395
+ },
+ {
+  "famille": "F8",
+  "nom": "Fausse cassure",
+  "marche": "NQ",
+  "periode": "2011-2026",
+  "seances": 3958,
+  "t": -1.5107566950278184,
+  "sharpe": -0.36394643253497727
+ },
+ {
+  "famille": "F8",
+  "nom": "Fausse cassure",
+  "marche": "NQ",
+  "periode": "2014-2026",
+  "seances": 3231,
+  "t": -1.3746508237526684,
+  "sharpe": -0.3648455031659492
+ },
+ {
+  "famille": "F8",
+  "nom": "Fausse cassure",
+  "marche": "NQ",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": 0.8169326311574495,
+  "sharpe": 0.3505717893571504
+ },
+ {
+  "famille": "F8",
+  "nom": "Fausse cassure",
+  "marche": "NQ",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": -0.33265996632264294,
+  "sharpe": -0.1620048100199897
+ },
+ {
+  "famille": "F8",
+  "nom": "Fausse cassure",
+  "marche": "NQ",
+  "periode": "2023-2026",
+  "seances": 989,
+  "t": -3.829824111310742,
+  "sharpe": -1.6936993239583276
+ },
+ {
+  "famille": "F8",
+  "nom": "Fausse cassure",
+  "marche": "ES",
+  "periode": "2011-2026",
+  "seances": 3897,
+  "t": -5.22992850715089,
+  "sharpe": -1.3221134719259198
+ },
+ {
+  "famille": "F8",
+  "nom": "Fausse cassure",
+  "marche": "ES",
+  "periode": "2014-2026",
+  "seances": 3170,
+  "t": -4.544638578679941,
+  "sharpe": -1.2599967567625996
+ },
+ {
+  "famille": "F8",
+  "nom": "Fausse cassure",
+  "marche": "ES",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -2.423920798489132,
+  "sharpe": -1.0640520842588155
+ },
+ {
+  "famille": "F8",
+  "nom": "Fausse cassure",
+  "marche": "ES",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": -1.996550207530971,
+  "sharpe": -1.0169151954849114
+ },
+ {
+  "famille": "F8",
+  "nom": "Fausse cassure",
+  "marche": "ES",
+  "periode": "2023-2026",
+  "seances": 928,
+  "t": -3.726970358951218,
+  "sharpe": -1.831932434052611
+ },
+ {
+  "famille": "F9",
+  "nom": "Compression puis expansion",
+  "marche": "NQ",
+  "periode": "2011-2026",
+  "seances": 3958,
+  "t": 0.179897092968297,
+  "sharpe": 0.04596491782402877
+ },
+ {
+  "famille": "F9",
+  "nom": "Compression puis expansion",
+  "marche": "NQ",
+  "periode": "2014-2026",
+  "seances": 3231,
+  "t": 0.8168533706578063,
+  "sharpe": 0.2283550737659471
+ },
+ {
+  "famille": "F9",
+  "nom": "Compression puis expansion",
+  "marche": "NQ",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -1.0452966286871805,
+  "sharpe": -0.48916696828563566
+ },
+ {
+  "famille": "F9",
+  "nom": "Compression puis expansion",
+  "marche": "NQ",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": 1.382900518769869,
+  "sharpe": 0.6733224878974938
+ },
+ {
+  "famille": "F9",
+  "nom": "Compression puis expansion",
+  "marche": "NQ",
+  "periode": "2023-2026",
+  "seances": 989,
+  "t": 1.367148642923834,
+  "sharpe": 0.6725213660137227
+ },
+ {
+  "famille": "F9",
+  "nom": "Compression puis expansion",
+  "marche": "ES",
+  "periode": "2011-2026",
+  "seances": 3897,
+  "t": -1.1281612515670785,
+  "sharpe": -0.2898425603817452
+ },
+ {
+  "famille": "F9",
+  "nom": "Compression puis expansion",
+  "marche": "ES",
+  "periode": "2014-2026",
+  "seances": 3170,
+  "t": -0.12306057519839098,
+  "sharpe": -0.034949749187901086
+ },
+ {
+  "famille": "F9",
+  "nom": "Compression puis expansion",
+  "marche": "ES",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -2.150722019412903,
+  "sharpe": -0.9511007967312449
+ },
+ {
+  "famille": "F9",
+  "nom": "Compression puis expansion",
+  "marche": "ES",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": 1.1862083792253144,
+  "sharpe": 0.6137349325612846
+ },
+ {
+  "famille": "F9",
+  "nom": "Compression puis expansion",
+  "marche": "ES",
+  "periode": "2023-2026",
+  "seances": 928,
+  "t": 0.6981549852677498,
+  "sharpe": 0.34991405775537954
+ },
+ {
+  "famille": "F10",
+  "nom": "Fin de séance",
+  "marche": "NQ",
+  "periode": "2011-2026",
+  "seances": 3958,
+  "t": -2.9841135699229615,
+  "sharpe": -0.7653084840943479
+ },
+ {
+  "famille": "F10",
+  "nom": "Fin de séance",
+  "marche": "NQ",
+  "periode": "2014-2026",
+  "seances": 3231,
+  "t": -2.4096347475351814,
+  "sharpe": -0.687241317518939
+ },
+ {
+  "famille": "F10",
+  "nom": "Fin de séance",
+  "marche": "NQ",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -1.8244473779751496,
+  "sharpe": -0.796840201325982
+ },
+ {
+  "famille": "F10",
+  "nom": "Fin de séance",
+  "marche": "NQ",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": -1.0577917741476222,
+  "sharpe": -0.6032027691607684
+ },
+ {
+  "famille": "F10",
+  "nom": "Fin de séance",
+  "marche": "NQ",
+  "periode": "2023-2026",
+  "seances": 989,
+  "t": -1.3106094819025471,
+  "sharpe": -0.6289832989070375
+ },
+ {
+  "famille": "F10",
+  "nom": "Fin de séance",
+  "marche": "ES",
+  "periode": "2011-2026",
+  "seances": 3897,
+  "t": -6.671028626026322,
+  "sharpe": -1.6766870815579304
+ },
+ {
+  "famille": "F10",
+  "nom": "Fin de séance",
+  "marche": "ES",
+  "periode": "2014-2026",
+  "seances": 3170,
+  "t": -6.316166230225496,
+  "sharpe": -1.766302877461694
+ },
+ {
+  "famille": "F10",
+  "nom": "Fin de séance",
+  "marche": "ES",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": -3.7015917352250107,
+  "sharpe": -1.6435652002676766
+ },
+ {
+  "famille": "F10",
+  "nom": "Fin de séance",
+  "marche": "ES",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": -3.348035973820794,
+  "sharpe": -1.7193761138234966
+ },
+ {
+  "famille": "F10",
+  "nom": "Fin de séance",
+  "marche": "ES",
+  "periode": "2023-2026",
+  "seances": 928,
+  "t": -4.098056186649949,
+  "sharpe": -2.0098668870419965
+ },
+ {
+  "famille": "F11",
+  "nom": "Calendrier",
+  "marche": "NQ",
+  "periode": "2011-2026",
+  "seances": 3958,
+  "t": 0.23351271896534131,
+  "sharpe": 0.05956717651622456
+ },
+ {
+  "famille": "F11",
+  "nom": "Calendrier",
+  "marche": "NQ",
+  "periode": "2014-2026",
+  "seances": 3231,
+  "t": 0.2212641709444519,
+  "sharpe": 0.06258612093337987
+ },
+ {
+  "famille": "F11",
+  "nom": "Calendrier",
+  "marche": "NQ",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": 0.08531216309321142,
+  "sharpe": 0.037210362779353676
+ },
+ {
+  "famille": "F11",
+  "nom": "Calendrier",
+  "marche": "NQ",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": 0.08742874769071667,
+  "sharpe": 0.043431589947245317
+ },
+ {
+  "famille": "F11",
+  "nom": "Calendrier",
+  "marche": "NQ",
+  "periode": "2023-2026",
+  "seances": 989,
+  "t": 0.20835001283136767,
+  "sharpe": 0.11265280199240583
+ },
+ {
+  "famille": "F11",
+  "nom": "Calendrier",
+  "marche": "ES",
+  "periode": "2011-2026",
+  "seances": 3897,
+  "t": 0.23927914372700393,
+  "sharpe": 0.06111255178370432
+ },
+ {
+  "famille": "F11",
+  "nom": "Calendrier",
+  "marche": "ES",
+  "periode": "2014-2026",
+  "seances": 3170,
+  "t": 0.036593234494991043,
+  "sharpe": 0.01033576306990553
+ },
+ {
+  "famille": "F11",
+  "nom": "Calendrier",
+  "marche": "ES",
+  "periode": "2014-2018",
+  "seances": 1241,
+  "t": 0.1095227102438579,
+  "sharpe": 0.04913007419515382
+ },
+ {
+  "famille": "F11",
+  "nom": "Calendrier",
+  "marche": "ES",
+  "periode": "2019-2022",
+  "seances": 1001,
+  "t": -0.6288859125036264,
+  "sharpe": -0.31034646217455164
+ },
+ {
+  "famille": "F11",
+  "nom": "Calendrier",
+  "marche": "ES",
+  "periode": "2023-2026",
+  "seances": 928,
+  "t": 0.5991150081242096,
+  "sharpe": 0.3155820819298025
+ }
+]

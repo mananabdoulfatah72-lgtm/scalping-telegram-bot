@@ -1,0 +1,366 @@
+{
+ "regressions": {
+  "K5, 250 $ | 2014-2026": {
+   "alpha": 10.682408030788416,
+   "t_alpha": 2.759042100859982,
+   "pentes": [
+    0.22,
+    0.01,
+    0.05
+   ],
+   "r2": 0.06737347511234848
+  },
+  "K5, 250 $ | 2014-2018": {
+   "alpha": 19.629352419335063,
+   "t_alpha": 2.724661497714704,
+   "pentes": [
+    0.25,
+    -0.03,
+    0.09
+   ],
+   "r2": 0.0579033084160272
+  },
+  "K5, 250 $ | 2019-2022": {
+   "alpha": 6.6735787400633875,
+   "t_alpha": 1.1495657399345325,
+   "pentes": [
+    0.12,
+    -0.0,
+    0.05
+   ],
+   "r2": 0.036542385844309355
+  },
+  "K5, 250 $ | 2023-2026": {
+   "alpha": 2.7546355003469185,
+   "t_alpha": 0.41648068857616216,
+   "pentes": [
+    0.32,
+    0.06,
+    0.04
+   ],
+   "r2": 0.13971486926683951
+  },
+  "M2, fractions | 2014-2026": {
+   "alpha": 13.275128945676522,
+   "t_alpha": 2.644687963027959,
+   "pentes": [
+    0.39,
+    -0.05,
+    0.13
+   ],
+   "r2": 0.10239672428162128
+  },
+  "M2, fractions | 2014-2018": {
+   "alpha": 24.054484151306664,
+   "t_alpha": 2.7368857502240385,
+   "pentes": [
+    0.5,
+    -0.03,
+    0.1
+   ],
+   "r2": 0.1036806435207025
+  },
+  "M2, fractions | 2019-2022": {
+   "alpha": 10.218020477583877,
+   "t_alpha": 1.1163930811182698,
+   "pentes": [
+    0.31,
+    -0.07,
+    0.15
+   ],
+   "r2": 0.08610206526289421
+  },
+  "M2, fractions | 2023-2026": {
+   "alpha": 2.6642716299935545,
+   "t_alpha": 0.3345562817101781,
+   "pentes": [
+    0.39,
+    -0.01,
+    0.13
+   ],
+   "r2": 0.13431495693473772
+  },
+  "K2, 250 $ | 2014-2026": {
+   "alpha": -0.6079610888596911,
+   "t_alpha": -0.17622727324945436,
+   "pentes": [
+    0.59,
+    0.04,
+    0.05
+   ],
+   "r2": 0.32521954308985057
+  },
+  "K2, 250 $ | 2014-2018": {
+   "alpha": -5.364368454261344,
+   "t_alpha": -0.9798942035720261,
+   "pentes": [
+    0.78,
+    0.01,
+    0.1
+   ],
+   "r2": 0.38945041272368675
+  },
+  "K2, 250 $ | 2019-2022": {
+   "alpha": 5.2460144198934,
+   "t_alpha": 0.8440880368150618,
+   "pentes": [
+    0.39,
+    0.03,
+    0.04
+   ],
+   "r2": 0.22257985758376575
+  },
+  "K2, 250 $ | 2023-2026": {
+   "alpha": -2.407176642222211,
+   "t_alpha": -0.3961330742534961,
+   "pentes": [
+    0.66,
+    0.09,
+    0.03
+   ],
+   "r2": 0.40118689301237864
+  }
+ },
+ "melanges": [
+  {
+   "melange": "Zone + C2 + Q1 seule",
+   "periode": "2014-2026",
+   "t": 4.906,
+   "sharpe": 1.261,
+   "semaines": 0.45,
+   "mois": 0.622,
+   "pf": 1.466,
+   "part10": 0.305
+  },
+  {
+   "melange": "Zone + C2 + Q1 seule",
+   "periode": "2014-2018",
+   "t": 3.189,
+   "sharpe": 1.411,
+   "semaines": 0.458,
+   "mois": 0.6,
+   "pf": 1.563,
+   "part10": 0.599
+  },
+  {
+   "melange": "Zone + C2 + Q1 seule",
+   "periode": "2019-2022",
+   "t": 2.388,
+   "sharpe": 1.058,
+   "semaines": 0.44,
+   "mois": 0.625,
+   "pf": 1.367,
+   "part10": 0.856
+  },
+  {
+   "melange": "Zone + C2 + Q1 seule",
+   "periode": "2023-2026",
+   "t": 2.828,
+   "sharpe": 1.319,
+   "semaines": 0.447,
+   "mois": 0.646,
+   "pf": 1.473,
+   "part10": 0.715
+  },
+  {
+   "melange": "Zone + C2 + Q1, M, nuit (repere du protocole)",
+   "periode": "2014-2026",
+   "t": 5.314,
+   "sharpe": 1.388,
+   "semaines": 0.543,
+   "mois": 0.66,
+   "pf": 1.306,
+   "part10": 0.218
+  },
+  {
+   "melange": "Zone + C2 + Q1, M, nuit (repere du protocole)",
+   "periode": "2014-2018",
+   "t": 3.329,
+   "sharpe": 1.447,
+   "semaines": 0.557,
+   "mois": 0.633,
+   "pf": 1.33,
+   "part10": 0.465
+  },
+  {
+   "melange": "Zone + C2 + Q1, M, nuit (repere du protocole)",
+   "periode": "2019-2022",
+   "t": 2.519,
+   "sharpe": 1.16,
+   "semaines": 0.526,
+   "mois": 0.625,
+   "pf": 1.246,
+   "part10": 0.616
+  },
+  {
+   "melange": "Zone + C2 + Q1, M, nuit (repere du protocole)",
+   "periode": "2023-2026",
+   "t": 3.297,
+   "sharpe": 1.562,
+   "semaines": 0.543,
+   "mois": 0.729,
+   "pf": 1.342,
+   "part10": 0.456
+  },
+  {
+   "melange": "Zone + C2 + Q1, M2, nuit",
+   "periode": "2014-2026",
+   "t": 5.964,
+   "sharpe": 1.537,
+   "semaines": 0.58,
+   "mois": 0.699,
+   "pf": 1.342,
+   "part10": 0.199
+  },
+  {
+   "melange": "Zone + C2 + Q1, M2, nuit",
+   "periode": "2014-2018",
+   "t": 4.229,
+   "sharpe": 1.804,
+   "semaines": 0.599,
+   "mois": 0.7,
+   "pf": 1.431,
+   "part10": 0.374
+  },
+  {
+   "melange": "Zone + C2 + Q1, M2, nuit",
+   "periode": "2019-2022",
+   "t": 2.813,
+   "sharpe": 1.253,
+   "semaines": 0.569,
+   "mois": 0.667,
+   "pf": 1.268,
+   "part10": 0.59
+  },
+  {
+   "melange": "Zone + C2 + Q1, M2, nuit",
+   "periode": "2023-2026",
+   "t": 3.112,
+   "sharpe": 1.494,
+   "semaines": 0.567,
+   "mois": 0.729,
+   "pf": 1.319,
+   "part10": 0.463
+  },
+  {
+   "melange": "Zone + C2 + Q1, M2",
+   "periode": "2014-2026",
+   "t": 5.819,
+   "sharpe": 1.486,
+   "semaines": 0.581,
+   "mois": 0.673,
+   "pf": 1.393,
+   "part10": 0.254
+  },
+  {
+   "melange": "Zone + C2 + Q1, M2",
+   "periode": "2014-2018",
+   "t": 4.329,
+   "sharpe": 1.877,
+   "semaines": 0.611,
+   "mois": 0.667,
+   "pf": 1.545,
+   "part10": 0.426
+  },
+  {
+   "melange": "Zone + C2 + Q1, M2",
+   "periode": "2019-2022",
+   "t": 3.047,
+   "sharpe": 1.256,
+   "semaines": 0.579,
+   "mois": 0.708,
+   "pf": 1.318,
+   "part10": 0.705
+  },
+  {
+   "melange": "Zone + C2 + Q1, M2",
+   "periode": "2023-2026",
+   "t": 2.508,
+   "sharpe": 1.206,
+   "semaines": 0.543,
+   "mois": 0.646,
+   "pf": 1.295,
+   "part10": 0.705
+  },
+  {
+   "melange": "Zone + Q1 avec Supertrend en secours, M2",
+   "periode": "2014-2026",
+   "t": 6.469,
+   "sharpe": 1.627,
+   "semaines": 0.59,
+   "mois": 0.692,
+   "pf": 1.407,
+   "part10": 0.21
+  },
+  {
+   "melange": "Zone + Q1 avec Supertrend en secours, M2",
+   "periode": "2014-2018",
+   "t": 4.415,
+   "sharpe": 1.882,
+   "semaines": 0.603,
+   "mois": 0.7,
+   "pf": 1.493,
+   "part10": 0.399
+  },
+  {
+   "melange": "Zone + Q1 avec Supertrend en secours, M2",
+   "periode": "2019-2022",
+   "t": 3.802,
+   "sharpe": 1.58,
+   "semaines": 0.603,
+   "mois": 0.708,
+   "pf": 1.393,
+   "part10": 0.519
+  },
+  {
+   "melange": "Zone + Q1 avec Supertrend en secours, M2",
+   "periode": "2023-2026",
+   "t": 2.868,
+   "sharpe": 1.345,
+   "semaines": 0.558,
+   "mois": 0.667,
+   "pf": 1.317,
+   "part10": 0.611
+  },
+  {
+   "melange": "Zone + Q1 avec Supertrend en secours seule",
+   "periode": "2014-2026",
+   "t": 5.617,
+   "sharpe": 1.429,
+   "semaines": 0.534,
+   "mois": 0.686,
+   "pf": 1.455,
+   "part10": 0.244
+  },
+  {
+   "melange": "Zone + Q1 avec Supertrend en secours seule",
+   "periode": "2014-2018",
+   "t": 3.071,
+   "sharpe": 1.338,
+   "semaines": 0.515,
+   "mois": 0.633,
+   "pf": 1.426,
+   "part10": 0.56
+  },
+  {
+   "melange": "Zone + Q1 avec Supertrend en secours seule",
+   "periode": "2019-2022",
+   "t": 3.382,
+   "sharpe": 1.486,
+   "semaines": 0.565,
+   "mois": 0.688,
+   "pf": 1.468,
+   "part10": 0.571
+  },
+  {
+   "melange": "Zone + Q1 avec Supertrend en secours seule",
+   "periode": "2023-2026",
+   "t": 3.183,
+   "sharpe": 1.495,
+   "semaines": 0.524,
+   "mois": 0.75,
+   "pf": 1.475,
+   "part10": 0.59
+  }
+ ]
+}
