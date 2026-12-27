@@ -1,14 +1,14 @@
 {
- "jumeaux": 42,
- "definitif": false,
+ "jumeaux": 200,
+ "definitif": true,
  "candidates": {
   "K1": {
    "criteres": {
     "1. Réelle": {
      "t": 2.276831571193376,
      "p_corrige": 0.0084,
-     "jumeaux": 0,
-     "sur": 42,
+     "jumeaux": 1,
+     "sur": 200,
      "ok": false
     },
     "2. Stable": {
@@ -66,9 +66,9 @@
     "6. Utile": {
      "profils": {
       "Prudent": {
-       "trois_mois": 0.0039,
-       "perdu": 0.27,
-       "trois_mois_2023": 0.0059
+       "trois_mois": 0.0269,
+       "perdu": 0.3943,
+       "trois_mois_2023": 0.0369
       },
       "Équilibré": {
        "trois_mois": 0.0726,
@@ -100,8 +100,8 @@
     "1. Réelle": {
      "t": 2.936632583694462,
      "p_corrige": 0.0028,
-     "jumeaux": 0,
-     "sur": 42,
+     "jumeaux": 1,
+     "sur": 200,
      "ok": false
     },
     "2. Stable": {
@@ -159,9 +159,9 @@
     "6. Utile": {
      "profils": {
       "Prudent": {
-       "trois_mois": 0.0074,
-       "perdu": 0.0664,
-       "trois_mois_2023": 0.0074
+       "trois_mois": 0.0383,
+       "perdu": 0.3038,
+       "trois_mois_2023": 0.0782
       },
       "Équilibré": {
        "trois_mois": 0.0853,
@@ -194,7 +194,7 @@
      "t": 2.555724198790673,
      "p_corrige": 0.0068,
      "jumeaux": 0,
-     "sur": 42,
+     "sur": 200,
      "ok": false
     },
     "2. Stable": {
@@ -252,9 +252,9 @@
     "6. Utile": {
      "profils": {
       "Prudent": {
-       "trois_mois": 0.005,
-       "perdu": 0.1622,
-       "trois_mois_2023": 0.001
+       "trois_mois": 0.0412,
+       "perdu": 0.3254,
+       "trois_mois_2023": 0.0492
       },
       "Équilibré": {
        "trois_mois": 0.0829,
@@ -286,8 +286,8 @@
     "1. Réelle": {
      "t": 2.5397598897855915,
      "p_corrige": 0.0068,
-     "jumeaux": 0,
-     "sur": 42,
+     "jumeaux": 1,
+     "sur": 200,
      "ok": false
     },
     "2. Stable": {
@@ -345,9 +345,9 @@
     "6. Utile": {
      "profils": {
       "Prudent": {
-       "trois_mois": 0.0027,
-       "perdu": 0.2414,
-       "trois_mois_2023": 0.0007
+       "trois_mois": 0.0296,
+       "perdu": 0.3138,
+       "trois_mois_2023": 0.0487
       },
       "Équilibré": {
        "trois_mois": 0.064,
@@ -380,7 +380,7 @@
      "t": 3.9543281457806962,
      "p_corrige": 0.0002,
      "jumeaux": 0,
-     "sur": 42,
+     "sur": 200,
      "ok": true
     },
     "2. Stable": {
@@ -438,9 +438,9 @@
     "6. Utile": {
      "profils": {
       "Prudent": {
-       "trois_mois": 0.0009,
-       "perdu": 0.2862,
-       "trois_mois_2023": 0.0
+       "trois_mois": 0.0243,
+       "perdu": 0.3109,
+       "trois_mois_2023": 0.0035
       },
       "Équilibré": {
        "trois_mois": 0.0706,

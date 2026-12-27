@@ -1,52 +1,52 @@
 {
- "nombre": 42,
+ "nombre": 200,
  "2014-2026": {
   "K1": {
-   "t_moyen": -1.0490738095238097,
-   "t_ecart": 1.021721051079413,
-   "t_max": 1.1633,
-   "sharpe_moyen": -0.294252380952381,
-   "semaines": 0.35661904761904756,
+   "t_moyen": -0.8154514999999999,
+   "t_ecart": 1.1375890738741077,
+   "t_max": 3.7499,
+   "sharpe_moyen": -0.2283355,
+   "semaines": 0.3585255,
    "t_vrai": 2.276831571193376,
-   "aussi_bien": 0,
-   "meilleure_des_5": 0
+   "aussi_bien": 1,
+   "meilleure_des_5": 4
   },
   "K2": {
-   "t_moyen": -0.6853595238095238,
-   "t_ecart": 0.9787424976443045,
-   "t_max": 1.2286,
-   "sharpe_moyen": -0.19311666666666666,
-   "semaines": 0.3233261904761905,
+   "t_moyen": -0.468358,
+   "t_ecart": 1.0443634466678733,
+   "t_max": 3.3684,
+   "sharpe_moyen": -0.1314515,
+   "semaines": 0.3224805,
    "t_vrai": 2.936632583694462,
-   "aussi_bien": 0,
-   "meilleure_des_5": 0
+   "aussi_bien": 1,
+   "meilleure_des_5": 1
   },
   "K3": {
-   "t_moyen": -1.3902095238095238,
-   "t_ecart": 0.8757247354564387,
-   "t_max": 0.4217,
-   "sharpe_moyen": -0.39267619047619046,
-   "semaines": 0.3766428571428571,
+   "t_moyen": -1.3743394999999998,
+   "t_ecart": 1.0668207353111159,
+   "t_max": 1.5675,
+   "sharpe_moyen": -0.382867,
+   "semaines": 0.3747085,
    "t_vrai": 2.555724198790673,
    "aussi_bien": 0,
-   "meilleure_des_5": 0
+   "meilleure_des_5": 2
   },
   "K4": {
-   "t_moyen": -0.8716119047619048,
-   "t_ecart": 1.0852357942603954,
-   "t_max": 1.5122,
-   "sharpe_moyen": -0.2445238095238095,
-   "semaines": 0.3722833333333333,
+   "t_moyen": -0.718253,
+   "t_ecart": 1.1149668170358256,
+   "t_max": 2.5768,
+   "sharpe_moyen": -0.2014835,
+   "semaines": 0.3734255,
    "t_vrai": 2.5397598897855915,
-   "aussi_bien": 0,
-   "meilleure_des_5": 0
+   "aussi_bien": 1,
+   "meilleure_des_5": 2
   },
   "K5": {
-   "t_moyen": -0.31139285714285714,
-   "t_ecart": 0.8871685380743501,
-   "t_max": 1.2609,
-   "sharpe_moyen": -0.08647380952380954,
-   "semaines": 0.37927619047619043,
+   "t_moyen": -0.4664355,
+   "t_ecart": 0.9867974357940691,
+   "t_max": 2.1121,
+   "sharpe_moyen": -0.1290075,
+   "semaines": 0.37504800000000005,
    "t_vrai": 3.9543281457806962,
    "aussi_bien": 0,
    "meilleure_des_5": 0
@@ -54,51 +54,51 @@
  },
  "2014-2018": {
   "K1": {
-   "t_moyen": -0.7336333333333334,
-   "t_ecart": 1.1356652578715736,
-   "t_max": 1.5962,
-   "sharpe_moyen": -0.3284809523809524,
-   "semaines": 0.40783809523809517,
+   "t_moyen": -0.7177025,
+   "t_ecart": 1.0699429746223628,
+   "t_max": 1.8396,
+   "sharpe_moyen": -0.3201235,
+   "semaines": 0.3973605,
    "t_vrai": 1.002808465078464,
-   "aussi_bien": 3,
-   "meilleure_des_5": 12
+   "aussi_bien": 9,
+   "meilleure_des_5": 43
   },
   "K2": {
-   "t_moyen": -0.41884285714285713,
-   "t_ecart": 1.0958153939816118,
+   "t_moyen": -0.47138749999999996,
+   "t_ecart": 0.9910506682272859,
    "t_max": 1.8521,
-   "sharpe_moyen": -0.1875214285714286,
-   "semaines": 0.3836666666666667,
+   "sharpe_moyen": -0.210807,
+   "semaines": 0.363525,
    "t_vrai": 1.5082509498845456,
    "aussi_bien": 1,
-   "meilleure_des_5": 3
+   "meilleure_des_5": 9
   },
   "K3": {
-   "t_moyen": -1.1400285714285714,
-   "t_ecart": 0.9607104078519719,
-   "t_max": 0.9643,
-   "sharpe_moyen": -0.5165714285714286,
-   "semaines": 0.3965761904761905,
+   "t_moyen": -1.107909,
+   "t_ecart": 0.9728577961444314,
+   "t_max": 1.732,
+   "sharpe_moyen": -0.4968575,
+   "semaines": 0.3992115,
    "t_vrai": 1.715004646938504,
-   "aussi_bien": 0,
-   "meilleure_des_5": 3
+   "aussi_bien": 1,
+   "meilleure_des_5": 7
   },
   "K4": {
-   "t_moyen": -0.4876595238095239,
-   "t_ecart": 1.154614009107955,
-   "t_max": 1.7787,
-   "sharpe_moyen": -0.22056190476190476,
-   "semaines": 0.4037595238095238,
+   "t_moyen": -0.5968675,
+   "t_ecart": 1.0874070049865183,
+   "t_max": 2.028,
+   "sharpe_moyen": -0.27180350000000003,
+   "semaines": 0.39991950000000004,
    "t_vrai": 1.5956685573490894,
-   "aussi_bien": 1,
-   "meilleure_des_5": 3
+   "aussi_bien": 2,
+   "meilleure_des_5": 8
   },
   "K5": {
-   "t_moyen": -0.18399999999999997,
-   "t_ecart": 0.9851784525319935,
-   "t_max": 1.7714,
-   "sharpe_moyen": -0.07984523809523808,
-   "semaines": 0.42611428571428567,
+   "t_moyen": -0.393354,
+   "t_ecart": 0.9716717002588888,
+   "t_max": 1.9461,
+   "sharpe_moyen": -0.17713349999999997,
+   "semaines": 0.420989,
    "t_vrai": 3.420634078878327,
    "aussi_bien": 0,
    "meilleure_des_5": 0
@@ -106,106 +106,106 @@
  },
  "2019-2022": {
   "K1": {
-   "t_moyen": -0.6669904761904762,
-   "t_ecart": 1.0775758538783606,
-   "t_max": 1.9509,
-   "sharpe_moyen": -0.33411904761904754,
-   "semaines": 0.3048571428571428,
+   "t_moyen": -0.26683299999999993,
+   "t_ecart": 1.0381630917688223,
+   "t_max": 2.8977,
+   "sharpe_moyen": -0.1332375,
+   "semaines": 0.31043200000000004,
    "t_vrai": 1.8274005257300574,
-   "aussi_bien": 1,
-   "meilleure_des_5": 2
+   "aussi_bien": 5,
+   "meilleure_des_5": 17
   },
   "K2": {
-   "t_moyen": -0.5501499999999999,
-   "t_ecart": 1.1261656791013097,
-   "t_max": 1.9509,
-   "sharpe_moyen": -0.27686666666666665,
-   "semaines": 0.2580404761904762,
+   "t_moyen": -0.13221449999999998,
+   "t_ecart": 1.0009240417433034,
+   "t_max": 3.0972,
+   "sharpe_moyen": -0.0672065,
+   "semaines": 0.27163,
    "t_vrai": 2.142452028013637,
-   "aussi_bien": 0,
-   "meilleure_des_5": 0
+   "aussi_bien": 2,
+   "meilleure_des_5": 8
   },
   "K3": {
-   "t_moyen": -0.37214285714285716,
-   "t_ecart": 0.9483894097094187,
-   "t_max": 1.4095,
-   "sharpe_moyen": -0.18635,
-   "semaines": 0.3214904761904762,
+   "t_moyen": -0.4867445,
+   "t_ecart": 1.0830530586124347,
+   "t_max": 2.3329,
+   "sharpe_moyen": -0.24559250000000002,
+   "semaines": 0.312183,
    "t_vrai": 1.2033654888373408,
-   "aussi_bien": 3,
-   "meilleure_des_5": 10
+   "aussi_bien": 9,
+   "meilleure_des_5": 46
   },
   "K4": {
-   "t_moyen": -0.4857214285714285,
-   "t_ecart": 1.1229428430808626,
-   "t_max": 2.083,
-   "sharpe_moyen": -0.24675238095238095,
-   "semaines": 0.30542380952380954,
+   "t_moyen": -0.27118450000000005,
+   "t_ecart": 1.0333329728164828,
+   "t_max": 2.3318,
+   "sharpe_moyen": -0.13789400000000002,
+   "semaines": 0.307968,
    "t_vrai": 1.4993872614172117,
-   "aussi_bien": 1,
-   "meilleure_des_5": 4
+   "aussi_bien": 10,
+   "meilleure_des_5": 24
   },
   "K5": {
-   "t_moyen": -0.2352071428571428,
-   "t_ecart": 0.8672918453144706,
-   "t_max": 1.6955,
-   "sharpe_moyen": -0.12056666666666666,
-   "semaines": 0.2922095238095238,
+   "t_moyen": -0.169308,
+   "t_ecart": 0.9575112389084527,
+   "t_max": 2.1506,
+   "sharpe_moyen": -0.084453,
+   "semaines": 0.29012099999999996,
    "t_vrai": 1.7522509993601934,
-   "aussi_bien": 0,
-   "meilleure_des_5": 2
+   "aussi_bien": 4,
+   "meilleure_des_5": 17
   }
  },
  "2023-2026": {
   "K1": {
-   "t_moyen": -0.45700476190476186,
-   "t_ecart": 0.9125459774333046,
-   "t_max": 1.2392,
-   "sharpe_moyen": -0.2264809523809524,
-   "semaines": 0.34260714285714283,
+   "t_moyen": -0.44792299999999996,
+   "t_ecart": 1.0682328717891993,
+   "t_max": 2.4242,
+   "sharpe_moyen": -0.22508150000000002,
+   "semaines": 0.3563225,
    "t_vrai": 1.3722479223029034,
-   "aussi_bien": 0,
-   "meilleure_des_5": 2
+   "aussi_bien": 12,
+   "meilleure_des_5": 26
   },
   "K2": {
-   "t_moyen": -0.18733809523809525,
-   "t_ecart": 0.8860161492004481,
-   "t_max": 1.28,
-   "sharpe_moyen": -0.09783333333333333,
-   "semaines": 0.31134999999999996,
+   "t_moyen": -0.21403950000000002,
+   "t_ecart": 1.0536678012968557,
+   "t_max": 2.4484,
+   "sharpe_moyen": -0.106736,
+   "semaines": 0.320359,
    "t_vrai": 1.5136493577073336,
-   "aussi_bien": 0,
-   "meilleure_des_5": 2
+   "aussi_bien": 10,
+   "meilleure_des_5": 21
   },
   "K3": {
-   "t_moyen": -0.906947619047619,
-   "t_ecart": 0.9356668157594233,
-   "t_max": 0.9411,
-   "sharpe_moyen": -0.45399047619047617,
-   "semaines": 0.4051166666666666,
+   "t_moyen": -0.7932365,
+   "t_ecart": 0.9600342654914719,
+   "t_max": 1.8521,
+   "sharpe_moyen": -0.39473099999999994,
+   "semaines": 0.40485600000000005,
    "t_vrai": 1.4780901284616255,
-   "aussi_bien": 0,
-   "meilleure_des_5": 2
+   "aussi_bien": 3,
+   "meilleure_des_5": 23
   },
   "K4": {
-   "t_moyen": -0.5902119047619048,
-   "t_ecart": 1.0870222793533983,
-   "t_max": 1.3413,
-   "sharpe_moyen": -0.2969857142857143,
-   "semaines": 0.3980071428571429,
+   "t_moyen": -0.383367,
+   "t_ecart": 0.996414631672478,
+   "t_max": 1.8682,
+   "sharpe_moyen": -0.1948095,
+   "semaines": 0.4040135,
    "t_vrai": 1.3213753171299372,
-   "aussi_bien": 1,
-   "meilleure_des_5": 3
+   "aussi_bien": 8,
+   "meilleure_des_5": 29
   },
   "K5": {
-   "t_moyen": -0.12101904761904761,
-   "t_ecart": 0.8369562824214937,
-   "t_max": 1.7287,
-   "sharpe_moyen": -0.06521428571428571,
-   "semaines": 0.40590952380952383,
+   "t_moyen": -0.2195355,
+   "t_ecart": 0.9208266058763452,
+   "t_max": 2.5258,
+   "sharpe_moyen": -0.109231,
+   "semaines": 0.4006700000000001,
    "t_vrai": 1.3790184070473357,
-   "aussi_bien": 2,
-   "meilleure_des_5": 2
+   "aussi_bien": 9,
+   "meilleure_des_5": 26
   }
  }
 }
