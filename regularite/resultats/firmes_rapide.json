@@ -492,11 +492,11 @@
    "reussi_126": 0.1375,
    "reussi_252": 0.1375,
    "reussi": 0.1375,
-   "perdu": 0.1693,
+   "perdu": 0.1683,
    "expire": 0.0,
-   "en_cours": 0.6932,
+   "en_cours": 0.6942,
    "delai_median": 14.0,
-   "perdu_63": 0.1693
+   "perdu_63": 0.1683
   },
   "Bulenox option 1": {
    "reussi_63": 0.1358,
@@ -628,11 +628,11 @@
    "reussi_126": 0.1359,
    "reussi_252": 0.1359,
    "reussi": 0.1359,
-   "perdu": 0.1364,
+   "perdu": 0.136,
    "expire": 0.0,
-   "en_cours": 0.7277,
+   "en_cours": 0.7281,
    "delai_median": 13.0,
-   "perdu_63": 0.1364
+   "perdu_63": 0.136
   },
   "Bulenox option 1": {
    "reussi_63": 0.1349,
@@ -696,11 +696,11 @@
    "reussi_126": 0.1358,
    "reussi_252": 0.1358,
    "reussi": 0.1358,
-   "perdu": 0.0978,
+   "perdu": 0.0977,
    "expire": 0.0,
-   "en_cours": 0.7664,
+   "en_cours": 0.7665,
    "delai_median": 14.0,
-   "perdu_63": 0.0978
+   "perdu_63": 0.0977
   },
   "Bulenox option 1": {
    "reussi_63": 0.1352,

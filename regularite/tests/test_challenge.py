@@ -34,3 +34,9 @@ def test_risque_fixe_conforme_a_la_theorie():
     J = Cp.Jeu([((np.minimum(avant, e) * r - m * r).astype(np.float32), (np.maximum(avant, e) * r + m * r).astype(np.float32), e[:, -1] * r, np.ones(S, np.int64)) for r in NIVEAUX]); d = np.zeros(S, np.int64)
     for T in (63, 126):
         for k in (1, 3, 5, 6): v = Ta._optimum(Ta.SHARPE, T, np.array([float(NIVEAUX[k])]), 2500.0, 100.0, 3000.0)[0]; u = float((J.simuler(g.integers(0, S, (40_000, T)), "Référence", np.full((1, 1), k, np.int16), d)[:, 0] == Cp.REUSSI).mean()); print(T, "seances", NIVEAUX[k], "$ : theorie", round(v, 3), "simule", round(u, 3)); assert abs(u - v) < .015
+
+
+def test_limite_du_jour_avant_plancher_et_cible():
+    """Une minute violente : la limite du jour (1 100 $) coupe avant un plancher plus loin et, par prudence, avant la cible. Un plancher plus proche qu'elle reste lu en premier."""
+    s = lambda bas, haut, solde: Cp._seance(np.array([-900.0, bas]), np.array([0.0, haut]), 0.0, solde, 0.0, 2500.0, 0, 100.0, 1100.0, 3050.0)[:2]
+    assert s(-2600.0, 0.0, 0.0) == (0, -1102.0) and s(-1150.0, 3100.0, 0.0) == (0, -1102.0) and s(-1150.0, 0.0, -1500.0) == (1, -1000.0)

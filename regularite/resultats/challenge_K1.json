@@ -655,33 +655,33 @@
      "reussi_126": 0.0138,
      "reussi_252": 0.0138,
      "reussi": 0.0138,
-     "perdu": 0.0084,
+     "perdu": 0.0079,
      "expire": 0.0,
-     "en_cours": 0.9778,
+     "en_cours": 0.9783,
      "delai_median": 13.5,
-     "perdu_63": 0.0084
+     "perdu_63": 0.0079
     },
     "2019-2026": {
      "reussi_63": 0.0171,
      "reussi_126": 0.0171,
      "reussi_252": 0.0171,
      "reussi": 0.0171,
-     "perdu": 0.0071,
+     "perdu": 0.006,
      "expire": 0.0,
-     "en_cours": 0.9758,
+     "en_cours": 0.9769,
      "delai_median": 11.0,
-     "perdu_63": 0.0071
+     "perdu_63": 0.006
     },
     "2023-2026": {
      "reussi_63": 0.0303,
      "reussi_126": 0.0303,
      "reussi_252": 0.0303,
      "reussi": 0.0303,
-     "perdu": 0.002,
+     "perdu": 0.0019,
      "expire": 0.0,
-     "en_cours": 0.9677,
+     "en_cours": 0.9678,
      "delai_median": 11.0,
-     "perdu_63": 0.002
+     "perdu_63": 0.0019
     }
    },
    "Bulenox option 1": {
@@ -832,22 +832,22 @@
      "reussi_126": 0.0507,
      "reussi_252": 0.0507,
      "reussi": 0.0507,
-     "perdu": 0.0494,
+     "perdu": 0.0488,
      "expire": 0.0,
-     "en_cours": 0.8999,
+     "en_cours": 0.9005,
      "delai_median": 13.0,
-     "perdu_63": 0.0494
+     "perdu_63": 0.0488
     },
     "2019-2026": {
      "reussi_63": 0.0385,
      "reussi_126": 0.0385,
      "reussi_252": 0.0385,
      "reussi": 0.0385,
-     "perdu": 0.042,
+     "perdu": 0.0419,
      "expire": 0.0,
-     "en_cours": 0.9195,
+     "en_cours": 0.9196,
      "delai_median": 12.0,
-     "perdu_63": 0.042
+     "perdu_63": 0.0419
     },
     "2023-2026": {
      "reussi_63": 0.071,
@@ -1007,10 +1007,10 @@
   "Prudent": {
    "risque": 150,
    "2014-2026": {
-    "perdu_63": 0.0238,
-    "perdu_126": 0.0944,
-    "perdu_252": 0.2666,
-    "ferme_inactif_63": 0.9309,
+    "perdu_63": 0.0237,
+    "perdu_126": 0.0942,
+    "perdu_252": 0.2664,
+    "ferme_inactif_63": 0.9313,
     "trois_retraits": 0.0601,
     "au_moins_un_retrait": 0.361,
     "recu_moyen": 661.907464288861
@@ -1037,16 +1037,16 @@
   "Équilibré": {
    "risque": 200,
    "2014-2026": {
-    "perdu_63": 0.0994,
-    "perdu_126": 0.2781,
-    "perdu_252": 0.5283,
-    "ferme_inactif_63": 0.7764,
+    "perdu_63": 0.099,
+    "perdu_126": 0.278,
+    "perdu_252": 0.528,
+    "ferme_inactif_63": 0.7765,
     "trois_retraits": 0.0892,
     "au_moins_un_retrait": 0.3622,
     "recu_moyen": 756.1069785844172
    },
    "2019-2026": {
-    "perdu_63": 0.0562,
+    "perdu_63": 0.0561,
     "perdu_126": 0.1985,
     "perdu_252": 0.4238,
     "ferme_inactif_63": 0.8874,
@@ -1067,22 +1067,22 @@
   "Agressif": {
    "risque": 300,
    "2014-2026": {
-    "perdu_63": 0.278,
-    "perdu_126": 0.4877,
-    "perdu_252": 0.6428,
+    "perdu_63": 0.2774,
+    "perdu_126": 0.4873,
+    "perdu_252": 0.6427,
     "ferme_inactif_63": 0.4277,
     "trois_retraits": 0.233,
-    "au_moins_un_retrait": 0.4732,
-    "recu_moyen": 1295.9268064427656
+    "au_moins_un_retrait": 0.4733,
+    "recu_moyen": 1296.1968064427656
    },
    "2019-2026": {
     "perdu_63": 0.1915,
-    "perdu_126": 0.3656,
-    "perdu_252": 0.5076,
+    "perdu_126": 0.3654,
+    "perdu_252": 0.5073,
     "ferme_inactif_63": 0.5812,
-    "trois_retraits": 0.3312,
-    "au_moins_un_retrait": 0.5718,
-    "recu_moyen": 1675.8446363575606
+    "trois_retraits": 0.3314,
+    "au_moins_un_retrait": 0.5721,
+    "recu_moyen": 1676.8542667561921
    },
    "2023-2026": {
     "perdu_63": 0.2692,

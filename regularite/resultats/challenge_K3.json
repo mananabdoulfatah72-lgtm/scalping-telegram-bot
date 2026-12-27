@@ -666,11 +666,11 @@
      "reussi_126": 0.0163,
      "reussi_252": 0.0163,
      "reussi": 0.0163,
-     "perdu": 0.0014,
+     "perdu": 0.0013,
      "expire": 0.0,
-     "en_cours": 0.9823,
+     "en_cours": 0.9824,
      "delai_median": 11.0,
-     "perdu_63": 0.0014
+     "perdu_63": 0.0013
     },
     "2023-2026": {
      "reussi_63": 0.024,
@@ -1067,25 +1067,25 @@
   "Agressif": {
    "risque": 300,
    "2014-2026": {
-    "perdu_63": 0.2539,
-    "perdu_126": 0.463,
-    "perdu_252": 0.6136,
+    "perdu_63": 0.2535,
+    "perdu_126": 0.4626,
+    "perdu_252": 0.6132,
     "ferme_inactif_63": 0.4684,
     "trois_retraits": 0.2536,
-    "au_moins_un_retrait": 0.4781,
-    "recu_moyen": 1356.0301443788328
+    "au_moins_un_retrait": 0.4784,
+    "recu_moyen": 1356.6305696670559
    },
    "2019-2026": {
-    "perdu_63": 0.1974,
-    "perdu_126": 0.3917,
-    "perdu_252": 0.5425,
-    "ferme_inactif_63": 0.5531,
-    "trois_retraits": 0.288,
-    "au_moins_un_retrait": 0.527,
-    "recu_moyen": 1526.1349929296848
+    "perdu_63": 0.1967,
+    "perdu_126": 0.3904,
+    "perdu_252": 0.5418,
+    "ferme_inactif_63": 0.5532,
+    "trois_retraits": 0.2881,
+    "au_moins_un_retrait": 0.5277,
+    "recu_moyen": 1527.5792342776085
    },
    "2023-2026": {
-    "perdu_63": 0.2754,
+    "perdu_63": 0.2753,
     "perdu_126": 0.4863,
     "perdu_252": 0.6212,
     "ferme_inactif_63": 0.296,

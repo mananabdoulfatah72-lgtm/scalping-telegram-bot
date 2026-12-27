@@ -64,6 +64,8 @@ W("""## 7. Limites
 - Le glissement est une hypothèse : 1 tick par ordre. Aucun ordre réel n'a été passé.
 - Les règles des firmes viennent des notes du projet. Elles changent souvent.
 - Erreur corrigée le 27 décembre : le simulateur jouait le profil Prudent et les contrôles à risque fixe à 100 $ au lieu du risque prévu. Les fichiers `challenge_K*.json` publiés avant cette correction sont faux sur ces deux points. Les profils Équilibré et Agressif n'ont pas changé. Le contrôle est dans `tests/test_challenge.py`.
+- Trois points corrigés le 27 décembre au soir, après une relecture du code. (1) Le pur hasard récupérait ses frais sur les séances retournées : ses réussites étaient trop hautes, en moyenne 34 % au lieu de 30 % au total. (2) Dans une minute très violente, la limite du jour de Bulenox était lue après le plancher et la cible : l'effet mesuré est d'au plus 0,2 point sur un taux. (3) Le gel ne couvrait ni les deux repères ni le calcul du t : `gel_suivi.json` les ajoute, avant la première séance du test futur.
+- La sortie de la zone au VWAP n'a pas d'effet quand le prix est entre la limite et le VWAP : les résultats mesurent la règle jouée, pas la règle écrite. Le code reste gelé ; voir `ERRATUM_1.md`.
 
 ## 8. La suite
 

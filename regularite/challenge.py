@@ -48,14 +48,14 @@ def chemins(D, dt, i, stop=GRAND, frais=1.0):
 
 @njit(cache=True)
 def _seance(lo, hi, g, solde, sommet, perte, genre, blocage, limite, cible):
-    """0 rien, 1 plancher touche, 2 cible atteinte. Dans une meme minute, le plancher est lu avant la cible."""
+    """0 rien, 1 plancher touche, 2 cible atteinte. Dans une meme minute : la limite du jour quand elle coupe avant le plancher, puis le plancher, puis la cible."""
     haut = sommet
     for k in range(len(lo)):
         if genre == 1: haut = max(haut, min(solde + hi[k], cible))          # plancher suivi en direct : le plus haut de la minute est suppose venir avant son plus bas
         pl = min(haut - perte, blocage)
+        if lo[k] <= -limite and solde - limite > pl: return 0, -limite - 2.0, haut
         if solde + lo[k] <= pl: return 1, pl - solde, haut
         if solde + hi[k] >= cible: return 2, cible - solde, haut
-        if lo[k] <= -limite: return 0, -limite - 2.0, haut
     return 0, g, haut
 
 

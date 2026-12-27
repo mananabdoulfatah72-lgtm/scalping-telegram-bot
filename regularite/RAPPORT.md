@@ -131,23 +131,23 @@ Le même challenge au pur hasard : mêmes séances, même taille, mais le sens d
 
 | Stratégie | Réel | Pur hasard |
 |---|---|---|
-| Zone + Q1, Supertrend en secours, 1 MNQ | 41 % / 70 % / 30 % | 21 % / 34 % / 66 % |
-| Zone + Q1, Supertrend en secours, 2 MNQ | 57 % / 58 % / 42 % | 37 % / 37 % / 63 % |
-| Zone + Q1, C inverse en secours, 1 MNQ | 37 % / 69 % / 31 % | 19 % / 34 % / 66 % |
-| Zone + C2 + Q1, 1 MNQ | 17 % / 81 % / 19 % | 7 % / 33 % / 66 % |
-| Zone + C2 + Q1, 2 MNQ | 47 % / 61 % / 39 % | 27 % / 36 % / 64 % |
-| Supertrend 10-3, 1 MNQ | 43 % / 45 % / 55 % | 33 % / 34 % / 66 % |
-| C inverse, 1 MNQ | 44 % / 50 % / 50 % | 30 % / 34 % / 66 % |
-| K1, Agressif | 18 % / 48 % / 51 % | 13 % / 32 % / 67 % |
-| K1, 400 $ fixe | 40 % / 47 % / 53 % | 28 % / 33 % / 67 % |
-| K2, Agressif | 21 % / 54 % / 46 % | 15 % / 34 % / 66 % |
-| K2, 400 $ fixe | 38 % / 48 % / 52 % | 29 % / 35 % / 65 % |
-| K3, Agressif | 19 % / 54 % / 45 % | 13 % / 33 % / 66 % |
-| K3, 400 $ fixe | 43 % / 53 % / 47 % | 29 % / 34 % / 66 % |
-| K4, Agressif | 18 % / 48 % / 51 % | 13 % / 33 % / 66 % |
-| K4, 400 $ fixe | 40 % / 49 % / 51 % | 29 % / 34 % / 66 % |
-| K5, Agressif | 21 % / 61 % / 38 % | 12 % / 31 % / 68 % |
-| K5, 400 $ fixe | 41 % / 51 % / 49 % | 27 % / 33 % / 67 % |
+| Zone + Q1, Supertrend en secours, 1 MNQ | 41 % / 70 % / 30 % | 20 % / 31 % / 69 % |
+| Zone + Q1, Supertrend en secours, 2 MNQ | 57 % / 58 % / 42 % | 34 % / 35 % / 65 % |
+| Zone + Q1, C inverse en secours, 1 MNQ | 37 % / 69 % / 31 % | 17 % / 31 % / 69 % |
+| Zone + C2 + Q1, 1 MNQ | 17 % / 81 % / 19 % | 7 % / 30 % / 70 % |
+| Zone + C2 + Q1, 2 MNQ | 47 % / 61 % / 39 % | 26 % / 34 % / 66 % |
+| Supertrend 10-3, 1 MNQ | 43 % / 45 % / 55 % | 29 % / 31 % / 69 % |
+| C inverse, 1 MNQ | 44 % / 50 % / 50 % | 28 % / 31 % / 69 % |
+| K1, Agressif | 18 % / 48 % / 51 % | 11 % / 24 % / 75 % |
+| K1, 400 $ fixe | 40 % / 47 % / 53 % | 24 % / 27 % / 73 % |
+| K2, Agressif | 21 % / 54 % / 46 % | 14 % / 30 % / 70 % |
+| K2, 400 $ fixe | 38 % / 48 % / 52 % | 26 % / 31 % / 69 % |
+| K3, Agressif | 19 % / 54 % / 45 % | 10 % / 25 % / 74 % |
+| K3, 400 $ fixe | 43 % / 53 % / 47 % | 24 % / 28 % / 72 % |
+| K4, Agressif | 18 % / 48 % / 51 % | 12 % / 29 % / 70 % |
+| K4, 400 $ fixe | 40 % / 49 % / 51 % | 26 % / 30 % / 70 % |
+| K5, Agressif | 21 % / 61 % / 38 % | 11 % / 28 % / 71 % |
+| K5, 400 $ fixe | 41 % / 51 % / 49 % | 25 % / 30 % / 70 % |
 
 Marge d'incertitude à 95 % (l'histoire entière est retirée par blocs, 400 fois) :
 
@@ -173,7 +173,7 @@ Règles des firmes notées dans le projet, **à confirmer auprès de chacune**, 
 
 | Règle | K1 | K2 | K3 | K4 | K5 |
 |---|---|---|---|---|---|
-| Bulenox option 2 | 5 % / 5 % / 5 % ; 13 séances | 7 % / 7 % / 2 % ; 10 séances | 5 % / 5 % / 2 % ; 13 séances | 6 % / 6 % / 2 % ; 10 séances | 6 % / 6 % / 3 % ; 11 séances |
+| Bulenox option 2 | 5 % / 5 % / 5 % ; 13 séances | 7 % / 7 % / 2 % ; 10 séances | 5 % / 5 % / 2 % ; 13 séances | 6 % / 6 % / 2 % ; 10 séances | 6 % / 6 % / 2 % ; 11 séances |
 | Bulenox option 1 | 2 % / 2 % / 5 % | 4 % / 4 % / 4 % | 3 % / 3 % / 2 % | 3 % / 3 % / 2 % | 3 % / 3 % / 3 % |
 | Apex Legacy | 13 % / 45 % / 54 % ; 105 séances | 16 % / 50 % / 49 % ; 100 séances | 14 % / 51 % / 48 % ; 110 séances | 12 % / 44 % / 55 % ; 114 séances | 14 % / 56 % / 42 % ; 113 séances |
 | Compte à 2 000 $, régularité 50 % | 11 % / 39 % / 60 % ; 104 séances | 10 % / 43 % / 55 % ; 122 séances | 12 % / 45 % / 53 % ; 116 séances | 7 % / 36 % / 62 % ; 135 séances | 10 % / 51 % / 46 % ; 136 séances |
@@ -313,6 +313,8 @@ t de la position moyenne de toutes les variantes, frais compris. M2 est le signa
 - Le glissement est une hypothèse : 1 tick par ordre. Aucun ordre réel n'a été passé.
 - Les règles des firmes viennent des notes du projet. Elles changent souvent.
 - Erreur corrigée le 27 décembre : le simulateur jouait le profil Prudent et les contrôles à risque fixe à 100 $ au lieu du risque prévu. Les fichiers `challenge_K*.json` publiés avant cette correction sont faux sur ces deux points. Les profils Équilibré et Agressif n'ont pas changé. Le contrôle est dans `tests/test_challenge.py`.
+- Trois points corrigés le 27 décembre au soir, après une relecture du code. (1) Le pur hasard récupérait ses frais sur les séances retournées : ses réussites étaient trop hautes, en moyenne 34 % au lieu de 30 % au total. (2) Dans une minute très violente, la limite du jour de Bulenox était lue après le plancher et la cible : l'effet mesuré est d'au plus 0,2 point sur un taux. (3) Le gel ne couvrait ni les deux repères ni le calcul du t : `gel_suivi.json` les ajoute, avant la première séance du test futur.
+- La sortie de la zone au VWAP n'a pas d'effet quand le prix est entre la limite et le VWAP : les résultats mesurent la règle jouée, pas la règle écrite. Le code reste gelé ; voir `ERRATUM_1.md`.
 
 ## 8. La suite
 

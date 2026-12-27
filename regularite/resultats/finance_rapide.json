@@ -1,11 +1,11 @@
 {
  "K1, 400 $ fixe": {
-  "perdu_63": 0.5222,
-  "perdu_126": 0.698,
-  "perdu_252": 0.7706,
-  "trois_retraits": 0.1952,
-  "au_moins_un_retrait": 0.3879,
-  "recu_moyen": 1066.4217524208464
+  "perdu_63": 0.5202,
+  "perdu_126": 0.6966,
+  "perdu_252": 0.7698,
+  "trois_retraits": 0.196,
+  "au_moins_un_retrait": 0.3895,
+  "recu_moyen": 1070.2210135797566
  },
  "K2, 400 $ fixe": {
   "perdu_63": 0.4678,
@@ -16,12 +16,12 @@
   "recu_moyen": 857.9170210920803
  },
  "K3, 400 $ fixe": {
-  "perdu_63": 0.465,
-  "perdu_126": 0.6207,
-  "perdu_252": 0.685,
-  "trois_retraits": 0.2588,
-  "au_moins_un_retrait": 0.4411,
-  "recu_moyen": 1312.2492203081877
+  "perdu_63": 0.4634,
+  "perdu_126": 0.6198,
+  "perdu_252": 0.6843,
+  "trois_retraits": 0.2594,
+  "au_moins_un_retrait": 0.4418,
+  "recu_moyen": 1314.7542686483475
  },
  "K4, 400 $ fixe": {
   "perdu_63": 0.4669,
@@ -32,12 +32,12 @@
   "recu_moyen": 999.5545076375071
  },
  "K5, 400 $ fixe": {
-  "perdu_63": 0.465,
-  "perdu_126": 0.6349,
-  "perdu_252": 0.7118,
-  "trois_retraits": 0.2336,
-  "au_moins_un_retrait": 0.4355,
-  "recu_moyen": 1239.6060851087868
+  "perdu_63": 0.4648,
+  "perdu_126": 0.6347,
+  "perdu_252": 0.7117,
+  "trois_retraits": 0.2337,
+  "au_moins_un_retrait": 0.4357,
+  "recu_moyen": 1240.0642572160216
  },
  "Zone + Q1, Supertrend en secours, 1 MNQ": {
   "perdu_63": 0.1884,
@@ -56,16 +56,16 @@
   "recu_moyen": 2126.5217665742425
  },
  "Zone + Q1, Supertrend en secours, 2 MNQ": {
-  "perdu_63": 0.5745,
+  "perdu_63": 0.5743,
   "perdu_126": 0.6533,
-  "perdu_252": 0.6826,
+  "perdu_252": 0.6824,
   "trois_retraits": 0.2251,
   "au_moins_un_retrait": 0.3789,
-  "recu_moyen": 1207.0228015159978
+  "recu_moyen": 1207.1578015159978
  },
  "Zone + C2 + Q1, 2 MNQ": {
   "perdu_63": 0.3179,
-  "perdu_126": 0.4848,
+  "perdu_126": 0.4847,
   "perdu_252": 0.5638,
   "trois_retraits": 0.2545,
   "au_moins_un_retrait": 0.495,
@@ -74,13 +74,13 @@
  "Zone + Q1, C inverse en secours, 1 MNQ": {
   "perdu_63": 0.1688,
   "perdu_126": 0.3195,
-  "perdu_252": 0.4212,
+  "perdu_252": 0.4211,
   "trois_retraits": 0.3727,
   "au_moins_un_retrait": 0.6218,
   "recu_moyen": 1960.5355247880093
  },
  "Supertrend 10-3, 1 MNQ": {
-  "perdu_63": 0.66,
+  "perdu_63": 0.6599,
   "perdu_126": 0.7779,
   "perdu_252": 0.8182,
   "trois_retraits": 0.1641,
@@ -88,7 +88,7 @@
   "recu_moyen": 924.2002865026226
  },
  "C inverse, 1 MNQ": {
-  "perdu_63": 0.5557,
+  "perdu_63": 0.5555,
   "perdu_126": 0.7043,
   "perdu_252": 0.7592,
   "trois_retraits": 0.2096,

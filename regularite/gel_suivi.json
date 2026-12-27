@@ -1,0 +1,13 @@
+{
+ "date": "2026-12-27 21:54 UTC",
+ "usage": "complement au gel, avant la premiere seance du test futur (2026-12-28) ; gel.json n'est pas modifie",
+ "fichiers": {
+  "existant/__init__.py": "d3785bd70e71e0fa43eb1f097c66ca66bd3a5d2e476a242a571a4013aacab82c",
+  "existant/base.py": "ca15656f8f65b3a364a76b9bbdfdaee3d7121632791df26e5fad3ff160aaa259",
+  "existant/prix.py": "070652e91caafab049a8bcf6b674ddf9c6acb111428f984c706a83d82b4b4af8",
+  "existant/profils.json": "ddefdea17de9ce56af6673b7186701c4d4c0dde3164adafdbabe73f8216dea2b",
+  "existant/propfirm.py": "e371dac1a5d1c3f0e52b3af529b456d47f1e4ddb30683590e3a9833d5aadfa79",
+  "existant/strategies.py": "205c291d41c87747b16441446b1536a4b625345daab18acef5d8287a679246e0",
+  "../labo/stats.py": "9b7d1b8744fc85c72c1ae32931fe9b8b60cdb815d37ba35daa13cf918c7902ce"
+ }
+}
