@@ -1,0 +1,559 @@
+{
+ "criteres": [
+  {
+   "cle": "originalite",
+   "nom": "Originalité par rapport aux recherches existantes",
+   "echelle": {
+    "5": "source jamais ouverte et phénomène jamais testé",
+    "4": "source en main jamais utilisée pour cela, ou voisin testé une fois",
+    "3": "phénomène testé en partie",
+    "2": "variante d'une idée déjà testée plusieurs fois",
+    "1": "presque déjà rejetée"
+   }
+  },
+  {
+   "cle": "donnees",
+   "nom": "Qualité des données nécessaires",
+   "echelle": {
+    "5": "officielles, datées, complètes, en main",
+    "4": "bonnes, un défaut",
+    "3": "bonnes mais à obtenir, ou deux défauts",
+    "2": "bruitées ou incertaines",
+    "1": "introuvables"
+   }
+  },
+  {
+   "cle": "plausibilite",
+   "nom": "Plausibilité économique",
+   "echelle": {
+    "5": "acteur forcé et effet publié sur l'indice, confirmé",
+    "4": "acteur forcé et effet publié sur un marché voisin, confirmé",
+    "3": "effet publié ailleurs, avec des preuves contraires",
+    "2": "logique mais sans preuve, ou preuve ancienne",
+    "1": "sans preuve, avec des indices contraires"
+   }
+  },
+  {
+   "cle": "cout",
+   "nom": "Coût de calcul et de collecte",
+   "echelle": {
+    "5": "gratuit et en main",
+    "4": "gratuit, quelques heures",
+    "3": "gratuit mais plusieurs jours, ou aide nécessaire",
+    "2": "payant ou prix inconnu",
+    "1": "plus de 200 $"
+   }
+  },
+  {
+   "cle": "surapprentissage",
+   "nom": "Risque de surapprentissage (5 = faible)",
+   "echelle": {
+    "5": "une mesure, un sens fixé par la théorie, aucun réglage",
+    "4": "un seul choix à fixer",
+    "3": "un indice à construire",
+    "2": "beaucoup de définitions possibles",
+    "1": "recherche libre"
+   }
+  },
+  {
+   "cle": "validation",
+   "nom": "Possibilité de validation indépendante",
+   "echelle": {
+    "5": "plus de 2 500 séances jamais utilisées ainsi",
+    "4": "1 500 à 2 500",
+    "3": "750 à 1 500, ou données rapides qui s'accumulent",
+    "2": "300 à 750 événements",
+    "1": "moins de 400 événements ou horizon de plusieurs semaines"
+   }
+  }
+ ],
+ "notes": {
+  "chef d'orchestre": {
+   "H01": [
+    5,
+    3,
+    3,
+    2,
+    5,
+    4
+   ],
+   "H02": [
+    5,
+    3,
+    3,
+    4,
+    3,
+    5
+   ],
+   "H03": [
+    3,
+    4,
+    1,
+    5,
+    4,
+    5
+   ],
+   "H04": [
+    4,
+    3,
+    2,
+    3,
+    3,
+    4
+   ],
+   "H05": [
+    4,
+    4,
+    1,
+    5,
+    4,
+    1
+   ],
+   "H06": [
+    4,
+    4,
+    2,
+    2,
+    3,
+    3
+   ],
+   "H07": [
+    2,
+    2,
+    3,
+    3,
+    4,
+    3
+   ],
+   "H08": [
+    4,
+    2,
+    2,
+    2,
+    4,
+    1
+   ],
+   "H09": [
+    2,
+    5,
+    3,
+    5,
+    5,
+    3
+   ],
+   "H10": [
+    4,
+    3,
+    3,
+    5,
+    4,
+    1
+   ]
+  },
+  "modèle intermédiaire": {
+   "notes": {
+    "H01": [
+     5,
+     3,
+     3,
+     2,
+     4,
+     4
+    ],
+    "H02": [
+     4,
+     2,
+     2,
+     3,
+     2,
+     5
+    ],
+    "H03": [
+     2,
+     3,
+     1,
+     5,
+     3,
+     5
+    ],
+    "H04": [
+     3,
+     3,
+     2,
+     5,
+     4,
+     3
+    ],
+    "H05": [
+     4,
+     4,
+     2,
+     5,
+     4,
+     1
+    ],
+    "H06": [
+     3,
+     3,
+     3,
+     2,
+     3,
+     3
+    ],
+    "H07": [
+     2,
+     3,
+     3,
+     3,
+     4,
+     3
+    ],
+    "H08": [
+     4,
+     2,
+     2,
+     2,
+     4,
+     1
+    ],
+    "H09": [
+     2,
+     5,
+     3,
+     5,
+     4,
+     3
+    ],
+    "H10": [
+     4,
+     3,
+     2,
+     5,
+     3,
+     1
+    ]
+   },
+   "trois_choix": [
+    "H01",
+    "H02",
+    "H09"
+   ],
+   "proba": {
+    "H01": 12,
+    "H02": 5,
+    "H03": 2,
+    "H04": 1,
+    "H05": 4,
+    "H06": 4,
+    "H07": 3,
+    "H08": 3,
+    "H09": 6,
+    "H10": 2
+   }
+  },
+  "modèle léger": {
+   "notes": {
+    "H01": [
+     4,
+     3,
+     3,
+     2,
+     3,
+     4
+    ],
+    "H02": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     4
+    ],
+    "H03": [
+     2,
+     4,
+     2,
+     4,
+     2,
+     3
+    ],
+    "H04": [
+     4,
+     3,
+     3,
+     4,
+     4,
+     3
+    ],
+    "H05": [
+     4,
+     4,
+     2,
+     5,
+     4,
+     1
+    ],
+    "H06": [
+     3,
+     3,
+     3,
+     2,
+     2,
+     3
+    ],
+    "H07": [
+     2,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "H08": [
+     3,
+     2,
+     3,
+     2,
+     3,
+     2
+    ],
+    "H09": [
+     2,
+     4,
+     3,
+     5,
+     4,
+     2
+    ],
+    "H10": [
+     2,
+     4,
+     3,
+     4,
+     3,
+     1
+    ]
+   },
+   "trois_choix": [
+    "H02",
+    "H01",
+    "H04"
+   ],
+   "proba": {
+    "H01": 8,
+    "H02": 5,
+    "H03": 3,
+    "H04": 2,
+    "H05": 4,
+    "H06": 3,
+    "H07": 2,
+    "H08": 3,
+    "H09": 5,
+    "H10": 1
+   }
+  }
+ },
+ "classement": [
+  {
+   "code": "H01",
+   "nom": "L'enchère de clôture",
+   "somme": 20.7,
+   "pondere": 27.7,
+   "part_trois": 0.629,
+   "notes": [
+    4.7,
+    3.0,
+    3.0,
+    2.0,
+    4.0,
+    4.0
+   ],
+   "par_notateur": {
+    "chef": 22.0,
+    "modèle intermédiaire": 21.0,
+    "modèle léger": 19.0
+   }
+  },
+  {
+   "code": "H02",
+   "nom": "Mouvement avec ou sans nouvelle",
+   "somme": 20.0,
+   "pondere": 27.3,
+   "part_trois": 0.438,
+   "notes": [
+    4.3,
+    2.7,
+    2.7,
+    3.3,
+    2.3,
+    4.7
+   ],
+   "par_notateur": {
+    "chef": 23.0,
+    "modèle intermédiaire": 18.0,
+    "modèle léger": 19.0
+   }
+  },
+  {
+   "code": "H09",
+   "nom": "Le rééquilibrage 60/40 par seuil",
+   "somme": 21.7,
+   "pondere": 27.3,
+   "part_trois": 0.728,
+   "notes": [
+    2.0,
+    4.7,
+    3.0,
+    5.0,
+    4.3,
+    2.7
+   ],
+   "par_notateur": {
+    "chef": 23.0,
+    "modèle intermédiaire": 22.0,
+    "modèle léger": 20.0
+   }
+  },
+  {
+   "code": "H04",
+   "nom": "Le carnet à dix niveaux",
+   "somme": 20.0,
+   "pondere": 25.7,
+   "part_trois": 0.244,
+   "notes": [
+    3.7,
+    3.0,
+    2.3,
+    4.0,
+    3.7,
+    3.3
+   ],
+   "par_notateur": {
+    "chef": 19.0,
+    "modèle intermédiaire": 20.0,
+    "modèle léger": 21.0
+   }
+  },
+  {
+   "code": "H03",
+   "nom": "Dollar et or avant l'ouverture",
+   "somme": 19.3,
+   "pondere": 25.0,
+   "part_trois": 0.309,
+   "notes": [
+    2.3,
+    3.7,
+    1.3,
+    4.7,
+    3.0,
+    4.3
+   ],
+   "par_notateur": {
+    "chef": 22.0,
+    "modèle intermédiaire": 19.0,
+    "modèle léger": 17.0
+   }
+  },
+  {
+   "code": "H07",
+   "nom": "Les fonds à levier",
+   "somme": 17.3,
+   "pondere": 23.3,
+   "part_trois": 0.024,
+   "notes": [
+    2.0,
+    2.7,
+    3.0,
+    3.0,
+    3.7,
+    3.0
+   ],
+   "par_notateur": {
+    "chef": 17.0,
+    "modèle intermédiaire": 18.0,
+    "modèle léger": 17.0
+   }
+  },
+  {
+   "code": "H06",
+   "nom": "Les prix d'exercice les plus chargés",
+   "somme": 17.0,
+   "pondere": 22.7,
+   "part_trois": 0.002,
+   "notes": [
+    3.3,
+    3.3,
+    2.7,
+    2.0,
+    2.7,
+    3.0
+   ],
+   "par_notateur": {
+    "chef": 18.0,
+    "modèle intermédiaire": 17.0,
+    "modèle léger": 16.0
+   }
+  },
+  {
+   "code": "H05",
+   "nom": "Les adjudications du Trésor",
+   "somme": 19.7,
+   "pondere": 22.3,
+   "part_trois": 0.486,
+   "notes": [
+    4.0,
+    4.0,
+    1.7,
+    5.0,
+    4.0,
+    1.0
+   ],
+   "par_notateur": {
+    "chef": 19.0,
+    "modèle intermédiaire": 20.0,
+    "modèle léger": 20.0
+   }
+  },
+  {
+   "code": "H10",
+   "nom": "Le prix du levier",
+   "somme": 18.3,
+   "pondere": 22.0,
+   "part_trois": 0.14,
+   "notes": [
+    3.3,
+    3.3,
+    2.7,
+    4.7,
+    3.3,
+    1.0
+   ],
+   "par_notateur": {
+    "chef": 20.0,
+    "modèle intermédiaire": 18.0,
+    "modèle léger": 17.0
+   }
+  },
+  {
+   "code": "H08",
+   "nom": "La surprise des chiffres",
+   "somme": 15.0,
+   "pondere": 18.7,
+   "part_trois": 0.0,
+   "notes": [
+    3.7,
+    2.0,
+    2.3,
+    2.0,
+    3.7,
+    1.3
+   ],
+   "par_notateur": {
+    "chef": 15.0,
+    "modèle intermédiaire": 15.0,
+    "modèle léger": 15.0
+   }
+  }
+ ],
+ "remarque": "Les fiches H01 et H09 ont été corrigées après ces notes ; voir le rapport."
+}

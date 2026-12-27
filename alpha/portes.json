@@ -1,0 +1,76 @@
+{
+ "seuil_t": 2.128,
+ "derniere_seance": "2026-12-23",
+ "H01 enchere": {
+  "validation": 1188,
+  "final": 741,
+  "reussite_selon_sharpe": {
+   "0": 0.016,
+   "0.5": 0.223,
+   "0.7": 0.416,
+   "1": 0.73,
+   "1.5": 0.975,
+   "2": 0.999
+  },
+  "sharpe_minimal_80": 1.07,
+  "borne_haute_si_effet_nul": 0.59
+ },
+ "H02 nouvelles": {
+  "validation": 1749,
+  "final": 989,
+  "reussite_selon_sharpe": {
+   "0": 0.016,
+   "0.5": 0.307,
+   "0.7": 0.56,
+   "1": 0.869,
+   "1.5": 0.996,
+   "2": 1.0
+  },
+  "sharpe_minimal_80": 0.9,
+  "borne_haute_si_effet_nul": 0.5
+ },
+ "H09 rééquilibrage": {
+  "validation": 557,
+  "final": 370,
+  "reussite_selon_sharpe": {
+   "0": 0.016,
+   "0.5": 0.118,
+   "0.7": 0.212,
+   "1": 0.41,
+   "1.5": 0.765,
+   "2": 0.952
+  },
+  "sharpe_minimal_80": 1.55,
+  "borne_haute_si_effet_nul": 0.86
+ },
+ "vrai_si_reussi": {
+  "H01 enchere": {
+   "0.7": 0.58,
+   "1": 0.71,
+   "1.5": 0.76
+  },
+  "H02 nouvelles": {
+   "0.7": 0.65,
+   "1": 0.74,
+   "1.5": 0.77
+  },
+  "H09 rééquilibrage": {
+   "0.7": 0.41,
+   "1": 0.57,
+   "1.5": 0.72
+  }
+ },
+ "futur": {
+  "seuils": {
+   "125": 3.36,
+   "250": 2.38,
+   "500": 1.68
+  },
+  "reussite_selon_sharpe": {
+   "0.7": 0.25,
+   "1": 0.4,
+   "1.5": 0.67,
+   "2": 0.87
+  }
+ }
+}
