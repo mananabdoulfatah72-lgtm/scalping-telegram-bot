@@ -1,0 +1,89 @@
+{
+  "LISEZ-MOI": [
+    "Une fiche par firme. Chaque regle a une valeur, un statut et une source.",
+    "statut : fournie | aucune (la regle n'existe pas) | contradictoire | non fournie.",
+    "Le moteur refuse de calculer une phase dont une regle est 'non fournie'. Il ne devine jamais.",
+    "Montants en dollars, comptes depuis le solde de depart (0 = solde de depart)."
+  ],
+  "G": {
+    "nom": "Regle generique de la page de reference",
+    "challenge": {
+      "objectif": {"valeur": 3000, "statut": "fournie", "source": "labo/DEPART_28_SEPTEMBRE.md"},
+      "perte_max": {"valeur": 2500, "statut": "fournie", "source": "labo/DEPART_28_SEPTEMBRE.md"},
+      "plancher": {"valeur": "soir", "statut": "fournie", "source": "plancher recalcule sur le plus haut solde du soir, touche en seance = perdu"},
+      "blocage": {"valeur": 100, "statut": "fournie", "source": "labo/DEPART_28_SEPTEMBRE.md"},
+      "limite_jour": {"valeur": null, "statut": "aucune", "source": "1 000 $ dans la strategie elle-meme"},
+      "limite_jour_elimine": {"valeur": false, "statut": "aucune", "source": ""},
+      "jours_min": {"valeur": 0, "statut": "aucune", "source": ""},
+      "regularite": {"valeur": null, "statut": "aucune", "source": ""},
+      "duree_max_jours": {"valeur": null, "statut": "aucune", "source": ""},
+      "inactivite_max": {"valeur": null, "statut": "aucune", "source": ""},
+      "contrats_max_micros": {"valeur": null, "statut": "aucune", "source": ""},
+      "a_plat_avant": {"valeur": "16:59", "statut": "fournie", "source": "regle commune aux firmes documentees"},
+      "robot_autorise": {"valeur": true, "statut": "fournie", "source": "hypothese de la page"},
+      "prix": {"valeur": 0, "statut": "aucune", "source": ""},
+      "activation": {"valeur": 0, "statut": "aucune", "source": ""}
+    },
+    "finance": {
+      "perte_max": {"valeur": null, "statut": "non fournie", "source": ""}
+    }
+  },
+  "B": {
+    "nom": "Bulenox 50K, option 2 (plancher du soir)",
+    "challenge": {
+      "objectif": {"valeur": 3000, "statut": "fournie", "source": "guide du Bot 3 en 1, courriel du 13 octobre 2026"},
+      "perte_max": {"valeur": 2500, "statut": "fournie", "source": "guide du Bot 3 en 1"},
+      "plancher": {"valeur": "soir", "statut": "fournie", "source": "option 2 : plus haut solde du soir, controle en seance"},
+      "blocage": {"valeur": 100, "statut": "fournie", "source": "notes du projet (sites d'avis)"},
+      "limite_jour": {"valeur": 1100, "statut": "fournie", "source": "guide du Bot 3 en 1 ; suspend la journee, sans fermer le compte"},
+      "limite_jour_elimine": {"valeur": false, "statut": "fournie", "source": "guide du Bot 3 en 1"},
+      "jours_min": {"valeur": 0, "statut": "aucune", "source": "sites d'avis, 2026"},
+      "regularite": {"valeur": null, "statut": "contradictoire", "source": "la plupart des sites d'avis : aucune pour reussir ; un site : 40 %"},
+      "duree_max_jours": {"valeur": 30, "statut": "fournie", "source": "notes du 12 octobre 2026 ; sites d'avis : 30 jours, un reset ne prolonge pas"},
+      "inactivite_max": {"valeur": null, "statut": "non fournie", "source": "connue seulement pour le compte Master"},
+      "contrats_max_micros": {"valeur": 20, "statut": "fournie", "source": "premier palier du plan de taille : 2 contrats, soit 20 micros"},
+      "a_plat_avant": {"valeur": "16:59", "statut": "fournie", "source": "courriel du 13 octobre 2026"},
+      "robot_autorise": {"valeur": true, "statut": "fournie", "source": "courriel du 13 octobre : robot personnel seulement, jamais distribue publiquement"},
+      "prix": {"valeur": 19.25, "statut": "fournie", "source": "prix avec code de reduction ; 175 $ sans code"},
+      "activation": {"valeur": 148, "statut": "fournie", "source": "contrat Master, annexe A du 23 octobre 2026"}
+    },
+    "finance": {
+      "perte_max": {"valeur": 2500, "statut": "fournie", "source": "annexe A"},
+      "plancher": {"valeur": "soir", "statut": "fournie", "source": "annexe A, controle en temps reel"},
+      "blocage": {"valeur": 0, "statut": "fournie", "source": "annexe A : s'arrete au solde de depart (des sites disent + 100)"},
+      "limite_jour": {"valeur": 1100, "statut": "fournie", "source": "guide du Bot 3 en 1"},
+      "limite_jour_elimine": {"valeur": false, "statut": "fournie", "source": "guide du Bot 3 en 1"},
+      "inactivite_max": {"valeur": 5, "statut": "fournie", "source": "annexe A : 5 jours de trading sans trade, compte suspendu et solde perdu"},
+      "retrait_jours": {"valeur": 10, "statut": "fournie", "source": "annexe A : 10 jours trades depuis le dernier retrait"},
+      "retrait_min": {"valeur": 1000, "statut": "fournie", "source": "annexe A"},
+      "retrait_max": {"valeur": 1500, "statut": "fournie", "source": "annexe A, trois premiers retraits"},
+      "retrait_reserve": {"valeur": 2600, "statut": "fournie", "source": "annexe A : 52 600 $ gardes"},
+      "retrait_regularite": {"valeur": 0.40, "statut": "fournie", "source": "annexe A : meilleure journee au plus 40 % du gain depuis le dernier retrait"},
+      "retrait_part": {"valeur": 0.90, "statut": "fournie", "source": "annexe A"},
+      "retraits_fin": {"valeur": 3, "statut": "fournie", "source": "annexe A : fin du Master au 3e retrait"}
+    }
+  },
+  "X": {
+    "nom": "Apex Legacy 50K Full, Rithmic (plancher suiveur, gains latents compris)",
+    "challenge": {
+      "objectif": {"valeur": 3000, "statut": "fournie", "source": "texte officiel fourni le 4 decembre 2026, net de frais"},
+      "perte_max": {"valeur": 2500, "statut": "fournie", "source": "texte officiel"},
+      "plancher": {"valeur": "latent", "statut": "fournie", "source": "texte officiel : plus haut solde atteint en cours de position"},
+      "blocage": {"valeur": 3000, "statut": "fournie", "source": "texte officiel : le seuil cesse de monter a 53 000 $ (Rithmic)"},
+      "limite_jour": {"valeur": null, "statut": "aucune", "source": "texte officiel"},
+      "limite_jour_elimine": {"valeur": false, "statut": "aucune", "source": "texte officiel"},
+      "jours_min": {"valeur": 7, "statut": "fournie", "source": "texte officiel, jours non consecutifs"},
+      "regularite": {"valeur": null, "statut": "aucune", "source": "non cite dans le texte fourni pour l'evaluation"},
+      "duree_max_jours": {"valeur": null, "statut": "aucune", "source": "texte officiel : pas de duree maximale"},
+      "inactivite_max": {"valeur": null, "statut": "aucune", "source": "non cite dans le texte fourni"},
+      "contrats_max_micros": {"valeur": 100, "statut": "fournie", "source": "texte officiel : 10 contrats, 100 micros"},
+      "a_plat_avant": {"valeur": "16:59", "statut": "fournie", "source": "texte officiel"},
+      "robot_autorise": {"valeur": false, "statut": "fournie", "source": "activites interdites : pas d'automatisation des ordres, execution a la main"},
+      "prix": {"valeur": null, "statut": "non fournie", "source": ""},
+      "activation": {"valeur": null, "statut": "non fournie", "source": ""}
+    },
+    "finance": {
+      "perte_max": {"valeur": null, "statut": "non fournie", "source": "regles du compte finance absentes du projet"}
+    }
+  }
+}

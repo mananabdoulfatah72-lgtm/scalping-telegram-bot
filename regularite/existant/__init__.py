@@ -1,1 +1,1 @@
-"""Copie du moteur de l'audit du 26 decembre 2026 (zone de bruit, Q1, C2, Supertrend), pour suivre les strategies existantes a cote de K5. Aucune regle n'est changee : les fichiers sont identiques, octet pour octet."""
+"""Copie du moteur de l'audit du 26 decembre 2026 (zone de bruit, Q1, C2, Supertrend, comptes). Sert a mesurer les strategies existantes a cote des candidates. Les fichiers sont identiques, octet pour octet, a ceux de l'audit : aucune regle n'est changee."""

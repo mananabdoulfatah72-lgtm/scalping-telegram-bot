@@ -3,7 +3,7 @@
 import json, subprocess, sys
 import numpy as np, pandas as pd
 import prix, geler
-from existant import prix_audit as Pa, strategies as St
+from existant import prix as Pa, strategies as St
 GEL = "2026-12-23"; DEBUT = "2026-12-28"; CHEMIN = "zone/robot/nq_1min.csv.gz"; SEUILS = json.load(open(geler.ICI / "resultats/seuils_futur.json"))
 git = lambda *a: subprocess.run(["git", "-C", str(prix.RACINE), *a], capture_output=True, text=True, check=True).stdout.strip()
 

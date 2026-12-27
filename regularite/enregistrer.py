@@ -43,10 +43,37 @@ def developpement():
     if not any(x.get("usage", "").startswith("developpement") for x in R.lire("periodes", DOSSIER)): R.ajouter("periodes", dict(date=JOUR, debut=DEV[0], fin=DEV[1], marches=["NQ", "ES"], hypothese="REG-*", usage="developpement : ouverte et consommee", note="tout l'historique jusqu'au 26/12/2026 etait deja consomme par le projet"), DOSSIER)
 
 
+# lectures faites apres l'ouverture, sur le code gele : aucun reglage n'en est sorti
+CONTROLES = [("01:52", "REG-K1..K5", 5, "10 000 references au hasard par candidate : memes positions, autres seances de volatilite proche", "p 0,0001 (K5) a 0,0085 (K1)"),
+             ("01:50", "REG-K1..K5", 140, "Challenge : trois profils, sept risques fixes, cinq regles de firme par profil, compte finance", "au mieux 21 % de reussites en trois mois (K5 et K2, profil Agressif)"),
+             ("01:52", "REG-K1..K5", 35, "Frais 0, 3, 6 et 9 $, retard de 1 et 5 minutes, 6 $ et 1 minute ensemble", "K5 garde t 3,46 a 6 $ ; K1 et K3 tombent sous 1,3"),
+             ("01:53", "REG-K1..K5", 23, "Decomposition par source, fractions contre contrats entiers", "le contrat entier coute jusqu'a 0,27 de Sharpe aux candidates melangees"),
+             ("02:00", "REG-K1..K5", 5, "Fiches en 12 points : annees, regimes, series, intervalles, essais multiples", "Sharpe degonfle sur 373 lectures : 81 % pour K5, 22 a 37 % pour les autres"),
+             ("02:02", "REG-F*", 11, "Familles F1 a F11 jouees sur l'ES", "aucune ne gagne"),
+             ("02:04", "REG-M2", 3, "M2 joue sans reapprentissage sur l'ES, le Dow et le Russell", "t 1,95 sur l'ES, -1,04 sur le Dow, -2,79 sur le Russell"),
+             ("02:08", "REG-FUTUR", 1, "Seuils du test futur, par simulation", "6,81 ; 4,65 ; 3,19 ; 2,13"),
+             ("02:12", "REG-K1..K5", 36, "Gain non explique par les strategies existantes ; huit melanges pour information", "K5 : +10,7 $ par seance (t 2,76), mais +2,8 $ (t 0,42) depuis 2023 ; aucun troisieme tour"),
+             ("02:12", "REG-K1..K5", 25, "Critere 7 : Sharpe contre cinq strategies existantes", "aucune candidate ne depasse 1,43"),
+             ("02:26", "REG-K1..K5", 10, "Marge d'incertitude des taux de reussite, 400 histoires retirees", "largeur d'environ 15 a 20 points")]
+
+
+def apres_ouverture():
+    vu = {(x.get("heure"), x.get("quoi")) for x in R.lire("experiences", DOSSIER)}
+    for heure, i, n, quoi, r in CONTROLES:
+        if (heure, quoi) not in vu: R.ajouter("experiences", dict(id=i, date=JOUR, heure=heure, niveau="E3 controle apres ouverture, code gele", periode=["2014-01-02", "2026-12-23"], marches=["NQ"], controles=n, quoi=quoi, resultat=r), DOSSIER)
+
+
+def futur():
+    vu = {x["id"] for x in R.lire("hypotheses", DOSSIER)}; k = dict(protocole="TEST_FUTUR.md", empreinte_protocole=sha("TEST_FUTUR.md"), scelle="2026-12-27, avant la seance du 28 decembre 2026", critere="t au-dessus de 6,81 a 60 seances, 4,65 a 125, 3,19 a 250 ou 2,13 a 500 (5 % au total pour trois strategies et quatre lectures)")
+    for i, e in (("REG-FUTUR-K5", "K5, 250 $ par seance, gagne apres frais sur les seances futures."), ("REG-FUTUR-ZC2Q1", "Zone + C2 + Q1, 1 MNQ, gagne apres frais sur les seances futures."), ("REG-FUTUR-STSECOURS", "Zone + Q1 avec Supertrend en secours, 1 MNQ, gagne apres frais sur les seances futures.")):
+        if i not in vu: R.ajouter("hypotheses", dict(id=i, date=JOUR, enonce=e, marches=["NQ"], **k), DOSSIER)
+    if not any(x.get("debut") == "2026-12-28" for x in R.lire("periodes", DOSSIER)): R.ajouter("periodes", dict(date=JOUR, debut="2026-12-28", fin="500 seances", marches=["NQ"], hypothese="REG-FUTUR-*", usage="test futur : reservee, pas encore ouverte", note="lectures a 60, 125, 250 et 500 seances seulement"), DOSSIER)
+
+
 def lectures(): return sum(x.get("lectures", 0) for x in R.lire("experiences", DOSSIER))
 
 
 if __name__ == "__main__":
-    racines(); hypotheses(); developpement()
+    racines(); hypotheses(); developpement(); apres_ouverture(); futur()
     for j in ("hypotheses", "experiences", "periodes"): print(j, len(R.lire(j, DOSSIER)), "lignes, chaine valide", R.verifier(j, DOSSIER)[:12])
     print("lectures sur le developpement :", lectures())
