@@ -61,7 +61,8 @@ CONTROLES = [("01:52", "REG-K1..K5", 5, "10 000 references au hasard par candida
              ("02:53", "REG-K1..K5", 17, "Le meme challenge au pur hasard : sens de chaque seance tire a pile ou face, 60 tirages", "hasard : 34 % de reussites au total ; K5 a 400 $ : 41 % en trois mois contre 27 % ; Zone + Q1, Supertrend en secours : 41 % contre 21 %"),
              ("03:04", "REG-K1..K5", 72, "Les six regles de compte a la taille rapide : candidates a 400 $ fixe, strategies existantes a 1 et 2 MNQ. Marges d'incertitude a 400 $ et nombre de contrats par niveau", "Zone + Q1, Supertrend en secours, 1 MNQ : 41 % en trois mois au plancher du soir, 27 % sur un compte a 2 000 $ avec regularite 40 %, 9 % avec 30 jours"),
              ("03:10", "REG-K1..K5", 12, "Le compte finance a la taille rapide : candidates a 400 $ fixe, strategies existantes a 1 et 2 MNQ", "perdu en un an : K5 71 % ; Zone + Q1, Supertrend en secours, 1 MNQ : 44 %, 2 MNQ : 68 % ; Zone + C2 + Q1, 1 MNQ : 20 %"),
-             ("03:12", "REG-K1..K5", 10, "Un challenge commence a chaque seance de l'histoire, candidates a 400 $ fixe, 2014-2026 et 2023-2026", "2014-2026 : K5 42 % en trois mois et 45 % perdus, contre 36 % et 38 % pour Zone + Q1, Supertrend en secours ; l'ecart est plus petit que par blocs")]
+             ("03:12", "REG-K1..K5", 10, "Un challenge commence a chaque seance de l'histoire, candidates a 400 $ fixe, 2014-2026 et 2023-2026", "2014-2026 : K5 42 % en trois mois et 45 % perdus, contre 36 % et 38 % pour Zone + Q1, Supertrend en secours ; l'ecart est plus petit que par blocs"),
+             ("03:19", "REG-K1..K5", 35, "Semaines et mois gagnants a chaque niveau de risque, avec l'arret du jour a 1 000 $ des simulations de challenge", "aucun niveau n'atteint 55 % des semaines et 70 % des mois ; au mieux K3 a 500 $ : 55 % et 65 %")]
 
 
 def apres_ouverture():

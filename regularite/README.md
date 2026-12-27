@@ -24,19 +24,22 @@ Espace isolé, ouvert le 27 décembre 2026. Rien d'existant n'est modifié : le 
 | `ouvrir.py`, `geler.py`, `gele.py` | ouverture unique de chaque période, gel du code par empreintes, relecture |
 | `challenge.py`, `taille.py`, `profils.py` | trois profils, règles des firmes, compte financé |
 | `garde_fous.py`, `jumeaux.py`, `verdict.py` | contrôles contre le hasard, faux marchés, application des sept critères |
-| `lectures/` | lectures complémentaires : stratégies existantes, autres marchés, marges d'incertitude |
+| `lectures/` | lectures complémentaires : stratégies existantes, autres marchés, marges d'incertitude, pur hasard, règles des firmes et compte financé à la taille rapide |
 | `existant/` | copie sans changement du moteur de l'audit, pour comparer avec les stratégies existantes |
 | `suivi.py` | le test futur, sans aucun ordre |
 
 ## Refaire
 
 ```bash
+pip install -r requirements.txt
 export REGULARITE_CACHE=~/.cache/regularite
 python geler.py verifier          # le code gelé n'a pas changé
 python -m pytest tests -q         # contrôles, dont l'absence de futur
 python rapport.py                 # refait RAPPORT.md
 python suivi.py                   # lecture du test futur
 ```
+
+Il faut un clone complet du dépôt : les prix sont lus dans l'historique Git, sur trois branches. `main` (le robot de la zone) donne le NQ depuis septembre 2025 et les séances futures. `claude/keen-babbage-r686cl` donne le NQ et l'ES plus anciens. `claude/optimistic-ptolemy-xs24ra` donne le calendrier de la Fed. **Sans ces branches, le test futur ne se lance plus : ne pas les supprimer.**
 
 ## Deux règles à ne pas casser
 
