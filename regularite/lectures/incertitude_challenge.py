@@ -21,11 +21,12 @@ if sys.argv[1] == "candidates":
     import gele, challenge as Cp, taille as Ta, profils as Pf
     D, X, Y, an, P, GS, K, z = gele.charger(controle=False); i = np.flatnonzero(X.ok & (an >= 2014)); dates = np.zeros(len(i), np.int64); d = Ta.PROFILS["Agressif"]; pol = Pf.table_risque("Agressif", "Référence")
     for n in K:
-        c = {r: K[n].marche_avant(r, detail=True)[1] for r in Pf.NIV}; J = Cp.Jeu([Cp.chemins(D, c[r], i, d["stop"]) for r in Pf.NIV]); ecrire({f"{n}, Agressif": marges(lambda s: J.simuler(s, "Référence", pol, dates), np.arange(len(i)), Cp.REUSSI, Cp.PERDU, Cp.blocs)})
+        c = {r: K[n].marche_avant(r, detail=True)[1] for r in Pf.NIV}; J = Cp.Jeu([Cp.chemins(D, c[r], i, d["stop"]) for r in Pf.NIV])
+        for nom, p in ((f"{n}, Agressif", pol), (f"{n}, 400 $ fixe", np.full((1, 1), Pf.NIV.index(400), np.int16))):
+            if len(sys.argv) < 3 or nom.endswith(sys.argv[2]): ecrire({nom: marges(lambda s: J.simuler(s, "Référence", p, dates), np.arange(len(i)), Cp.REUSSI, Cp.PERDU, Cp.blocs)})
 else:
-    import importlib.util as iu
     sys.path.insert(0, os.environ["AUD"]); os.chdir(os.environ["AUD"])
     from base import *
-    spec = iu.spec_from_file_location("ch_reg", REG + "/challenge.py"); sys.modules.pop("prix", None); sys.path.insert(0, REG); Cp = iu.module_from_spec(spec); spec.loader.exec_module(Cp); import prix as PR, familles as Fa
+    sys.modules.pop("prix", None); sys.path.insert(0, REG); import challenge as Cp, prix as PR, familles as Fa
     D = PR.lire(); assert (D.J == J).all(); X = Fa.contexte(D.NQ, D.court); an = np.array([int(j[:4]) for j in J]); i = np.flatnonzero(X.ok & (an >= 2014)); t, inv = A.supertrend(S)
     for n, j in (("Zone + Q1, Supertrend en secours, 1 MNQ", lambda: jeu("Zone + Q1, Supertrend en secours")), ("Zone + C2 + Q1, 1 MNQ", lambda: jeu("Zone + C2 + Q1")), ("Zone + Q1, C inverse en secours, 1 MNQ", lambda: jeu("Zone + Q1, C inverse en secours")), ("Supertrend 10-3, 1 MNQ", lambda: F.Jeu(A.journees(S, t, limite=1000.0))), ("C inverse, 1 MNQ", lambda: F.Jeu(A.journees(S, t[inv], limite=1000.0)))): q = j(); ecrire({n: marges(lambda s: F.simuler(q, s, G), i, F.REUSSI, F.PERDU, Cp.blocs)})

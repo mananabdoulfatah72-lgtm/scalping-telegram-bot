@@ -1,0 +1,291 @@
+{
+ "Zone + Q1, Supertrend en secours, 1 MNQ": {
+  "vrai": {
+   "reussi_63": 0.4142,
+   "reussi": 0.699,
+   "perdu": 0.301
+  },
+  "hasard": {
+   "reussi_63": 0.2126000000000001,
+   "reussi": 0.33945,
+   "perdu": 0.6605500000000001
+  },
+  "hasard_haut": {
+   "reussi_63": 0.29977499999999996,
+   "reussi": 0.47609999999999997,
+   "perdu": 0.771875
+  }
+ },
+ "Zone + Q1, Supertrend en secours, 2 MNQ": {
+  "vrai": {
+   "reussi_63": 0.5682,
+   "reussi": 0.5798,
+   "perdu": 0.4202
+  },
+  "hasard": {
+   "reussi_63": 0.36711666666666665,
+   "reussi": 0.3748500000000001,
+   "perdu": 0.62515
+  },
+  "hasard_haut": {
+   "reussi_63": 0.4634,
+   "reussi": 0.4724,
+   "perdu": 0.693525
+  }
+ },
+ "Zone + Q1, C inverse en secours, 1 MNQ": {
+  "vrai": {
+   "reussi_63": 0.3668,
+   "reussi": 0.6924,
+   "perdu": 0.3076
+  },
+  "hasard": {
+   "reussi_63": 0.18921666666666667,
+   "reussi": 0.33858333333333335,
+   "perdu": 0.6614166666666669
+  },
+  "hasard_haut": {
+   "reussi_63": 0.266775,
+   "reussi": 0.47894999999999993,
+   "perdu": 0.784825
+  }
+ },
+ "Zone + C2 + Q1, 1 MNQ": {
+  "vrai": {
+   "reussi_63": 0.1694,
+   "reussi": 0.8094,
+   "perdu": 0.1873
+  },
+  "hasard": {
+   "reussi_63": 0.07184999999999998,
+   "reussi": 0.3345333333333335,
+   "perdu": 0.6624833333333331
+  },
+  "hasard_haut": {
+   "reussi_63": 0.1271,
+   "reussi": 0.4966749999999999,
+   "perdu": 0.8265499999999999
+  }
+ },
+ "Zone + C2 + Q1, 2 MNQ": {
+  "vrai": {
+   "reussi_63": 0.4665,
+   "reussi": 0.6129,
+   "perdu": 0.3871
+  },
+  "hasard": {
+   "reussi_63": 0.2696666666666667,
+   "reussi": 0.35756666666666664,
+   "perdu": 0.6424333333333333
+  },
+  "hasard_haut": {
+   "reussi_63": 0.34445,
+   "reussi": 0.44805,
+   "perdu": 0.762725
+  }
+ },
+ "Supertrend 10-3, 1 MNQ": {
+  "vrai": {
+   "reussi_63": 0.4306,
+   "reussi": 0.4536,
+   "perdu": 0.5464
+  },
+  "hasard": {
+   "reussi_63": 0.3252833333333333,
+   "reussi": 0.3418333333333334,
+   "perdu": 0.6581666666666667
+  },
+  "hasard_haut": {
+   "reussi_63": 0.395075,
+   "reussi": 0.412875,
+   "perdu": 0.7081
+  }
+ },
+ "C inverse, 1 MNQ": {
+  "vrai": {
+   "reussi_63": 0.438,
+   "reussi": 0.4974,
+   "perdu": 0.5026
+  },
+  "hasard": {
+   "reussi_63": 0.30405000000000015,
+   "reussi": 0.33913333333333345,
+   "perdu": 0.6608666666666668
+  },
+  "hasard_haut": {
+   "reussi_63": 0.38305,
+   "reussi": 0.43529999999999996,
+   "perdu": 0.7181
+  }
+ },
+ "K1, Agressif": {
+  "vrai": {
+   "reussi_63": 0.1846,
+   "reussi": 0.4824,
+   "perdu": 0.5108
+  },
+  "hasard": {
+   "reussi_63": 0.13134999999999997,
+   "reussi": 0.3234833333333334,
+   "perdu": 0.6710833333333334
+  },
+  "hasard_haut": {
+   "reussi_63": 0.179,
+   "reussi": 0.44565,
+   "perdu": 0.8072
+  }
+ },
+ "K1, 400 $ fixe": {
+  "vrai": {
+   "reussi_63": 0.3957,
+   "reussi": 0.4749,
+   "perdu": 0.5251
+  },
+  "hasard": {
+   "reussi_63": 0.2814333333333333,
+   "reussi": 0.32680000000000003,
+   "perdu": 0.6732
+  },
+  "hasard_haut": {
+   "reussi_63": 0.360525,
+   "reussi": 0.42019999999999996,
+   "perdu": 0.7672
+  }
+ },
+ "K2, Agressif": {
+  "vrai": {
+   "reussi_63": 0.2123,
+   "reussi": 0.5362,
+   "perdu": 0.4577
+  },
+  "hasard": {
+   "reussi_63": 0.14923333333333327,
+   "reussi": 0.3370833333333333,
+   "perdu": 0.6592666666666667
+  },
+  "hasard_haut": {
+   "reussi_63": 0.19105,
+   "reussi": 0.45035,
+   "perdu": 0.791525
+  }
+ },
+ "K2, 400 $ fixe": {
+  "vrai": {
+   "reussi_63": 0.3799,
+   "reussi": 0.4833,
+   "perdu": 0.5167
+  },
+  "hasard": {
+   "reussi_63": 0.2886833333333334,
+   "reussi": 0.3452166666666667,
+   "perdu": 0.6547833333333333
+  },
+  "hasard_haut": {
+   "reussi_63": 0.349525,
+   "reussi": 0.423,
+   "perdu": 0.76315
+  }
+ },
+ "K3, Agressif": {
+  "vrai": {
+   "reussi_63": 0.1928,
+   "reussi": 0.5416,
+   "perdu": 0.4491
+  },
+  "hasard": {
+   "reussi_63": 0.1273833333333334,
+   "reussi": 0.3308666666666667,
+   "perdu": 0.6632
+  },
+  "hasard_haut": {
+   "reussi_63": 0.174,
+   "reussi": 0.47322499999999995,
+   "perdu": 0.78705
+  }
+ },
+ "K3, 400 $ fixe": {
+  "vrai": {
+   "reussi_63": 0.4288,
+   "reussi": 0.5275,
+   "perdu": 0.4725
+  },
+  "hasard": {
+   "reussi_63": 0.2857666666666666,
+   "reussi": 0.3366166666666667,
+   "perdu": 0.6633833333333335
+  },
+  "hasard_haut": {
+   "reussi_63": 0.36505,
+   "reussi": 0.437525,
+   "perdu": 0.758525
+  }
+ },
+ "K4, Agressif": {
+  "vrai": {
+   "reussi_63": 0.1798,
+   "reussi": 0.4802,
+   "perdu": 0.5112
+  },
+  "hasard": {
+   "reussi_63": 0.13423333333333334,
+   "reussi": 0.3337166666666667,
+   "perdu": 0.6608666666666667
+  },
+  "hasard_haut": {
+   "reussi_63": 0.17562499999999998,
+   "reussi": 0.47657499999999997,
+   "perdu": 0.79605
+  }
+ },
+ "K4, 400 $ fixe": {
+  "vrai": {
+   "reussi_63": 0.4002,
+   "reussi": 0.4891,
+   "perdu": 0.5109
+  },
+  "hasard": {
+   "reussi_63": 0.2903166666666667,
+   "reussi": 0.3418833333333333,
+   "perdu": 0.6581166666666666
+  },
+  "hasard_haut": {
+   "reussi_63": 0.36472499999999997,
+   "reussi": 0.422,
+   "perdu": 0.75015
+  }
+ },
+ "K5, Agressif": {
+  "vrai": {
+   "reussi_63": 0.2129,
+   "reussi": 0.606,
+   "perdu": 0.3832
+  },
+  "hasard": {
+   "reussi_63": 0.12131666666666668,
+   "reussi": 0.31344999999999995,
+   "perdu": 0.6759833333333333
+  },
+  "hasard_haut": {
+   "reussi_63": 0.163525,
+   "reussi": 0.42929999999999996,
+   "perdu": 0.7832749999999999
+  }
+ },
+ "K5, 400 $ fixe": {
+  "vrai": {
+   "reussi_63": 0.4133,
+   "reussi": 0.5092,
+   "perdu": 0.4908
+  },
+  "hasard": {
+   "reussi_63": 0.27083333333333337,
+   "reussi": 0.3331166666666668,
+   "perdu": 0.666883333333333
+  },
+  "hasard_haut": {
+   "reussi_63": 0.339825,
+   "reussi": 0.43287499999999995,
+   "perdu": 0.76635
+  }
+ }
+}

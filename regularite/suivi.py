@@ -1,8 +1,9 @@
 """Test futur (TEST_FUTUR.md) : K5 gelee, et deux strategies existantes comme reperes, sur les seances a partir du 28 decembre 2026. Aucun ordre, aucun reglage.
 `python suivi.py` lit les minutes que le robot de la zone enregistre deja sur la branche main. `python suivi.py --essai 2026-09-28` rejoue une periode connue, pour controler le calcul (ce n'est pas une preuve)."""
-import json, subprocess, sys
+import json, os, subprocess, sys
 import numpy as np, pandas as pd
 import prix, geler
+os.environ["NUMBA_CACHE_DIR"] = str(prix.CACHE / "numba_suivi")          # cache de compilation a part, avant tout import de numba
 from existant import prix as Pa, strategies as St
 GEL = "2026-12-23"; DEBUT = "2026-12-28"; CHEMIN = "zone/robot/nq_1min.csv.gz"; SEUILS = json.load(open(geler.ICI / "resultats/seuils_futur.json"))
 git = lambda *a: subprocess.run(["git", "-C", str(prix.RACINE), *a], capture_output=True, text=True, check=True).stdout.strip()
@@ -18,7 +19,9 @@ def brancher(commit, fin):
 def k5(D):
     """La chaine gelee, reduite a ce dont K5 a besoin. Le modele est reappris chaque 1er janvier sur le seul passe, comme ecrit dans le protocole."""
     import familles as Fa, moteur as M, modele2 as M2, candidates as Po, chaine as Ch
-    X, Y = Fa.contexte(D.NQ, D.court), Fa.contexte(D.ES, D.court); an = np.array([int(j[:4]) for j in D.J]); fin = int(an.max()); P = {c: M.famille(c, D, X, Y)[0] for c in M2.CONT}; P["M2"] = M2.positions(X, M2.previsions(an, X, Y, M2.mesures(D, X, P), M2.mesures(D, Y), fin)); P, GS = Po.preparer(D, X, P)
+    X, Y = Fa.contexte(D.NQ, D.court), Fa.contexte(D.ES, D.court); an = np.array([int(j[:4]) for j in D.J]); fin = int(an.max()); P = {c: M.famille(c, D, X, Y)[0] for c in M2.CONT}; f = prix.CACHE / "previsions_K5.npz"
+    if not f.exists(): np.savez(f, Z=M2.previsions(an, X, Y, M2.mesures(D, X, P), M2.mesures(D, Y), fin))
+    P["M2"] = M2.positions(X, np.load(f)["Z"]); P, GS = Po.preparer(D, X, P)
     return X.ok, Ch.candidates(D, X, Y, P, GS, fin, ["K5"])["K5"].marche_avant(250)
 
 

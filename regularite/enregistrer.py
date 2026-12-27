@@ -54,7 +54,11 @@ CONTROLES = [("01:52", "REG-K1..K5", 5, "10 000 references au hasard par candida
              ("02:08", "REG-FUTUR", 1, "Seuils du test futur, par simulation", "6,81 ; 4,65 ; 3,19 ; 2,13"),
              ("02:12", "REG-K1..K5", 36, "Gain non explique par les strategies existantes ; huit melanges pour information", "K5 : +10,7 $ par seance (t 2,76), mais +2,8 $ (t 0,42) depuis 2023 ; aucun troisieme tour"),
              ("02:12", "REG-K1..K5", 25, "Critere 7 : Sharpe contre cinq strategies existantes", "aucune candidate ne depasse 1,43"),
-             ("02:26", "REG-K1..K5", 10, "Marge d'incertitude des taux de reussite, 400 histoires retirees", "largeur d'environ 15 a 20 points")]
+             ("02:26", "REG-K1..K5", 10, "Marge d'incertitude des taux de reussite, 400 histoires retirees", "largeur d'environ 15 a 20 points"),
+             ("02:32", "REG-K1..K5", 6, "Accord du simulateur des candidates avec celui de l'audit : six cas, 10 000 challenges chacun", "meme issue et meme jour dans 100 % des cas"),
+             ("02:40", "REG-K1..K5", 50, "CORRECTION : le simulateur jouait le profil Prudent et les controles a risque fixe a 100 $ au lieu du risque prevu. Cinq candidates refaites", "Prudent change (K5 : 52 % de reussites au total au lieu de 13 %) ; Equilibre, Agressif et verdict inchanges"),
+             ("02:44", "REG-FUTUR", 3, "Controle de suivi.py sur le 28/09-23/12/2026, puis correction technique avant la premiere seance : cache de compilation a part, previsions gardees. Plan et seuils inchanges", "gains identiques a la chaine gelee (K5) et a l'audit (deux reperes), ecart 0,00 $ ; passage a 2027 verifie avec de fausses seances"),
+             ("02:53", "REG-K1..K5", 17, "Le meme challenge au pur hasard : sens de chaque seance tire a pile ou face, 60 tirages", "hasard : 34 % de reussites au total ; K5 a 400 $ : 41 % en trois mois contre 27 % ; Zone + Q1, Supertrend en secours : 41 % contre 21 %")]
 
 
 def apres_ouverture():

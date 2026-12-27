@@ -66,7 +66,7 @@ def _compte(LO, HI, G, NT, MN, MX, seq, dates, R, pol):
         d = seq[n]
         if d < 0: return EN_COURS, n, solde
         if duree > 0 and dates[d] - dates[seq[0]] > duree: return EXPIRE, n, solde
-        r = 0 if nh == 1 else pol[min(nh - 1, int(np.round(max(sommet, 0.0) / 50.0))), max(0, min(nb - 1, int(np.round((solde + perte) / 50.0))))]
+        r = pol[0, 0] if nh == 1 else pol[min(nh - 1, int(np.round(max(sommet, 0.0) / 50.0))), max(0, min(nb - 1, int(np.round((solde + perte) / 50.0))))]
         if NT[r, d] == 0: continue
         jours += 1; cible = obj + 50.0
         if reg < 1e11:
