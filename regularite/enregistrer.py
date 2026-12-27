@@ -1,0 +1,52 @@
+"""Registre de la mission : suite du registre central du laboratoire, dans un dossier a part. Le registre du laboratoire n'est pas touche ; la premiere ligne de chaque journal cite sa derniere empreinte."""
+import hashlib, json, os, sys
+from pathlib import Path
+ICI = Path(__file__).resolve().parent; sys.path.append(str(ICI.parent / "labo"))
+import registre as R
+import familles as Fa
+DOSSIER = ICI / "registre"; JOUR = "2026-12-27"; DEV = ["2011-01-03", "2018-12-31"]
+sha = lambda f: hashlib.sha256((ICI / f).read_bytes()).hexdigest()
+
+
+def racines():
+    for j in ("hypotheses", "experiences", "periodes"):
+        if not R.lire(j, DOSSIER): R.ajouter(j, dict(id="RACINE", date=JOUR, suite_de=f"labo/registre/{j}.jsonl", derniere_empreinte_labo=R.verifier(j)), DOSSIER)
+
+
+def hypotheses():
+    vu = {x["id"] for x in R.lire("hypotheses", DOSSIER)}; pr = dict(protocole="PROTOCOLE.md", empreinte_protocole=sha("PROTOCOLE.md"), scelle="2026-12-27 01:01 UTC, avant tout code et tout test"); av = dict(protocole="AVENANT_1.md", empreinte_protocole=sha("AVENANT_1.md"), scelle="2026-12-27, apres le developpement 2011-2018, avant toute ouverture de 2019-2026")
+    def h(i, enonce, **k):
+        if i not in vu: R.ajouter("hypotheses", dict(id=i, date=JOUR, enonce=enonce, marches=["NQ"], **k), DOSSIER)
+    for c, n in Fa.NOMS.items(): h(f"REG-{c}", f"{n} : regle exacte au point 5 ou 6 du protocole. La position moyenne de toutes ses variantes gagne apres frais.", critere="t corrige pour 17 familles (max-T)", **pr)
+    for c, n in (("K1", "F1 a F16 et M, poids appris"), ("K2", "F1 a F11 et M, de jour"), ("K3", "continuation, M et nuit a parts de risque egales"), ("K4", "continuation seule")): h(f"REG-{c}", f"{n} : remplit les sept criteres du point 8.", critere="sept criteres du protocole", **pr)
+    h("REG-M2", "M avec la position des familles F1 a F5, la tendance de 10, 20 et 40 seances et leur croisement prevoit mieux que M.", critere="lecture sur le developpement seulement", note="idee formulee pendant le developpement, apres avoir vu les familles par regime", **av)
+    h("REG-K5", "M2 seul remplit les sept criteres du point 8.", critere="sept criteres du protocole, corriges pour cinq candidates", note="la validation n'est pas aveugle : les gains de la zone de 2019 a 2026 et l'effet de la tendance de 20 seances etaient deja connus", **av)
+
+
+ESSAIS = [("01:10", "REG-*", 17, "Les 16 familles et M, position moyenne, taille ajustee", "seules F1 (t 2,23), F12 (2,41) et M (2,10) gagnent ; aucune ne passe apres correction (p 0,13 et 0,09)"),
+          ("01:12", "REG-K1..K4", 12, "Quatre candidates a 150, 250 et 400 $", "Sharpe 0,47 a 0,86 ; t au plus 2,0"),
+          ("01:13", "REG-K1..K4", 26, "Fractions contre contrats entiers, jour contre nuit", "les contrats entiers coutent environ 0,15 a 0,2 de Sharpe a 250 $"),
+          ("01:14", "REG-M", 2, "Correlation entre prevision et mouvement", "0,033 a 60 minutes, 0,076 jusqu'a 16 h"),
+          ("01:16", "REG-*", 160, "20 series x 8 regimes connus la veille", "les familles de continuation ne gagnent qu'apres une baisse de 20 seances"),
+          ("01:22", "REG-F12", 68, "Achat de nuit et de jour selon 17 etats de la veille, NQ et ES", "la nuit paie plus apres une faiblesse ; le jour, rien"),
+          ("01:22", "REG-*", 29, "12 sources conditionnees par la tendance, 2 tailles, 5 melanges", "continuation x baisse : t 3,2 ; melanges : Sharpe 0,9 a 1,17"),
+          ("01:23", "REG-M2", 6, "M enrichi, premier essai", "Sharpe 1,65 contre 0,95 pour M"),
+          ("01:28", "REG-M2", 24, "Groupes de mesures et 18 autres reglages", "Sharpe 1,0 a 1,75 ; chaque groupe ajoute"),
+          ("01:31", "REG-M2", 17, "M2 seul ou avec d'autres sources, contrats entiers ; M2 joue sur l'ES", "M2 seul fait mieux que tous les melanges ; 0,27 sur l'ES"),
+          ("01:40", "REG-M2", 12, "M2 par annee, regime et sens", "cinq annees sur cinq positives ; achats et ventes gagnent")]
+
+
+def developpement():
+    vu = {(x.get("heure"), x.get("quoi")) for x in R.lire("experiences", DOSSIER)}
+    for heure, i, n, quoi, r in ESSAIS:
+        if (heure, quoi) not in vu: R.ajouter("experiences", dict(id=i, date=JOUR, heure=heure, niveau="E1 exploratoire", periode=DEV, marches=["NQ", "ES"], lectures=n, quoi=quoi, resultat=r), DOSSIER)
+    if not any(x.get("usage", "").startswith("developpement") for x in R.lire("periodes", DOSSIER)): R.ajouter("periodes", dict(date=JOUR, debut=DEV[0], fin=DEV[1], marches=["NQ", "ES"], hypothese="REG-*", usage="developpement : ouverte et consommee", note="tout l'historique jusqu'au 26/12/2026 etait deja consomme par le projet"), DOSSIER)
+
+
+def lectures(): return sum(x.get("lectures", 0) for x in R.lire("experiences", DOSSIER))
+
+
+if __name__ == "__main__":
+    racines(); hypotheses(); developpement()
+    for j in ("hypotheses", "experiences", "periodes"): print(j, len(R.lire(j, DOSSIER)), "lignes, chaine valide", R.verifier(j, DOSSIER)[:12])
+    print("lectures sur le developpement :", lectures())
