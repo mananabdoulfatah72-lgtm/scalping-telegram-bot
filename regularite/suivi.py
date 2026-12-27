@@ -46,7 +46,9 @@ if __name__ == "__main__":
     assert not geler.verifier(), "code modifie depuis le gel : le test futur ne vaut plus rien"; essai = "--essai" in sys.argv; debut = sys.argv[sys.argv.index("--essai") + 1] if essai else DEBUT
     if essai: commit, fin = prix.ROBOT, GEL
     else: git("fetch", "--quiet", "origin", "main"); commit, fin = git("rev-parse", "FETCH_HEAD"), None
-    fin = brancher(commit, fin); D = prix.lire(); print("prix jusqu'au", D.J[-1], "| commit", commit[:12], "| essai sur une periode deja connue" if essai else ""); ok, g = k5(D); J, E = existant(fin); assert (J == D.J).all(); i = ok & (D.J >= debut); G = {"K5, 250 $ par séance": g[i], **{n: x[i] for n, x in E.items()}}; J = D.J[i]
+    fin = brancher(commit, fin); D = prix.lire(); print("prix jusqu'au", D.J[-1], "| commit", commit[:12], "| essai sur une periode deja connue" if essai else "", flush=True)
+    if not (D.J >= debut).any(): print("aucune seance depuis le", debut); sys.exit()
+    ok, g = k5(D); J, E = existant(fin); assert (J == D.J).all(); i = ok & (D.J >= debut); G = {"K5, 250 $ par séance": g[i], **{n: x[i] for n, x in E.items()}}; J = D.J[i]
     if not i.sum(): print("aucune seance complete depuis le", debut); sys.exit()
     R = lire_test(G, J); prochaine = next((N for N in SEUILS["seances"] if N > i.sum()), None); print(f"{i.sum()} seances du {J[0]} au {J[-1]}" + (f" ; prochaine lecture dans {prochaine - i.sum()} seances" if prochaine else ""))
     for n, r in R.items(): print(f"  {n:45s} {r['total']:+9.0f} $ (hors lecture : aucune decision)"); [print(f"      lecture a {l['seances']} seances : {l['total']:+.0f} $, t {l['t']:.2f} (seuil {l['seuil']:.2f}, echec {l['echec']:.2f}) -> {l['resultat']}") for l in r["lectures"]]
