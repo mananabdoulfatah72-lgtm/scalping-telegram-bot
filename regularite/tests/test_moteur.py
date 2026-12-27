@@ -56,8 +56,9 @@ def test_gain_a_la_main():
 
 
 @pytest.mark.skipif("AUD" not in os.environ, reason="moteur de l'audit absent")
-def test_zone_comme_l_audit():
-    import importlib.util
+def test_zone_comme_l_audit(tmp_path, monkeypatch):
+    import importlib.util, numba
+    monkeypatch.setenv("NUMBA_CACHE_DIR", str(tmp_path)); numba.config.reload_config()          # cache a part : ailleurs, le meme fichier est charge sous un autre nom
     f = lambda n: importlib.util.spec_from_file_location("aud_" + n, os.path.join(os.environ["AUD"], n + ".py")); ch = lambda n: (lambda s, m: (s.loader.exec_module(m), m)[1])(f(n), importlib.util.module_from_spec(f(n)))
     class S: pass
     A = ch("strategies"); S.o, S.h, S.l, S.c, S.v, S.complete, S.contrat, S.jours = D.NQ.o, D.NQ.h, D.NQ.l, D.NQ.c, D.NQ.v, D.NQ.complete, D.NQ.contrat, D.J
