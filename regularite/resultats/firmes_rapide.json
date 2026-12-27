@@ -1,0 +1,818 @@
+{
+ "Zone + Q1, Supertrend en secours, 1 MNQ": {
+  "Référence": {
+   "reussi_63": 0.4139,
+   "reussi_126": 0.6354,
+   "reussi_252": 0.6976,
+   "reussi": 0.6985,
+   "perdu": 0.3015,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 55.0,
+   "perdu_63": 0.1722
+  },
+  "Bulenox option 2": {
+   "reussi_63": 0.0949,
+   "reussi_126": 0.0949,
+   "reussi_252": 0.0949,
+   "reussi": 0.0949,
+   "perdu": 0.0343,
+   "expire": 0.0,
+   "en_cours": 0.8708,
+   "delai_median": 15.0,
+   "perdu_63": 0.0343
+  },
+  "Bulenox option 1": {
+   "reussi_63": 0.0938,
+   "reussi_126": 0.0938,
+   "reussi_252": 0.0938,
+   "reussi": 0.0938,
+   "perdu": 0.0667,
+   "expire": 0.0,
+   "en_cours": 0.8395,
+   "delai_median": 15.0,
+   "perdu_63": 0.0667
+  },
+  "Apex Legacy": {
+   "reussi_63": 0.3927,
+   "reussi_126": 0.5619,
+   "reussi_252": 0.5902,
+   "reussi": 0.5904,
+   "perdu": 0.4096,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 49.0,
+   "perdu_63": 0.2887
+  },
+  "Compte à 2 000 $, régularité 50 %": {
+   "reussi_63": 0.3431,
+   "reussi_126": 0.5255,
+   "reussi_252": 0.5644,
+   "reussi": 0.5656,
+   "perdu": 0.4344,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 54.0,
+   "perdu_63": 0.3131
+  },
+  "Compte à 2 000 $, régularité 40 %": {
+   "reussi_63": 0.2656,
+   "reussi_126": 0.4714,
+   "reussi_252": 0.5386,
+   "reussi": 0.5449,
+   "perdu": 0.455,
+   "expire": 0.0,
+   "en_cours": 0.0001,
+   "delai_median": 65.0,
+   "perdu_63": 0.3176
+  }
+ },
+ "Zone + C2 + Q1, 1 MNQ": {
+  "Référence": {
+   "reussi_63": 0.1694,
+   "reussi_126": 0.4315,
+   "reussi_252": 0.7175,
+   "reussi": 0.8094,
+   "perdu": 0.1873,
+   "expire": 0.0,
+   "en_cours": 0.0033,
+   "delai_median": 119.0,
+   "perdu_63": 0.0283
+  },
+  "Bulenox option 2": {
+   "reussi_63": 0.0257,
+   "reussi_126": 0.0257,
+   "reussi_252": 0.0257,
+   "reussi": 0.0257,
+   "perdu": 0.0033,
+   "expire": 0.0,
+   "en_cours": 0.971,
+   "delai_median": 16.0,
+   "perdu_63": 0.0033
+  },
+  "Bulenox option 1": {
+   "reussi_63": 0.0257,
+   "reussi_126": 0.0257,
+   "reussi_252": 0.0257,
+   "reussi": 0.0257,
+   "perdu": 0.0131,
+   "expire": 0.0,
+   "en_cours": 0.9612,
+   "delai_median": 16.0,
+   "perdu_63": 0.0131
+  },
+  "Apex Legacy": {
+   "reussi_63": 0.1684,
+   "reussi_126": 0.4191,
+   "reussi_252": 0.673,
+   "reussi": 0.7368,
+   "perdu": 0.2613,
+   "expire": 0.0,
+   "en_cours": 0.0019,
+   "delai_median": 111.0,
+   "perdu_63": 0.0641
+  },
+  "Compte à 2 000 $, régularité 50 %": {
+   "reussi_63": 0.1504,
+   "reussi_126": 0.4,
+   "reussi_252": 0.6424,
+   "reussi": 0.6984,
+   "perdu": 0.3001,
+   "expire": 0.0,
+   "en_cours": 0.0015,
+   "delai_median": 111.0,
+   "perdu_63": 0.089
+  },
+  "Compte à 2 000 $, régularité 40 %": {
+   "reussi_63": 0.1098,
+   "reussi_126": 0.3445,
+   "reussi_252": 0.61,
+   "reussi": 0.6876,
+   "perdu": 0.3081,
+   "expire": 0.0,
+   "en_cours": 0.0043,
+   "delai_median": 126.0,
+   "perdu_63": 0.0891
+  }
+ },
+ "Zone + Q1, Supertrend en secours, 2 MNQ": {
+  "Référence": {
+   "reussi_63": 0.5666,
+   "reussi_126": 0.5783,
+   "reussi_252": 0.5783,
+   "reussi": 0.5783,
+   "perdu": 0.4217,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 16.0,
+   "perdu_63": 0.4089
+  },
+  "Bulenox option 2": {
+   "reussi_63": 0.3607,
+   "reussi_126": 0.3607,
+   "reussi_252": 0.3607,
+   "reussi": 0.3607,
+   "perdu": 0.2294,
+   "expire": 0.0,
+   "en_cours": 0.4099,
+   "delai_median": 11.0,
+   "perdu_63": 0.2294
+  },
+  "Bulenox option 1": {
+   "reussi_63": 0.3234,
+   "reussi_126": 0.3234,
+   "reussi_252": 0.3234,
+   "reussi": 0.3234,
+   "perdu": 0.3818,
+   "expire": 0.0,
+   "en_cours": 0.2948,
+   "delai_median": 10.0,
+   "perdu_63": 0.3818
+  },
+  "Apex Legacy": {
+   "reussi_63": 0.4445,
+   "reussi_126": 0.4478,
+   "reussi_252": 0.4478,
+   "reussi": 0.4478,
+   "perdu": 0.5522,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 14.0,
+   "perdu_63": 0.5485
+  },
+  "Compte à 2 000 $, régularité 50 %": {
+   "reussi_63": 0.3699,
+   "reussi_126": 0.3999,
+   "reussi_252": 0.4043,
+   "reussi": 0.4048,
+   "perdu": 0.5952,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 25.0,
+   "perdu_63": 0.5785
+  },
+  "Compte à 2 000 $, régularité 40 %": {
+   "reussi_63": 0.284,
+   "reussi_126": 0.347,
+   "reussi_252": 0.3668,
+   "reussi": 0.3696,
+   "perdu": 0.6303,
+   "expire": 0.0,
+   "en_cours": 0.0001,
+   "delai_median": 35.0,
+   "perdu_63": 0.6004
+  }
+ },
+ "Zone + C2 + Q1, 2 MNQ": {
+  "Référence": {
+   "reussi_63": 0.4664,
+   "reussi_126": 0.5943,
+   "reussi_252": 0.6124,
+   "reussi": 0.6128,
+   "perdu": 0.3872,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 38.0,
+   "perdu_63": 0.287
+  },
+  "Bulenox option 2": {
+   "reussi_63": 0.1702,
+   "reussi_126": 0.1702,
+   "reussi_252": 0.1702,
+   "reussi": 0.1702,
+   "perdu": 0.0706,
+   "expire": 0.0,
+   "en_cours": 0.7592,
+   "delai_median": 12.5,
+   "perdu_63": 0.0706
+  },
+  "Bulenox option 1": {
+   "reussi_63": 0.1644,
+   "reussi_126": 0.1644,
+   "reussi_252": 0.1644,
+   "reussi": 0.1644,
+   "perdu": 0.1411,
+   "expire": 0.0,
+   "en_cours": 0.6945,
+   "delai_median": 12.0,
+   "perdu_63": 0.1411
+  },
+  "Apex Legacy": {
+   "reussi_63": 0.4268,
+   "reussi_126": 0.5138,
+   "reussi_252": 0.5222,
+   "reussi": 0.5223,
+   "perdu": 0.4777,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 34.0,
+   "perdu_63": 0.4052
+  },
+  "Compte à 2 000 $, régularité 50 %": {
+   "reussi_63": 0.3371,
+   "reussi_126": 0.4591,
+   "reussi_252": 0.4814,
+   "reussi": 0.4838,
+   "perdu": 0.5161,
+   "expire": 0.0,
+   "en_cours": 0.0001,
+   "delai_median": 46.0,
+   "perdu_63": 0.4295
+  },
+  "Compte à 2 000 $, régularité 40 %": {
+   "reussi_63": 0.2493,
+   "reussi_126": 0.3906,
+   "reussi_252": 0.4463,
+   "reussi": 0.4568,
+   "perdu": 0.5423,
+   "expire": 0.0,
+   "en_cours": 0.0009,
+   "delai_median": 59.0,
+   "perdu_63": 0.4352
+  }
+ },
+ "Zone + Q1, C inverse en secours, 1 MNQ": {
+  "Référence": {
+   "reussi_63": 0.3667,
+   "reussi_126": 0.5941,
+   "reussi_252": 0.6893,
+   "reussi": 0.692,
+   "perdu": 0.308,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 60.0,
+   "perdu_63": 0.1637
+  },
+  "Bulenox option 2": {
+   "reussi_63": 0.0831,
+   "reussi_126": 0.0831,
+   "reussi_252": 0.0831,
+   "reussi": 0.0831,
+   "perdu": 0.0268,
+   "expire": 0.0,
+   "en_cours": 0.8901,
+   "delai_median": 14.0,
+   "perdu_63": 0.0268
+  },
+  "Bulenox option 1": {
+   "reussi_63": 0.0831,
+   "reussi_126": 0.0831,
+   "reussi_252": 0.0831,
+   "reussi": 0.0831,
+   "perdu": 0.0541,
+   "expire": 0.0,
+   "en_cours": 0.8628,
+   "delai_median": 14.0,
+   "perdu_63": 0.0541
+  },
+  "Apex Legacy": {
+   "reussi_63": 0.3514,
+   "reussi_126": 0.538,
+   "reussi_252": 0.5935,
+   "reussi": 0.5946,
+   "perdu": 0.4054,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 54.0,
+   "perdu_63": 0.2567
+  },
+  "Compte à 2 000 $, régularité 50 %": {
+   "reussi_63": 0.3026,
+   "reussi_126": 0.499,
+   "reussi_252": 0.5602,
+   "reussi": 0.5628,
+   "perdu": 0.4371,
+   "expire": 0.0,
+   "en_cours": 0.0001,
+   "delai_median": 60.0,
+   "perdu_63": 0.2921
+  },
+  "Compte à 2 000 $, régularité 40 %": {
+   "reussi_63": 0.2353,
+   "reussi_126": 0.4431,
+   "reussi_252": 0.5324,
+   "reussi": 0.5448,
+   "perdu": 0.4546,
+   "expire": 0.0,
+   "en_cours": 0.0006,
+   "delai_median": 71.0,
+   "perdu_63": 0.2961
+  }
+ },
+ "Supertrend 10-3, 1 MNQ": {
+  "Référence": {
+   "reussi_63": 0.4303,
+   "reussi_126": 0.4528,
+   "reussi_252": 0.4533,
+   "reussi": 0.4533,
+   "perdu": 0.5467,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 22.0,
+   "perdu_63": 0.5164
+  },
+  "Bulenox option 2": {
+   "reussi_63": 0.2115,
+   "reussi_126": 0.2115,
+   "reussi_252": 0.2115,
+   "reussi": 0.2115,
+   "perdu": 0.2666,
+   "expire": 0.0,
+   "en_cours": 0.5219,
+   "delai_median": 13.0,
+   "perdu_63": 0.2666
+  },
+  "Bulenox option 1": {
+   "reussi_63": 0.2078,
+   "reussi_126": 0.2078,
+   "reussi_252": 0.2078,
+   "reussi": 0.2078,
+   "perdu": 0.3496,
+   "expire": 0.0,
+   "en_cours": 0.4426,
+   "delai_median": 13.0,
+   "perdu_63": 0.3496
+  },
+  "Apex Legacy": {
+   "reussi_63": 0.3859,
+   "reussi_126": 0.3993,
+   "reussi_252": 0.3993,
+   "reussi": 0.3993,
+   "perdu": 0.6007,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 20.0,
+   "perdu_63": 0.5818
+  },
+  "Compte à 2 000 $, régularité 50 %": {
+   "reussi_63": 0.3481,
+   "reussi_126": 0.3591,
+   "reussi_252": 0.3593,
+   "reussi": 0.3593,
+   "perdu": 0.6407,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 21.0,
+   "perdu_63": 0.6263
+  },
+  "Compte à 2 000 $, régularité 40 %": {
+   "reussi_63": 0.3227,
+   "reussi_126": 0.3376,
+   "reussi_252": 0.3386,
+   "reussi": 0.3387,
+   "perdu": 0.6613,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 23.0,
+   "perdu_63": 0.6441
+  }
+ },
+ "C inverse, 1 MNQ": {
+  "Référence": {
+   "reussi_63": 0.438,
+   "reussi_126": 0.4951,
+   "reussi_252": 0.4974,
+   "reussi": 0.4974,
+   "perdu": 0.5026,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 28.0,
+   "perdu_63": 0.4515
+  },
+  "Bulenox option 2": {
+   "reussi_63": 0.1811,
+   "reussi_126": 0.1811,
+   "reussi_252": 0.1811,
+   "reussi": 0.1811,
+   "perdu": 0.1863,
+   "expire": 0.0,
+   "en_cours": 0.6326,
+   "delai_median": 13.0,
+   "perdu_63": 0.1863
+  },
+  "Bulenox option 1": {
+   "reussi_63": 0.1785,
+   "reussi_126": 0.1785,
+   "reussi_252": 0.1785,
+   "reussi": 0.1785,
+   "perdu": 0.2525,
+   "expire": 0.0,
+   "en_cours": 0.569,
+   "delai_median": 13.0,
+   "perdu_63": 0.2525
+  },
+  "Apex Legacy": {
+   "reussi_63": 0.403,
+   "reussi_126": 0.4387,
+   "reussi_252": 0.4392,
+   "reussi": 0.4392,
+   "perdu": 0.5608,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 26.0,
+   "perdu_63": 0.5259
+  },
+  "Compte à 2 000 $, régularité 50 %": {
+   "reussi_63": 0.3704,
+   "reussi_126": 0.3999,
+   "reussi_252": 0.4011,
+   "reussi": 0.4013,
+   "perdu": 0.5987,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 26.0,
+   "perdu_63": 0.5736
+  },
+  "Compte à 2 000 $, régularité 40 %": {
+   "reussi_63": 0.3404,
+   "reussi_126": 0.3774,
+   "reussi_252": 0.3809,
+   "reussi": 0.3818,
+   "perdu": 0.6181,
+   "expire": 0.0,
+   "en_cours": 0.0001,
+   "delai_median": 29.0,
+   "perdu_63": 0.5868
+  }
+ },
+ "K1, 400 $ fixe": {
+  "Référence": {
+   "reussi_63": 0.3925,
+   "reussi_126": 0.4616,
+   "reussi_252": 0.4655,
+   "reussi": 0.4655,
+   "perdu": 0.5345,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 33.0,
+   "perdu_63": 0.4594
+  },
+  "Bulenox option 2": {
+   "reussi_63": 0.1375,
+   "reussi_126": 0.1375,
+   "reussi_252": 0.1375,
+   "reussi": 0.1375,
+   "perdu": 0.1693,
+   "expire": 0.0,
+   "en_cours": 0.6932,
+   "delai_median": 14.0,
+   "perdu_63": 0.1693
+  },
+  "Bulenox option 1": {
+   "reussi_63": 0.1358,
+   "reussi_126": 0.1358,
+   "reussi_252": 0.1358,
+   "reussi": 0.1358,
+   "perdu": 0.2232,
+   "expire": 0.0,
+   "en_cours": 0.641,
+   "delai_median": 14.0,
+   "perdu_63": 0.2232
+  },
+  "Apex Legacy": {
+   "reussi_63": 0.365,
+   "reussi_126": 0.4109,
+   "reussi_252": 0.4121,
+   "reussi": 0.4121,
+   "perdu": 0.5879,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 30.0,
+   "perdu_63": 0.5342
+  },
+  "Compte à 2 000 $, régularité 50 %": {
+   "reussi_63": 0.3358,
+   "reussi_126": 0.3853,
+   "reussi_252": 0.3881,
+   "reussi": 0.3881,
+   "perdu": 0.6119,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 31.0,
+   "perdu_63": 0.5689
+  },
+  "Compte à 2 000 $, régularité 40 %": {
+   "reussi_63": 0.3098,
+   "reussi_126": 0.3676,
+   "reussi_252": 0.3738,
+   "reussi": 0.3744,
+   "perdu": 0.6256,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 34.0,
+   "perdu_63": 0.5746
+  }
+ },
+ "K2, 400 $ fixe": {
+  "Référence": {
+   "reussi_63": 0.3809,
+   "reussi_126": 0.4748,
+   "reussi_252": 0.4831,
+   "reussi": 0.4831,
+   "perdu": 0.5169,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 36.0,
+   "perdu_63": 0.4253
+  },
+  "Bulenox option 2": {
+   "reussi_63": 0.1245,
+   "reussi_126": 0.1245,
+   "reussi_252": 0.1245,
+   "reussi": 0.1245,
+   "perdu": 0.1188,
+   "expire": 0.0,
+   "en_cours": 0.7567,
+   "delai_median": 13.0,
+   "perdu_63": 0.1188
+  },
+  "Bulenox option 1": {
+   "reussi_63": 0.1206,
+   "reussi_126": 0.1206,
+   "reussi_252": 0.1206,
+   "reussi": 0.1206,
+   "perdu": 0.2239,
+   "expire": 0.0,
+   "en_cours": 0.6555,
+   "delai_median": 13.0,
+   "perdu_63": 0.2239
+  },
+  "Apex Legacy": {
+   "reussi_63": 0.3334,
+   "reussi_126": 0.3891,
+   "reussi_252": 0.391,
+   "reussi": 0.391,
+   "perdu": 0.609,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 32.0,
+   "perdu_63": 0.5538
+  },
+  "Compte à 2 000 $, régularité 50 %": {
+   "reussi_63": 0.2696,
+   "reussi_126": 0.3369,
+   "reussi_252": 0.3469,
+   "reussi": 0.3478,
+   "perdu": 0.652,
+   "expire": 0.0,
+   "en_cours": 0.0002,
+   "delai_median": 38.0,
+   "perdu_63": 0.5927
+  },
+  "Compte à 2 000 $, régularité 40 %": {
+   "reussi_63": 0.1972,
+   "reussi_126": 0.282,
+   "reussi_252": 0.3046,
+   "reussi": 0.3093,
+   "perdu": 0.6898,
+   "expire": 0.0,
+   "en_cours": 0.0009,
+   "delai_median": 50.0,
+   "perdu_63": 0.6052
+  }
+ },
+ "K3, 400 $ fixe": {
+  "Référence": {
+   "reussi_63": 0.4278,
+   "reussi_126": 0.52,
+   "reussi_252": 0.5251,
+   "reussi": 0.5251,
+   "perdu": 0.4749,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 36.0,
+   "perdu_63": 0.4053
+  },
+  "Bulenox option 2": {
+   "reussi_63": 0.1359,
+   "reussi_126": 0.1359,
+   "reussi_252": 0.1359,
+   "reussi": 0.1359,
+   "perdu": 0.1364,
+   "expire": 0.0,
+   "en_cours": 0.7277,
+   "delai_median": 13.0,
+   "perdu_63": 0.1364
+  },
+  "Bulenox option 1": {
+   "reussi_63": 0.1349,
+   "reussi_126": 0.1349,
+   "reussi_252": 0.1349,
+   "reussi": 0.1349,
+   "perdu": 0.1815,
+   "expire": 0.0,
+   "en_cours": 0.6836,
+   "delai_median": 13.0,
+   "perdu_63": 0.1815
+  },
+  "Apex Legacy": {
+   "reussi_63": 0.4042,
+   "reussi_126": 0.471,
+   "reussi_252": 0.4729,
+   "reussi": 0.4729,
+   "perdu": 0.5271,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 34.0,
+   "perdu_63": 0.4734
+  },
+  "Compte à 2 000 $, régularité 50 %": {
+   "reussi_63": 0.3569,
+   "reussi_126": 0.4264,
+   "reussi_252": 0.4308,
+   "reussi": 0.431,
+   "perdu": 0.569,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 36.0,
+   "perdu_63": 0.5232
+  },
+  "Compte à 2 000 $, régularité 40 %": {
+   "reussi_63": 0.3154,
+   "reussi_126": 0.3993,
+   "reussi_252": 0.4125,
+   "reussi": 0.4137,
+   "perdu": 0.5863,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 40.0,
+   "perdu_63": 0.5297
+  }
+ },
+ "K4, 400 $ fixe": {
+  "Référence": {
+   "reussi_63": 0.3996,
+   "reussi_126": 0.4811,
+   "reussi_252": 0.4879,
+   "reussi": 0.4879,
+   "perdu": 0.5121,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 36.0,
+   "perdu_63": 0.4234
+  },
+  "Bulenox option 2": {
+   "reussi_63": 0.1358,
+   "reussi_126": 0.1358,
+   "reussi_252": 0.1358,
+   "reussi": 0.1358,
+   "perdu": 0.0978,
+   "expire": 0.0,
+   "en_cours": 0.7664,
+   "delai_median": 14.0,
+   "perdu_63": 0.0978
+  },
+  "Bulenox option 1": {
+   "reussi_63": 0.1352,
+   "reussi_126": 0.1352,
+   "reussi_252": 0.1352,
+   "reussi": 0.1352,
+   "perdu": 0.1744,
+   "expire": 0.0,
+   "en_cours": 0.6904,
+   "delai_median": 14.0,
+   "perdu_63": 0.1744
+  },
+  "Apex Legacy": {
+   "reussi_63": 0.3666,
+   "reussi_126": 0.4135,
+   "reussi_252": 0.4148,
+   "reussi": 0.4148,
+   "perdu": 0.5852,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 31.0,
+   "perdu_63": 0.5301
+  },
+  "Compte à 2 000 $, régularité 50 %": {
+   "reussi_63": 0.3063,
+   "reussi_126": 0.3682,
+   "reussi_252": 0.3765,
+   "reussi": 0.3776,
+   "perdu": 0.6224,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 37.0,
+   "perdu_63": 0.5616
+  },
+  "Compte à 2 000 $, régularité 40 %": {
+   "reussi_63": 0.2531,
+   "reussi_126": 0.3283,
+   "reussi_252": 0.3481,
+   "reussi": 0.3527,
+   "perdu": 0.647,
+   "expire": 0.0,
+   "en_cours": 0.0003,
+   "delai_median": 43.0,
+   "perdu_63": 0.5684
+  }
+ },
+ "K5, 400 $ fixe": {
+  "Référence": {
+   "reussi_63": 0.424,
+   "reussi_126": 0.5178,
+   "reussi_252": 0.5232,
+   "reussi": 0.5232,
+   "perdu": 0.4768,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 37.0,
+   "perdu_63": 0.4084
+  },
+  "Bulenox option 2": {
+   "reussi_63": 0.1221,
+   "reussi_126": 0.1221,
+   "reussi_252": 0.1221,
+   "reussi": 0.1221,
+   "perdu": 0.1343,
+   "expire": 0.0,
+   "en_cours": 0.7436,
+   "delai_median": 14.0,
+   "perdu_63": 0.1343
+  },
+  "Bulenox option 1": {
+   "reussi_63": 0.1189,
+   "reussi_126": 0.1189,
+   "reussi_252": 0.1189,
+   "reussi": 0.1189,
+   "perdu": 0.2026,
+   "expire": 0.0,
+   "en_cours": 0.6785,
+   "delai_median": 14.0,
+   "perdu_63": 0.2026
+  },
+  "Apex Legacy": {
+   "reussi_63": 0.3873,
+   "reussi_126": 0.4463,
+   "reussi_252": 0.4479,
+   "reussi": 0.4479,
+   "perdu": 0.5521,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 34.0,
+   "perdu_63": 0.5025
+  },
+  "Compte à 2 000 $, régularité 50 %": {
+   "reussi_63": 0.3443,
+   "reussi_126": 0.3994,
+   "reussi_252": 0.4017,
+   "reussi": 0.4021,
+   "perdu": 0.5979,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 36.0,
+   "perdu_63": 0.5564
+  },
+  "Compte à 2 000 $, régularité 40 %": {
+   "reussi_63": 0.3078,
+   "reussi_126": 0.3768,
+   "reussi_252": 0.385,
+   "reussi": 0.3863,
+   "perdu": 0.6137,
+   "expire": 0.0,
+   "en_cours": 0.0,
+   "delai_median": 40.0,
+   "perdu_63": 0.5654
+  }
+ }
+}
