@@ -1,0 +1,245 @@
+{
+ "lignes": [
+  {
+   "id": "LAB-01",
+   "essai": 1,
+   "seuil_t": 2.5,
+   "mesure": "panier de 7 marchés, vrais futures",
+   "observations": 596,
+   "bruit_pb": 134.1,
+   "frais_pb": 3.85,
+   "plus_petit_effet_brut_visible_pb": 22.2,
+   "source_effet": "Della Corte, Kosowski, Wang : 0,284 % par jour avant frais",
+   "publie": {
+    "effet_brut_pb": 28.4,
+    "effet_net_pb": 24.55,
+    "sharpe_net": 2.91,
+    "t_net": 4.47,
+    "t_brut": 5.17,
+    "chance_de_passer": 0.98
+   },
+   "moitie": {
+    "effet_brut_pb": 14.2,
+    "effet_net_pb": 10.35,
+    "sharpe_net": 1.23,
+    "t_net": 1.88,
+    "t_brut": 2.59,
+    "chance_de_passer": 0.27
+   }
+  },
+  {
+   "id": "LAB-01",
+   "essai": 1,
+   "seuil_t": 2.5,
+   "mesure": "même règle sur 4 micros (version jouable)",
+   "observations": 596,
+   "bruit_pb": 122.5,
+   "frais_pb": 4.98,
+   "plus_petit_effet_brut_visible_pb": 21.7,
+   "source_effet": "même étude, effet supposé identique",
+   "publie": {
+    "effet_brut_pb": 28.4,
+    "effet_net_pb": 23.42,
+    "sharpe_net": 3.03,
+    "t_net": 4.67,
+    "t_brut": 5.66,
+    "chance_de_passer": 0.98
+   },
+   "moitie": {
+    "effet_brut_pb": 14.2,
+    "effet_net_pb": 9.22,
+    "sharpe_net": 1.19,
+    "t_net": 1.84,
+    "t_brut": 2.83,
+    "chance_de_passer": 0.25
+   }
+  },
+  {
+   "id": "LAB-02",
+   "essai": 3,
+   "seuil_t": 2.64,
+   "mesure": "position de 4 h sur le bitcoin, 300 épisodes",
+   "observations": 300,
+   "bruit_pb": 155.7,
+   "frais_pb": 7.09,
+   "plus_petit_effet_brut_visible_pb": 38.4,
+   "source_effet": "aucun chiffre fiable",
+   "publie": null,
+   "moitie": null
+  },
+  {
+   "id": "LAB-04",
+   "essai": 4,
+   "seuil_t": 2.81,
+   "mesure": "gaz, séances où la prévision change beaucoup (1 sur 3)",
+   "observations": 780,
+   "bruit_pb": 198.3,
+   "frais_pb": 9.0,
+   "plus_petit_effet_brut_visible_pb": 34.9,
+   "source_effet": "aucun chiffre publié",
+   "publie": null,
+   "moitie": null
+  },
+  {
+   "id": "LAB-06",
+   "essai": 6,
+   "seuil_t": 3.04,
+   "mesure": "ZB, dernier jour du mois 2016-2026, durée 11,5 ans",
+   "observations": 129,
+   "bruit_pb": 53.2,
+   "frais_pb": 6.38,
+   "plus_petit_effet_brut_visible_pb": 24.6,
+   "source_effet": "Soebhag, Verwijmeren, Martinetti : 1,19 pb par année de durée",
+   "publie": {
+    "effet_brut_pb": 13.68,
+    "effet_net_pb": 7.3,
+    "sharpe_net": 0.48,
+    "t_net": 1.56,
+    "t_brut": 2.92,
+    "chance_de_passer": 0.07
+   },
+   "moitie": {
+    "effet_brut_pb": 6.84,
+    "effet_net_pb": 0.46,
+    "sharpe_net": 0.03,
+    "t_net": 0.1,
+    "t_brut": 1.46,
+    "chance_de_passer": 0.0
+   }
+  },
+  {
+   "id": "LAB-06",
+   "essai": 6,
+   "seuil_t": 3.04,
+   "mesure": "ZN, même règle, durée 6 ans",
+   "observations": 129,
+   "bruit_pb": 25.3,
+   "frais_pb": 3.44,
+   "plus_petit_effet_brut_visible_pb": 12.1,
+   "source_effet": "même étude",
+   "publie": {
+    "effet_brut_pb": 7.14,
+    "effet_net_pb": 3.7,
+    "sharpe_net": 0.51,
+    "t_net": 1.66,
+    "t_brut": 3.21,
+    "chance_de_passer": 0.08
+   },
+   "moitie": {
+    "effet_brut_pb": 3.57,
+    "effet_net_pb": 0.13,
+    "sharpe_net": 0.02,
+    "t_net": 0.06,
+    "t_brut": 1.6,
+    "chance_de_passer": 0.0
+   }
+  },
+  {
+   "id": "LAB-05",
+   "essai": 2,
+   "seuil_t": 2.5,
+   "mesure": "étape 0 : corrélation hors échantillon entre prévision et demi-heure suivante",
+   "observations": 29400,
+   "bruit_pb": 28.5,
+   "frais_pb": 0.5,
+   "plus_petite_correlation_visible": 0.0195,
+   "correlation_utile": 0.022,
+   "source_effet": "Sharpe publié 0,98 après frais ; 1,5 avant frais supposé, soit une corrélation de 0,027",
+   "publie": {
+    "correlation": 0.0273,
+    "t_brut": 4.68,
+    "chance_de_passer": 0.99
+   },
+   "moitie": {
+    "correlation": 0.0136,
+    "t_brut": 2.34,
+    "chance_de_passer": 0.44
+   }
+  }
+ ],
+ "tables": {
+  "seuils": {
+   "1": 2.5,
+   "2": 2.5,
+   "3": 2.64,
+   "4": 2.81,
+   "5": 2.94,
+   "6": 3.04,
+   "7": 3.12,
+   "8": 3.2,
+   "9": 3.26,
+   "10": 3.32,
+   "11": 3.37,
+   "12": 3.41
+  },
+  "annees_pour_80": {
+   "0.5": 59.0,
+   "1.0": 14.8,
+   "1.5": 6.6,
+   "2.0": 3.7,
+   "3.0": 1.6
+  },
+  "chance_de_voir": {
+   "0.5": {
+    "2.4": 0.01,
+    "6.3": 0.04,
+    "10.75": 0.09,
+    "16": 0.16
+   },
+   "1.0": {
+    "2.4": 0.07,
+    "6.3": 0.31,
+    "10.75": 0.61,
+    "16": 0.84
+   },
+   "1.5": {
+    "2.4": 0.25,
+    "6.3": 0.78,
+    "10.75": 0.97,
+    "16": 1.0
+   },
+   "2.0": {
+    "2.4": 0.54,
+    "6.3": 0.98,
+    "10.75": 1.0,
+    "16": 1.0
+   },
+   "3.0": {
+    "2.4": 0.95,
+    "6.3": 1.0,
+    "10.75": 1.0,
+    "16": 1.0
+   }
+  },
+  "vrai_si_positif": {
+   "1 %": {
+    "1.65": 0.09,
+    "2.0": 0.18,
+    "2.5": 0.45,
+    "3.0": 0.79,
+    "3.7": 0.98
+   },
+   "2 %": {
+    "1.65": 0.17,
+    "2.0": 0.31,
+    "2.5": 0.62,
+    "3.0": 0.88,
+    "3.7": 0.99
+   },
+   "5 %": {
+    "1.65": 0.35,
+    "2.0": 0.54,
+    "2.5": 0.81,
+    "3.0": 0.95,
+    "3.7": 1.0
+   },
+   "8 %": {
+    "1.65": 0.47,
+    "2.0": 0.66,
+    "2.5": 0.88,
+    "3.0": 0.97,
+    "3.7": 1.0
+   }
+  }
+ }
+}

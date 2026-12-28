@@ -1,0 +1,194 @@
+[
+ {
+  "piste": "LAB-01 vrais futures, 6 marchés peu chers, 595 séances",
+  "observations": 595,
+  "frais_pb": 4.25,
+  "bruit_pb": 127.3,
+  "plus_petit_effet_net_visible_pb": 20.04,
+  "plus_petit_sharpe_visible": 2.5,
+  "publie": {
+   "effet_brut_pb": 28.4,
+   "effet_net_pb": 24.15,
+   "sharpe_net": 3.01,
+   "t_attendu": 4.63,
+   "chance_de_le_voir": 0.95,
+   "t_brut": 5.44
+  },
+  "moitie": {
+   "effet_brut_pb": 14.2,
+   "effet_net_pb": 9.95,
+   "sharpe_net": 1.24,
+   "t_attendu": 1.91,
+   "chance_de_le_voir": 0.14,
+   "t_brut": 2.72
+  }
+ },
+ {
+  "piste": "LAB-01 vrais futures, 10 marchés, 595 séances",
+  "observations": 595,
+  "frais_pb": 18.17,
+  "bruit_pb": 127.3,
+  "plus_petit_effet_net_visible_pb": 20.04,
+  "plus_petit_sharpe_visible": 2.5,
+  "publie": {
+   "effet_brut_pb": 28.4,
+   "effet_net_pb": 10.23,
+   "sharpe_net": 1.28,
+   "t_attendu": 1.96,
+   "chance_de_le_voir": 0.15,
+   "t_brut": 5.44
+  },
+  "moitie": {
+   "effet_brut_pb": 14.2,
+   "effet_net_pb": -3.97,
+   "sharpe_net": -0.49,
+   "t_attendu": -0.76,
+   "chance_de_le_voir": 0.0,
+   "t_brut": 2.72
+  }
+ },
+ {
+  "piste": "LAB-01 fonds liquides 2016-2026 (bruit supposé identique)",
+  "observations": 2715,
+  "frais_pb": 4.25,
+  "bruit_pb": 127.3,
+  "plus_petit_effet_net_visible_pb": 9.38,
+  "plus_petit_sharpe_visible": 1.17,
+  "publie": {
+   "effet_brut_pb": 28.4,
+   "effet_net_pb": 24.15,
+   "sharpe_net": 3.01,
+   "t_attendu": 9.88,
+   "chance_de_le_voir": 1.0,
+   "t_brut": 11.62
+  },
+  "moitie": {
+   "effet_brut_pb": 14.2,
+   "effet_net_pb": 9.95,
+   "sharpe_net": 1.24,
+   "t_attendu": 4.07,
+   "chance_de_le_voir": 0.86,
+   "t_brut": 5.81
+  }
+ },
+ {
+  "piste": "LAB-02/03 bitcoin, une position par séance, 2020-09 à 2026-12",
+  "observations": 1588,
+  "frais_pb": 7.09,
+  "bruit_pb": 198.5,
+  "plus_petit_effet_net_visible_pb": 19.13,
+  "plus_petit_sharpe_visible": 1.53
+ },
+ {
+  "piste": "LAB-03 bitcoin, une position par séance, 2017-08 à 2026-12",
+  "observations": 2369,
+  "frais_pb": 7.09,
+  "bruit_pb": 198.5,
+  "plus_petit_effet_net_visible_pb": 15.66,
+  "plus_petit_sharpe_visible": 1.25
+ },
+ {
+  "piste": "LAB-04 gaz et météo, une position par séance, 2017 à 2026",
+  "observations": 2470,
+  "frais_pb": 9.0,
+  "bruit_pb": 226.1,
+  "plus_petit_effet_net_visible_pb": 17.47,
+  "plus_petit_sharpe_visible": 1.23
+ },
+ {
+  "piste": "LAB-06 fin de mois ZN, 2016-2026",
+  "observations": 129,
+  "frais_pb": 1.96,
+  "bruit_pb": 33.9,
+  "plus_petit_effet_net_visible_pb": 11.46,
+  "plus_petit_sharpe_visible": 1.17,
+  "publie": {
+   "effet_brut_pb": 7.14,
+   "effet_net_pb": 5.18,
+   "sharpe_net": 0.53,
+   "t_attendu": 1.74,
+   "chance_de_le_voir": 0.1,
+   "t_brut": 2.39
+  },
+  "moitie": {
+   "effet_brut_pb": 3.57,
+   "effet_net_pb": 1.61,
+   "sharpe_net": 0.16,
+   "t_attendu": 0.54,
+   "chance_de_le_voir": 0.01,
+   "t_brut": 1.2
+  }
+ },
+ {
+  "piste": "LAB-06 fin de mois ZB, 2016-2026",
+  "observations": 129,
+  "frais_pb": 3.43,
+  "bruit_pb": 63.3,
+  "plus_petit_effet_net_visible_pb": 21.4,
+  "plus_petit_sharpe_visible": 1.17,
+  "publie": {
+   "effet_brut_pb": 18.45,
+   "effet_net_pb": 15.02,
+   "sharpe_net": 0.82,
+   "t_attendu": 2.69,
+   "chance_de_le_voir": 0.38,
+   "t_brut": 3.31
+  },
+  "moitie": {
+   "effet_brut_pb": 9.22,
+   "effet_net_pb": 5.8,
+   "sharpe_net": 0.32,
+   "t_attendu": 1.04,
+   "chance_de_le_voir": 0.03,
+   "t_brut": 1.65
+  }
+ },
+ {
+  "piste": "LAB-06 fin de mois ZB, 2003-2026",
+  "observations": 286,
+  "frais_pb": 3.43,
+  "bruit_pb": 63.3,
+  "plus_petit_effet_net_visible_pb": 14.38,
+  "plus_petit_sharpe_visible": 0.79,
+  "publie": {
+   "effet_brut_pb": 18.45,
+   "effet_net_pb": 15.02,
+   "sharpe_net": 0.82,
+   "t_attendu": 4.01,
+   "chance_de_le_voir": 0.84,
+   "t_brut": 4.92
+  },
+  "moitie": {
+   "effet_brut_pb": 9.22,
+   "effet_net_pb": 5.8,
+   "sharpe_net": 0.32,
+   "t_attendu": 1.55,
+   "chance_de_le_voir": 0.07,
+   "t_brut": 2.46
+  }
+ },
+ {
+  "piste": "LAB-05 actions -> indice, Sharpe publié 0,98 (une position par séance équivalente)",
+  "observations": 2709,
+  "frais_pb": 0,
+  "bruit_pb": 77.4,
+  "plus_petit_effet_net_visible_pb": 5.71,
+  "plus_petit_sharpe_visible": 1.17,
+  "publie": {
+   "effet_brut_pb": 4.78,
+   "effet_net_pb": 4.78,
+   "sharpe_net": 0.98,
+   "t_attendu": 3.21,
+   "chance_de_le_voir": 0.58,
+   "t_brut": 3.21
+  },
+  "moitie": {
+   "effet_brut_pb": 2.39,
+   "effet_net_pb": 2.39,
+   "sharpe_net": 0.49,
+   "t_attendu": 1.61,
+   "chance_de_le_voir": 0.08,
+   "t_brut": 1.61
+  }
+ }
+]

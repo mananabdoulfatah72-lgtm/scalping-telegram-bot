@@ -1,0 +1,88 @@
+{
+ "seances_communes": 596,
+ "marches": {
+  "CL": {
+   "contrat": "MCL",
+   "cout_pb": 4.24,
+   "bruit_pb": 161.8
+  },
+  "RB": {
+   "contrat": "RB",
+   "cout_pb": 1.02,
+   "bruit_pb": 170.3
+  },
+  "HO": {
+   "contrat": "HO",
+   "cout_pb": 0.68,
+   "bruit_pb": 190.5
+  },
+  "NG": {
+   "contrat": "MNG",
+   "cout_pb": 12.65,
+   "bruit_pb": 250.6
+  },
+  "GC": {
+   "contrat": "MGC",
+   "cout_pb": 0.96,
+   "bruit_pb": 77.6
+  },
+  "SI": {
+   "contrat": "SIL",
+   "cout_pb": 2.04,
+   "bruit_pb": 159.4
+  },
+  "HG": {
+   "contrat": "MHG",
+   "cout_pb": 2.72,
+   "bruit_pb": 130.0
+  },
+  "PL": {
+   "contrat": "PL",
+   "cout_pb": 1.81,
+   "bruit_pb": 138.8
+  }
+ },
+ "paniers": {
+  "8 marches": {
+   "marches": [
+    "CL",
+    "RB",
+    "HO",
+    "NG",
+    "GC",
+    "SI",
+    "HG",
+    "PL"
+   ],
+   "bruit_pb": 153.7,
+   "frais_pb": 6.53,
+   "bruit_a_risque_egal": 90.1
+  },
+  "7 marches, sans le gaz": {
+   "marches": [
+    "CL",
+    "RB",
+    "HO",
+    "GC",
+    "SI",
+    "HG",
+    "PL"
+   ],
+   "bruit_pb": 134.1,
+   "frais_pb": 3.85,
+   "bruit_a_risque_egal": 87.6
+  },
+  "4 micros : petrole, or, argent, cuivre": {
+   "marches": [
+    "CL",
+    "GC",
+    "SI",
+    "HG"
+   ],
+   "bruit_pb": 122.5,
+   "frais_pb": 4.98,
+   "bruit_a_risque_egal": 86.2
+  }
+ },
+ "correlation_moyenne": 0.19
+}

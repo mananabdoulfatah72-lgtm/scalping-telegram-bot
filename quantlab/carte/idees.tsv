@@ -1,0 +1,177 @@
+1	ZON	Zone de bruit	11	{'référence': 7, 'invalidée': 3, 'incertaine': 1}
+2	ZON	Zone : réglages et sorties	34	{'invalidée': 33, 'jamais jugée': 1}
+3	ZON	Zone : filtres	10	{'invalidée': 6, 'référence': 1, 'incertaine': 1, 'jamais jugée': 2}
+4	RET	Rebond après une forte baisse	2	{'incertaine': 1, 'jamais jugée': 1}
+5	CMB	Combinaisons de filtres sur la zone	1	{'invalidée': 1}
+6	FLU	Delta de 30 minutes comme filtre de la zone (H1)	8	{'incertaine': 4, 'invalidée': 4}
+7	RET	RSI(2) quotidien	6	{'incertaine': 4, 'jamais jugée': 1, 'invalidée': 1}
+8	RET	Retours de quelques jours (Double 7, IBS, baisse de 5 jours)	1	{'invalidée': 1}
+9	CAL	VIX tendu, nuit après une fin de séance en baisse, plus haut d'un an, taille selon la volatilité	1	{'invalidée': 1}
+10	CAL	Mardi de rebond	1	{'invalidée': 1}
+11	CAL	Cycle de la Fed, échéances d'options, fin de mois, saison d'hiver	3	{'invalidée': 3}
+12	CAL	Dérive de nuit	7	{'invalidée': 3, 'incertaine': 4}
+13	ELA	Élan de la dernière demi-heure	7	{'invalidée': 6, 'incertaine': 1}
+14	ELA	Cassure de l'ouverture (5 à 60 minutes)	11	{'invalidée': 11}
+15	ELA	Tournoi 1 : quatorze règles classiques en séance	1	{'invalidée': 1}
+16	ELA	Tournoi 2 : indicateurs populaires et figures	1	{'invalidée': 1}
+17	OPT	Gamma, DIX, VIX et profil de volume (données du soir)	1	{'invalidée': 1}
+18	ELA	Tournoi 4 : huit pistes (même demi-heure, fin de mois, étendue de la nuit…)	1	{'invalidée': 1}
+19	ML	Modèle appris à 10 h	1	{'invalidée': 1}
+20	CAL	Fin de séance des autres marchés, rapport pétrole	1	{'invalidée': 1}
+21	PTF	Tournoi 6 : sept familles sur cinq autres marchés	1	{'invalidée': 1}
+22	INT	Première heure d'un marché, suite d'un autre	1	{'invalidée': 1}
+23	RET	Retours de quelques jours sur or, pétrole, euro et taux	1	{'invalidée': 1}
+24	ELA	Tendance du mois jouée en séance	1	{'invalidée': 1}
+25	INT	Largeur des dix plus grosses valeurs	1	{'invalidée': 1}
+26	MAC	Machine 1 : règles simples de 5 minutes	1	{'invalidée': 1}
+27	MAC	Machine 3 : seize familles, sept marchés	1	{'invalidée': 1}
+28	MAC	Machine 4 : règles journalières, seize marchés	1	{'invalidée': 1}
+29	FLU	Machine flux d'ordres	1	{'invalidée': 1}
+30	CAL	Machine 5 : ouvertures de sessions	1	{'invalidée': 1}
+31	CAL	Machine 5 : événements d'horloge et de week-end	1	{'invalidée': 1}
+32	FLU	Suivre le flux à la minute (delta, CVD, carnet, empreinte, absorption)	3	{'invalidée': 3}
+33	FLU	Absorption, gros ordres, divergence du delta sur NQ	4	{'invalidée': 4}
+34	PTF	Suivi de tendance multi-marchés	5	{'incertaine': 3, 'jamais jugée': 2}
+35	PTF	Prime de risque : tout acheter à risque égal	1	{'référence': 1}
+36	PTF	Portage de devises	1	{'invalidée': 1}
+37	PTF	Momentum croisé, valeur, tournant du mois sur 40 futures	1	{'invalidée': 1}
+38	CAL	Veille de la Fed	2	{'invalidée': 2}
+39	REG	Exposition selon la volatilité (jour, mois)	2	{'invalidée': 2}
+40	PTF	Portage croisé sur 40 futures	1	{'invalidée': 1}
+41	PTF	Paires cointégrées	1	{'invalidée': 1}
+42	PTF	Actions technologiques au meilleur élan	2	{'incertaine': 1, 'invalidée': 1}
+43	PTF	Heures fixes du dogecoin	1	{'invalidée': 1}
+44	CPT	Panier zone + sources de nuit	1	{'outil': 1}
+45	CPT	Gestion du compte et de la taille	43	{'outil': 33, 'invalidée': 7, 'incertaine': 2, 'jamais jugée': 1}
+46	RET	Contre une grande ouverture ou un grand mouvement	6	{'invalidée': 6}
+47	CAL	Saut de 10 h (statistiques américaines)	2	{'invalidée': 1, 'jamais jugée': 1}
+48	RET	Nombres ronds	3	{'invalidée': 3}
+49	MAC	Machine scalping v4, de jour	1	{'invalidée': 1}
+50	MAC	Machine scalping v4, bitcoin	1	{'invalidée': 1}
+51	ML	Modèle linéaire réappris chaque année, huit marchés	1	{'invalidée': 1}
+52	MAC	Machine scalping v4, de nuit	1	{'invalidée': 1}
+53	CMB	Panier des meilleures règles d'une machine	1	{'invalidée': 1}
+54	MAC	Machine scalping v5 (tout l'historique)	7	{'incertaine': 1, 'invalidée': 2, 'jamais jugée': 4}
+55	OPT	Gamma du soir et élan en séance	5	{'invalidée': 4, 'incertaine': 1}
+56	CAL	Réaction au jour même de la Fed	3	{'invalidée': 3}
+57	CAL	Rééquilibrage de fin de mois	2	{'invalidée': 1, 'incertaine': 1}
+58	CAL	Nuit avant l'emploi et l'ISM	2	{'invalidée': 2}
+59	ELA	Profil de volume : règle des 80 %	1	{'invalidée': 1}
+60	RET	Écart d'ouverture repris (« Oops »)	1	{'invalidée': 1}
+61	ELA	Cassure des extrêmes de la nuit	2	{'invalidée': 2}
+62	ELA	Cassure des niveaux de plusieurs jours	4	{'invalidée': 4}
+63	ELA	Points pivots	1	{'incertaine': 1}
+64	RET	Fausse cassure	4	{'invalidée': 4}
+65	REG	Régime du matin (ratio de variance)	1	{'invalidée': 1}
+66	ELA	Mouvement régulier du matin	1	{'incertaine': 1}
+67	ELA	Ouverture franche (Dalton)	1	{'invalidée': 1}
+68	REG	Où se trouve l'élan du NQ	1	{'outil': 1}
+69	ELA	Élan pendant que la zone est à plat	3	{'invalidée': 3}
+70	ELA	Cassure des extrêmes de la veille	2	{'incertaine': 1, 'invalidée': 1}
+71	ELA	Indicateurs de tendance en 5 minutes (Donchian, EMA, MACD)	5	{'invalidée': 5}
+72	RET	Bandes de Bollinger	3	{'invalidée': 3}
+73	RET	RSI(2) en séance	2	{'invalidée': 2}
+74	SUP	Supertrend 10-3 sur 5 minutes	11	{'référence': 1, 'invalidée': 6, 'outil': 1, 'incertaine': 3}
+75	ELA	Écart d'ouverture suivi ou comblé	4	{'invalidée': 4}
+76	ELA	Séance resserrée puis cassure	3	{'invalidée': 3}
+77	ALT	Collecte de données gratuites	1	{'outil': 1}
+78	CAL	Même demi-heure que les jours précédents	4	{'invalidée': 3, 'jamais jugée': 1}
+79	ZON	Zone inversée	1	{'invalidée': 1}
+80	ML	Modèle ridge sur la zone	1	{'invalidée': 1}
+81	PTF	Cassure de 30 minutes du bitcoin	2	{'invalidée': 2}
+82	RET	Retour au VWAP à l'intérieur de la zone	1	{'invalidée': 1}
+83	INT	Choc du dollar à 8 h 30	2	{'incertaine': 2}
+84	ELA	Heure de 16 h à 17 h	1	{'invalidée': 1}
+85	ZON	Zone : ajouter à un trade gagnant	3	{'incertaine': 2, 'invalidée': 1}
+86	PTF	Cassure de l'ouverture de Londres, or	3	{'invalidée': 2, 'incertaine': 1}
+87	CAL	Soirs de résultats des géantes	2	{'incertaine': 1, 'invalidée': 1}
+88	INT	Confirmation par d'autres marchés	2	{'invalidée': 2}
+89	OPT	Bande de bruit tirée de la volatilité implicite	3	{'invalidée': 3}
+90	OPT	Taille selon la volatilité implicite	2	{'incertaine': 1, 'invalidée': 1}
+91	OPT	Prime de variance (description)	1	{'outil': 1}
+92	ROB	Scalping M5 Pro (premier robot, 2025)	1	{'jamais jugée': 1}
+93	FLU	Mesures savantes du flux (Kyle, VPIN, élan de flux)	2	{'invalidée': 2}
+94	CMB	Réunir des stratégies existantes	9	{'invalidée': 5, 'jamais jugée': 2, 'référence': 1, 'incertaine': 1}
+95	CAL	Fixings de Londres et adjudications du Trésor	1	{'invalidée': 1}
+96	ALT	Positions des gros opérateurs (COT)	2	{'invalidée': 2}
+97	FLU	Règles à la seconde (balayage, épuisement, iceberg, rafale)	1	{'invalidée': 1}
+98	FLU	Carnet profond (murs, retraits d'ordres)	2	{'jamais jugée': 2}
+99	FLU	Scan des variables de flux	2	{'invalidée': 2}
+100	ALT	Week-end du bitcoin	2	{'invalidée': 2}
+101	ALT	Liquidité nette de la Réserve fédérale	1	{'invalidée': 1}
+102	OPT	Prime de variance (règle)	2	{'invalidée': 2}
+103	OPT	Murs d'options du Nasdaq 100	1	{'jamais jugée': 1}
+104	MAC	Radar : millions de règles sur sources rares	2	{'invalidée': 2}
+105	ML	Radar : modèles appris	2	{'invalidée': 2}
+106	ZON	Zone : C2 (pas de retour après une perte)	1	{'référence': 1}
+107	ZON	Zone : Q1 (sens de l'ouverture)	2	{'référence': 1, 'incertaine': 1}
+108	MAC	Machine 6 : gestion et filtres de la zone	1	{'invalidée': 1}
+109	SUP	Supertrend : ajouter à un trade gagnant	3	{'incertaine': 3}
+110	CAL	Nuit contre première demi-heure	1	{'invalidée': 1}
+111	CAL	Veille de jour férié	1	{'invalidée': 1}
+112	ML	Structure des marchés (analyse en composantes)	1	{'outil': 1}
+113	MAC	Mille règles au hasard sur le vrai NQ	1	{'outil': 1}
+114	ML	Modèle sur bougies de 15 minutes	5	{'incertaine': 2, 'invalidée': 2, 'jamais jugée': 1}
+115	ML	Réseau de neurones à attention	1	{'jamais jugée': 1}
+116	CMB	Accord entre deux stratégies	1	{'incertaine': 1}
+117	REG	Choix du robot selon le régime	2	{'invalidée': 2}
+118	ELA	Tendance autour du VWAP	2	{'invalidée': 2}
+119	OPT	Retournement de fin de séance (0DTE)	1	{'invalidée': 1}
+120	SUP	Supertrend sur d'autres marchés	1	{'invalidée': 1}
+121	ML	Tri des trades par apprentissage	5	{'incertaine': 4, 'invalidée': 1}
+122	RET	Bandes autour du VWAP	2	{'invalidée': 2}
+123	PTF	Moyennes 20/50 sur neuf actifs	1	{'invalidée': 1}
+124	PTF	Effets publiés sur fonds et cryptos	1	{'invalidée': 1}
+125	PTF	Élan de quatre semaines des cryptos	1	{'incertaine': 1}
+126	ZON	Zone : Z12 (pas de trade si VIX > VIX à 3 mois)	1	{'référence': 1}
+127	ELA	Élan de 30 à 240 minutes	2	{'invalidée': 2}
+128	ELA	Repli dans la tendance	1	{'invalidée': 1}
+129	CAL	Séance européenne	1	{'invalidée': 1}
+130	INT	L'ES en avance sur le NQ	2	{'invalidée': 2}
+131	INT	Force relative NQ contre ES	1	{'invalidée': 1}
+132	ML	Modèle appris sans réglage	1	{'incertaine': 1}
+133	ML	K5 : quand suivre le mouvement	1	{'incertaine': 1}
+134	REG	Supertrend : filtres de régime ou d'agents	3	{'invalidée': 3}
+135	SUP	Supertrend : C inverse (structure à l'envers)	1	{'incertaine': 1}
+136	CPT	Supertrend en secours de la zone	3	{'outil': 1, 'incertaine': 1, 'invalidée': 1}
+137	ROB	Robots rejoués ou suivis en direct (bilan)	3	{'outil': 2, 'incertaine': 1}
+138	SUP	Indicateurs de tendance quotidiens de manuel (Supertrend, Keltner, momentum double, moyennes)	4	{'invalidée': 4}
+139	RET	Oscillateurs quotidiens de manuel (Z-score, stochastique)	2	{'invalidée': 2}
+140	ROB	Outils, contrôles et lectures	8	{'outil': 7, 'incertaine': 1}
+141	FLU	Prévoir l'agitation de la séance (volatilité)	4	{'incertaine': 3, 'outil': 1}
+142	MAC	Machine du laboratoire : 3 360 règles contre du bruit	1	{'invalidée': 1}
+143	MAC	Machine auto-évolutive (chantier)	1	{'invalidée': 1}
+144	INT	Rotation entre marchés	1	{'invalidée': 1}
+145	ML	Modèle de prévision de bougies (Kronos)	1	{'invalidée': 1}
+146	ML	Agents de langage (TradingAgents)	1	{'jamais jugée': 1}
+147	SUP	Indicateurs à la mode de TradingView	2	{'invalidée': 2}
+148	OPT	FLUXES : retournement en zone gamma (configuration A)	1	{'jamais jugée': 1}
+149	OPT	FLUXES : cassure tenue avec initiative (configurations B, E, F)	3	{'jamais jugée': 3}
+150	OPT	FLUXES : expansion en gamma négatif (configuration C)	1	{'jamais jugée': 1}
+151	FLU	FLUXES : cassure rejetée et absorption (configuration D1)	1	{'jamais jugée': 1}
+152	FLU	FLUXES : déséquilibres empilés (configuration D2)	1	{'jamais jugée': 1}
+153	CMB	FLUXES : les quatre confluences gelées	1	{'jamais jugée': 1}
+154	MAC	FLUXES : machines de recherche (découverte, interactions, événements, laboratoire)	4	{'jamais jugée': 4}
+155	FLU	FLUXES : dimensions et événements du flux d'ordres	2	{'jamais jugée': 2}
+156	REG	FLUXES : régimes et volatilité	3	{'jamais jugée': 3}
+157	OPT	FLUXES : gamma, delta, vanna et charm des options en séance	1	{'jamais jugée': 1}
+158	ELA	FLUXES : structure de marché	1	{'jamais jugée': 1}
+159	CMB	FLUXES : contradictions qui bloquent un signal	1	{'jamais jugée': 1}
+160	CAL	Réouverture du CME à 18 h	1	{'invalidée': 1}
+161	CAL	Or acheté le soir	1	{'invalidée': 1}
+162	ZON	Zone de bruit la nuit	2	{'invalidée': 2}
+163	INT	Séance de Tokyo : Nikkei, ouverture et heure de règlement	4	{'invalidée': 3, 'incertaine': 1}
+164	CAL	Reconstitution du Nasdaq 100 et rééquilibrages trimestriels	1	{'jamais jugée': 1}
+165	OPT	Collier trimestriel de JPMorgan	1	{'jamais jugée': 1}
+166	OPT	Semaine d'expiration, vanna et charm, quatre sorcières	1	{'jamais jugée': 1}
+167	REG	Fonds à volatilité cible	1	{'jamais jugée': 1}
+168	FLU	Déséquilibres d'enchère de clôture (15 h 50)	1	{'jamais jugée': 1}
+169	OPT	Règlement du VIX	1	{'jamais jugée': 1}
+170	INT	Niveaux de déclenchement des CTA	1	{'jamais jugée': 1}
+171	CAL	Tournant de mois « Dash for cash »	1	{'jamais jugée': 1}
+172	OPT	Épinglage sur les prix d'exercice	1	{'jamais jugée': 1}
+173	CAL	Jours de roulement des futures	1	{'jamais jugée': 1}
+174	RET	Contre un grand mouvement selon le volume	1	{'invalidée': 1}
+175	OPT	Calendrier des options à 0 jour comme expérience naturelle	1	{'jamais jugée': 1}
+176	REG	Corrélation des méga-capitalisations	1	{'jamais jugée': 1}
+177	MAC	Machine 2 (evolution2), prévue et jamais lancée	1	{'jamais jugée': 1}

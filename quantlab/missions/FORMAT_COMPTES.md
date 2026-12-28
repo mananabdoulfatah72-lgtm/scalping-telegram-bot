@@ -1,0 +1,8 @@
+# Format des comptes (`comptes.jsonl`, un objet JSON par ligne : une ligne par offre ET par taille)
+Conditions au 28 décembre 2026. Montants en dollars, nombres seuls (sans signe $). Valeur inconnue : null, et l'expliquer dans "manque".
+{"firme":"…","offre":"nom exact","taille":50000,
+"prix_eval":0,"prix_eval_base":"prix affiché sans code promo ; promo habituelle en %","facturation":"une fois | par mois","reset":0,"activation":0,"donnees_et_abonnements_finance":"…",
+"objectif":0,"perte_max":0,"type_perte":"intraday suiveuse | fin de journée suiveuse | statique","arret_suiveuse":"niveau où elle cesse de monter","limite_jour":null,"effet_limite_jour":"pause jusqu'au lendemain | échec","jours_min":0,"regle_meilleur_jour_eval":"… %","delai_max_jours":null,"contrats_max":"minis / micros",
+"finance_perte_max":0,"finance_type_perte":"…","finance_limite_jour":null,"tampon_avant_retrait":"solde minimal exigé","jours_gagnants_avant_retrait":"nombre et gain minimal par jour","regle_meilleur_jour_finance":"… %","retrait_min":0,"retrait_max":"par demande, et progression","frequence_retrait":"…","part_trader":"… %","nombre_max_retraits_avant_compte_reel":"…","suite_compte_reel":"…",
+"algorithmes":"phrase exacte de la règle","nuit_et_weekend":"autorisé | interdit, heure limite","annonces":"règle pendant les annonces","instruments":"crypto, métaux, micros gaz et céréales permis ou non","inactivite":"…","comptes_max":"…","commission_micro":"$ par aller-retour, si trouvé",
+"date_regle":"date de la page ou de l'extrait","sources":[{"url":"…","type":"officiel lu | extrait officiel | tiers","date":"…"}],"manque":"ce qui n'a pas été trouvé"}

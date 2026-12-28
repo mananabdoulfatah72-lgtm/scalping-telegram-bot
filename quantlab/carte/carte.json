@@ -1,0 +1,3386 @@
+[
+{
+"n": 1,
+"code": "ZON",
+"idee": "Zone de bruit",
+"famille": "A5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"référence",
+"invalidée",
+"invalidée",
+"référence",
+"référence",
+"référence",
+"référence",
+"invalidée",
+"incertaine",
+"référence",
+"référence"
+],
+"ids": [
+"COO-7-A1",
+"COO-7-A2",
+"COO-7-A3",
+"COO-7-A4",
+"COO-21-ET-H1",
+"COO-22-DM-S",
+"COO-22-ZR-V1",
+"COO-23-LA1",
+"COO-S-65",
+"R1-023",
+"R2-040"
+],
+"etat": "référence"
+},
+{
+"n": 2,
+"code": "ZON",
+"idee": "Zone : réglages et sorties",
+"famille": "A5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"jamais jugée"
+],
+"ids": [
+"COO-7-A5",
+"COO-7-A6",
+"COO-20-SJ0",
+"COO-20-SJ2/SJ3",
+"COO-20-SJ2s/SJ3s",
+"COO-20-SJV2/SJV3",
+"COO-20-SJM2/SJM3",
+"COO-20-SK1a,SK1b,SK2a,SK2b",
+"COO-20-SL1a…SL3b",
+"COO-20-SM5,SM15,SM1V,SM5V",
+"COO-20-SN1/SN2",
+"COO-20-SP",
+"COO-21-ET-E1",
+"COO-21-ET-E2",
+"COO-21-ET-S1",
+"COO-21-ET-L1",
+"COO-22-ZR-C1",
+"COO-22-ZR-C2",
+"COO-22-ZR-C3",
+"COO-23-LP-ZW",
+"COO-23-LP-D15/D10/D20",
+"COO-19-B2",
+"COO-19-B3",
+"COO-19-B10",
+"COO-19-B10b",
+"COO-19-B10c",
+"COO-19-B11",
+"COO-19-B12",
+"COO-19-B14",
+"COO-19-B15",
+"COO-19-B15q",
+"R2-035",
+"R2-047",
+"R4-028"
+],
+"etat": "invalidée"
+},
+{
+"n": 3,
+"code": "ZON",
+"idee": "Zone : filtres",
+"famille": "A5",
+"source": "MX",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"référence",
+"incertaine",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"jamais jugée",
+"jamais jugée"
+],
+"ids": [
+"COO-7-A7",
+"COO-7-A9",
+"COO-20-SQ1…SQ6",
+"COO-23-LPH-F1/F2",
+"COO-S-26",
+"COO-S-29",
+"COO-S-58",
+"R2-024",
+"R4-024",
+"R4-025"
+],
+"etat": "référence"
+},
+{
+"n": 4,
+"code": "RET",
+"idee": "Rebond après une forte baisse",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine",
+"jamais jugée"
+],
+"ids": [
+"COO-7-A8",
+"R1-030"
+],
+"etat": "incertaine"
+},
+{
+"n": 5,
+"code": "CMB",
+"idee": "Combinaisons de filtres sur la zone",
+"famille": "E3",
+"source": "MX",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-7-A10"
+],
+"etat": "invalidée"
+},
+{
+"n": 6,
+"code": "FLU",
+"idee": "Delta de 30 minutes comme filtre de la zone (H1)",
+"famille": "B3",
+"source": "FL",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine",
+"invalidée",
+"incertaine",
+"invalidée",
+"incertaine",
+"incertaine",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-7-A11",
+"COO-7-A12",
+"COO-7-A13",
+"COO-7-A14",
+"COO-21-ET-R/RL",
+"COO-22-DM-B",
+"COO-22-DM-P",
+"COO-22-DM-Z"
+],
+"etat": "incertaine"
+},
+{
+"n": 7,
+"code": "RET",
+"idee": "RSI(2) quotidien",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"incertaine",
+"incertaine",
+"incertaine",
+"incertaine",
+"jamais jugée",
+"invalidée"
+],
+"ids": [
+"COO-8-B1",
+"COO-8-B2",
+"COO-8-B3",
+"COO-8-B4",
+"R1-028",
+"R1-040"
+],
+"etat": "incertaine"
+},
+{
+"n": 8,
+"code": "RET",
+"idee": "Retours de quelques jours (Double 7, IBS, baisse de 5 jours)",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-8-B5"
+],
+"etat": "invalidée"
+},
+{
+"n": 9,
+"code": "CAL",
+"idee": "VIX tendu, nuit après une fin de séance en baisse, plus haut d'un an, taille selon la volatilité",
+"famille": "A7",
+"source": "OP",
+"marche": "IA",
+"horizon": "N",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-8-B6"
+],
+"etat": "invalidée"
+},
+{
+"n": 10,
+"code": "CAL",
+"idee": "Mardi de rebond",
+"famille": "A6",
+"source": "CA",
+"marche": "IA",
+"horizon": "N",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-8-B7"
+],
+"etat": "invalidée"
+},
+{
+"n": 11,
+"code": "CAL",
+"idee": "Cycle de la Fed, échéances d'options, fin de mois, saison d'hiver",
+"famille": "A6",
+"source": "CA",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-8-B8",
+"COO-S-33",
+"COO-S-75"
+],
+"etat": "invalidée"
+},
+{
+"n": 12,
+"code": "CAL",
+"idee": "Dérive de nuit",
+"famille": "A6",
+"source": "CA",
+"marche": "IA",
+"horizon": "N",
+"exp": [
+"invalidée",
+"invalidée",
+"incertaine",
+"incertaine",
+"incertaine",
+"incertaine",
+"invalidée"
+],
+"ids": [
+"COO-8-B9",
+"COO-20-SE6",
+"COO-S-59",
+"COO-S-76",
+"R2-026",
+"R2-034",
+"R2-036"
+],
+"etat": "incertaine"
+},
+{
+"n": 13,
+"code": "ELA",
+"idee": "Élan de la dernière demi-heure",
+"famille": "A4",
+"source": "PR",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée",
+"invalidée",
+"incertaine",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-9-C1",
+"COO-23-LA2a",
+"COO-23-LA2b",
+"COO-S-50",
+"COO-S-74",
+"R2-010",
+"R2-046"
+],
+"etat": "incertaine"
+},
+{
+"n": 14,
+"code": "ELA",
+"idee": "Cassure de l'ouverture (5 à 60 minutes)",
+"famille": "A5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-9-C2",
+"COO-20-SH1",
+"COO-20-SH2",
+"COO-20-SH3",
+"COO-20-SH4",
+"COO-23-LA3a",
+"COO-23-LA3b",
+"COO-S-49",
+"COO-S-66",
+"R2-011",
+"R2-042"
+],
+"etat": "invalidée"
+},
+{
+"n": 15,
+"code": "ELA",
+"idee": "Tournoi 1 : quatorze règles classiques en séance",
+"famille": "C2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-9-C3"
+],
+"etat": "invalidée"
+},
+{
+"n": 16,
+"code": "ELA",
+"idee": "Tournoi 2 : indicateurs populaires et figures",
+"famille": "C2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-9-C4"
+],
+"etat": "invalidée"
+},
+{
+"n": 17,
+"code": "OPT",
+"idee": "Gamma, DIX, VIX et profil de volume (données du soir)",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-9-C5"
+],
+"etat": "invalidée"
+},
+{
+"n": 18,
+"code": "ELA",
+"idee": "Tournoi 4 : huit pistes (même demi-heure, fin de mois, étendue de la nuit…)",
+"famille": "C2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-9-C6"
+],
+"etat": "invalidée"
+},
+{
+"n": 19,
+"code": "ML",
+"idee": "Modèle appris à 10 h",
+"famille": "C1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-9-C7"
+],
+"etat": "invalidée"
+},
+{
+"n": 20,
+"code": "CAL",
+"idee": "Fin de séance des autres marchés, rapport pétrole",
+"famille": "A6",
+"source": "PR",
+"marche": "MU",
+"horizon": "M",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-9-C8"
+],
+"etat": "invalidée"
+},
+{
+"n": 21,
+"code": "PTF",
+"idee": "Tournoi 6 : sept familles sur cinq autres marchés",
+"famille": "C2",
+"source": "PR",
+"marche": "MU",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-9-C9"
+],
+"etat": "invalidée"
+},
+{
+"n": 22,
+"code": "INT",
+"idee": "Première heure d'un marché, suite d'un autre",
+"famille": "D4",
+"source": "PA",
+"marche": "MU",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-9-C10"
+],
+"etat": "invalidée"
+},
+{
+"n": 23,
+"code": "RET",
+"idee": "Retours de quelques jours sur or, pétrole, euro et taux",
+"famille": "A2",
+"source": "PR",
+"marche": "MU",
+"horizon": "Q",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-9-C11"
+],
+"etat": "invalidée"
+},
+{
+"n": 24,
+"code": "ELA",
+"idee": "Tendance du mois jouée en séance",
+"famille": "A1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-9-C12"
+],
+"etat": "invalidée"
+},
+{
+"n": 25,
+"code": "INT",
+"idee": "Largeur des dix plus grosses valeurs",
+"famille": "D4",
+"source": "PA",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-9-C13"
+],
+"etat": "invalidée"
+},
+{
+"n": 26,
+"code": "MAC",
+"idee": "Machine 1 : règles simples de 5 minutes",
+"famille": "C2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-10-D1"
+],
+"etat": "invalidée"
+},
+{
+"n": 27,
+"code": "MAC",
+"idee": "Machine 3 : seize familles, sept marchés",
+"famille": "C2",
+"source": "PR",
+"marche": "MU",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-10-D3"
+],
+"etat": "invalidée"
+},
+{
+"n": 28,
+"code": "MAC",
+"idee": "Machine 4 : règles journalières, seize marchés",
+"famille": "C2",
+"source": "PR",
+"marche": "MU",
+"horizon": "Q",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-10-D4"
+],
+"etat": "invalidée"
+},
+{
+"n": 29,
+"code": "FLU",
+"idee": "Machine flux d'ordres",
+"famille": "B3",
+"source": "FL",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-10-D5"
+],
+"etat": "invalidée"
+},
+{
+"n": 30,
+"code": "CAL",
+"idee": "Machine 5 : ouvertures de sessions",
+"famille": "A6",
+"source": "CA",
+"marche": "MU",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-10-D6"
+],
+"etat": "invalidée"
+},
+{
+"n": 31,
+"code": "CAL",
+"idee": "Machine 5 : événements d'horloge et de week-end",
+"famille": "A6",
+"source": "CA",
+"marche": "MU",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-10-D7"
+],
+"etat": "invalidée"
+},
+{
+"n": 32,
+"code": "FLU",
+"idee": "Suivre le flux à la minute (delta, CVD, carnet, empreinte, absorption)",
+"famille": "B3",
+"source": "FL",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-11-E1",
+"COO-11-E2",
+"R2-003"
+],
+"etat": "invalidée"
+},
+{
+"n": 33,
+"code": "FLU",
+"idee": "Absorption, gros ordres, divergence du delta sur NQ",
+"famille": "B2",
+"source": "FL",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-11-E3",
+"COO-S-01",
+"COO-S-02",
+"COO-S-07"
+],
+"etat": "invalidée"
+},
+{
+"n": 34,
+"code": "PTF",
+"idee": "Suivi de tendance multi-marchés",
+"famille": "A1",
+"source": "PR",
+"marche": "MU",
+"horizon": "W",
+"exp": [
+"incertaine",
+"incertaine",
+"jamais jugée",
+"jamais jugée",
+"incertaine"
+],
+"ids": [
+"COO-12-F1",
+"COO-12-F2",
+"R1-024",
+"R1-029",
+"R2-015"
+],
+"etat": "incertaine"
+},
+{
+"n": 35,
+"code": "PTF",
+"idee": "Prime de risque : tout acheter à risque égal",
+"famille": "A1",
+"source": "PR",
+"marche": "MU",
+"horizon": "W",
+"exp": [
+"référence"
+],
+"ids": [
+"COO-12-F3"
+],
+"etat": "référence"
+},
+{
+"n": 36,
+"code": "PTF",
+"idee": "Portage de devises",
+"famille": "A3",
+"source": "PA",
+"marche": "DV",
+"horizon": "W",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-12-F4"
+],
+"etat": "invalidée"
+},
+{
+"n": 37,
+"code": "PTF",
+"idee": "Momentum croisé, valeur, tournant du mois sur 40 futures",
+"famille": "A4",
+"source": "PA",
+"marche": "MU",
+"horizon": "W",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-12-F5"
+],
+"etat": "invalidée"
+},
+{
+"n": 38,
+"code": "CAL",
+"idee": "Veille de la Fed",
+"famille": "D1",
+"source": "CA",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-12-F6",
+"R2-013"
+],
+"etat": "invalidée"
+},
+{
+"n": 39,
+"code": "REG",
+"idee": "Exposition selon la volatilité (jour, mois)",
+"famille": "A7",
+"source": "PR",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-12-F7",
+"R2-016"
+],
+"etat": "invalidée"
+},
+{
+"n": 40,
+"code": "PTF",
+"idee": "Portage croisé sur 40 futures",
+"famille": "A3",
+"source": "PA",
+"marche": "MU",
+"horizon": "W",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-12-F8"
+],
+"etat": "invalidée"
+},
+{
+"n": 41,
+"code": "PTF",
+"idee": "Paires cointégrées",
+"famille": "A3",
+"source": "PA",
+"marche": "MU",
+"horizon": "Q",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-12-F9"
+],
+"etat": "invalidée"
+},
+{
+"n": 42,
+"code": "PTF",
+"idee": "Actions technologiques au meilleur élan",
+"famille": "A4",
+"source": "PA",
+"marche": "IA",
+"horizon": "W",
+"exp": [
+"incertaine",
+"invalidée"
+],
+"ids": [
+"COO-12-F10",
+"R1-031"
+],
+"etat": "incertaine"
+},
+{
+"n": 43,
+"code": "PTF",
+"idee": "Heures fixes du dogecoin",
+"famille": "E2",
+"source": "CA",
+"marche": "CR",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-12-F11"
+],
+"etat": "invalidée"
+},
+{
+"n": 44,
+"code": "CPT",
+"idee": "Panier zone + sources de nuit",
+"famille": "E3",
+"source": "--",
+"marche": "IA",
+"horizon": "-",
+"exp": [
+"outil"
+],
+"ids": [
+"COO-12-F12"
+],
+"etat": "outil"
+},
+{
+"n": 45,
+"code": "CPT",
+"idee": "Gestion du compte et de la taille",
+"famille": "E3",
+"source": "--",
+"marche": "IA",
+"horizon": "-",
+"exp": [
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"outil",
+"outil",
+"incertaine",
+"invalidée",
+"invalidée",
+"incertaine",
+"outil",
+"jamais jugée"
+],
+"ids": [
+"COO-13-G1",
+"COO-13-G2",
+"COO-13-G3",
+"COO-13-G4",
+"COO-13-G5",
+"COO-13-G6",
+"COO-13-G7",
+"COO-13-G8",
+"COO-13-G9",
+"COO-13-G10",
+"COO-13-G11",
+"COO-13-G12",
+"COO-13-G13",
+"COO-13-G14",
+"COO-13-G15",
+"COO-13-G16",
+"COO-13-G17",
+"COO-13-G18",
+"COO-13-G19",
+"COO-13-G20",
+"COO-13-G21",
+"COO-13-G22",
+"COO-20-SI",
+"COO-20-SS",
+"COO-23-LD",
+"COO-23-LT",
+"COO-23-LT-c",
+"COO-S-43",
+"COO-S-54",
+"COO-S-60",
+"R1-004",
+"R1-009",
+"R1-011",
+"R1-012",
+"R1-032",
+"R1-033",
+"R2-018",
+"R2-022",
+"R2-027",
+"R2-037",
+"R2-048",
+"R2-049",
+"R3-023"
+],
+"etat": "incertaine"
+},
+{
+"n": 46,
+"code": "RET",
+"idee": "Contre une grande ouverture ou un grand mouvement",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SA1",
+"COO-20-SA2",
+"COO-20-SA4",
+"COO-20-SF5",
+"R2-012",
+"R4-032"
+],
+"etat": "invalidée"
+},
+{
+"n": 47,
+"code": "CAL",
+"idee": "Saut de 10 h (statistiques américaines)",
+"famille": "D1",
+"source": "EV",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée",
+"jamais jugée"
+],
+"ids": [
+"COO-20-SA3",
+"R4-033"
+],
+"etat": "invalidée"
+},
+{
+"n": 48,
+"code": "RET",
+"idee": "Nombres ronds",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SA5a",
+"COO-20-SA5b",
+"COO-23-LPH-N1/N2"
+],
+"etat": "invalidée"
+},
+{
+"n": 49,
+"code": "MAC",
+"idee": "Machine scalping v4, de jour",
+"famille": "C2",
+"source": "PR",
+"marche": "MU",
+"horizon": "M",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-20-SB"
+],
+"etat": "invalidée"
+},
+{
+"n": 50,
+"code": "MAC",
+"idee": "Machine scalping v4, bitcoin",
+"famille": "C2",
+"source": "PR",
+"marche": "CR",
+"horizon": "M",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-20-SB2"
+],
+"etat": "invalidée"
+},
+{
+"n": 51,
+"code": "ML",
+"idee": "Modèle linéaire réappris chaque année, huit marchés",
+"famille": "C1",
+"source": "PR",
+"marche": "MU",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-20-SC"
+],
+"etat": "invalidée"
+},
+{
+"n": 52,
+"code": "MAC",
+"idee": "Machine scalping v4, de nuit",
+"famille": "C2",
+"source": "PR",
+"marche": "MU",
+"horizon": "N",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-20-SD"
+],
+"etat": "invalidée"
+},
+{
+"n": 53,
+"code": "CMB",
+"idee": "Panier des meilleures règles d'une machine",
+"famille": "E3",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-20-SPv4"
+],
+"etat": "invalidée"
+},
+{
+"n": 54,
+"code": "MAC",
+"idee": "Machine scalping v5 (tout l'historique)",
+"famille": "C2",
+"source": "PR",
+"marche": "MU",
+"horizon": "M",
+"exp": [
+"incertaine",
+"invalidée",
+"invalidée",
+"jamais jugée",
+"jamais jugée",
+"jamais jugée",
+"jamais jugée"
+],
+"ids": [
+"COO-20-SV5",
+"COO-20-SV5-1",
+"COO-20-SV5-2",
+"COO-20-SV5-3",
+"COO-20-SV5-4",
+"COO-20-SV5-5",
+"COO-20-SV5-6"
+],
+"etat": "incertaine"
+},
+{
+"n": 55,
+"code": "OPT",
+"idee": "Gamma du soir et élan en séance",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"incertaine",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SE1",
+"COO-20-SE1b",
+"COO-S-13",
+"COO-S-14",
+"R4-027"
+],
+"etat": "incertaine"
+},
+{
+"n": 56,
+"code": "CAL",
+"idee": "Réaction au jour même de la Fed",
+"famille": "D1",
+"source": "EV",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SE2",
+"COO-20-SE3",
+"R2-009"
+],
+"etat": "invalidée"
+},
+{
+"n": 57,
+"code": "CAL",
+"idee": "Rééquilibrage de fin de mois",
+"famille": "D3",
+"source": "FF",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"incertaine"
+],
+"ids": [
+"COO-20-SE4",
+"R2-014"
+],
+"etat": "incertaine"
+},
+{
+"n": 58,
+"code": "CAL",
+"idee": "Nuit avant l'emploi et l'ISM",
+"famille": "D1",
+"source": "CA",
+"marche": "IA",
+"horizon": "N",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SE5",
+"R4-026"
+],
+"etat": "invalidée"
+},
+{
+"n": 59,
+"code": "ELA",
+"idee": "Profil de volume : règle des 80 %",
+"famille": "B5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-20-SE7"
+],
+"etat": "invalidée"
+},
+{
+"n": 60,
+"code": "RET",
+"idee": "Écart d'ouverture repris (« Oops »)",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-20-SE8"
+],
+"etat": "invalidée"
+},
+{
+"n": 61,
+"code": "ELA",
+"idee": "Cassure des extrêmes de la nuit",
+"famille": "A5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SE9",
+"COO-S-78"
+],
+"etat": "invalidée"
+},
+{
+"n": 62,
+"code": "ELA",
+"idee": "Cassure des niveaux de plusieurs jours",
+"famille": "A5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SF1",
+"COO-20-SF2",
+"COO-S-69",
+"R4-020"
+],
+"etat": "invalidée"
+},
+{
+"n": 63,
+"code": "ELA",
+"idee": "Points pivots",
+"famille": "A5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine"
+],
+"ids": [
+"COO-20-SF3"
+],
+"etat": "incertaine"
+},
+{
+"n": 64,
+"code": "RET",
+"idee": "Fausse cassure",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SF4",
+"COO-S-04",
+"COO-S-57",
+"COO-S-72"
+],
+"etat": "invalidée"
+},
+{
+"n": 65,
+"code": "REG",
+"idee": "Régime du matin (ratio de variance)",
+"famille": "A7",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-20-SF6"
+],
+"etat": "invalidée"
+},
+{
+"n": 66,
+"code": "ELA",
+"idee": "Mouvement régulier du matin",
+"famille": "A4",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine"
+],
+"ids": [
+"COO-20-SF7"
+],
+"etat": "incertaine"
+},
+{
+"n": 67,
+"code": "ELA",
+"idee": "Ouverture franche (Dalton)",
+"famille": "B5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-20-SF8"
+],
+"etat": "invalidée"
+},
+{
+"n": 68,
+"code": "REG",
+"idee": "Où se trouve l'élan du NQ",
+"famille": "A7",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"outil"
+],
+"ids": [
+"COO-20-SG0"
+],
+"etat": "outil"
+},
+{
+"n": 69,
+"code": "ELA",
+"idee": "Élan pendant que la zone est à plat",
+"famille": "A4",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SG1",
+"COO-20-SG2",
+"COO-20-SG3"
+],
+"etat": "invalidée"
+},
+{
+"n": 70,
+"code": "ELA",
+"idee": "Cassure des extrêmes de la veille",
+"famille": "A5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine",
+"invalidée"
+],
+"ids": [
+"COO-20-SH5",
+"R2-044"
+],
+"etat": "incertaine"
+},
+{
+"n": 71,
+"code": "ELA",
+"idee": "Indicateurs de tendance en 5 minutes (Donchian, EMA, MACD)",
+"famille": "A1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SH6",
+"COO-20-SH7",
+"COO-20-SH8",
+"R2-032",
+"R2-057"
+],
+"etat": "invalidée"
+},
+{
+"n": 72,
+"code": "RET",
+"idee": "Bandes de Bollinger",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SH9",
+"COO-20-SH10",
+"COO-S-38"
+],
+"etat": "invalidée"
+},
+{
+"n": 73,
+"code": "RET",
+"idee": "RSI(2) en séance",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SH11",
+"COO-S-56"
+],
+"etat": "invalidée"
+},
+{
+"n": 74,
+"code": "SUP",
+"idee": "Supertrend 10-3 sur 5 minutes",
+"famille": "A1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"référence",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"outil",
+"invalidée",
+"incertaine",
+"incertaine",
+"incertaine",
+"invalidée"
+],
+"ids": [
+"COO-20-SH12",
+"COO-S-51",
+"R1-001",
+"R1-002",
+"R1-003",
+"R1-005",
+"R1-008",
+"R1-010",
+"R1-021",
+"R1-022",
+"R2-041"
+],
+"etat": "référence"
+},
+{
+"n": 75,
+"code": "ELA",
+"idee": "Écart d'ouverture suivi ou comblé",
+"famille": "A4",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SH13",
+"COO-20-SH14",
+"COO-S-12",
+"R2-045"
+],
+"etat": "invalidée"
+},
+{
+"n": 76,
+"code": "ELA",
+"idee": "Séance resserrée puis cassure",
+"famille": "A5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-20-SH15",
+"COO-20-SH16",
+"COO-S-73"
+],
+"etat": "invalidée"
+},
+{
+"n": 77,
+"code": "ALT",
+"idee": "Collecte de données gratuites",
+"famille": "O",
+"source": "MX",
+"marche": "MU",
+"horizon": "-",
+"exp": [
+"outil"
+],
+"ids": [
+"COO-22-DL"
+],
+"etat": "outil"
+},
+{
+"n": 78,
+"code": "CAL",
+"idee": "Même demi-heure que les jours précédents",
+"famille": "A6",
+"source": "CA",
+"marche": "MU",
+"horizon": "M",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée",
+"jamais jugée"
+],
+"ids": [
+"COO-23-LA4",
+"COO-S-42",
+"R2-007",
+"R4-022"
+],
+"etat": "invalidée"
+},
+{
+"n": 79,
+"code": "ZON",
+"idee": "Zone inversée",
+"famille": "A5",
+"source": "PR",
+"marche": "MU",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-23-LA5"
+],
+"etat": "invalidée"
+},
+{
+"n": 80,
+"code": "ML",
+"idee": "Modèle ridge sur la zone",
+"famille": "C1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-23-LB"
+],
+"etat": "invalidée"
+},
+{
+"n": 81,
+"code": "PTF",
+"idee": "Cassure de 30 minutes du bitcoin",
+"famille": "E2",
+"source": "PR",
+"marche": "CR",
+"horizon": "M",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-23-LCR",
+"COO-23-LCR-E"
+],
+"etat": "invalidée"
+},
+{
+"n": 82,
+"code": "RET",
+"idee": "Retour au VWAP à l'intérieur de la zone",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-23-LBR"
+],
+"etat": "invalidée"
+},
+{
+"n": 83,
+"code": "INT",
+"idee": "Choc du dollar à 8 h 30",
+"famille": "D1",
+"source": "PA",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine",
+"incertaine"
+],
+"ids": [
+"COO-23-LAN-S",
+"COO-23-LAN-D"
+],
+"etat": "incertaine"
+},
+{
+"n": 84,
+"code": "ELA",
+"idee": "Heure de 16 h à 17 h",
+"famille": "A6",
+"source": "CA",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-23-LP-H1…H5"
+],
+"etat": "invalidée"
+},
+{
+"n": 85,
+"code": "ZON",
+"idee": "Zone : ajouter à un trade gagnant",
+"famille": "A5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine",
+"incertaine",
+"invalidée"
+],
+"ids": [
+"COO-23-LP-R1",
+"COO-23-LP-R2",
+"COO-23-LP-R3"
+],
+"etat": "incertaine"
+},
+{
+"n": 86,
+"code": "PTF",
+"idee": "Cassure de l'ouverture de Londres, or",
+"famille": "A5",
+"source": "PR",
+"marche": "ME",
+"horizon": "J",
+"exp": [
+"invalidée",
+"incertaine",
+"invalidée"
+],
+"ids": [
+"COO-23-LP-F3or",
+"COO-23-LP-F4or",
+"COO-23-LP-F3ag/F4ag"
+],
+"etat": "incertaine"
+},
+{
+"n": 87,
+"code": "CAL",
+"idee": "Soirs de résultats des géantes",
+"famille": "D1",
+"source": "CA",
+"marche": "IA",
+"horizon": "N",
+"exp": [
+"incertaine",
+"invalidée"
+],
+"ids": [
+"COO-23-LPH-A1…A3",
+"R4-035"
+],
+"etat": "incertaine"
+},
+{
+"n": 88,
+"code": "INT",
+"idee": "Confirmation par d'autres marchés",
+"famille": "D4",
+"source": "PA",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-23-LPH-B1…B4",
+"COO-23-LPH-I1"
+],
+"etat": "invalidée"
+},
+{
+"n": 89,
+"code": "OPT",
+"idee": "Bande de bruit tirée de la volatilité implicite",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-23-LZI-I1",
+"COO-23-LZI-I2",
+"COO-23-LZI-I3"
+],
+"etat": "invalidée"
+},
+{
+"n": 90,
+"code": "OPT",
+"idee": "Taille selon la volatilité implicite",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine",
+"invalidée"
+],
+"ids": [
+"COO-23-LZI-T1",
+"COO-23-LZI-T2"
+],
+"etat": "incertaine"
+},
+{
+"n": 91,
+"code": "OPT",
+"idee": "Prime de variance (description)",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"outil"
+],
+"ids": [
+"COO-23-LVOL"
+],
+"etat": "outil"
+},
+{
+"n": 92,
+"code": "ROB",
+"idee": "Scalping M5 Pro (premier robot, 2025)",
+"famille": "O",
+"source": "PR",
+"marche": "CR",
+"horizon": "M",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"COO-24-M-PH"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 93,
+"code": "FLU",
+"idee": "Mesures savantes du flux (Kyle, VPIN, élan de flux)",
+"famille": "B3",
+"source": "FL",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-S-03",
+"R4-023"
+],
+"etat": "invalidée"
+},
+{
+"n": 94,
+"code": "CMB",
+"idee": "Réunir des stratégies existantes",
+"famille": "E3",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée",
+"jamais jugée",
+"jamais jugée",
+"référence",
+"incertaine"
+],
+"ids": [
+"COO-S-05",
+"COO-S-15",
+"COO-S-82",
+"R1-015",
+"R1-016",
+"R1-017",
+"R1-018",
+"R2-019",
+"R2-025"
+],
+"etat": "référence"
+},
+{
+"n": 95,
+"code": "CAL",
+"idee": "Fixings de Londres et adjudications du Trésor",
+"famille": "D3",
+"source": "FF",
+"marche": "DV",
+"horizon": "M",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-06"
+],
+"etat": "invalidée"
+},
+{
+"n": 96,
+"code": "ALT",
+"idee": "Positions des gros opérateurs (COT)",
+"famille": "D3",
+"source": "PO",
+"marche": "IA",
+"horizon": "W",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-S-08",
+"R2-033"
+],
+"etat": "invalidée"
+},
+{
+"n": 97,
+"code": "FLU",
+"idee": "Règles à la seconde (balayage, épuisement, iceberg, rafale)",
+"famille": "B3",
+"source": "FL",
+"marche": "IA",
+"horizon": "S",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-09"
+],
+"etat": "invalidée"
+},
+{
+"n": 98,
+"code": "FLU",
+"idee": "Carnet profond (murs, retraits d'ordres)",
+"famille": "B4",
+"source": "FL",
+"marche": "IA",
+"horizon": "S",
+"exp": [
+"jamais jugée",
+"jamais jugée"
+],
+"ids": [
+"COO-S-10",
+"COO-S-21"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 99,
+"code": "FLU",
+"idee": "Scan des variables de flux",
+"famille": "B1",
+"source": "FL",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-S-11",
+"COO-S-20"
+],
+"etat": "invalidée"
+},
+{
+"n": 100,
+"code": "ALT",
+"idee": "Week-end du bitcoin",
+"famille": "D4",
+"source": "PA",
+"marche": "IA",
+"horizon": "N",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-S-16",
+"R4-034"
+],
+"etat": "invalidée"
+},
+{
+"n": 101,
+"code": "ALT",
+"idee": "Liquidité nette de la Réserve fédérale",
+"famille": "D1",
+"source": "PA",
+"marche": "IA",
+"horizon": "W",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-17"
+],
+"etat": "invalidée"
+},
+{
+"n": 102,
+"code": "OPT",
+"idee": "Prime de variance (règle)",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-S-18",
+"R2-029"
+],
+"etat": "invalidée"
+},
+{
+"n": 103,
+"code": "OPT",
+"idee": "Murs d'options du Nasdaq 100",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"COO-S-19"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 104,
+"code": "MAC",
+"idee": "Radar : millions de règles sur sources rares",
+"famille": "C2",
+"source": "MX",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-S-22",
+"COO-S-24"
+],
+"etat": "invalidée"
+},
+{
+"n": 105,
+"code": "ML",
+"idee": "Radar : modèles appris",
+"famille": "C1",
+"source": "MX",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-S-23",
+"COO-S-25"
+],
+"etat": "invalidée"
+},
+{
+"n": 106,
+"code": "ZON",
+"idee": "Zone : C2 (pas de retour après une perte)",
+"famille": "A5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"référence"
+],
+"ids": [
+"COO-S-27"
+],
+"etat": "référence"
+},
+{
+"n": 107,
+"code": "ZON",
+"idee": "Zone : Q1 (sens de l'ouverture)",
+"famille": "A5",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"référence",
+"incertaine"
+],
+"ids": [
+"COO-S-28",
+"R2-023"
+],
+"etat": "référence"
+},
+{
+"n": 108,
+"code": "MAC",
+"idee": "Machine 6 : gestion et filtres de la zone",
+"famille": "C2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-30"
+],
+"etat": "invalidée"
+},
+{
+"n": 109,
+"code": "SUP",
+"idee": "Supertrend : ajouter à un trade gagnant",
+"famille": "A1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine",
+"incertaine",
+"incertaine"
+],
+"ids": [
+"COO-S-31",
+"R1-041",
+"R2-056"
+],
+"etat": "incertaine"
+},
+{
+"n": 110,
+"code": "CAL",
+"idee": "Nuit contre première demi-heure",
+"famille": "A6",
+"source": "PR",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-32"
+],
+"etat": "invalidée"
+},
+{
+"n": 111,
+"code": "CAL",
+"idee": "Veille de jour férié",
+"famille": "A6",
+"source": "CA",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-34"
+],
+"etat": "invalidée"
+},
+{
+"n": 112,
+"code": "ML",
+"idee": "Structure des marchés (analyse en composantes)",
+"famille": "C1",
+"source": "PA",
+"marche": "MU",
+"horizon": "-",
+"exp": [
+"outil"
+],
+"ids": [
+"COO-S-35"
+],
+"etat": "outil"
+},
+{
+"n": 113,
+"code": "MAC",
+"idee": "Mille règles au hasard sur le vrai NQ",
+"famille": "C2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"outil"
+],
+"ids": [
+"COO-S-36"
+],
+"etat": "outil"
+},
+{
+"n": 114,
+"code": "ML",
+"idee": "Modèle sur bougies de 15 minutes",
+"famille": "C1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine",
+"invalidée",
+"invalidée",
+"jamais jugée",
+"incertaine"
+],
+"ids": [
+"COO-S-37",
+"COO-S-40",
+"COO-S-41",
+"R1-027",
+"R2-059"
+],
+"etat": "incertaine"
+},
+{
+"n": 115,
+"code": "ML",
+"idee": "Réseau de neurones à attention",
+"famille": "C1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"COO-S-39"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 116,
+"code": "CMB",
+"idee": "Accord entre deux stratégies",
+"famille": "E3",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine"
+],
+"ids": [
+"COO-S-44"
+],
+"etat": "incertaine"
+},
+{
+"n": 117,
+"code": "REG",
+"idee": "Choix du robot selon le régime",
+"famille": "A7",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-S-45",
+"R2-028"
+],
+"etat": "invalidée"
+},
+{
+"n": 118,
+"code": "ELA",
+"idee": "Tendance autour du VWAP",
+"famille": "A1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-S-46",
+"COO-S-68"
+],
+"etat": "invalidée"
+},
+{
+"n": 119,
+"code": "OPT",
+"idee": "Retournement de fin de séance (0DTE)",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-47"
+],
+"etat": "invalidée"
+},
+{
+"n": 120,
+"code": "SUP",
+"idee": "Supertrend sur d'autres marchés",
+"famille": "A1",
+"source": "PR",
+"marche": "MU",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-48"
+],
+"etat": "invalidée"
+},
+{
+"n": 121,
+"code": "ML",
+"idee": "Tri des trades par apprentissage",
+"famille": "C1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine",
+"invalidée",
+"incertaine",
+"incertaine",
+"incertaine"
+],
+"ids": [
+"COO-S-52",
+"COO-S-53",
+"R1-026",
+"R2-054",
+"R2-058"
+],
+"etat": "incertaine"
+},
+{
+"n": 122,
+"code": "RET",
+"idee": "Bandes autour du VWAP",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-S-55",
+"COO-S-71"
+],
+"etat": "invalidée"
+},
+{
+"n": 123,
+"code": "PTF",
+"idee": "Moyennes 20/50 sur neuf actifs",
+"famille": "A1",
+"source": "PR",
+"marche": "MU",
+"horizon": "W",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-61"
+],
+"etat": "invalidée"
+},
+{
+"n": 124,
+"code": "PTF",
+"idee": "Effets publiés sur fonds et cryptos",
+"famille": "A4",
+"source": "PR",
+"marche": "MU",
+"horizon": "W",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-62"
+],
+"etat": "invalidée"
+},
+{
+"n": 125,
+"code": "PTF",
+"idee": "Élan de quatre semaines des cryptos",
+"famille": "E2",
+"source": "PR",
+"marche": "CR",
+"horizon": "W",
+"exp": [
+"incertaine"
+],
+"ids": [
+"COO-S-63"
+],
+"etat": "incertaine"
+},
+{
+"n": 126,
+"code": "ZON",
+"idee": "Zone : Z12 (pas de trade si VIX > VIX à 3 mois)",
+"famille": "A5",
+"source": "OP",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"référence"
+],
+"ids": [
+"COO-S-64"
+],
+"etat": "référence"
+},
+{
+"n": 127,
+"code": "ELA",
+"idee": "Élan de 30 à 240 minutes",
+"famille": "A4",
+"source": "PR",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-S-67",
+"R2-043"
+],
+"etat": "invalidée"
+},
+{
+"n": 128,
+"code": "ELA",
+"idee": "Repli dans la tendance",
+"famille": "A1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-70"
+],
+"etat": "invalidée"
+},
+{
+"n": 129,
+"code": "CAL",
+"idee": "Séance européenne",
+"famille": "A6",
+"source": "CA",
+"marche": "IA",
+"horizon": "N",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-77"
+],
+"etat": "invalidée"
+},
+{
+"n": 130,
+"code": "INT",
+"idee": "L'ES en avance sur le NQ",
+"famille": "D4",
+"source": "PA",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"COO-S-79",
+"R2-005"
+],
+"etat": "invalidée"
+},
+{
+"n": 131,
+"code": "INT",
+"idee": "Force relative NQ contre ES",
+"famille": "D4",
+"source": "PA",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"COO-S-80"
+],
+"etat": "invalidée"
+},
+{
+"n": 132,
+"code": "ML",
+"idee": "Modèle appris sans réglage",
+"famille": "C1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine"
+],
+"ids": [
+"COO-S-81"
+],
+"etat": "incertaine"
+},
+{
+"n": 133,
+"code": "ML",
+"idee": "K5 : quand suivre le mouvement",
+"famille": "C1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine"
+],
+"ids": [
+"COO-S-83"
+],
+"etat": "incertaine"
+},
+{
+"n": 134,
+"code": "REG",
+"idee": "Supertrend : filtres de régime ou d'agents",
+"famille": "A7",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"R1-006",
+"R1-042",
+"R2-055"
+],
+"etat": "invalidée"
+},
+{
+"n": 135,
+"code": "SUP",
+"idee": "Supertrend : C inverse (structure à l'envers)",
+"famille": "A1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine"
+],
+"ids": [
+"R1-007"
+],
+"etat": "incertaine"
+},
+{
+"n": 136,
+"code": "CPT",
+"idee": "Supertrend en secours de la zone",
+"famille": "E3",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"outil",
+"incertaine",
+"invalidée"
+],
+"ids": [
+"R1-013",
+"R1-019",
+"R1-020"
+],
+"etat": "incertaine"
+},
+{
+"n": 137,
+"code": "ROB",
+"idee": "Robots rejoués ou suivis en direct (bilan)",
+"famille": "O",
+"source": "--",
+"marche": "IA",
+"horizon": "-",
+"exp": [
+"outil",
+"outil",
+"incertaine"
+],
+"ids": [
+"R1-014",
+"R1-025",
+"R2-039"
+],
+"etat": "incertaine"
+},
+{
+"n": 138,
+"code": "SUP",
+"idee": "Indicateurs de tendance quotidiens de manuel (Supertrend, Keltner, momentum double, moyennes)",
+"famille": "A1",
+"source": "PR",
+"marche": "IA",
+"horizon": "W",
+"exp": [
+"invalidée",
+"invalidée",
+"invalidée",
+"invalidée"
+],
+"ids": [
+"R1-034",
+"R1-036",
+"R1-037",
+"R1-038"
+],
+"etat": "invalidée"
+},
+{
+"n": 139,
+"code": "RET",
+"idee": "Oscillateurs quotidiens de manuel (Z-score, stochastique)",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"R1-035",
+"R1-039"
+],
+"etat": "invalidée"
+},
+{
+"n": 140,
+"code": "ROB",
+"idee": "Outils, contrôles et lectures",
+"famille": "O",
+"source": "--",
+"marche": "MU",
+"horizon": "-",
+"exp": [
+"outil",
+"outil",
+"incertaine",
+"outil",
+"outil",
+"outil",
+"outil",
+"outil"
+],
+"ids": [
+"R2-001",
+"R2-002",
+"R2-020",
+"R2-038",
+"R3-021",
+"R3-022",
+"R4-008",
+"R4-009"
+],
+"etat": "outil"
+},
+{
+"n": 141,
+"code": "FLU",
+"idee": "Prévoir l'agitation de la séance (volatilité)",
+"famille": "A7",
+"source": "FL",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"incertaine",
+"incertaine",
+"incertaine",
+"outil"
+],
+"ids": [
+"R2-004",
+"R2-006",
+"R2-008",
+"R2-021"
+],
+"etat": "incertaine"
+},
+{
+"n": 142,
+"code": "MAC",
+"idee": "Machine du laboratoire : 3 360 règles contre du bruit",
+"famille": "C2",
+"source": "PR",
+"marche": "MU",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"R2-017"
+],
+"etat": "invalidée"
+},
+{
+"n": 143,
+"code": "MAC",
+"idee": "Machine auto-évolutive (chantier)",
+"famille": "C2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"R2-030"
+],
+"etat": "invalidée"
+},
+{
+"n": 144,
+"code": "INT",
+"idee": "Rotation entre marchés",
+"famille": "D4",
+"source": "PA",
+"marche": "MU",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"R2-031"
+],
+"etat": "invalidée"
+},
+{
+"n": 145,
+"code": "ML",
+"idee": "Modèle de prévision de bougies (Kronos)",
+"famille": "C1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"R2-050"
+],
+"etat": "invalidée"
+},
+{
+"n": 146,
+"code": "ML",
+"idee": "Agents de langage (TradingAgents)",
+"famille": "C1",
+"source": "MX",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R2-051"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 147,
+"code": "SUP",
+"idee": "Indicateurs à la mode de TradingView",
+"famille": "A1",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"R2-052",
+"R2-053"
+],
+"etat": "invalidée"
+},
+{
+"n": 148,
+"code": "OPT",
+"idee": "FLUXES : retournement en zone gamma (configuration A)",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R3-001"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 149,
+"code": "OPT",
+"idee": "FLUXES : cassure tenue avec initiative (configurations B, E, F)",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée",
+"jamais jugée",
+"jamais jugée"
+],
+"ids": [
+"R3-002",
+"R3-006",
+"R3-007"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 150,
+"code": "OPT",
+"idee": "FLUXES : expansion en gamma négatif (configuration C)",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R3-003"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 151,
+"code": "FLU",
+"idee": "FLUXES : cassure rejetée et absorption (configuration D1)",
+"famille": "B2",
+"source": "FL",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R3-004"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 152,
+"code": "FLU",
+"idee": "FLUXES : déséquilibres empilés (configuration D2)",
+"famille": "B3",
+"source": "FL",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R3-005"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 153,
+"code": "CMB",
+"idee": "FLUXES : les quatre confluences gelées",
+"famille": "E3",
+"source": "MX",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R3-008"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 154,
+"code": "MAC",
+"idee": "FLUXES : machines de recherche (découverte, interactions, événements, laboratoire)",
+"famille": "C2",
+"source": "MX",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée",
+"jamais jugée",
+"jamais jugée",
+"jamais jugée"
+],
+"ids": [
+"R3-009",
+"R3-010",
+"R3-011",
+"R3-012"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 155,
+"code": "FLU",
+"idee": "FLUXES : dimensions et événements du flux d'ordres",
+"famille": "B3",
+"source": "FL",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée",
+"jamais jugée"
+],
+"ids": [
+"R3-013",
+"R3-014"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 156,
+"code": "REG",
+"idee": "FLUXES : régimes et volatilité",
+"famille": "A7",
+"source": "MX",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"jamais jugée",
+"jamais jugée",
+"jamais jugée"
+],
+"ids": [
+"R3-015",
+"R3-016",
+"R3-017"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 157,
+"code": "OPT",
+"idee": "FLUXES : gamma, delta, vanna et charm des options en séance",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R3-018"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 158,
+"code": "ELA",
+"idee": "FLUXES : structure de marché",
+"famille": "A1",
+"source": "PR",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R3-019"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 159,
+"code": "CMB",
+"idee": "FLUXES : contradictions qui bloquent un signal",
+"famille": "E3",
+"source": "MX",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R3-020"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 160,
+"code": "CAL",
+"idee": "Réouverture du CME à 18 h",
+"famille": "A6",
+"source": "CA",
+"marche": "MU",
+"horizon": "N",
+"exp": [
+"invalidée"
+],
+"ids": [
+"R4-001"
+],
+"etat": "invalidée"
+},
+{
+"n": 161,
+"code": "CAL",
+"idee": "Or acheté le soir",
+"famille": "A6",
+"source": "CA",
+"marche": "ME",
+"horizon": "N",
+"exp": [
+"invalidée"
+],
+"ids": [
+"R4-002"
+],
+"etat": "invalidée"
+},
+{
+"n": 162,
+"code": "ZON",
+"idee": "Zone de bruit la nuit",
+"famille": "A5",
+"source": "PR",
+"marche": "MU",
+"horizon": "N",
+"exp": [
+"invalidée",
+"invalidée"
+],
+"ids": [
+"R4-003",
+"R4-029"
+],
+"etat": "invalidée"
+},
+{
+"n": 163,
+"code": "INT",
+"idee": "Séance de Tokyo : Nikkei, ouverture et heure de règlement",
+"famille": "D4",
+"source": "PA",
+"marche": "IX",
+"horizon": "J",
+"exp": [
+"invalidée",
+"invalidée",
+"incertaine",
+"invalidée"
+],
+"ids": [
+"R4-004",
+"R4-005",
+"R4-006",
+"R4-007"
+],
+"etat": "incertaine"
+},
+{
+"n": 164,
+"code": "CAL",
+"idee": "Reconstitution du Nasdaq 100 et rééquilibrages trimestriels",
+"famille": "D3",
+"source": "FF",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R4-010"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 165,
+"code": "OPT",
+"idee": "Collier trimestriel de JPMorgan",
+"famille": "E1",
+"source": "FF",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R4-011"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 166,
+"code": "OPT",
+"idee": "Semaine d'expiration, vanna et charm, quatre sorcières",
+"famille": "E1",
+"source": "CA",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R4-012"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 167,
+"code": "REG",
+"idee": "Fonds à volatilité cible",
+"famille": "D3",
+"source": "FF",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R4-013"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 168,
+"code": "FLU",
+"idee": "Déséquilibres d'enchère de clôture (15 h 50)",
+"famille": "B5",
+"source": "FL",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R4-014"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 169,
+"code": "OPT",
+"idee": "Règlement du VIX",
+"famille": "E1",
+"source": "CA",
+"marche": "IA",
+"horizon": "M",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R4-015"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 170,
+"code": "INT",
+"idee": "Niveaux de déclenchement des CTA",
+"famille": "D3",
+"source": "FF",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R4-016"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 171,
+"code": "CAL",
+"idee": "Tournant de mois « Dash for cash »",
+"famille": "D3",
+"source": "FF",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R4-017"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 172,
+"code": "OPT",
+"idee": "Épinglage sur les prix d'exercice",
+"famille": "E1",
+"source": "OP",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R4-018"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 173,
+"code": "CAL",
+"idee": "Jours de roulement des futures",
+"famille": "D3",
+"source": "FF",
+"marche": "IA",
+"horizon": "Q",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R4-019"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 174,
+"code": "RET",
+"idee": "Contre un grand mouvement selon le volume",
+"famille": "A2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"invalidée"
+],
+"ids": [
+"R4-021"
+],
+"etat": "invalidée"
+},
+{
+"n": 175,
+"code": "OPT",
+"idee": "Calendrier des options à 0 jour comme expérience naturelle",
+"famille": "E1",
+"source": "CA",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R4-030"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 176,
+"code": "REG",
+"idee": "Corrélation des méga-capitalisations",
+"famille": "D4",
+"source": "PA",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"R4-031"
+],
+"etat": "jamais jugée"
+},
+{
+"n": 177,
+"code": "MAC",
+"idee": "Machine 2 (evolution2), prévue et jamais lancée",
+"famille": "C2",
+"source": "PR",
+"marche": "IA",
+"horizon": "J",
+"exp": [
+"jamais jugée"
+],
+"ids": [
+"COO-EVO2"
+],
+"etat": "jamais jugée"
+}
+]

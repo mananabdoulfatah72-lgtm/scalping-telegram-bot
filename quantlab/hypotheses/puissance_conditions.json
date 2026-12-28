@@ -1,0 +1,29 @@
+{
+ "LAB-01": {
+  "seances_par_an": {
+   "2024": 146,
+   "2025": 250,
+   "2026": 200
+  },
+  "publie": {
+   "seuil_t_seul": 0.975,
+   "toutes": 0.961
+  },
+  "moitie": {
+   "seuil_t_seul": 0.269,
+   "toutes": 0.25
+  }
+ },
+ "LAB-05": {
+  "publie": {
+   "correlation": 0.0273,
+   "seuil_t_seul": 0.985,
+   "toutes": 0.818
+  },
+  "moitie": {
+   "correlation": 0.0136,
+   "seuil_t_seul": 0.433,
+   "toutes": 0.075
+  }
+ }
+}
