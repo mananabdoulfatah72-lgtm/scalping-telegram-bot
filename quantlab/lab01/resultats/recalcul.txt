@@ -1,0 +1,1 @@
+208 chiffres recalcules, tous retrouves ; plus grand ecart relatif 6.7e-15

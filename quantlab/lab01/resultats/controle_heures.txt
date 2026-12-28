@@ -1,0 +1,9 @@
+futures contre fonds, 2024-2026
+  CL 428 seances : nuit 0.793 (decale d'un jour -0.013), jour 0.908 (decale -0.039), ampleur fonds/futures nuit 1.13 jour 0.83
+  GC 482 seances : nuit 0.887 (decale d'un jour -0.003), jour 0.915 (decale -0.116), ampleur fonds/futures nuit 1.21 jour 0.89
+  SI 498 seances : nuit 0.888 (decale d'un jour -0.079), jour 0.910 (decale +0.040), ampleur fonds/futures nuit 1.11 jour 0.87
+  PL 462 seances : nuit 0.849 (decale d'un jour -0.046), jour 0.880 (decale +0.040), ampleur fonds/futures nuit 1.07 jour 0.87
+cotations contre fonds, 2016-2023
+  CL 1841 seances : nuit 0.765 (decale d'un jour +0.133), jour 0.876 (decale -0.046), ampleur fonds/futures nuit 0.96 jour 0.85
+  GC 1851 seances : nuit 0.809 (decale d'un jour -0.021), jour 0.921 (decale -0.007), ampleur fonds/futures nuit 1.24 jour 0.92
+  SI 1853 seances : nuit 0.816 (decale d'un jour +0.000), jour 0.895 (decale -0.027), ampleur fonds/futures nuit 1.24 jour 0.92

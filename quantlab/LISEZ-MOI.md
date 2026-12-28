@@ -1,12 +1,13 @@
 # Laboratoire de recherche quantitative
 
-État au 28 décembre 2026 : **programme écrit et relu. La règle du premier test (LAB-01) est scellée. Aucun résultat n'a été calculé sur des prix réels.** Rien ne démarre sans accord. Aucune stratégie, aucun robot, aucune configuration et aucun protocole scellé n'ont été modifiés : ce dossier est le seul ajout de la branche.
+État au 28 décembre 2026 : **le premier test (LAB-01) est fait, une seule fois, sur accord écrit. Les deux sens sont rejetés.** Le résultat négatif est gardé dans `hypotheses/essais.jsonl`. Aucun autre test n'a été lancé. Rien ne démarre sans accord. Aucune stratégie, aucun robot, aucune configuration et aucun protocole scellé n'ont été modifiés : ce dossier est le seul ajout de la branche.
 
 | Fichier | Contenu |
 |---|---|
 | `RAPPORT.md` | Le rapport en dix parties |
 | `livrable/laboratoire-fluxes.xlsx` | Le classeur : calcul du ROI, 37 offres comparées, scénarios, registre, budget d'erreur |
-| `lab01/` | **Le premier test** : son protocole, son sceau et ses programmes |
+| `lab01/` | **Le premier test** : son rapport de résultats, son protocole, son sceau et ses programmes |
+| `hypotheses/essais.jsonl` | Le registre des essais du laboratoire : une ligne par essai, bon ou mauvais, jamais effacée |
 | `hypotheses/hypotheses.jsonl` | Les 12 fiches d'hypothèses, version actuelle. Les versions précédentes sont gardées à côté |
 | `carte/` | Les 453 expériences et 177 idées classées par information, marché et durée |
 | `hypotheses/puissance*.json` | La chance que chaque test voie l'effet, s'il existe |
