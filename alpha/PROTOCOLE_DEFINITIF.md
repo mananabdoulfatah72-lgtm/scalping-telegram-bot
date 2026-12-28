@@ -1,12 +1,13 @@
 # Protocole définitif : 60/40, puis texte des nouvelles
 
-28 décembre 2026. En attente de votre accord. Aucun gain ni aucune perte n’a été calculé. Toutes les heures sont celles de New York.
+28 décembre 2026. Version définitive, scellée avant tout calcul de gain. Rien n’est lancé sans votre accord. Toutes les heures sont celles de New York.
 
 **Le protocole est prêt. Aucun test n’est lancé.**
 
 - **60/40.** L’étude porte bien sur le contrat E-mini S&P 500. Mais elle garde ses positions 24 heures, ce que vos comptes n’acceptent pas. Le test cherche donc d’abord si l’effet existe aux heures permises. Sinon, on s’arrête là.
 - **Nouvelles.** L’archive GDELT est gratuite et utilisable. Chaque fichier garde son heure réelle de dépôt. De 2016 à 2026, elle signale 81 % des jours d’annonce économique, contre 42 % des autres jours.
 - **Ce que le passé peut faire.** Il peut éliminer ces deux pistes. Il ne peut pas les prouver à lui seul. Seules les séances à partir d’aujourd’hui sont vraiment neuves.
+- **Votre challenge.** Les règles exactes de Bulenox 50K option 2 sont intégrées, avec 1 MNQ. Le délai de 30 jours change tout : même une bonne stratégie (Sharpe 1) réussit seulement 8 % à 13 % de ses tentatives. Le pur hasard en réussit déjà 5 % à 8 %.
 
 
 ## 1. L’étude 60/40, lue en entier
@@ -40,6 +41,7 @@
 | Même produit ? | Oui. C’est le contrat de l’étude. Le MES suit le même prix, en dix fois plus petit. | Prix de l’ES, gains et frais d’un MES. |
 | Même horaire ? | Non. L’étude va d’une clôture à l’autre. Un compte de prop firm doit être vide avant 17 h. L’étude ne dit pas à quel moment de la journée l’effet se produit. | Deux horaires permis sont comparés, sur les données d’entraînement seulement. |
 | Même position ? | En partie. L’étude joue les actions contre les obligations. Vous ne joueriez que l’ES. | Effet attendu plus faible : 0,16 % au lieu de 0,20 %. |
+| Et avec 1 MNQ ? | L’étude ne parle pas du NQ. Il suit souvent l’ES, mais rien ne garantit le même effet. | L’effet se juge sur l’ES. Le challenge se joue avec 1 MNQ. Les deux sont affichés. |
 | Frais trop lourds ? | Non. 4,50 $ par aller-retour, soit 0,012 % du contrat. | Testés jusqu’au triple. |
 | Même sens ? | Piège trouvé en comptant les trades. Pris tel quel, le signal ferait vendre 93 % du temps depuis 2023. On mesurerait surtout si le marché monte. | Le signal est comparé à son niveau habituel. On obtient des achats et des ventes. |
 | Déjà testé ici ? | En partie. Le 60/40 de fin de mois a été rejeté (COO-20-SE4). Et le simple retour après une forte journée a déjà été testé ici, sans preuve solide. | La fin de mois n’est pas rejouée. Le simple retour d’un jour devient l’adversaire à battre. |
@@ -87,7 +89,7 @@
 | Écart du jour | Signal moins niveau habituel. |
 | Entrée | La séance suivante, seulement si l’écart du jour est plus grand, en taille, que sa médiane des 250 séances précédentes. Vente si l’écart est positif, achat s’il est négatif. |
 | Sortie | 15 h 55, toujours. Ni stop, ni objectif. |
-| Taille | 1 MES, fixe. |
+| Taille | 1 MES pour mesurer l’effet : c’est le contrat de l’étude. 1 MNQ pour le challenge : mêmes signaux, mêmes heures, prix du NQ. Les deux sont affichés. |
 | Pas de trade | Séance courte, ou donnée manquante. |
 
 
@@ -97,10 +99,12 @@
 |---|---|---|---|
 | 0. Retrouver l’effet publié | SPY et IEF, 30 juillet 2002 au 17 mars 2023 | Le calcul le plus simple de l’étude (équation 1). On explique la variation du lendemain, SPY moins IEF, par une constante et par le signal brut. Puis le même calcul sur l’ES et le ZN, de 2010 à mars 2023. Chez les auteurs, le t va de −2,8 à −4,3 selon le seuil (figure 2). | Sur SPY et IEF, l’effet n’est pas négatif, ou son t est au-dessus de −2. Ou l’effet n’est pas négatif sur l’ES et le ZN. |
 | 1. Choisir l’horaire | Entraînement : 1er juin 2012 au 17 mars 2023, 2 680 séances, 1 312 trades prévus | Horaire A : 9 h 35 à 15 h 55. Je le garde si son gain net a un t d’au moins 2. Sinon horaire B, de 18 h la veille à 15 h 55, à la même condition. | Ni A ni B : « non transposable ». |
-| 2. Validation | 20 mars 2023 au 31 décembre 2025, 692 séances, 298 trades prévus | La règle est scellée, puis jouée une seule fois. | Résultat net nul ou négatif. Le final n’est alors jamais ouvert. |
-| 3. Final | 2 janvier au 25 septembre 2026, 184 séances, 95 trades prévus | Ouvert une seule fois. | Une des six conditions de la partie 8 manque. |
+| 2. Validation | 20 mars 2023 au 31 décembre 2025, 692 séances, 298 trades prévus | La règle est scellée, puis jouée une seule fois. | Résultat net nul ou négatif. |
+| 3. Final | 2 janvier au 25 septembre 2026, 184 séances, 95 trades prévus | Ouvert une seule fois. | Une des six conditions de la partie 9 manque. |
 
-L’horaire B demande d’entrer à 18 h, dans la même journée de compte que la séance suivante. Il faudra que votre firme le confirme par écrit.
+**Après un arrêt**, le verdict est écrit et ne change plus. Les périodes restantes sont alors ouvertes une seule fois, pour information, afin de remplir votre rapport en onze points. Un bon chiffre dans cette partie ne repêche rien.
+
+L’horaire B entre à 18 h. C’est le début de la journée de trading chez Bulenox : la position reste donc dans la même journée de compte.
 
 
 ## 5. GDELT : ce que valent les données
@@ -163,18 +167,66 @@ Continuation et retour sont deux tests séparés, avec deux verdicts. L’un peu
 | 2016 à 2022 | 1 698 | Validation. Arrêt du test si le résultat net est nul ou négatif. |
 | 2023 au 23 décembre 2026 | 976 | Final, ouvert une seule fois. |
 
-Aucun réglage n’est appris sur les prix. Toute la règle est fixée avant d’en ouvrir un seul. Ces années ont servi à d’autres idées ici, mais jamais avec le texte des nouvelles.
+Aucun réglage n’est appris sur les prix. Toute la règle est fixée avant d’en ouvrir un seul. Ces années ont servi à d’autres idées ici, mais jamais avec le texte des nouvelles. Après un arrêt, la règle est la même que pour le 60/40 : verdict définitif, puis le reste pour information.
 
 
-## 7. Vos neuf conditions, et comment elles sont tenues
+## 7. Le challenge simulé : Bulenox 50K, option 2
+
+Règles relevées le 28 décembre 2026 sur les pages officielles de Bulenox. Leur site ne s’ouvre pas depuis mon espace de travail : je les ai lues à travers un moteur de recherche. Gardez une copie des pages le jour d’un achat.
+
+| Règle | Ce que dit Bulenox | Ce que fait la simulation |
+|---|---|---|
+| Capital et objectif | 50 000 $, et +3 000 $ à gagner ([page d’inscription](https://bulenox.com/member/signup/nH8dxpCHF)). | Réussie à +3 000 $ le soir, ou dès +3 050 $ en séance : la position est alors fermée. |
+| Perte maximale | 2 500 $. La limite bouge une seule fois par jour, à la clôture, sur le profit réalisé ([page des tarifs](https://bulenox.com/accounts-pricing)). | Plancher : meilleur solde du soir moins 2 500 $. Il ne monte jamais pendant la séance. |
+| Contrôle pendant la séance | Pas écrit clairement. | La lecture la plus sévère : plancher touché en séance, position ouverte et frais compris, la tentative est échouée. |
+| Arrêt du plancher | À +100 $ sur les comptes Fast Track ([page d’aide Fast Track](https://bulenox.com/help-center/fast-track)). Rien de clair pour cette étape. | La lecture la plus sévère : le plancher ne s’arrête jamais de monter. |
+| Perte du jour | 1 100 $. Elle met la journée en pause, sans fermer le compte ([page des tarifs](https://bulenox.com/accounts-pricing)). | Comptée en direct, position ouverte et frais compris. La position sort au pire prix de la minute. Le compte reprend le lendemain. |
+| Durée | Accès valable 30 jours, payé une fois : 175 $ ([page des tarifs](https://bulenox.com/accounts-pricing)). | 30 jours civils, jour de départ compris. Ensuite, la tentative est expirée. Ce n’est pas une réussite. |
+| Jours minimum, régularité | Aucun jour minimum ([page d’aide](https://bulenox.com/help-center/qualification)). Aucune règle de régularité trouvée pour réussir cette étape. | Rien à appliquer. |
+| Fermeture des positions | Tout fermer avant 16 h 59, heure de New York. La journée de trading va de 18 h à 17 h ([page d’aide](https://bulenox.com/help-center/qualification)). | Sortie à 15 h 55, toujours. Rien n’est gardé d’une journée de trading à l’autre. |
+| Commissions | 0,61 $ par ordre pour un MNQ ou un MES, frais de bourse compris ([tarif du 11 août 2026](https://bulenox.com/legal/Bulenox-Rates.pdf)). Avec Tradovate : 0,94 $ ([tarif du 16 novembre 2026](https://bulenox.com/legal/Bulenox-Tradovate-Rates.pdf)). | 1 $ par ordre, plus 1 tick de glissement (2 ticks à 18 h). Soit 3 $ l’aller-retour en MNQ et 4,50 $ en MES. |
+
+**Dates d’application.** Seuls les deux tarifs de commissions sont datés par Bulenox. Les autres pages ne portent pas de date. [Un site tiers](https://thegodfunded.com/en/news/bulenox-launches-fast-track-and-momentum-and-removes-recurring-evaluation-subscriptions/) fait commencer la limite de 30 jours au 17 août 2026. J’applique les règles d’aujourd’hui à toutes les années passées.
+
+**Trois questions à poser à Bulenox, par écrit, avant tout achat.** Le plancher est-il contrôlé en direct, position ouverte comprise ? S’arrête-t-il à +100 $ pendant cette étape ? Depuis quelle date les 30 jours s’appliquent-ils ?
+
+
+### Trois lectures, toujours affichées ensemble
+
+- **Règle officielle** : tout le tableau ci-dessus. C’est le chiffre principal.
+- **Sans le délai** : les mêmes règles, mais jusqu’à 504 séances. Elle montre si la stratégie tient quand le temps ne manque pas.
+- **Plancher lu le soir seulement** : la lecture la plus favorable du contrôle en séance.
+
+
+### Deux chiffres à ne pas confondre
+
+- **Le taux par tentative** : tentatives réussies, divisées par toutes les tentatives terminées, qu’elles soient réussies, échouées ou expirées.
+- **La chance après plusieurs tentatives** : part des ordres simulés où au moins une tentative réussit parmi les 1, 2, 3, 5 ou 10 premières. Chaque tentative est un nouvel accès payé.
+
+
+### Vos huit exigences
+
+| Exigence | Comment elle est tenue |
+|---|---|
+| 1. Une ou plusieurs tentatives | Deux chiffres séparés, jamais mélangés. |
+| 2. Pas de période choisie | Toutes les séances utilisables comptent, de la première à la dernière. La première tentative part le premier jour de la période. |
+| 3. Pas de chevauchement | Une tentative commence à la séance qui suit la fin de la précédente. Chaque séance sert une seule fois. C’est le compte officiel des réussites et des échecs. Pour le pourcentage, les mêmes séances sont rejouées dans 5 000 autres ordres, par blocs de 20. Là aussi, chaque séance sert une seule fois par ordre. Cela ne crée pas de nouvelles données : la fourchette d’incertitude en tient compte. |
+| 4. Limites strictes | Contrôlées à chaque minute. Dans une même minute, je compte le pire d’abord : plancher, puis perte du jour, puis objectif. |
+| 5. Drawdown en séance et le soir | Vérifié sur des cas dont la réponse est connue : plancher touché puis remontée, plus haut en séance perdu avant le soir, perte du jour atteinte. Un second calcul, écrit à part, trouve les mêmes comptes. |
+| 6. Frais et fermeture | Tableau ci-dessus. Puis des frais 1,5, 2 et 3 fois plus hauts, et 1, 2 ou 4 ticks de plus par ordre. |
+| 7. Trois blocs séparés | Historique (entraînement), hors échantillon (validation et final), prospectif (aucune séance pour l’instant). |
+| 8. Aucune garantie | Une réussite simulée ne garantit rien. Cette phrase sera en tête de chaque rapport. |
+
+
+## 8. Vos neuf conditions, et comment elles sont tenues
 
 | Condition | Comment |
 |---|---|
 | 1. Ni argent, ni compte | Aucun ordre, aucune connexion. Tout se passe sur des fichiers. |
 | 2. Aucun achat | Tout est déjà en main, ou gratuit. |
 | 3 et 4. FLUXES et configurations gelées | Je n’y touche pas. Leur empreinte est comparée avant et après chaque étape. Le nouveau code vit dans un dossier à part. |
-| 5. Séparation des données | Chaque période est rangée dans un fichier à part. Le programme refuse de l’ouvrir si l’étape d’avant a échoué, si elle a déjà été jugée, ou si le protocole ou le code a changé depuis votre accord. Ce verrou est écrit et contrôlé sur des prix inventés. |
-| 6. Frais, glissement, challenge | Par ordre : 1 $ de commission et 1 tick de glissement (2 ticks à 18 h). Soit 4,50 $ l’aller-retour en MES (5,75 $ si entrée à 18 h) et 3 $ en MNQ. Puis 1,5, 2 et 3 fois plus, et 1, 2 et 4 ticks de plus par ordre. Challenge 50K : +3 000 $ à atteindre, plancher à 2 500 $ sous le meilleur solde du soir, bloqué à +100 $. Réussite affichée à 63, 126, 252 et 504 séances. |
+| 5. Séparation des données | Chaque période est rangée dans un fichier à part. Le programme refuse de l’ouvrir si l’étape d’avant a échoué (sauf ensuite pour information, sans effet sur le verdict), si elle a déjà été jugée, si le protocole ou le code a changé depuis le sceau, ou si votre accord de lancement n’est pas noté. Ce verrou est contrôlé sur des prix inventés. |
+| 6. Frais, glissement, challenge | Partie 7. Avec 1 MNQ, le même simulateur sert aux pistes et au hasard. |
 | 7. Comparaison au hasard | Deux familles de 5 000 stratégies au hasard, mêmes heures, mêmes frais, même taille. Dans la première, les signaux sont redistribués entre séances comparables : même année et même niveau de volatilité pour le 60/40, même année et même jour de semaine pour les nouvelles. Dans la seconde, le sens est tiré au sort, avec la même part d’achats. 1 000 de chaque famille passent aussi le même challenge, avec les mêmes règles. |
 | 8. Les 453 expériences | Deux seuils. t ≥ 2,24 corrige seulement les quatre tests de cette mission (60/40, continuation, retour, et l’enchère de clôture si elle est testée un jour). t ≥ 3,70 corrige aussi les 453 expériences passées. Sans le second, aucune piste ne sera dite prometteuse. |
 | 9. Tout garder | Chaque résultat est écrit au registre avant l’étape suivante, échecs compris. Une piste rejetée ne sera pas retestée avec d’autres réglages. |
@@ -194,9 +246,13 @@ Aucun réglage n’est appris sur les prix. Toute la règle est fixée avant d�
 | Mieux que 95 % du hasard | Rang du gain net total parmi les 5 000 stratégies de chaque famille. Le tirage est fixé d’avance. Avec l’horaire B, le hasard ne joue, lui aussi, que les séances dont la nuit est complète. |
 | Volatilité | VIX de la veille au soir : moins de 15, de 15 à 20, plus de 20. |
 | Tendance | Clôture de la veille au-dessus ou au-dessous de sa moyenne de 200 jours. |
-| Pire baisse | Depuis le plus haut solde du soir, avec 1 contrat, validation et final réunis. Elle est affichée et comparée à 2 500 $. |
-| Drawdown de 2 500 $ | Appliqué à chaque compte simulé, minute par minute : le compte est perdu dès qu’il touche le plancher. |
-| Challenge | 10 000 tirages par blocs de 20 séances, tirés de la validation et du final. La réussite de 70 % se lit à 504 séances, comme dans les audits précédents. Les délais plus courts sont montrés à côté. |
+| Pire baisse | Depuis le plus haut solde du soir, avec 1 contrat. Mesurée le soir, puis minute par minute, position ouverte comprise. Affichée avec ses dates, même au-dessus de 2 500 $. |
+| Tentative | 50 000 $ au départ et 1 MNQ. Elle commence à la séance qui suit la fin de la précédente, même s’il n’y a pas de trade ce jour-là. Elle finit réussie, échouée ou expirée. |
+| 30 jours | La séance du 31e jour n’est pas jouée. Dans les ordres mélangés, les dates n’ont plus de sens. 30 jours contiennent en moyenne 20,8 séances jouables pour le 60/40, et 20,6 pour les nouvelles. J’en compte 20, pour ne jamais avantager la piste. |
+| Tentatives comptées dans le pourcentage | Celles qui partent assez tôt pour aller au bout : au moins 20 séances devant elles, ou 504 sans le délai. La fin des données ne choisit donc pas lesquelles comptent. |
+| Ordre trop court | S’il manque des séances pour jouer toutes les tentatives demandées, sans réussite, cet ordre compte comme un échec. Si cela concerne plus de 5 % des ordres, la case reste vide. |
+| Fourchette du taux | À 90 %. 1 000 histoires refaites en tirant des blocs de séances avec remise. Elles mesurent l’incertitude. Elles ne servent jamais à compter des tentatives. |
+| Mieux que 95 % du hasard, au challenge | Rang du taux par tentative parmi 1 000 stratégies de chaque famille, sur les mêmes 100 ordres. |
 | Sharpe sous 0,7 | Le Sharpe mesuré, plus 1,645 fois son incertitude, reste sous 0,7. On compte seulement les séances réellement ouvertes. |
 | Intervalle de confiance | À 95 %, par tirages de blocs de séances. |
 | Matin sans aucun mouvement | Pas de trade pour les nouvelles. C’est arrivé 5 fois depuis 2016. |
@@ -205,7 +261,7 @@ Aucun réglage n’est appris sur les prix. Toute la règle est fixée avant d�
 </details>
 
 
-## 8. Les verdicts possibles
+## 9. Les verdicts possibles
 
 **Les six conditions de base.** Les conditions 2 à 6 se mesurent sur la validation et le final réunis :
 
@@ -214,7 +270,7 @@ Aucun réglage n’est appris sur les prix. Toute la règle est fixée avant d�
 3. Mieux que 95 % des stratégies au hasard, dans chacune des deux familles.
 4. Toujours positif avec des frais doublés.
 5. Mieux que son adversaire : le simple retour d’un jour pour le 60/40, les deux adversaires de la partie 6 pour les nouvelles.
-6. Toujours positif sans ses meilleures séances (1 % d’entre elles).
+6. Toujours positif sans ses meilleurs trades : le meilleur 1 % est retiré.
 
 | Verdict | Quand | Ce que cela autorise |
 |---|---|---|
@@ -222,11 +278,13 @@ Aucun réglage n’est appris sur les prix. Toute la règle est fixée avant d�
 | Rejetée | Une condition manque, et même la lecture la plus favorable laisse un Sharpe sous 0,7. | Rien. Archivée. |
 | Non conclue | Une condition manque, mais il y a trop peu de trades pour exclure un petit avantage. | Rien. Archivée, sans nouvel essai. |
 | Indice à confirmer | Les six conditions sont remplies. Les 453 expériences ne sont pas encore corrigées. | Un suivi sans argent sur des séances futures. Pas de challenge. |
-| Candidate | Les six, plus deux autres. t ≥ 3,70. Challenge réussi dans au moins 70 % des simulations, borne basse au-dessus de 60 %, et plus souvent que 95 % des stratégies au hasard. | Le même suivi, avec une règle gelée. Toujours pas de challenge. |
-| Validée | Suivi futur réussi : t ≥ 4,50 après 125 séances, 3,18 après 250, ou 2,25 après 500. Ces seuils comptent quatre règles suivies en même temps. Le suivi déjà scellé garde les siens. | Vous décidez d’un challenge. |
+| Candidate | Les six, plus trois autres. t ≥ 3,70. Avec 1 MNQ et sans le délai, au moins 70 % de tentatives réussies, borne basse au-dessus de 60 %. Et mieux que 95 % des stratégies au hasard, avec la règle officielle comme sans le délai. | Le même suivi, avec une règle gelée. Toujours pas de challenge. |
+| Validée | Suivi futur réussi : t ≥ 4,50 après 125 séances, 3,18 après 250, ou 2,25 après 500. Ces seuils comptent quatre règles suivies en même temps. Le suivi déjà scellé garde les siens. | Vous décidez d’un challenge, en connaissant son taux par tentative. |
+
+**Pourquoi lire les 70 % sans le délai ?** Avec la règle officielle et 1 MNQ, il faudrait un Sharpe d’environ 7 pour réussir 7 tentatives sur 10. C’est hors de portée : aucune piste ne pourrait passer. Le taux officiel sera donc toujours affiché en premier, et « candidate » ne voudra pas dire « achetez un challenge ».
 
 
-## 9. Vos chances, sans enjoliver
+## 10. Vos chances, sans enjoliver
 
 Chances théoriques de passer le signe et le seuil de t, selon la vraie force de la piste. Pour le 60/40, l’étape 1 est comptée. Les autres conditions ne peuvent que baisser ces chances. Un Sharpe de 1 est déjà une bonne stratégie.
 
@@ -238,19 +296,35 @@ Chances théoriques de passer le signe et le seuil de t, selon la vraie force de
 | Sharpe 1,5 | 67 % | 18 % | plus de 99 % | 88 % |
 | Sharpe 2 | 90 % | 51 % | plus de 99 % | plus de 99 % |
 
-**Et pour réussir votre challenge ?** Voici la réussite théorique avec 1 contrat, plancher de 2 500 $ compris, selon la même vraie force.
+**Et pour réussir votre challenge ?** Calcul théorique avec 1 MNQ et la règle officielle de la partie 7, selon la même vraie force. Mouvements inventés, de la taille habituelle du NQ, avec un trade une séance sur deux. « Après 3 » : la chance d’avoir réussi au moins une des trois premières tentatives.
 
-| Vraie force, après frais | Gain moyen par trade, 1 MES | Challenge, 1 MES | Gain moyen par trade, 1 MNQ | Challenge, 1 MNQ |
-|---|---:|---:|---:|---:|
-| Aucun avantage | 0 $ | 28 % | 0 $ | 34 % |
-| Sharpe 0,5 | 13 $ | 45 % | 21 $ | 45 % |
-| Sharpe 1 | 27 $ | 62 % | 42 $ | 56 % |
-| Sharpe 1,5 | 40 $ | 76 % | 63 $ | 66 % |
-| Sharpe 2 | 53 $ | 86 % | 85 $ | 75 % |
+**60/40, avec 1 MNQ**
 
-Pour réussir 7 challenges sur 10, il faut donc un Sharpe réel d’environ 1,3 avec le 60/40, et 1,7 avec les nouvelles. La meilleure règle des auteurs publie 1,11, avec des positions gardées 24 heures. La marge est donc mince, même si l’étude a raison.
+| Vraie force, après frais | Une tentative | Après 3 | Après 5 | Après 10 | Une tentative, sans le délai |
+|---|---:|---:|---:|---:|---:|
+| Aucun avantage | 8 % | 23 % | 35 % | 58 % | 34 % |
+| Sharpe 0,5 | 10 % | 28 % | 42 % | 67 % | 42 % |
+| Sharpe 1 | 13 % | 34 % | 50 % | 75 % | 51 % |
+| Sharpe 1,5 | 16 % | 41 % | 58 % | 83 % | 59 % |
+| Sharpe 2 | 19 % | 47 % | 66 % | 88 % | 67 % |
+| Sharpe 3 | 27 % | 61 % | 79 % | 96 % | 80 % |
 
-**Le drawdown de 2 500 $.** Il s’applique à chaque compte simulé, comme chez une firme. Je ne peux pas exiger qu’il tienne sur toute la période : avec 1 MNQ pendant onze ans, même une règle excellente (Sharpe 3) perd en général 4 500 $ depuis son plus haut, à un moment. La pire baisse sera donc affichée, sans éliminer à elle seule.
+**Nouvelles, avec 1 MNQ**
+
+| Vraie force, après frais | Une tentative | Après 3 | Après 5 | Après 10 | Une tentative, sans le délai |
+|---|---:|---:|---:|---:|---:|
+| Aucun avantage | 5 % | 14 % | 22 % | 39 % | 32 % |
+| Sharpe 0,5 | 6 % | 18 % | 28 % | 48 % | 41 % |
+| Sharpe 1 | 8 % | 22 % | 34 % | 57 % | 51 % |
+| Sharpe 1,5 | 10 % | 28 % | 42 % | 66 % | 61 % |
+| Sharpe 2 | 13 % | 34 % | 49 % | 74 % | 71 % |
+| Sharpe 3 | 19 % | 47 % | 65 % | 88 % | 84 % |
+
+- **Le temps manque.** Avec un Sharpe de 1, les tentatives du 60/40 finissent ainsi : 13 % réussies, 15 % échouées, et environ 7 sur 10 expirées. Il faut gagner 3 000 $ en une vingtaine de séances, alors qu’avec 1 MNQ, une séance sur deux rapporte ou coûte moins de 270 $.
+- **Réussir un challenge ne prouve rien.** Sans aucun avantage, 10 tentatives du 60/40, soit 1 750 $ d’accès au prix affiché, en réussissent au moins une dans 58 % des cas.
+- **Sans le délai**, il faut un Sharpe d’environ 2,2 et 1,9 pour réussir 7 tentatives sur 10. La meilleure règle des auteurs publie 1,11.
+
+**Le drawdown de 2 500 $.** Il s’applique à chaque tentative, jamais aux onze années entières. Avec 1 MNQ pendant onze ans, même une règle excellente (Sharpe 3) perd en général 4 600 $ depuis son plus haut, à un moment. La pire baisse historique sera toujours affichée.
 
 - **Le test 60/40 est peu puissant.** Il n’a que 876 séances hors échantillon. Même si l’effet est réel et bon, il échoue environ 7 fois sur 10.
 - **S’il n’y a pas d’effet à nos heures**, tout s’arrête presque toujours à l’étape 1 (96 % des cas).
@@ -258,26 +332,44 @@ Pour réussir 7 challenges sur 10, il faut donc un Sharpe réel d’environ 1,3 
 - **Mon avis, qui n’est pas un calcul :** moins d’une chance sur dix pour le 60/40 de devenir un indice à confirmer, et pas davantage pour les nouvelles. La perte déjà publiée pour 2026 pèse lourd sur le 60/40.
 
 
-## 10. Ce que contiendra chaque rapport
+## 11. Ce que contiendra chaque rapport
 
-- Nombre de trades, facteur de profit, espérance par trade avec son intervalle de confiance, taux de réussite avec son nombre de trades.
-- Pire baisse de toute la période, comparée aux 2 500 $ permis. Série de pertes la plus longue.
-- Résultats par journée, par jour de semaine, par mois et par année. Part des semaines et des mois gagnants.
-- Résultats par régime : volatilité basse, moyenne ou haute, marché au-dessus ou au-dessous de sa moyenne de 200 jours, jours de Fed et autres jours.
-- Entraînement, validation et final toujours séparés.
-- Hasard : place de la piste parmi les 5 000 stratégies de chaque famille, puis au challenge.
-- Frais et glissement : résultat à chaque niveau, et niveau qui annule le gain.
-- Challenge 50K : réussite, échec, durée, avec un intervalle de confiance. Règles Bulenox et Apex en complément.
-- Verdict, avec la condition qui a manqué.
+Un rapport par test. Le programme refuse d’ouvrir le test suivant tant que le rapport précédent n’est pas remis. Trois blocs séparés : historique, hors échantillon, prospectif. Vos onze points, dans votre ordre :
+
+1. Nombre de trades.
+2. Facteur de profit.
+3. Sharpe.
+4. Espérance par trade, avec son intervalle de confiance.
+5. Drawdown maximal : le soir, puis minute par minute, avec ses dates, même au-dessus de 2 500 $.
+6. Taux de réussite des trades, avec leur nombre.
+7. Tentatives réussies, échouées et expirées, dans l’ordre réel des séances.
+8. Taux par tentative, avec sa fourchette. À part : la chance après 1, 2, 3, 5 et 10 tentatives.
+9. Résultats hors échantillon : validation, final, puis les deux réunis.
+10. Robustesse : sept niveaux de frais et de glissement, et celui qui annule le gain.
+11. Comparaison avec le hasard : sur le gain, puis sur le challenge, avec les mêmes règles.
+
+En plus : résultats par journée, par jour de semaine, par mois et par année ; par volatilité, par tendance et les jours de Fed ; part des semaines et des mois gagnants ; verdict, avec la condition qui a manqué.
 
 La liste des trades datés restera dans un fichier privé. Le dépôt public ne recevra que le code et les totaux.
 
-**Le programme est prêt.** Sur des prix inventés, il retrouve un effet caché. Et quand il n’y a rien, il trouve seulement la perte des frais. Il n’a calculé aucun gain sur de vrais prix.
+**Le programme est prêt.** Sur des prix inventés, il retrouve un effet caché. Et quand il n’y a rien, il trouve seulement la perte des frais. Tout le déroulé a été répété de bout en bout sur le vrai calendrier, toujours avec des prix inventés. Il n’a calculé aucun gain sur de vrais prix.
 
-**Après votre accord :** je scelle le protocole et le programme, je teste le 60/40, puis je vous remets son rapport. Les nouvelles viennent ensuite, avec leur propre rapport.
+**L’ordre, après votre accord :** 60/40 et son rapport, continuation et son rapport, retour et son rapport.
 
 
-## 11. Ce que j’ai corrigé depuis la première version
+## 12. Ce que j’ai corrigé
+
+**Depuis la version que vous avez approuvée.** Aucun de ces changements ne suit un résultat : aucun gain n’a encore été calculé.
+
+- Le challenge suit la règle exacte de Bulenox : perte du jour de 1 100 $ et accès de 30 jours en plus.
+- Le challenge du 60/40 se joue avec 1 MNQ. L’effet se mesure toujours sur l’ES.
+- Les tentatives s’enchaînent au lieu d’être tirées au sort avec remise.
+- Le plancher ne s’arrête plus à +100 $, faute de confirmation officielle pour cette étape.
+- La comparaison au hasard se lit aussi avec la règle officielle. C’est une condition de plus.
+- Après un arrêt, les périodes restantes sont ouvertes pour information, pour remplir vos onze points. Avant, elles restaient fermées.
+- Le programme attend votre accord de lancement, puis la remise de chaque rapport.
+
+**Depuis la toute première version :**
 
 - Le signal des auteurs utilise 26 seuils, pas 6.
 - Le final du 60/40 s’arrête au 25 septembre 2026, faute de prix de l’ES ensuite.
@@ -285,11 +377,13 @@ La liste des trades datés restera dans un fichier privé. Le dépôt public ne 
 - La mesure des nouvelles lit les sujets du texte entier, plus seulement les mots de l’adresse. Elle reconnaît bien mieux les jours d’annonce.
 - Continuation et retour ont chacun leur test. Le seuil de base passe donc de 2,13 à 2,24.
 - Un second seuil, 3,70, corrige les 453 expériences passées.
-- Une seconde IA a cherché les failles de ce texte. Ses huit remarques sont traitées. Les plus utiles : le délai du challenge, les adversaires et l’étape 0 étaient mal définis. Une troisième a relu le programme : trois corrections, dont le délai de 30 jours de Bulenox, mal compté.
+- Une seconde IA a cherché les failles de ce texte. Ses huit remarques sont traitées. Les plus utiles : le délai du challenge, les adversaires et l’étape 0 étaient mal définis. Une troisième a relu le programme : trois corrections. Une quatrième a relu la simulation du challenge : trois corrections encore, toutes vers plus de sévérité ou de clarté.
 
 
 ## Sources
 
+- Bulenox : [page d’inscription](https://bulenox.com/member/signup/nH8dxpCHF), [page des tarifs](https://bulenox.com/accounts-pricing), [page d’aide](https://bulenox.com/help-center/qualification), [page d’aide Fast Track](https://bulenox.com/help-center/fast-track), [questions fréquentes](https://bulenox.com/faq), [tarif du 11 août 2026](https://bulenox.com/legal/Bulenox-Rates.pdf) et [tarif du 16 novembre 2026](https://bulenox.com/legal/Bulenox-Tradovate-Rates.pdf)
+- Sur les 30 jours, site tiers : [fiche Bulenox de The God Funded](https://thegodfunded.com/en/firms/bulenox/)
 - [L’étude, version du 14 janvier 2026](https://www.edhec.edu/sites/default/files/2026-03/Scientific%20paper.%20ssrn-5122748.pdf), et sa [fiche NBER](https://www.nber.org/papers/w33554)
 - [La copie indépendante de la règle](https://paperswithbacktest.com/strategies/the-unintended-consequences-of-rebalancing)
 - [GDELT](https://www.gdeltproject.org/) : archive de presse en accès libre

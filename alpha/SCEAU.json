@@ -1,0 +1,38 @@
+{
+ "heure": "2026-12-28T03:11:25Z",
+ "protocole": "dc59d5d8ecefa313b354df06ecd8528f46edbe013a4c3b30629cc137200a1bbf",
+ "code": {
+  "epreuve.py": "ee6431c509326ae4784b3e7a29f9850ff244370fc0afee2567d992ba95536587",
+  "bulenox.py": "dd9201a622149f0cca5a05874c235d9cbb83ca959e481be16021ef9c0afa6220",
+  "coffre.py": "8c9562ada129e0cde4fa332c2cd08edf95e136fdeb0bd9e701a368f8fd9496fa",
+  "regimes.py": "539b6f811f02b964aad4d67eac12212d1eaaa2369828f11f5e408dc9d40aa498",
+  "ranger6040.py": "b40c82968c8341fc7862655026c83164a3031532d5e8e938d42b286a268c34fa",
+  "ranger_nouvelles.py": "b5ccf7d68d6a861d836c0482db10e002aa516fed1c603793900e1a63ef6e4683",
+  "piste6040.py": "86e311e52c45ce98e76b4239282f5f2c1399345d7a0832d9658fb5c8045d4a42",
+  "piste_nouvelles.py": "8dcd61cc004a4fc4df3d8e6b70a1b4f774af027a8a82feb3d3ae0fcce00f21a6",
+  "../signal6040.py": "a17499f7c4202befa54e7d7f896b188a24d3ac52b69724b812c0c44679971c5f",
+  "../donnees6040.py": "4ac90d68b6746848202b8dc442f97023912f0944534b283fc67e5595d8ef8814",
+  "../nouvelles/evaluer_gdelt.py": "1308e0bca47729b2e8d9d1737dac38a95c475ab6bc2f769b94e3f7b53d839d25",
+  "REG/challenge.py": "693389dab19ea595a12d2de05913f977f28f58b07689c5443ec6dd0c818d5d7f",
+  "REG/prix.py": "a4483318b1e4361bc10b99ee48f4b595c3c07bf833730e21b9daf24de721fcae",
+  "REG/moteur.py": "f05bfe87ff02372bae429a9e7996384de704a06ca8e773425978f3dfaccfa646"
+ },
+ "donnees": {
+  "6040_entrainement.npz": "396bde33d9816217a9d0c2ba5235f0e5e3e9edbf7e0615a6548995144de11a2d",
+  "6040_final.npz": "f23b2028466ece9d3f7bdf5d47d63f19c773098ae87073f281e206c600bf1b47",
+  "6040_publie.npz": "41d8ec75e1a61c4cc9ac7357396d78147f2887df77aaa01bb1d9df9ceab58393",
+  "6040_validation.npz": "4f809db8115d688b15b850b262c7e49e8b005765fb83643fdef44d7579d4d4f7",
+  "continuation_final.npz": "f3915049b31e5af607fea9ea6a3762d0dd20c9682254f73fd035f344bb89dade",
+  "continuation_validation.npz": "a7ba266ac998666d3c11d6f26a38dc9bdc8955d48de6a506fbf53ca90cfd7d0f",
+  "retour_final.npz": "f3915049b31e5af607fea9ea6a3762d0dd20c9682254f73fd035f344bb89dade",
+  "retour_validation.npz": "a7ba266ac998666d3c11d6f26a38dc9bdc8955d48de6a506fbf53ca90cfd7d0f"
+ },
+ "versions": {
+  "python": "3.13.18",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "numba": "0.68.1"
+ },
+ "accord": "Scellement approuvé par la personne le 28 décembre 2026. Le lancement attend un accord séparé.",
+ "lecture": "Empreintes SHA-256. « REG/ » désigne le dossier regularite/ de la branche claude/nifty-cerf-5cnum7-regularite. Les fichiers de données restent privés : leur licence n'autorise pas la redistribution."
+}

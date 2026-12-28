@@ -1,18 +1,18 @@
 """Range les donnees de la piste 60/40 dans le coffre, un fichier par periode. Aucun gain calcule. A lancer une fois, apres l'accord et avant le sceau."""
 import io, gzip, os, subprocess, sys, numpy as np, pandas as pd
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import coffre, regimes
-FIN_AUTEURS = "2023-03-17"; PERIODES = {"entrainement": ("2012-06-01", FIN_AUTEURS), "validation": ("2023-03-20", "2025-12-31"), "final": ("2026-01-02", "2026-09-25")}; MINUTES = ("J", "o", "h", "l", "no", "nh", "nl", "complete", "nuit", "vix", "hausse", "fed")
+FIN_AUTEURS = "2023-03-17"; PERIODES = {"entrainement": ("2012-06-01", FIN_AUTEURS), "validation": ("2023-03-20", "2025-12-31"), "final": ("2026-01-02", "2026-09-25")}; PRIX = ("o", "h", "l", "no", "nh", "nl", "complete", "nuit"); MINUTES = ("J", *PRIX, *("nq_" + k for k in PRIX), "vix", "hausse", "fed")          # nq_ : memes seances en NQ, pour jouer 1 MNQ
 
 
 def decouper(q, m, f):
     """q : jours, es, zn (niveaux log a 16 h) ; m : tableaux MINUTES ; f : jours, spy, ief (variations du jour). Chaque fichier s'arrete a la fin de sa periode."""
-    a = q["jours"] <= FIN_AUTEURS; b = f["jours"] <= FIN_AUTEURS; coffre.ranger("6040", "publie", spy=f["spy"][b], ief=f["ief"][b], jours=q["jours"][a], es=q["es"][a], zn=q["zn"][a]); coupe = {n: {k: m[k][(m["J"] >= d) & (m["J"] <= e)] for k in MINUTES} for n, (d, e) in PERIODES.items()}
+    assert m["nq_complete"][m["complete"]].all(), "seance complete en ES mais pas en NQ"; a = q["jours"] <= FIN_AUTEURS; b = f["jours"] <= FIN_AUTEURS; coffre.ranger("6040", "publie", spy=f["spy"][b], ief=f["ief"][b], jours=q["jours"][a], es=q["es"][a], zn=q["zn"][a]); coupe = {n: {k: m[k][(m["J"] >= d) & (m["J"] <= e)] for k in MINUTES} for n, (d, e) in PERIODES.items()}
     for n, (d, e) in PERIODES.items(): g = q["jours"] <= e; coffre.ranger("6040", n, jours=q["jours"][g], es=q["es"][g], zn=q["zn"][g], **coupe[n], **({"v_" + k: v for k, v in coupe["validation"].items()} if n == "final" else {}))
 
 
 def reel():
     import donnees6040 as D6; T = D6.tableau(); z = np.load(os.environ["REGULARITE_CACHE"] + "/donnees.npz", allow_pickle=True); J = z["J"].astype(str); h = pd.Series(regimes.au_dessus_200(np.exp(T.ES.to_numpy(float))), index=T.index).reindex(J).to_numpy()
-    m = dict(J=J, o=z["ES_o"], h=z["ES_h"], l=z["ES_l"], no=z["ES_no"], nh=z["ES_nh"], nl=z["ES_nl"], complete=z["ES_complete"].astype(bool), nuit=(z["ES_complete"] & z["ES_nuit"]).astype(bool), vix=regimes.vix_veille(J), hausse=h, fed=z["fed"].astype(bool)); a = pd.read_csv(io.BytesIO(gzip.decompress(subprocess.run(["git", "-C", D6.G, "show", "origin/main:tendance/donnees/prix.csv.gz"], capture_output=True, check=True).stdout))).pivot(index="date", columns="ticker", values="adjclose")[["SPY", "IEF"]].dropna().pct_change().iloc[1:]
+    lot = lambda x: {k: z[f"{x}_{k}"] for k in PRIX[:6]} | dict(complete=z[x + "_complete"].astype(bool), nuit=(z[x + "_complete"] & z[x + "_nuit"]).astype(bool)); m = dict(J=J, **lot("ES"), **{"nq_" + k: v for k, v in lot("NQ").items()}, vix=regimes.vix_veille(J), hausse=h, fed=z["fed"].astype(bool)); a = pd.read_csv(io.BytesIO(gzip.decompress(subprocess.run(["git", "-C", D6.G, "show", "origin/main:tendance/donnees/prix.csv.gz"], capture_output=True, check=True).stdout))).pivot(index="date", columns="ticker", values="adjclose")[["SPY", "IEF"]].dropna().pct_change().iloc[1:]
     return dict(jours=T.index.to_numpy().astype("U10"), es=T.ES.to_numpy(float), zn=T.ZN.to_numpy(float)), m, dict(jours=a.index.to_numpy().astype("U10"), spy=a.SPY.to_numpy(), ief=a.IEF.to_numpy())
 def compter():
     """Seances et trades de chaque periode, sans aucun gain. Doivent etre ceux annonces dans le protocole (preparation.json)."""

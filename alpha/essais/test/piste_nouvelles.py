@@ -1,4 +1,5 @@
-"""Piste 2, texte des nouvelles : deux tests separes, « continuation » et « retour ». Etapes validation puis final, chacune une seule fois. usage : piste_nouvelles.py continuation|retour validation|final"""
+"""Piste 2, texte des nouvelles : deux tests separes, « continuation » et « retour ». Etapes validation puis final, chacune une seule fois. usage : piste_nouvelles.py continuation|retour validation|final [information]
+« information » : apres un arret, pour remplir le rapport ; plus aucun verdict."""
 import json, os, sys, numpy as np
 sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nouvelles")]; import epreuve as E, coffre
 from evaluer_gdelt import rang as rang_semaine
@@ -24,9 +25,10 @@ def bilan(d):
     joue = (d["sens"] != 0).astype(np.int8); g = d["an"] * 10 + d["semaine"]; return E.bilan("NQ", False, d["sens"], d["t"], d["J"], lambda rng, n: (E.redistribuer(joue, g, rng, n) * d["direction"]).astype(np.int8), {k: d[k] for k in ("nouvelles secondaires", "taille du mouvement du matin")}, 2015)
 
 
-def etape(test, periode):
-    z = coffre.ouvrir(test, periode); d = preparer(z, test); c = E.frais("NQ", False, 1, 0); r = dict(mesures=E.mesures(d["sens"], d["t"][2], c), details=E.details(d, c)); np.savez(coffre.C(f"{test}_{periode}_trades.npz"), J=d["J"], sens=d["sens"], fin=d["t"][2])
-    if periode == "validation": suite = r["mesures"]["net"] > 0; r["verdict"] = None if suite else E.verdict(r["mesures"], None, None, None, None, None)
-    else: u = reunir(preparer(z, test, "v_"), d); r["ensemble"] = bilan(u); r["ensemble"]["details"] = E.details(u, c); r["verdict"] = E.juger(coffre.lire(test, "validation")["mesures"], r["mesures"], r["ensemble"]); suite = True
-    coffre.conclure(test, periode, "continuer" if suite else "arret", r); return r
-if __name__ == "__main__": print(json.dumps(etape(*sys.argv[1:3]), indent=1, ensure_ascii=False, default=str))
+def etape(test, periode, information=False):
+    z = coffre.ouvrir(test, periode, information); d = preparer(z, test); c = E.frais("NQ", False, 1, 0); r = {"1 MNQ": E.periode("NQ", False, d["sens"], d["t"], d["J"], 2016) | dict(details=E.details(d, c))}; m = r["1 MNQ"]["mesures"]; np.savez(coffre.C(f"{test}_{periode}_MNQ_trades.npz"), J=d["J"], sens=d["sens"], fin=d["t"][2], cout=c)          # liste datee, pour la courbe du rapport ; fichier prive
+    if periode == "validation": suite = m["net"] > 0; r["verdict"] = None if suite else E.verdict(m, None, None, None, None, None)
+    else: u = reunir(preparer(z, test, "v_"), d); r["ensemble"] = {"1 MNQ": bilan(u) | dict(details=E.details(u, c))}; r["verdict"] = E.juger(coffre.lire(test, "validation")["1 MNQ"]["mesures"], m, r["ensemble"]["1 MNQ"]); suite = True
+    if information: r["sans l'arret"] = r.pop("verdict")          # jamais un verdict : ce que les conditions auraient donne
+    coffre.conclure(test, periode, "information" if information else "continuer" if suite else "arret", r); return r
+if __name__ == "__main__": print(json.dumps(etape(*sys.argv[1:3], sys.argv[3:] == ["information"]), indent=1, ensure_ascii=False, default=str))

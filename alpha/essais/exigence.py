@@ -1,16 +1,19 @@
-"""Ce qu'il faudrait pour le challenge, selon la vraie force d'une piste. Calcul theorique : seances tirees au hasard, sans lien avec aucun signal.
-Seule mesure prise sur les prix : la taille habituelle d'une seance (ecart-type), sans signal et sans sens. Ecrit exigence.json."""
-import json, math, os, sys, numpy as np
-ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI + "/test"); import epreuve as E
-z = np.load(os.environ["REGULARITE_CACHE"] + "/donnees.npz", allow_pickle=True); J = z["J"].astype(str); R = {}
-ec = lambda m, i0, i1, a, b: float(np.std((lambda q: z[m + "_o"][q, i1] / z[m + "_o"][q, i0] - 1)((J >= a) & (J <= b) & z[m + "_complete"].astype(bool))))
-cas = {"60/40": ("ES", ec("ES", 5, 385, "2012-06-01", "2023-03-17"), json.load(open(ICI + "/seuils.json"))["60/40"]["seances"]), "nouvelles": ("NQ", json.load(open(ICI + "/../volatilites.json"))["NQ 11h05-15h55 depuis 2016-01-04"]["ecart_type_pb"] / 1e4, json.load(open(ICI + "/seuils.json"))["nouvelles"]["seances"])}
-for nom, (m, sd, n) in cas.items():
-    g = np.random.default_rng(99); S, i0 = 8000, 5 if m == "ES" else 95; K = 385 - i0; N = E.prix.NOTIONNEL[m]; cout = E.frais(m, False, 1, 0); joue = g.random(S) < .5; pas = g.normal(0, sd / math.sqrt(K), (S, K)); x = np.cumsum(pas, 1) - 0; x -= x[:, -1:].mean(); br = np.abs(g.normal(0, sd / math.sqrt(K) / 2, (S, K))); R[nom] = dict(marche=m, taille_seance=round(sd * N), seances=n, lignes={})
-    for s in (0, .5, 1, 1.5, 2, 3):
-        mu = s / math.sqrt(252) * sd * N * math.sqrt(.5) / .5 + cout          # gain moyen par trade AVANT frais qui donne ce Sharpe apres frais, une seance sur deux jouee
-        y = N * x + mu * np.arange(1, K + 1) / K; bas, haut = np.zeros((S, 406)), np.zeros((S, 406)); bas[:, 16 + i0:401], haut[:, 16 + i0:401] = y - N * br, y + N * br; fin = y[:, -1]; bas[:, 401:] = haut[:, 401:] = fin[:, None]; niv = E.niveau(joue.astype(int), bas, haut, fin, 16 + i0, cout); c = E.challenge(niv, "Référence", np.arange(S), 10_000, 3)
-        G = np.where(g.random((4000, sum(n))) < .5, g.normal(mu - cout, sd * N, (4000, sum(n))), 0); u = np.cumsum(G, 1); d = (np.maximum.accumulate(np.maximum(u, 0), 1) - u).max(1); R[nom]["lignes"][str(s)] = dict(gain_par_trade=round(mu - cout), reussite=round(c["reussi"], 3), reussite_126=round(c["reussi_126"], 3), reussite_252=round(c["reussi_252"], 3), baisse_sous_2500=round(float((d < 2500).mean()), 3), baisse_mediane=round(float(np.median(d))), an=round((mu - cout) * 126))
-    l = R[nom]["lignes"]; f = [float(k) for k in l]; y = [l[k]["reussite"] for k in l]; R[nom]["force_pour_70"] = round(float(np.interp(.70, y, f)), 1)
-    print(nom, m, "seance type", R[nom]["taille_seance"], "$ | force pour 70 % :", R[nom]["force_pour_70"]); [print("  Sharpe", k, v) for k, v in R[nom]["lignes"].items()]
-json.dump(R, open(ICI + "/exigence.json", "w"), indent=1)
+"""Ce que les regles de Bulenox laissent comme chances avec 1 MNQ, selon la vraie force d'une piste. Calcul theorique : seances inventees, mouvements au hasard de la taille habituelle, une seance sur deux jouee, sans lien avec aucun signal.
+Seule mesure prise sur les prix : la taille habituelle d'une seance (ecart-type). Ecrit exigence.json."""
+import json, math, os, sys, time, numpy as np
+ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI + "/test"); import epreuve as E, bulenox as B
+z = np.load(os.environ["REGULARITE_CACHE"] + "/donnees.npz", allow_pickle=True); J = z["J"].astype(str); t0 = time.time(); R = {}
+def taille(m, i0, a, b): q = (J >= a) & (J <= b) & z[m + "_complete"].astype(bool); v = z[m + "_o"][q, 385] / z[m + "_o"][q, i0] - 1; return float(np.std(v)), float(np.median(np.abs(v)))          # ecart-type, puis mouvement median sans son signe
+CAS = {"60/40": (5, taille("NQ", 5, "2012-06-01", "2023-03-17"), 876), "nouvelles": (95, taille("NQ", 95, "2016-01-01", "2022-12-31"), 2674)}          # minute d'entree, taille d'une seance, seances hors echantillon
+S, H, FORCES = 20_000, 8_000, (0, .5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10)
+for nom, (i0, (sd, mediane), longueur) in CAS.items():
+    g = np.random.default_rng(99); K = 385 - i0; N = E.prix.NOTIONNEL["NQ"]; cout = E.frais("NQ", False, 1, 0); joue = g.random(S) < .5; pas = g.normal(0, sd / math.sqrt(K), (S, K)); x = np.cumsum(pas, 1); x -= x[:, -1:].mean() * np.arange(1, K + 1) / K; br = np.abs(g.normal(0, sd / math.sqrt(K) / 2, (S, K))); q = {m: g.integers(0, S, (H, m * (11 if m == B.SEANCES_30J else 1))) for m in (B.SEANCES_30J, B.SEANCES_MAX)}; longue = g.integers(0, S, (2_000, longueur)); R[nom] = dict(taille_seance=round(sd * N), mouvement_median=round(mediane * N), forces={})
+    for s in FORCES:
+        gain = s / math.sqrt(252) * sd * N * math.sqrt(.5) / .5; y = N * x + (gain + cout) * np.arange(1, K + 1) / K; bas, haut = np.zeros((S, 406)), np.zeros((S, 406)); bas[:, 16 + i0:401], haut[:, 16 + i0:401] = y - N * br, y + N * br; fin = y[:, -1]; bas[:, 401:] = haut[:, 401:] = fin[:, None]          # gain : moyen par trade, apres frais, qui donne ce Sharpe quand une seance sur deux est jouee
+        niv = E.niveau(joue.astype(int), bas, haut, fin, 16 + i0, cout); d = R[nom]["forces"][str(s)] = dict(gain_par_trade=round(gain), sharpe_obtenu=round(E.sharpe(niv[2]), 2))
+        for v in B.VERSIONS: m, soir, _ = B._regles(v, 10_000); o = q[m]; l = B.lire(B.jouer(niv, o, np.arange(o.shape[1]), 0, m, soir, 10 if m == B.SEANCES_30J else 1), o.shape[1], m); d[v] = {k: l[k] for k in ("taux", "echouees", "hors_delai", "seances_pour_reussir")} | dict(apres={str(k): 1 - (1 - l["taux"]) ** k for k in B.APRES}, simule=l["apres"])
+        b = np.cumsum(niv[2][longue], 1); h = np.maximum.accumulate(np.maximum(b, 0), 1); d["baisse_mediane"] = float(np.median((h - b).max(1)))
+    F = R[nom]["forces"]; R[nom]["force_pour_70"] = {v: float(np.interp(.70, [F[str(s)][v]["taux"] for s in FORCES], [F[str(s)]["sharpe_obtenu"] for s in FORCES])) if F[str(FORCES[-1])][v]["taux"] > .7 else None for v in B.VERSIONS}
+    print("\n" + nom, "| 1 MNQ | seance type", R[nom]["taille_seance"], "$ | Sharpe pour 70 % :", R[nom]["force_pour_70"])
+    for s, l in F.items(): a, b, c = (l[v] for v in B.VERSIONS); print(f"  Sharpe {s:>3s} ({l['sharpe_obtenu']:5.2f}) gain {l['gain_par_trade']:4d} $ | officielle : {100*a['taux']:5.1f} reussi {100*a['echouees']:5.1f} echoue {100*a['hors_delai']:5.1f} hors delai ; apres 3/5/10 : {100*a['apres']['3']:.0f}/{100*a['apres']['5']:.0f}/{100*a['apres']['10']:.0f} (simule {100*a['simule']['3']:.0f}/{100*a['simule']['5']:.0f}/{100*(a['simule']['10'] or 0):.0f}) | sans delai {100*b['taux']:.0f} en {b['seances_pour_reussir']:.0f} seances | soir seul {100*c['taux']:.1f} / {100*c['echouees']:.1f} | baisse {l['baisse_mediane']:.0f} $")
+json.dump(R, open(ICI + "/exigence.json", "w"), indent=1); print("duree", round(time.time() - t0), "s")
