@@ -1,0 +1,132 @@
+{
+ "60/40": {
+  "marche": "ES",
+  "taille_seance": 298,
+  "seances": [
+   692,
+   184
+  ],
+  "lignes": {
+   "0": {
+    "gain_par_trade": 0,
+    "reussite": 0.278,
+    "reussite_126": 0.151,
+    "reussite_252": 0.251,
+    "baisse_sous_2500": 0.004,
+    "baisse_mediane": 6841,
+    "an": 0
+   },
+   "0.5": {
+    "gain_par_trade": 13,
+    "reussite": 0.447,
+    "reussite_126": 0.242,
+    "reussite_252": 0.408,
+    "baisse_sous_2500": 0.015,
+    "baisse_mediane": 5034,
+    "an": 1670
+   },
+   "1": {
+    "gain_par_trade": 27,
+    "reussite": 0.621,
+    "reussite_126": 0.364,
+    "reussite_252": 0.58,
+    "baisse_sous_2500": 0.069,
+    "baisse_mediane": 3976,
+    "an": 3340
+   },
+   "1.5": {
+    "gain_par_trade": 40,
+    "reussite": 0.763,
+    "reussite_126": 0.505,
+    "reussite_252": 0.732,
+    "baisse_sous_2500": 0.178,
+    "baisse_mediane": 3302,
+    "an": 5010
+   },
+   "2": {
+    "gain_par_trade": 53,
+    "reussite": 0.864,
+    "reussite_126": 0.644,
+    "reussite_252": 0.848,
+    "baisse_sous_2500": 0.321,
+    "baisse_mediane": 2831,
+    "an": 6679
+   },
+   "3": {
+    "gain_par_trade": 80,
+    "reussite": 0.952,
+    "reussite_126": 0.855,
+    "reussite_252": 0.95,
+    "baisse_sous_2500": 0.674,
+    "baisse_mediane": 2182,
+    "an": 10019
+   }
+  },
+  "force_pour_70": 1.3
+ },
+ "nouvelles": {
+  "marche": "NQ",
+  "taille_seance": 475,
+  "seances": [
+   1698,
+   976
+  ],
+  "lignes": {
+   "0": {
+    "gain_par_trade": 0,
+    "reussite": 0.344,
+    "reussite_126": 0.332,
+    "reussite_252": 0.344,
+    "baisse_sous_2500": 0.0,
+    "baisse_mediane": 19459,
+    "an": 0
+   },
+   "0.5": {
+    "gain_par_trade": 21,
+    "reussite": 0.451,
+    "reussite_126": 0.435,
+    "reussite_252": 0.451,
+    "baisse_sous_2500": 0.0,
+    "baisse_mediane": 12123,
+    "an": 2666
+   },
+   "1": {
+    "gain_par_trade": 42,
+    "reussite": 0.555,
+    "reussite_126": 0.538,
+    "reussite_252": 0.555,
+    "baisse_sous_2500": 0.0,
+    "baisse_mediane": 8740,
+    "an": 5333
+   },
+   "1.5": {
+    "gain_par_trade": 63,
+    "reussite": 0.657,
+    "reussite_126": 0.642,
+    "reussite_252": 0.657,
+    "baisse_sous_2500": 0.0,
+    "baisse_mediane": 7100,
+    "an": 7999
+   },
+   "2": {
+    "gain_par_trade": 85,
+    "reussite": 0.746,
+    "reussite_126": 0.736,
+    "reussite_252": 0.746,
+    "baisse_sous_2500": 0.0,
+    "baisse_mediane": 5901,
+    "an": 10665
+   },
+   "3": {
+    "gain_par_trade": 127,
+    "reussite": 0.865,
+    "reussite_126": 0.861,
+    "reussite_252": 0.865,
+    "baisse_sous_2500": 0.001,
+    "baisse_mediane": 4470,
+    "an": 15998
+   }
+  },
+  "force_pour_70": 1.7
+ }
+}

@@ -1,0 +1,424 @@
+{
+ "annees": {
+  "2015": {
+   "seances": 224,
+   "lisibles": 222,
+   "fichiers_lus": 2664,
+   "absents": 24,
+   "illisibles": 0,
+   "retard": 95,
+   "delai": [
+    -9.3,
+    -5.7,
+    0.1
+   ],
+   "delai_extremes": [
+    -10.0,
+    6.1
+   ],
+   "plus_d_une_heure": 0,
+   "articles": 37560,
+   "importants": 96,
+   "secondaires": 2107,
+   "jours_annonce": 20,
+   "annonces": 80.0,
+   "autres": 40.7,
+   "emploi": 75.0,
+   "fed": 66.7,
+   "lendemain_fed": 100.0,
+   "secondaire_annonces": 30.0,
+   "secondaire_autres": 49.4,
+   "charges": 45.1
+  },
+  "2016": {
+   "seances": 258,
+   "lisibles": 258,
+   "fichiers_lus": 3095,
+   "absents": 1,
+   "illisibles": 0,
+   "retard": 249,
+   "delai": [
+    -6.0,
+    -2.5,
+    6.1
+   ],
+   "delai_extremes": [
+    -6.5,
+    210.4
+   ],
+   "plus_d_une_heure": 2,
+   "articles": 42589,
+   "importants": 102,
+   "secondaires": 2424,
+   "jours_annonce": 27,
+   "annonces": 74.1,
+   "autres": 44.6,
+   "emploi": 72.7,
+   "fed": 75.0,
+   "lendemain_fed": 75.0,
+   "secondaire_annonces": 33.3,
+   "secondaire_autres": 43.3,
+   "charges": 47.7
+  },
+  "2017": {
+   "seances": 257,
+   "lisibles": 245,
+   "fichiers_lus": 3038,
+   "absents": 46,
+   "illisibles": 0,
+   "retard": 256,
+   "delai": [
+    -5.9,
+    -0.5,
+    9.2
+   ],
+   "delai_extremes": [
+    -7.5,
+    2037.6
+   ],
+   "plus_d_une_heure": 3,
+   "articles": 34145,
+   "importants": 72,
+   "secondaires": 1966,
+   "jours_annonce": 28,
+   "annonces": 78.6,
+   "autres": 40.1,
+   "emploi": 83.3,
+   "fed": 75.0,
+   "lendemain_fed": 75.0,
+   "secondaire_annonces": 46.4,
+   "secondaire_autres": 46.1,
+   "charges": 44.5
+  },
+  "2018": {
+   "seances": 257,
+   "lisibles": 231,
+   "fichiers_lus": 2965,
+   "absents": 119,
+   "illisibles": 0,
+   "retard": 132,
+   "delai": [
+    -8.7,
+    -4.7,
+    4.5
+   ],
+   "delai_extremes": [
+    -9.4,
+    4442.1
+   ],
+   "plus_d_une_heure": 1,
+   "articles": 33622,
+   "importants": 94,
+   "secondaires": 1918,
+   "jours_annonce": 25,
+   "annonces": 84.0,
+   "autres": 43.7,
+   "emploi": 90.9,
+   "fed": 85.7,
+   "lendemain_fed": 71.4,
+   "secondaire_annonces": 32.0,
+   "secondaire_autres": 50.0,
+   "charges": 48.1
+  },
+  "2019": {
+   "seances": 258,
+   "lisibles": 258,
+   "fichiers_lus": 3095,
+   "absents": 1,
+   "illisibles": 0,
+   "retard": 45,
+   "delai": [
+    -8.2,
+    -5.7,
+    -1.1
+   ],
+   "delai_extremes": [
+    -8.8,
+    3.0
+   ],
+   "plus_d_une_heure": 0,
+   "articles": 29965,
+   "importants": 85,
+   "secondaires": 1631,
+   "jours_annonce": 28,
+   "annonces": 92.9,
+   "autres": 40.4,
+   "emploi": 100.0,
+   "fed": 75.0,
+   "lendemain_fed": 100.0,
+   "secondaire_annonces": 46.4,
+   "secondaire_autres": 43.9,
+   "charges": 46.1
+  },
+  "2020": {
+   "seances": 259,
+   "lisibles": 246,
+   "fichiers_lus": 2994,
+   "absents": 114,
+   "illisibles": 0,
+   "retard": 149,
+   "delai": [
+    -7.7,
+    -4.7,
+    0.7
+   ],
+   "delai_extremes": [
+    -11.8,
+    2.8
+   ],
+   "plus_d_une_heure": 0,
+   "articles": 23800,
+   "importants": 43,
+   "secondaires": 1213,
+   "jours_annonce": 23,
+   "annonces": 73.9,
+   "autres": 37.2,
+   "emploi": 54.5,
+   "fed": 83.3,
+   "lendemain_fed": 100.0,
+   "secondaire_annonces": 43.5,
+   "secondaire_autres": 40.4,
+   "charges": 40.7
+  },
+  "2021": {
+   "seances": 258,
+   "lisibles": 258,
+   "fichiers_lus": 3096,
+   "absents": 0,
+   "illisibles": 0,
+   "retard": 2,
+   "delai": [
+    -9.8,
+    -7.1,
+    -4.5
+   ],
+   "delai_extremes": [
+    -10.5,
+    -1.8
+   ],
+   "plus_d_une_heure": 0,
+   "articles": 21207,
+   "importants": 45,
+   "secondaires": 991,
+   "jours_annonce": 26,
+   "annonces": 65.4,
+   "autres": 50.0,
+   "emploi": 60.0,
+   "fed": 50.0,
+   "lendemain_fed": 87.5,
+   "secondaire_annonces": 30.8,
+   "secondaire_autres": 44.8,
+   "charges": 51.6
+  },
+  "2022": {
+   "seances": 258,
+   "lisibles": 257,
+   "fichiers_lus": 3084,
+   "absents": 12,
+   "illisibles": 0,
+   "retard": 0,
+   "delai": [
+    -10.1,
+    -8.2,
+    -6.2
+   ],
+   "delai_extremes": [
+    -10.4,
+    -0.6
+   ],
+   "plus_d_une_heure": 0,
+   "articles": 18923,
+   "importants": 81,
+   "secondaires": 986,
+   "jours_annonce": 28,
+   "annonces": 92.9,
+   "autres": 44.5,
+   "emploi": 91.7,
+   "fed": 87.5,
+   "lendemain_fed": 100.0,
+   "secondaire_annonces": 60.7,
+   "secondaire_autres": 41.9,
+   "charges": 49.8
+  },
+  "2023": {
+   "seances": 257,
+   "lisibles": 255,
+   "fichiers_lus": 3059,
+   "absents": 25,
+   "illisibles": 0,
+   "retard": 0,
+   "delai": [
+    -10.8,
+    -9.6,
+    -5.1
+   ],
+   "delai_extremes": [
+    -11.2,
+    1.1
+   ],
+   "plus_d_une_heure": 0,
+   "articles": 24644,
+   "importants": 103,
+   "secondaires": 1188,
+   "jours_annonce": 25,
+   "annonces": 76.0,
+   "autres": 42.6,
+   "emploi": 81.8,
+   "fed": 85.7,
+   "lendemain_fed": 57.1,
+   "secondaire_annonces": 56.0,
+   "secondaire_autres": 48.3,
+   "charges": 45.9
+  },
+  "2024": {
+   "seances": 259,
+   "lisibles": 259,
+   "fichiers_lus": 3108,
+   "absents": 0,
+   "illisibles": 0,
+   "retard": 0,
+   "delai": [
+    -10.6,
+    -9.0,
+    -6.9
+   ],
+   "delai_extremes": [
+    -11.1,
+    -5.8
+   ],
+   "plus_d_une_heure": 0,
+   "articles": 22457,
+   "importants": 82,
+   "secondaires": 1133,
+   "jours_annonce": 28,
+   "annonces": 85.7,
+   "autres": 39.8,
+   "emploi": 83.3,
+   "fed": 100.0,
+   "lendemain_fed": 75.0,
+   "secondaire_annonces": 50.0,
+   "secondaire_autres": 40.3,
+   "charges": 44.8
+  },
+  "2025": {
+   "seances": 257,
+   "lisibles": 245,
+   "fichiers_lus": 2939,
+   "absents": 145,
+   "illisibles": 0,
+   "retard": 1,
+   "delai": [
+    -10.5,
+    -9.1,
+    -7.4
+   ],
+   "delai_extremes": [
+    -11.4,
+    -4.9
+   ],
+   "plus_d_une_heure": 0,
+   "articles": 20134,
+   "importants": 69,
+   "secondaires": 1192,
+   "jours_annonce": 26,
+   "annonces": 80.8,
+   "autres": 41.1,
+   "emploi": 66.7,
+   "fed": 100.0,
+   "lendemain_fed": 85.7,
+   "secondaire_annonces": 30.8,
+   "secondaire_autres": 50.7,
+   "charges": 45.3
+  },
+  "2026": {
+   "seances": 252,
+   "lisibles": 252,
+   "fichiers_lus": 3024,
+   "absents": 0,
+   "illisibles": 0,
+   "retard": 0,
+   "delai": [
+    -10.5,
+    -9.5,
+    -7.9
+   ],
+   "delai_extremes": [
+    -11.1,
+    -4.7
+   ],
+   "plus_d_une_heure": 0,
+   "articles": 17109,
+   "importants": 56,
+   "secondaires": 1151,
+   "jours_annonce": 27,
+   "annonces": 88.9,
+   "autres": 40.9,
+   "emploi": 81.8,
+   "fed": 100.0,
+   "lendemain_fed": 87.5,
+   "secondaire_annonces": 37.0,
+   "secondaire_autres": 43.1,
+   "charges": 46.0
+  }
+ },
+ "periodes": {
+  "validation": {
+   "seances_nq": 1749,
+   "utilisables": 1698,
+   "charges": 808,
+   "calmes": 890,
+   "annonces": 80.5,
+   "autres": 43.0,
+   "jours_annonce": 185,
+   "secondaire_annonces": 42.2,
+   "secondaire_autres": 44.3,
+   "semaine": [
+    48.1,
+    47.0,
+    48.2,
+    46.0,
+    45.3
+   ],
+   "accord_secondaire": 50.8
+  },
+  "final": {
+   "seances_nq": 989,
+   "utilisables": 976,
+   "charges": 453,
+   "calmes": 523,
+   "annonces": 83.0,
+   "autres": 41.1,
+   "jours_annonce": 106,
+   "secondaire_annonces": 43.4,
+   "secondaire_autres": 45.5,
+   "semaine": [
+    44.6,
+    45.4,
+    47.8,
+    45.0,
+    44.8
+   ],
+   "accord_secondaire": 53.7
+  }
+ },
+ "delais": {
+  "fichiers": 36161,
+  "centre_99": [
+   -10.5,
+   4.9
+  ],
+  "extremes": [
+   -11.8,
+   4442.1
+  ],
+  "plus_d_une_heure": 6
+ },
+ "seances_attendues": 3054,
+ "ensemble": {
+  "annonces": 81.4,
+  "autres": 42.3,
+  "jours_annonce": 291,
+  "secondaire_annonces": 42.6,
+  "secondaire_autres": 44.7
+ }
+}

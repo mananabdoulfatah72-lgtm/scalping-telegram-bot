@@ -1,0 +1,115 @@
+{
+ "jours_bourse": 4106,
+ "manquants": {
+  "ES": [
+   "2014-06-12",
+   "2014-06-13",
+   "2014-09-23",
+   "2014-09-24",
+   "2014-09-25",
+   "2014-12-31"
+  ],
+  "ZN": [
+   "2014-10-03",
+   "2018-12-05"
+  ]
+ },
+ "fonds": {
+  "debut": "2002-07-30",
+  "fin": "2026-09-25",
+  "correlation_ES_SPY": 0.998,
+  "correlation_ZN_IEF": 0.986
+ },
+ "forme": {
+  "publie": {
+   "ecart_type": 0.5,
+   "persistance": 0.61,
+   "asymetrie": -0.98,
+   "aplatissement": 2.69
+  },
+  "SPY et IEF, 2002-2023, retour le soir": {
+   "ecart_type": 0.47,
+   "persistance": 0.58,
+   "asymetrie": -1.12,
+   "aplatissement": 3.63
+  },
+  "SPY et IEF, 2002-2023, retour le lendemain": {
+   "ecart_type": 0.54,
+   "persistance": 0.72,
+   "asymetrie": -1.19,
+   "aplatissement": 4.02
+  },
+  "ES et ZN, 2010-2023, retour le soir": {
+   "ecart_type": 0.43,
+   "persistance": 0.61,
+   "asymetrie": -1.37,
+   "aplatissement": 4.5
+  },
+  "ES et ZN, 2010-2023, retour le lendemain": {
+   "ecart_type": 0.49,
+   "persistance": 0.76,
+   "asymetrie": -1.36,
+   "aplatissement": 4.18
+  }
+ },
+ "choix": {
+  "debut": "2012-06-01",
+  "fin": "2023-03-17",
+  "seances": 2680,
+  "trades": 1312,
+  "ventes": 561,
+  "achats": 751,
+  "avec_nuit": 1286,
+  "brut_trades": 1334,
+  "brut_ventes": 1149,
+  "meme_sens_que_retour_simple": 0.85
+ },
+ "validation": {
+  "debut": "2023-03-20",
+  "fin": "2025-12-31",
+  "seances": 692,
+  "trades": 298,
+  "ventes": 141,
+  "achats": 157,
+  "avec_nuit": 293,
+  "brut_trades": 355,
+  "brut_ventes": 329,
+  "meme_sens_que_retour_simple": 0.83
+ },
+ "final": {
+  "debut": "2026-01-02",
+  "fin": "2026-09-25",
+  "seances": 184,
+  "trades": 95,
+  "ventes": 31,
+  "achats": 64,
+  "avec_nuit": 93,
+  "brut_trades": 86,
+  "brut_ventes": 80,
+  "meme_sens_que_retour_simple": 0.79
+ },
+ "lien_avec_elan": {
+  "publie": "plus de 0,67",
+  "signal_brut": 0.69,
+  "ecart_a_l_habitude": 0.66,
+  "signal_et_ecart": 0.97
+ },
+ "part_expliquee_par_5_jours": 0.66,
+ "trades_par_an": {
+  "2012": 55,
+  "2013": 103,
+  "2014": 117,
+  "2015": 123,
+  "2016": 123,
+  "2017": 103,
+  "2018": 152,
+  "2019": 131,
+  "2020": 125,
+  "2021": 96,
+  "2022": 165,
+  "2023": 89,
+  "2024": 99,
+  "2025": 129,
+  "2026": 95
+ }
+}

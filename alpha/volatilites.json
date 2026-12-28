@@ -1,0 +1,172 @@
+{
+ "NQ 9h35-15h59 depuis 2015-02-19": {
+  "seances": 2956,
+  "ecart_type_pb": 106.5,
+  "effet_min_pb": 5.82
+ },
+ "NQ 9h35-15h59 depuis 2016-01-04": {
+  "seances": 2738,
+  "ecart_type_pb": 107.9,
+  "effet_min_pb": 6.12
+ },
+ "NQ 9h35-15h59 depuis 2019-04-01": {
+  "seances": 1929,
+  "ecart_type_pb": 115.2,
+  "effet_min_pb": 7.79
+ },
+ "NQ 11h05-15h55 depuis 2015-02-19": {
+  "seances": 2956,
+  "ecart_type_pb": 83.3,
+  "effet_min_pb": 4.55
+ },
+ "NQ 11h05-15h55 depuis 2016-01-04": {
+  "seances": 2738,
+  "ecart_type_pb": 84.4,
+  "effet_min_pb": 4.79
+ },
+ "NQ 11h05-15h55 depuis 2019-04-01": {
+  "seances": 1929,
+  "ecart_type_pb": 89.6,
+  "effet_min_pb": 6.06
+ },
+ "NQ 13h05-15h59 depuis 2015-02-19": {
+  "seances": 2956,
+  "ecart_type_pb": 68.1,
+  "effet_min_pb": 3.72
+ },
+ "NQ 13h05-15h59 depuis 2016-01-04": {
+  "seances": 2738,
+  "ecart_type_pb": 68.4,
+  "effet_min_pb": 3.88
+ },
+ "NQ 13h05-15h59 depuis 2019-04-01": {
+  "seances": 1929,
+  "ecart_type_pb": 73.5,
+  "effet_min_pb": 4.97
+ },
+ "NQ 15h30-15h59 depuis 2015-02-19": {
+  "seances": 2956,
+  "ecart_type_pb": 34.6,
+  "effet_min_pb": 1.89
+ },
+ "NQ 15h30-15h59 depuis 2016-01-04": {
+  "seances": 2738,
+  "ecart_type_pb": 35.2,
+  "effet_min_pb": 2.0
+ },
+ "NQ 15h30-15h59 depuis 2019-04-01": {
+  "seances": 1929,
+  "ecart_type_pb": 38.8,
+  "effet_min_pb": 2.62
+ },
+ "NQ 15h51-15h59 depuis 2015-02-19": {
+  "seances": 2956,
+  "ecart_type_pb": 20.2,
+  "effet_min_pb": 1.1
+ },
+ "NQ 15h51-15h59 depuis 2016-01-04": {
+  "seances": 2738,
+  "ecart_type_pb": 20.6,
+  "effet_min_pb": 1.17
+ },
+ "NQ 15h51-15h59 depuis 2019-04-01": {
+  "seances": 1929,
+  "ecart_type_pb": 22.9,
+  "effet_min_pb": 1.55
+ },
+ "ES 9h35-15h59 depuis 2015-02-19": {
+  "seances": 2895,
+  "ecart_type_pb": 82.4,
+  "effet_min_pb": 4.55
+ },
+ "ES 9h35-15h59 depuis 2016-01-04": {
+  "seances": 2677,
+  "ecart_type_pb": 83.0,
+  "effet_min_pb": 4.76
+ },
+ "ES 9h35-15h59 depuis 2019-04-01": {
+  "seances": 1868,
+  "ecart_type_pb": 89.2,
+  "effet_min_pb": 6.13
+ },
+ "ES 11h05-15h55 depuis 2015-02-19": {
+  "seances": 2895,
+  "ecart_type_pb": 67.1,
+  "effet_min_pb": 3.7
+ },
+ "ES 11h05-15h55 depuis 2016-01-04": {
+  "seances": 2677,
+  "ecart_type_pb": 67.8,
+  "effet_min_pb": 3.89
+ },
+ "ES 11h05-15h55 depuis 2019-04-01": {
+  "seances": 1868,
+  "ecart_type_pb": 72.3,
+  "effet_min_pb": 4.97
+ },
+ "ES 13h05-15h59 depuis 2015-02-19": {
+  "seances": 2895,
+  "ecart_type_pb": 57.5,
+  "effet_min_pb": 3.17
+ },
+ "ES 13h05-15h59 depuis 2016-01-04": {
+  "seances": 2677,
+  "ecart_type_pb": 57.7,
+  "effet_min_pb": 3.31
+ },
+ "ES 13h05-15h59 depuis 2019-04-01": {
+  "seances": 1868,
+  "ecart_type_pb": 62.3,
+  "effet_min_pb": 4.28
+ },
+ "ES 15h30-15h59 depuis 2015-02-19": {
+  "seances": 2895,
+  "ecart_type_pb": 30.8,
+  "effet_min_pb": 1.7
+ },
+ "ES 15h30-15h59 depuis 2016-01-04": {
+  "seances": 2677,
+  "ecart_type_pb": 31.3,
+  "effet_min_pb": 1.8
+ },
+ "ES 15h30-15h59 depuis 2019-04-01": {
+  "seances": 1868,
+  "ecart_type_pb": 34.5,
+  "effet_min_pb": 2.37
+ },
+ "ES 15h51-15h59 depuis 2015-02-19": {
+  "seances": 2895,
+  "ecart_type_pb": 17.7,
+  "effet_min_pb": 0.98
+ },
+ "ES 15h51-15h59 depuis 2016-01-04": {
+  "seances": 2677,
+  "ecart_type_pb": 17.9,
+  "effet_min_pb": 1.03
+ },
+ "ES 15h51-15h59 depuis 2019-04-01": {
+  "seances": 1868,
+  "ecart_type_pb": 19.8,
+  "effet_min_pb": 1.36
+ },
+ "NQ barre de 16 h depuis 2019-04-01": {
+  "seances": 1868,
+  "ecart_type_pb": 26.6,
+  "effet_min_pb": 1.83
+ },
+ "NQ barre de 2 h depuis 2019-04-01": {
+  "seances": 1937,
+  "ecart_type_pb": 20.0,
+  "effet_min_pb": 1.35
+ },
+ "ES barre de 16 h depuis 2019-04-01": {
+  "seances": 1868,
+  "ecart_type_pb": 19.1,
+  "effet_min_pb": 1.31
+ },
+ "ES barre de 2 h depuis 2019-04-01": {
+  "seances": 1937,
+  "ecart_type_pb": 17.1,
+  "effet_min_pb": 1.16
+ }
+}

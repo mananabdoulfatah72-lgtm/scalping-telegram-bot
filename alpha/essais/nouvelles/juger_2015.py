@@ -1,0 +1,9 @@
+import pickle, os, sys, numpy as np
+D = np.load(os.environ["REGULARITE_CACHE"] + "/donnees.npz", allow_pickle=True); fed = dict(zip(D["J"].astype(str), D["fed"].astype(bool))); ECO = ("fed", "inflation", "emploi", "taux", "douane", "croissance"); SEC = ("guerre", "petrole")
+def rg(a, n=60, m=40): return np.array([np.nan if i < m else (a[max(0, i - n):i] < a[i]).mean() + .5 * (a[max(0, i - n):i] == a[i]).mean() for i in range(len(a))])
+for f in ("dev2015_c.pkl", "dev2015_d.pkl"):
+    R = [r for r in pickle.load(open(os.environ["ALPHA_CACHE"] + "/" + f, "rb")) if r["fichiers"] >= 10]; J = [r["jour"] for r in R]; w = np.array(J, "datetime64[D]").astype(int) % 7; F_ = np.array([fed[j] for j in J]); V = (w == 1) & (np.array([int(j[8:]) for j in J]) <= 7); print("==", f, len(R))
+    for nom, g in (("articles", lambda k: np.array([r["a"][k] / r["articles"] for r in R])), ("sites", lambda k: np.array([r["s"][k] / r["sites"] for r in R]))):
+        P = {k: rg(g(k)) for k in ECO + SEC}; print(f"{nom:9s}", {k: (round(float(np.nanmean(P[k][F_])), 2), round(float(np.nanmean(P[k][V])), 2)) for k in P})
+        for lab, x in (("eco : moyenne des 6 rangs", np.mean([P[k] for k in ECO], 0)), ("eco : rang du total", rg(np.sum([g(k) for k in ECO], 0))), ("eco : meilleur rang", np.max([P[k] for k in ECO], 0)), ("secondaire", np.mean([P[k] for k in SEC], 0))):
+            ok = ~np.isnan(x); o = ok & ~F_ & ~V; sd = x[o].std(ddof=1); t = lambda m: (x[ok & m].mean() - x[o].mean()) / (sd / np.sqrt((ok & m).sum())); print(f"   {lab:26s} Fed {x[ok & F_].mean():.2f} (t {t(F_):.1f}, {int((ok & F_).sum())} j) | emploi {x[ok & V].mean():.2f} (t {t(V):.1f}, {int((ok & V).sum())} j) | autres {x[o].mean():.2f} | lun-ven", [round(float(x[ok & (w == d)].mean()), 2) for d in (4, 5, 6, 0, 1)], "| plus hauts :", [J[i] for i in np.argsort(np.where(ok, x, -1))[::-1][:7]])
