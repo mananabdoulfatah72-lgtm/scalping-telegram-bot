@@ -1,0 +1,7 @@
+IDENTIQUE episodes : 47202 et 47202, 47202 communs ; plus grand ecart de gain 3.6e-13 ; sens differents 0
+IDENTIQUE micro bitcoin : 227 et 227 trades ; plus grand ecart 6.9e-14
+IDENTIQUE mesures, ensemble : 2 nombres ; plus grand ecart 1.4e-14
+IDENTIQUE mesures, micro : 4 nombres ; plus grand ecart 1.7e-14
+IDENTIQUE mesures, decouverte : 6 nombres ; plus grand ecart 1.8e-14
+IDENTIQUE mesures, validation : 6 nombres ; plus grand ecart 1.4e-14
+code 0

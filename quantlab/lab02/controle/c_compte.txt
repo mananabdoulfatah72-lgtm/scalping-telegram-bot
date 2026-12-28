@@ -1,0 +1,5 @@
+ok  seances : 18 h a New York ouvre la seance du lendemain ; samedi, midi passe et jour ferie sont refuses ; heure d'ete et heure d'hiver justes
+ok  deux trades dans la meme seance : contrats, gain net et pire niveau egaux au calcul a la main
+ok  pire niveau pendant le trade : lu de l'entree a la derniere bougie avant la sortie
+ok  frais : 7 $ par contrat aller-retour, 15 $ dans le cas tres defavorable
+code 0

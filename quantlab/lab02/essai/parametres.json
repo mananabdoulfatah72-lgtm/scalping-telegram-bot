@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "univers": ["BTCUSDT", "ETHUSDT", "SANDUSDT", "1000SHIBUSDT", "MANAUSDT", "GALAUSDT", "SOLUSDT", "LRCUSDT", "BNBUSDT", "XRPUSDT", "AVAXUSDT", "LTCUSDT", "DOTUSDT", "ADAUSDT", "DOGEUSDT", "FTMUSDT", "CHRUSDT", "IOTXUSDT", "LINKUSDT", "AXSUSDT", "LUNAUSDT", "OMGUSDT", "ALICEUSDT", "MATICUSDT", "TLMUSDT", "CHZUSDT", "ENJUSDT", "FILUSDT", "ALGOUSDT", "EOSUSDT"],
+ "bitcoin": "BTCUSDT",
+ "signal": {"fenetre_heures": 1, "ecarts_types": 2.0, "volatilite_heures": 720, "volatilite_minimum": 480, "centile": 5.0, "centile_heures": 2160, "centile_minimum": 1440, "positions_ordinaires": 0.0},
+ "trade": {"attente_minutes": 10, "duree_heures": 4},
+ "periodes": {"decouverte": ["2022-02-01", "2024-06-29"], "validation": ["2024-07-01", "2026-12-26"], "bitcoin": ["2020-12-01", "2026-12-26"]},
+ "annonces": {"decouverte": {"purges": {"episodes": 6507, "heures": 2228, "jours": 711}, "ordinaires": {"episodes": 10259, "heures": 4809, "jours": 849}}, "validation": {"purges": {"episodes": 5438, "heures": 2276, "jours": 751}, "ordinaires": {"episodes": 10238, "heures": 4352, "jours": 870}}},
+ "contrat": {"nom": "MBT", "valeur_dollars": 8500.0, "commission_aller_retour": 2.82, "ecart_glissement": 4.18, "ecart_glissement_severe": 12.18, "premiere_heure_ny": 18, "derniere_heure_ny": 11},
+ "indices": {"NQ": {"nom": "MNQ", "fonds": "QQQ", "frais_pb": 0.5}, "ES": {"nom": "MES", "fonds": "SPY", "frais_pb": 1.15}, "heures_ny_fonds": [10, 14], "sortie_fonds": "15:55", "t_signale": 3.0},
+ "seuils": {"t_preuve": 2.72, "t_confirmation": 2.0, "t_arret": 2.0, "t_controle": 2.0, "t_net_contrat": 2.0, "hasard": 0.95, "meilleurs_jours_retires": 5, "confiance": 0.95},
+ "intervalle": {"bloc": 10, "tirages": 5000, "graine": 20261229, "retards_nw": 5},
+ "hasard": {"decalage_minimum_jours": 7},
+ "regimes": {"volatilite_jours": 365, "volatilite_minimum_jours": 180, "tendance_jours": 60, "large": 5},
+ "compte": {"risques": [300.0, 600.0], "horizon": 252, "bloc": 10, "annees": 20000, "graine": 20261230, "garde": 0.5, "sens_au_hasard": 500, "annees_hasard": 200, "graine_hasard": 20261231, "offres": ["Topstep 50K", "Phidias Fundamental 50K", "Bulenox option 2 50K"], "offres_sans_limite": ["Topstep 50K", "Phidias Fundamental 50K"]}
+}

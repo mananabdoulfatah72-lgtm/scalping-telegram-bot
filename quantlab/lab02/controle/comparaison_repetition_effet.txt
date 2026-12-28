@@ -1,0 +1,7 @@
+IDENTIQUE episodes : 32848 et 32848, 32848 communs ; plus grand ecart de gain 3.7e-13 ; sens differents 0
+IDENTIQUE micro bitcoin : 377 et 377 trades ; plus grand ecart 1.4e-13
+IDENTIQUE mesures, ensemble : 2 nombres ; plus grand ecart 1.8e-14
+IDENTIQUE mesures, micro : 4 nombres ; plus grand ecart 3.1e-14
+IDENTIQUE mesures, decouverte : 6 nombres ; plus grand ecart 3.6e-14
+IDENTIQUE mesures, validation : 6 nombres ; plus grand ecart 6.8e-14
+code 0

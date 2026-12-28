@@ -1,0 +1,43 @@
+{
+ "decouverte": {
+  "purges": {
+   "episodes": 6507,
+   "heures": 2228,
+   "jours": 711
+  },
+  "ordinaires": {
+   "episodes": 10259,
+   "heures": 4809,
+   "jours": 849
+  }
+ },
+ "validation": {
+  "purges": {
+   "episodes": 5438,
+   "heures": 2276,
+   "jours": 751
+  },
+  "ordinaires": {
+   "episodes": 10238,
+   "heures": 4352,
+   "jours": 870
+  }
+ },
+ "bitcoin": {
+  "purges": 720,
+  "jouables": 377,
+  "seances": 336,
+  "avant": 229,
+  "apres": 148,
+  "par_an": {
+   "2020": 8,
+   "2021": 37,
+   "2022": 66,
+   "2023": 80,
+   "2024": 71,
+   "2025": 50,
+   "2026": 65
+  }
+ },
+ "indices_fonds": 201
+}

@@ -1,0 +1,64 @@
+"etape terminee"
+
+real	1m10.289s
+user	3m59.200s
+sys	0m11.737s
+{
+ "retour": {
+  "issue": "a suivre sans argent",
+  "rejet": {
+   "validation : t inferieur a 2": false,
+   "decouverte : meme la borne haute du gain ne paie pas les frais du micro, et pas de preuve sur la validation seule": false
+  },
+  "preuve": {
+   "validation seule : t d'au moins 2,72": true,
+   "decouverte a 2,72 puis confirmation a 2": true
+  },
+  "solidite": {
+   "purges contre chocs ordinaires : t d'au moins 2": true,
+   "mieux que 95 % des calendriers decales": true,
+   "gain brut positif en decouverte": true,
+   "gain brut positif chaque annee de la validation": true,
+   "gain brut positif sans les 5 meilleurs jours": true,
+   "gain brut positif apres les purges a la baisse et apres les purges a la hausse": true,
+   "gain brut positif en entrant 20 minutes apres l'heure": true
+  },
+  "contrat": {
+   "micro bitcoin, 2020-2026 : t net d'au moins 2": true,
+   "gain net positif avant et apres le 1er juillet 2024": true,
+   "gain net positif avec un ecart et un glissement tres defavorables": true,
+   "compte simule a 300 $ par trade : ROI positif et meilleur que 95 % des sens au hasard, chez au moins une offre sans date limite": true
+  }
+ },
+ "continuation": {
+  "issue": "rejetee",
+  "rejet": {
+   "validation : t inferieur a 2": true,
+   "decouverte : meme la borne haute du gain ne paie pas les frais du micro, et pas de preuve sur la validation seule": true
+  },
+  "preuve": {
+   "validation seule : t d'au moins 2,72": false,
+   "decouverte a 2,72 puis confirmation a 2": false
+  },
+  "solidite": {
+   "purges contre chocs ordinaires : t d'au moins 2": false,
+   "mieux que 95 % des calendriers decales": false,
+   "gain brut positif en decouverte": false,
+   "gain brut positif chaque annee de la validation": false,
+   "gain brut positif sans les 5 meilleurs jours": false,
+   "gain brut positif apres les purges a la baisse et apres les purges a la hausse": false,
+   "gain brut positif en entrant 20 minutes apres l'heure": false
+  },
+  "contrat": {
+   "micro bitcoin, 2020-2026 : t net d'au moins 2": false,
+   "gain net positif avant et apres le 1er juillet 2024": false,
+   "gain net positif avec un ecart et un glissement tres defavorables": false,
+   "compte simule a 300 $ par trade : ROI positif et meilleur que 95 % des sens au hasard, chez au moins une offre sans date limite": false
+  }
+ }
+}
+
+real	2m44.437s
+user	6m10.761s
+sys	0m12.040s
+code 0

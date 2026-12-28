@@ -1,0 +1,64 @@
+[
+ {
+  "piste": "LAB-02",
+  "taille": "Sharpe net de 1",
+  "cas": "4 504 heures de purge",
+  "seuil": 2.71,
+  "chance_mecanisme": 1.0,
+  "chance_jusqu_a_suivre": 0.69
+ },
+ {
+  "piste": "LAB-04",
+  "taille": "Sharpe net de 1",
+  "cas": 780,
+  "effet_avant_frais_pb": 31.2,
+  "t_avant_frais": 4.39,
+  "t_apres_frais": 3.12,
+  "seuil": 2.98,
+  "chance_avant_frais": 0.92,
+  "chance_apres_frais_t2": 0.87
+ },
+ {
+  "piste": "LAB-06",
+  "taille": "celle de l'etude",
+  "cas": 129,
+  "effet_avant_frais_pb": 7.14,
+  "t_avant_frais": 3.21,
+  "t_apres_frais": 1.66,
+  "seuil": 2.98,
+  "chance_avant_frais": 0.59,
+  "chance_apres_frais_t2": 0.37
+ },
+ {
+  "piste": "LAB-05",
+  "taille": "celle supposee depuis l'etude, puis la moitie",
+  "cas": 29400,
+  "chance": 0.818,
+  "chance_si_moitie": 0.075
+ },
+ {
+  "piste": "LAB-10",
+  "taille": "celle de l'etude (Sharpe 0,5)",
+  "cas": 540,
+  "t_apres_frais": 1.61,
+  "seuil": 2.98,
+  "chance": 0.09
+ },
+ {
+  "piste": "LAB-08",
+  "cas": 160,
+  "hasard_passe_55_pour_cent": 0.12
+ },
+ {
+  "piste": "60/40",
+  "taille": "Sharpe de 1",
+  "chance": 0.31,
+  "source": "protocole scelle, section 10"
+ },
+ {
+  "piste": "Nouvelles",
+  "taille": "Sharpe de 1",
+  "chance": 0.84,
+  "source": "protocole scelle, section 10"
+ }
+]

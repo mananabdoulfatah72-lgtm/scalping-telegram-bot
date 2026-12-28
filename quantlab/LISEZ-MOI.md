@@ -1,11 +1,13 @@
 # Laboratoire de recherche quantitative
 
-État au 28 décembre 2026 : **le premier test (LAB-01) est fait, une seule fois, sur accord écrit. Les deux sens sont rejetés.** Le résultat négatif est gardé dans `hypotheses/essais.jsonl`. Aucun autre test n'a été lancé. Rien ne démarre sans accord. Aucune stratégie, aucun robot, aucune configuration et aucun protocole scellé n'ont été modifiés : ce dossier est le seul ajout de la branche.
+État au 28 décembre 2026 : **le premier test (LAB-01) est fait, une seule fois, sur accord écrit. Les deux sens sont rejetés.** Le résultat négatif est gardé dans `hypotheses/essais.jsonl`. **La règle du deuxième test (LAB-02, purges de positions) est écrite et scellée, mais le test n'est pas lancé.** Aucun autre test n'a été lancé. Rien ne démarre sans accord. Aucune stratégie, aucun robot, aucune configuration et aucun protocole scellé n'ont été modifiés : ce dossier est le seul ajout de la branche.
 
 | Fichier | Contenu |
 |---|---|
 | `RAPPORT.md` | Le rapport en dix parties |
 | `livrable/laboratoire-fluxes.xlsx` | Le classeur : calcul du ROI, 37 offres comparées, scénarios, registre, budget d'erreur |
+| `comparaison/` | **La comparaison des prochaines pistes** sur six critères, avec la raison de chaque note, et le classement |
+| `lab02/` | **Le deuxième test, pas encore lancé** : son protocole scellé, ses programmes et ses contrôles |
 | `lab01/` | **Le premier test** : son rapport de résultats, son protocole, son sceau et ses programmes |
 | `hypotheses/essais.jsonl` | Le registre des essais du laboratoire : une ligne par essai, bon ou mauvais, jamais effacée |
 | `hypotheses/hypotheses.jsonl` | Les 12 fiches d'hypothèses, version actuelle. Les versions précédentes sont gardées à côté |

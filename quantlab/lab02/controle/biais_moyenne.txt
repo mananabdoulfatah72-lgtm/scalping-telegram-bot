@@ -1,0 +1,2 @@
+A moyenne par jour : t moyen +2.05 (devrait etre 0), ecart-type 0.93 (devrait etre 1), au-dessus de 2 : 51.0 %, en dessous de -2 : 0.0 %
+B par heure de purge : t moyen -0.04 (devrait etre 0), ecart-type 0.97 (devrait etre 1), au-dessus de 2 : 1.2 %, en dessous de -2 : 2.0 %

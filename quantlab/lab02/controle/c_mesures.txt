@@ -1,0 +1,6 @@
+ok  une heure de purge par jour : t egal au t classique
+ok  t de Newey-West : egal a la formule
+ok  trois cryptomonnaies purgees a la meme heure comptent pour une seule observation
+ok  les deux sens sont exactement opposes
+ok  sans effet, jours inegaux et gains lies : l'intervalle a 95 % contient zero 93 % du temps ; le t a un ecart-type de 1.04
+code 0

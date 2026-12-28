@@ -1,0 +1,3 @@
+ok  rien ne s'ouvre sans sceau, sans accord ecrit, ni dans le desordre
+ok  un seul caractere change dans un programme, une donnee, un reglage ou le texte bloque tout ; une etape jugee ne se rejoue pas
+code 0

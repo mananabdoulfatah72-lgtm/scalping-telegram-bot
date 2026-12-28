@@ -1,0 +1,3 @@
+ok  BTCUSDT : 79 purges, 234 chocs ordinaires et tous les gains identiques a une ecriture naive
+ok  CHZUSDT : 83 purges, 233 chocs ordinaires et tous les gains identiques a une ecriture naive
+code 0

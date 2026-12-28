@@ -1,0 +1,16 @@
+{
+ "decouverte": {
+  "heures": 2228,
+  "heures_bitcoin": 337,
+  "part_des_heures": 0.151,
+  "poids_bitcoin": 0.0677
+ },
+ "validation": {
+  "heures": 2276,
+  "heures_bitcoin": 259,
+  "part_des_heures": 0.114,
+  "poids_bitcoin": 0.0523
+ },
+ "purges du bitcoin pendant la seance du 31 decembre 2021": [],
+ "purges du bitcoin le 30 novembre 2020 apres 23 h UTC": []
+}

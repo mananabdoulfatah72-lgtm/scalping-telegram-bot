@@ -1,0 +1,3 @@
+ok  positions : zero, ligne contradictoire et lignes manquantes retirees, jamais remplacees ; doublon identique et ligne hors grille sans effet {'hors_grille': 1, 'gardees': 538258}
+ok  prix en microsecondes, avec en-tete : lus comme les prix en millisecondes sans en-tete
+code 0
