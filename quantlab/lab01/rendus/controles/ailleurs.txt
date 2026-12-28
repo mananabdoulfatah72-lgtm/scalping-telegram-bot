@@ -1,0 +1,4 @@
+ok  melanges loin des pivots, ecart de 0.5 amplitude : 2531 seances abimees sur 2627 restent ; faux t moyen du retour +0.5 sans detection, +0.5 avec
+ok  melanges loin des pivots, ecart de 1.5 amplitude : 3 seances abimees sur 2627 restent ; faux t moyen du retour +2.0 sans detection, -0.3 avec
+ok  melanges loin des pivots, ecart de 3.0 amplitude : 3 seances abimees sur 2627 restent ; faux t moyen du retour +6.7 sans detection, -0.3 avec
+code 0

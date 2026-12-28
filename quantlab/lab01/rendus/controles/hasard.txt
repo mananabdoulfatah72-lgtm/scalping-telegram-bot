@@ -1,0 +1,2 @@
+ok  sans aucun effet, la reference au hasard se trompe dans 4.0% et 6.0% des cas (attendu : 5 %)
+code 0

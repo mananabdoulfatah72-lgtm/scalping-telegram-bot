@@ -1,0 +1,6 @@
+IDENTIQUE validation   : 226 et 226 seances, 226 communes ; plus grand ecart de gain 2.2e-16, de frais 1.4e-17 ; positions differentes 0
+IDENTIQUE validation_9h: 354 et 354 seances, 354 communes ; plus grand ecart de gain 2.2e-16, de frais 1.4e-17 ; positions differentes 0
+IDENTIQUE micros       : 226 et 226 seances, 226 communes ; plus grand ecart de gain 0.0e+00, de frais 0.0e+00 ; positions differentes 0
+IDENTIQUE decouverte   : 2786 et 2786 seances, 2786 communes ; plus grand ecart de gain 0.0e+00, de frais 0.0e+00 ; positions differentes 0
+IDENTIQUE fonds        : 2052 et 2052 seances, 2052 communes ; plus grand ecart de gain 0.0e+00, de frais 0.0e+00 ; positions differentes 0
+code 0

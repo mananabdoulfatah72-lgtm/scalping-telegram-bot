@@ -1,0 +1,8 @@
+ok  les deux sens sont exactement opposes ; 2 achats et 2 ventes, ou rien si moins de 4 marches
+ok  positions identiques a une ecriture naive
+ok  gain et frais d'une seance : egaux au calcul a la main
+ok  frais d'un aller-retour : 2 commissions + le plus grand de 2 crans et de la part de volatilite
+ok  t simple et t de Newey-West : egaux aux formules
+ok  intervalle par blocs : en moyenne 0.981 fois la largeur theorique sur des tirages independants
+ok  ecart-type : 60 seances propres passees, la seance jugee exclue
+code 0

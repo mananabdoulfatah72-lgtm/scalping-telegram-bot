@@ -1,0 +1,4 @@
+ok  nombre de seances different de l'annonce : arret avant tout calcul de gain, rien d'affiche, rien d'enregistre
+ok  repetition generale sur un retour invente, tirages reduits : retour a suivre, continuation rejetee (29 s)
+ok  comparaison refusee avant la fin des deux etapes, puis cinq paniers identiques dans les deux programmes
+code 0

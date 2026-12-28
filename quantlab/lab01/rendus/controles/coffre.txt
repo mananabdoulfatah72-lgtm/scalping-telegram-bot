@@ -1,0 +1,4 @@
+ok  refus sans sceau, sans accord, dans le desordre ; un seul sceau possible
+ok  refus si le protocole, un programme, les parametres, les regles des offres ou un fichier de prix changent
+ok  une etape jugee ne se rejoue pas ; la validation s'ouvre apres la decouverte
+code 0

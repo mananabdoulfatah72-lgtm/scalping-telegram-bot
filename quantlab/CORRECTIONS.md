@@ -42,3 +42,13 @@ Deux relectures indépendantes le 28 décembre 2026 : l'une sur les chiffres (`r
 | 18 | « Pur hasard » et « Sharpe 0 » jamais distingués | Expliqués |
 | 19 | Mots techniques manquants | Lexique complété |
 | 20 | Un niveau de prix dans le lexique | Retiré |
+
+## Après la remise du rapport
+
+Le rapport n'est pas réécrit : ce qui était faux est corrigé ici.
+
+| Date | Ce que dit le rapport | Ce qui est vrai |
+|---|---|---|
+| 28 décembre 2026 | LAB-01 : l'étude mesure un retour de 0,284 % par jour « sur les matières premières » | Lue en entier, l'étude porte sur onze contrats de l'agriculture et de la forêt. Aucun de nos sept contrats n'y figure. La version lue donne 0,17 % par jour avant frais |
+| 28 décembre 2026 | LAB-01 : 596 séances | 451 séances jouables, une fois écartées celles qui touchent un changement d'échéance |
+| 28 décembre 2026 | LAB-01 : une seule idée voisine | Cinq idées voisines, dont une très proche (COO-10-D6), qui n'avait rien trouvé après frais |

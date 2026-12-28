@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "heures": {"soir": 18, "fin_nuit": 8, "entree": 9, "sortie": 15},
+ "volatilite": {"seances": 60, "minimum": 30},
+ "nettoyage": {"avant": 3, "apres": 1, "seuil_saut": 1.0, "amplitude_barres": 460, "amplitude_min": 60, "exclusions_apres_entree": true, "barres_nuit_min": 12, "barres_jour": 6},
+ "periodes": {"decouverte": ["2012-01-02", "2023-11-30"], "fonds": ["2016-01-04", "2024-05-29"], "fonds_recent": ["2024-05-30", "2026-10-20"], "validation": ["2024-05-30", "2026-10-21"]},
+ "paniers": {
+  "validation": {"marches": ["CL", "RB", "HO", "GC", "SI", "HG", "PL"], "cotes": 2, "minimum": 4},
+  "decouverte": {"marches": ["CL", "GC", "SI"], "cotes": 1, "minimum": 3},
+  "fonds": {"marches": ["CL", "GC", "SI", "PL"], "cotes": 1, "minimum": 3},
+  "compte": {"marches": ["CL", "GC", "HG"], "cotes": 1, "minimum": 2}
+ },
+ "cotations": {"CL": "lightcmdusd", "GC": "xauusd", "SI": "xagusd"},
+ "fonds": {"CL": "USO", "GC": "GLD", "SI": "SLV", "PL": "PPLT"},
+ "contrats": {
+  "CL": {"nom": "MCL", "multiplicateur": 100, "cran": 0.01, "commission": 1.0, "part_ecart": 0.011},
+  "RB": {"nom": "RB", "multiplicateur": 42000, "cran": 0.0001, "commission": 2.5, "part_ecart": 0.022},
+  "HO": {"nom": "HO", "multiplicateur": 42000, "cran": 0.0001, "commission": 2.5, "part_ecart": 0.024},
+  "GC": {"nom": "MGC", "multiplicateur": 10, "cran": 0.1, "commission": 1.0, "part_ecart": 0.01},
+  "SI": {"nom": "SIL", "multiplicateur": 1000, "cran": 0.005, "commission": 1.0, "part_ecart": 0.02},
+  "HG": {"nom": "MHG", "multiplicateur": 2500, "cran": 0.0005, "commission": 1.0, "part_ecart": 0.024},
+  "PL": {"nom": "PL", "multiplicateur": 50, "cran": 0.1, "commission": 2.5, "part_ecart": 0.063}
+ },
+ "frais_pb_decouverte": {"CL": 5.1, "GC": 1.4, "SI": 3.8},
+ "indices": {"ES": {"nom": "MES", "frais_dollars": 4.5, "multiplicateur": 5}, "NQ": {"nom": "MNQ", "frais_dollars": 3.0, "multiplicateur": 2}},
+ "seances_annoncees": {"decouverte": {"cotations": 2786, "fonds": 2052}, "validation": {"futures": 451, "micros": 514, "connu_a_9h": 454}},
+ "seuils": {"t_net": 2.5, "t_net_confirmation": 2.0, "t_brut_arret": 2.0, "hasard": 0.95, "frais_double": 2.0, "meilleures_retirees": 5, "confiance": 0.95},
+ "hasard": {"tirages": 2000, "graine": 20261228},
+ "intervalle": {"bloc": 10, "tirages": 5000, "graine": 20261229, "retards_nw": 5},
+ "regimes": {"mediane_seances": 252, "tendance_seances": 60, "dispersion_seances": 60},
+ "compte": {"risques_jambe": [300.0, 150.0], "horizon": 252, "bloc": 10, "annees": 20000, "graine": 20261230, "garde": 0.5, "sens_au_hasard": 500, "annees_hasard": 200, "graine_hasard": 20261231, "offres": ["Bulenox option 2 50K", "Lucid Flex 50K"]}
+}

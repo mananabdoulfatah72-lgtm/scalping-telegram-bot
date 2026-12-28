@@ -1,0 +1,14 @@
+== retour : decouverte 5 s, tout 16 s
+retour       -> a suivre sans argent   | cotations 2786 seances, brut +0.1460 t +11.18, net t +9.03 | futures 441, brut +0.1790 t +6.78, net t +5.36, hasard 0.002 | micros net t +3.13
+      non remplies : [] | rejets : []
+continuation -> rejetee                | cotations 2786 seances, brut -0.1460 t -11.18, net t -13.32 | futures 441, brut -0.1790 t -6.78, net t -8.20, hasard 1.000 | micros net t -5.72
+      non remplies : ["validation seule : t net d'au moins 2,5", 'decouverte a 2,5 puis confirmation a 2', 'mieux que 95 % des tirages au hasard', 'gain net positif chaque annee (2024, 2025, 2026)', 'gain brut positif sur les cotations de 2012 a 2023', 'gain brut positif sur les fonds de 2016 a mai 2024', 'gain net positif avec les trois micros', 'gain net positif avec ecart et glissement doubles', 'gain net positif sans les 5 meilleures seances', 'gain net positif avec les seules exclusions connues a 9 h'] | rejets : ['validation : t brut inferieur a 2', 'decouverte : meme la borne haute du gain brut ne paie pas les frais, et pas de preuve sur la validation seule']
+   indice contre indice                          retour brut t +0.44
+   nuit de ES -> jour de ES                      retour brut t -0.31
+   nuit des matieres premieres -> jour de ES     retour brut t +1.15
+   nuit de NQ -> jour de NQ                      retour brut t -1.45
+   nuit des matieres premieres -> jour de NQ     retour brut t +1.30
+   voisins (t brut retour) : {'fin de nuit a 7 h': 7.42, 'sans pause : fin de nuit a 9 h': 5.96, 'entree a 10 h': 6.61, 'sortie a 14 h': 6.6, 'volatilite sur 20 seances': 6.88, 'volatilite sur 120 seances': 6.87, 'un contre un': 6.06, 'trois contre trois': 6.66, 'sans essence ni fioul': 5.95}
+   contributions : {'CL': (187, 0.169), 'RB': (275, 0.203), 'HO': (267, 0.252), 'GC': (232, 0.255), 'SI': (281, 0.185), 'HG': (247, 0.059), 'PL': (275, 0.129)}
+   compte 300 $ : {'seances': 522, 'moyenne': 49.35, 'ecart_type': 367.44, 'facteur_profit': 1.42, 'gagnantes': 0.55, 'pire_recul': 4872.46} {'Bulenox option 2 50K': {'departs': 576, 'reussite_departs': 0.148, 'suite_reussies': 6, 'suite_echouees': 24, 'reussite_par_tentative': 0.122, 'annee_avec_retrait': 0.54, 'net_an': 1633.327, 'roi': 1.868}, 'Lucid Flex 50K': {'departs': 564, 'reussite_departs': 0.512, 'suite_reussies': 10, 'suite_echouees': 5, 'reussite_par_tentative': 0.495, 'annee_avec_retrait': 0.95, 'net_an': 3510.401, 'roi': 7.897}}
+code 0

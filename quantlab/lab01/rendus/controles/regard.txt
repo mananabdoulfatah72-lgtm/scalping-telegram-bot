@@ -1,0 +1,3 @@
+ok  changer tous les prix a partir de 9 h le 2025-08-15 ne change ni signal, ni volatilite, ni position, ni gain des seances d'avant ; seule la derniere peut etre ecartee, si un melange apparait le lendemain
+ok  avec les seules exclusions connues a 9 h : aucun regard vers le futur, seance du jour comprise
+code 0

@@ -1,0 +1,2 @@
+anciens seuils, beta 0.0864: rejetee 7.4%, a suivre 6.8%
+anciens seuils, beta 0.1468: rejetee 0.2%, a suivre 68.8%

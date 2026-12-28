@@ -1,0 +1,8 @@
+ok  Bulenox option 2 50K, objectif 2 fois le stop : simulateur par seances = modele economique (reussite 0.133 contre 0.133 ; verse 1391 $ contre 1391 $)
+ok  Lucid Flex 50K, objectif 2 fois le stop : simulateur par seances = modele economique (reussite 0.305 contre 0.304 ; verse 2426 $ contre 2425 $)
+ok  Lucid Flex 50K, objectif 1 fois le stop : simulateur par seances = modele economique (reussite 0.298 contre 0.299 ; verse 1417 $ contre 1424 $)
+ok  Topstep 50K, objectif 2 fois le stop : simulateur par seances = modele economique (reussite 0.482 contre 0.482 ; verse 5704 $ contre 5675 $)
+ok  cas a la main, Lucid Flex 50K : objectif, meilleur jour a 40 %, perte de 2 000 $ suivie le soir puis arretee, seuil touche en seance
+ok  cas a la main, Bulenox option 2 : pause a -1 100 $ dans la journee, delai de 21 seances
+ok  une seance en dollars : 2 MCL achetes, 1 MGC vendu, frais et pire niveau egaux au calcul a la main
+code 0

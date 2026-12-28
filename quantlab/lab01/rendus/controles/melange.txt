@@ -1,0 +1,3 @@
+ok  323 seances-marches abimees autour des changements d'echeance : aucune ne reste parmi les seances propres
+ok  sans ce nettoyage, le meme jeu sans aucun effet montrerait un FAUX retour a la moyenne : t brut 3.6 ; avec le nettoyage : 0.2
+code 0

@@ -1,11 +1,12 @@
 # Laboratoire de recherche quantitative
 
-État au 28 décembre 2026 : **programme écrit et relu, aucun test lancé sur des prix réels**. Rien ne démarre sans accord. Aucune stratégie, aucun robot, aucune configuration et aucun protocole scellé n'ont été modifiés : ce dossier est le seul ajout de la branche.
+État au 28 décembre 2026 : **programme écrit et relu. La règle du premier test (LAB-01) est scellée. Aucun résultat n'a été calculé sur des prix réels.** Rien ne démarre sans accord. Aucune stratégie, aucun robot, aucune configuration et aucun protocole scellé n'ont été modifiés : ce dossier est le seul ajout de la branche.
 
 | Fichier | Contenu |
 |---|---|
 | `RAPPORT.md` | Le rapport en dix parties |
 | `livrable/laboratoire-fluxes.xlsx` | Le classeur : calcul du ROI, 37 offres comparées, scénarios, registre, budget d'erreur |
+| `lab01/` | **Le premier test** : son protocole, son sceau et ses programmes |
 | `hypotheses/hypotheses.jsonl` | Les 12 fiches d'hypothèses, version actuelle. Les versions précédentes sont gardées à côté |
 | `carte/` | Les 453 expériences et 177 idées classées par information, marché et durée |
 | `hypotheses/puissance*.json` | La chance que chaque test voie l'effet, s'il existe |
@@ -13,7 +14,7 @@
 | `second/` et `rendus/D1/` | Un second simulateur, écrit à part d'après la seule description, pour contrôler le premier |
 | `rendus/` | Le travail de chaque spécialiste : familles, firmes, logiciels, réfutation, deux audits |
 | `notes/` | Les notes de lecture, avec leurs adresses |
-| `CORRECTIONS.md` | Les 31 remarques des audits et ce qui a été fait |
+| `CORRECTIONS.md` | Les 31 remarques des audits, ce qui a été fait, et les erreurs trouvées après la remise |
 | `journal.jsonl` | Qui a fait quoi, et la décision prise |
 | `missions/` | Les consignes données à chaque spécialiste |
 | `EMPREINTES.sha256` | L'empreinte de chaque fichier |
