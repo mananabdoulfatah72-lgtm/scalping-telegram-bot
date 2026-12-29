@@ -1,0 +1,26 @@
+{
+ "heure": "2026-12-29T00:51:09Z",
+ "mandat": "mandat général du 28/12/2026",
+ "protocole": "3377a142e59b090dea5c197ca1ebe18f873da60bc0b2d8a28043f0b388461447",
+ "programmes": {
+  "parametres.json": "e6c99599c7689dc2f70264f527e87cbe00e79e3514acdff24861f08d5e9e1d55",
+  "lecture4.py": "3838659d4e04b3d54779341502df410df8c5039ef4e0f69c050e226ff0d654eb",
+  "modele4.py": "073e3e40bb80aab9c278a912903e46191eae0352378cb53d0c4bb7baf7f9a700",
+  "etapes4.py": "d1ed827819d0a7f82b54f83774f81c73ef04f20e0732c99ca5bfc1a87b38d0ce",
+  "coffre.py": "168595d35b028b53865543ae9a33deffee7f49819c9451f9b3c08683d75671cc",
+  "lancer.py": "09ce99aacd39c72eed7790d1655a9c43172675b311bd5ee3bd9648b6809d39b2"
+ },
+ "donnees": {
+  "crypto/b4/donnees/grandes.csv.gz": "7ef8a1495d6684b8e4f58640c7a6f0436efb9d661649e7c2919bb4267d01d82e",
+  "labo/donnees/etf5/QQQ.csv.gz": "2e47bb9df61789230d7dc7a831469c61c8652def6c062ac9ec07d686688fcd2d",
+  "crypto/essai/mesure.py": "5d1d445c67756e8124ae1d88f06304a4c5c3ea093d85622ebed5ab288de75627",
+  "crypto/essai/calcul.py": "16fbb0b87889447f86bc391f10afdb828b7acaa9755a59c1451d8d8969ee97fd",
+  "crypto/essai/donnees.py": "3a81da36b8c86ef1b44389766051271c52066e4c285bd1a01659e274df1d56db",
+  "lab02/essai/calendrier.py": "4d73c6d6cf5e7928cdd3637995e124e3b5ff27d80ef02e66bca3b93570da3745"
+ },
+ "versions": {
+  "python": "3.13.18",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2"
+ }
+}

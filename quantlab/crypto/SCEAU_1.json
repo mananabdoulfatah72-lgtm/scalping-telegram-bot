@@ -1,0 +1,48 @@
+{
+ "heure": "2026-12-28T20:10:46Z",
+ "mandat": "Mandat général d'autonomie du 28 décembre 2026 : autorisation permanente de l'utilisateur pour la recherche, les tests historiques et les simulations. Aucun argent réel, aucun achat, aucun ordre.",
+ "protocole": "564470649747a00c459f4063ba73096c76cd709a9915bcf1d64f0fb82fabf8b7",
+ "programmes": {
+  "parametres.json": "67279cc567e3620831e59dda94c2928508982a72f82fcc6accbf378c41b9fdbe",
+  "lecture.py": "b9a6d2efa1f4f4582deefa17548fca8cbdd11190f4ea2dead41ab254e13fe268",
+  "carnet.py": "2f50a0d92de793bd5834fd1d1209bb518f505e5742473563f34f922ff243699e",
+  "donnees.py": "3a81da36b8c86ef1b44389766051271c52066e4c285bd1a01659e274df1d56db",
+  "calcul.py": "16fbb0b87889447f86bc391f10afdb828b7acaa9755a59c1451d8d8969ee97fd",
+  "signaux.py": "a042108c85057325f1b053fdab3d3c71ba4a2ed415d1f09683d8c432e5a139e6",
+  "mesure.py": "5d1d445c67756e8124ae1d88f06304a4c5c3ea093d85622ebed5ab288de75627",
+  "compte.py": "1df897a3a7825b3673bb771d15b90166d4140a9c76176c366dd52020be5d9ac6",
+  "ensemble.py": "732af114f887d9480e65294f870ef5e572fd205f7a69b5530408ffa5157bf417",
+  "base.py": "818b94d9427caadf1ffe7f0f26619c1c12312f4824e919d253c574a6038594ca",
+  "implicite.py": "7d69cddee1b66475b64970fc681711c43801a0ad678cfb56f3493e5d4acafe50",
+  "coffre.py": "a0ac22b2223a42184405f997e6c46cdef7486032d26a4ae6bac2ae87dbdb78c9",
+  "etapes.py": "9d336b590f17ea4d3a5e7311354691a2ed0568ba73a1ece92e7c90c694c4c86d",
+  "lancer.py": "b2a02fd865f4ffd0844a1d60f009ae63bbb3975c21c890d5cc0d4fb99fd36572",
+  "../../lab02/essai/calendrier.py": "4d73c6d6cf5e7928cdd3637995e124e3b5ff27d80ef02e66bca3b93570da3745",
+  "../../lab02/essai/compte.py": "ed3cf6ac1d8b43dd0d66bcf168258eaad60cce5d7587e031c939e62b06031ede",
+  "../../labo/roi/moteur.py": "8c8a1263ed08ec61e5b23e04ab00044df689739a397fa33871b3712bf6cd5329",
+  "../../labo/roi/offres.py": "6dab00d41b6c9535d64fd81f50d3a0438e02cb639e14f822467cfc30ff236e54"
+ },
+ "donnees": {
+  "crypto/donnees/panneau/BTC.pkl": "5c87b9f846b426f489a115147779fc4902c8d23a93175dfdc86f065451159055",
+  "crypto/donnees/panneau/ETH.pkl": "5232d8abf7f19cdca034d7bee9576bef300a9c10ce2ebe3408a246ea692884b8",
+  "crypto/donnees/panneau/dollar.pkl": "932efba4a461aef0c7743c3df17ebc74bf5ac80f916d24ce488c1c985f78a416",
+  "crypto/donnees/panneau/carnet.pkl": "f0dac93606ab6b131989e7ad0967adee0e507008fe06157e207c14c8b05c116f",
+  "crypto/donnees/panneau/base.pkl": "572c6d4850193f561ba4d23e2f31194218b6a4b2353c0a1af16f4d2ae97b7ef0",
+  "crypto/donnees/panneau/implicite_BTC.pkl": "42217e530f707984740495479516382f0f9b68fe1eb7788e8699bcba66beca7e",
+  "crypto/donnees/panneau/implicite_ETH.pkl": "b23dacb9dd0d743d79e58ad96d1d4051b588adba150ee9481db478565418caf0",
+  "labo/donnees/etf5/SPY.csv.gz": "abfab62edfe5a8ebccb8c83a21c2440091be6d041c376328702badd1851c67ae",
+  "labo/donnees/etf5/QQQ.csv.gz": "2e47bb9df61789230d7dc7a831469c61c8652def6c062ac9ec07d686688fcd2d",
+  "labo/donnees/etf5/VXX.csv.gz": "d0312d4f678ac321af4d3b5546ac7e7704b13a0d97602f861eaac2ec8e65b2c8",
+  "labo/donnees/etf5/GLD.csv.gz": "582d77707357f30ee8206b21a25e033a8d83e614a604b077d73df9760a7d63b6",
+  "labo/donnees/etf5/SLV.csv.gz": "a432f633bb56526bef72b0a6778e8ff5c4f5c42b0097a7b2b97d7122aead9264",
+  "labo/donnees/etf5/USO.csv.gz": "8d231744b462174837bd648fcafb828014fab5c710911b798baa6504b9663972",
+  "labo/donnees/etf5/UNG.csv.gz": "7a7bd279e1e08cbad14ad8043b24488a8a4b737ca85f797130c7ad6f91dbc47d",
+  "labo/donnees/etf5/TLT.csv.gz": "63eebfcc04e95918ebb6a41c6c521c412be7f79639b1439ab62964f7236c2507",
+  "crypto/donnees/fomc.txt": "21c8060c2203ad232f1301eb635c73e35b39d168d983c2ed9b64b8ee74f1a124"
+ },
+ "versions": {
+  "python": "3.13.18",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2"
+ }
+}
