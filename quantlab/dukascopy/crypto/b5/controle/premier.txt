@@ -1,0 +1,18 @@
+monde 0.8 s
+389 variantes, numeros 81 a 469
+grille 0.1 s
+chiffres 41.1 s
+18h | deux sens | +0 | 15 | direct {'trades': 364, 'brut': 0.06, 'net': -0.352, 't': -6.588, 'net_mng': -0.599, 't_mng': -10.61, 'net_cfd': -0.928, 'cout_pb': 8.139, 'usuel_pb': 19.974, 'net_pb': -6.888, 'dollars_ng': -21.434, 'dollars_mng': -3.643}
+18h | deux sens | +0 | 15 | inverse {'trades': 364, 'brut': -0.06, 'net': -0.473, 't': -8.525, 'net_mng': -0.72, 't_mng': -12.053, 'net_cfd': -1.049, 'cout_pb': 8.139, 'usuel_pb': 19.974, 'net_pb': -9.39, 'dollars_ng': -28.566, 'dollars_mng': -4.357}
+18h | deux sens | +60 | séance | direct {'trades': 364, 'brut': 0.06, 'net': 0.017, 't': 0.306, 'net_mng': -0.009, 't_mng': -0.168, 'net_cfd': -0.018, 'cout_pb': 8.137, 'usuel_pb': 191.759, 'net_pb': 5.334, 'dollars_ng': 11.214, 'dollars_mng': -0.379}
+6h | deux sens | +0 | 15 | direct {'trades': 377, 'brut': -0.057, 'net': -0.328, 't': -5.838, 'net_mng': -0.49, 't_mng': -8.319, 'net_cfd': -0.707, 'cout_pb': 8.083, 'usuel_pb': 33.556, 'net_pb': -9.749, 'dollars_ng': -32.688, 'dollars_mng': -4.769}
+18h | achat seul | +0 | 15 | direct {'trades': 183, 'brut': -0.004, 'net': -0.408, 't': -5.273, 'net_mng': -0.65, 't_mng': -8.013, 'net_cfd': -0.971, 'cout_pb': 8.05, 'usuel_pb': 20.104, 'net_pb': -7.977, 'dollars_ng': -24.577, 'dollars_mng': -3.958}
+18h | après confirmation | +0 | 15 | direct {'trades': 123, 'brut': 0.075, 'net': -0.316, 't': -3.139, 'net_mng': -0.55, 't_mng': -5.399, 'net_cfd': -0.862, 'cout_pb': 7.764, 'usuel_pb': 19.992, 'net_pb': -6.108, 'dollars_ng': -19.837, 'dollars_mng': -3.484}
+18h | sur correction | +0 | 60 | direct {'trades': 60, 'brut': -0.045, 'net': -0.274, 't': -1.579, 'net_mng': -0.411, 't_mng': -2.369, 'net_cfd': -0.319, 'cout_pb': 8.428, 'usuel_pb': 38.036, 'net_pb': -8.679, 'dollars_ng': -34.384, 'dollars_mng': -4.938}
+6h | sur correction | +0 | séance | direct {'trades': 80, 'brut': -0.273, 'net': -0.336, 't': -3.394, 'net_mng': -0.374, 't_mng': -3.755, 'net_cfd': -0.311, 'cout_pb': 8.22, 'usuel_pb': 134.525, 'net_pb': -41.01, 'dollars_ng': -133.889, 'dollars_mng': -14.889}
+18h+0h | passes d'accord | +0 | 30 | direct {'trades': 292, 'brut': 0.035, 'net': -0.278, 't': -4.655, 'net_mng': -0.465, 't_mng': -7.62, 'net_cfd': -0.715, 'cout_pb': 8.185, 'usuel_pb': 26.571, 'net_pb': -7.136, 'dollars_ng': -16.992, 'dollars_mng': -3.199}
+18h+0h+6h | passes d'accord | +0 | séance | inverse {'trades': 188, 'brut': -0.055, 'net': -0.118, 't': -1.413, 'net_mng': -0.156, 't_mng': -1.869, 'net_cfd': -0.169, 'cout_pb': 8.1, 'usuel_pb': 131.42, 'net_pb': -17.026, 'dollars_ng': -67.579, 'dollars_mng': -8.258}
+familles 1.6 s ; seuil a 5 % : 3.69 ; plus petit p : 0.7313432835820896
+surapprentissage 0.034576534576534576 0.2 s
+hasard {'tirages': 300, 'rang': 0.86, 't_median': -0.6879512295204679} 0.1 s
+profil 164 instants 2.1 s [319.0, 340.0, 360.0] 345.0

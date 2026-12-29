@@ -1,0 +1,14 @@
+{
+ "nom": "Batterie 3 : meteo et gaz naturel", "version": 1,
+ "demande": {"reference_fahrenheit": 65.0, "jours": 12, "jours_minimum": 8, "memoire": 60, "part_minimale": 0.6, "seuil": 1.0, "heure_limite": "09:35", "heures_connues_depuis": "2018-09-04"},
+ "voisins": {"seuil": [0.75, 1.25], "memoire": [40, 120], "jours": [7], "entree": ["10:05"]},
+ "fenetre": {"entree": "09:35", "sortie": "15:55"},
+ "mouvement_habituel": {"seances": 30, "minimum": 20},
+ "frais_pb": 14.41, "frais_severes_pb": 28.82,
+ "periodes": {"decouverte": ["2017-01-03", "2021-12-31"], "validation": ["2022-01-03", "2026-10-20"]},
+ "hiver": [11, 12, 1, 2, 3],
+ "statistique": {"retards_nw": 5, "bloc": 10, "tirages": 5000, "graine": 20261230, "decalage_minimum": 20},
+ "seuils": {"meilleurs_jours": 5},
+ "decision": {"t_decouverte": 2.0, "t_validation": 2.0, "t_ensemble": 4.4, "trades_minimum": 31, "annees_positives": [2, 3], "rang_hasard": 0.95, "voisins_part": 0.5},
+ "coffre": {"variable": "COFFRE_B3", "protocole": "crypto/PROTOCOLE_BATTERIE_3.md", "programmes": ["parametres.json", "demande.py", "gaz.py", "coffre.py", "lancer.py"], "donnees": ["labo/donnees/etf5/UNG.csv.gz", "crypto/b3/donnees/villes.csv"], "dossiers": ["crypto/b3/donnees/gefs"], "empruntes": ["crypto/essai/mesure.py", "crypto/essai/calcul.py", "crypto/essai/donnees.py", "lab02/essai/calendrier.py"]}
+}

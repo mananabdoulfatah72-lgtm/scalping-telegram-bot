@@ -1,0 +1,8 @@
+# Aucun prix et aucun coffre dans ce depot public
+labo/
+crypto/b5/donnees/duka/
+crypto/b5/coffre*/
+crypto/b5/second/cours_inventes/
+crypto/b5/second/*.csv
+crypto/b5/second/*.csv.gz
+__pycache__/

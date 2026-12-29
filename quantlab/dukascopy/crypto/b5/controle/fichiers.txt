@@ -1,0 +1,9 @@
+18h            seances avec signal  1240 | temperatures en ligne apres E0 remplacees :  19704 | decisions changees : revision 0, z 0, morceaux 0
+0h             seances avec signal  1239 | temperatures en ligne apres E0 remplacees :   9845 | decisions changees : revision 0, z 0, morceaux 0
+6h             seances avec signal  1243 | temperatures en ligne apres E0 remplacees :     12 | decisions changees : revision 0, z 0, morceaux 0
+18h+0h         seances avec signal  1238 | temperatures en ligne apres E0 remplacees :   9835 | decisions changees : revision 0, z 0, morceaux 0
+18h+0h+6h      seances avec signal  1245 | temperatures en ligne apres E0 remplacees :     23 | decisions changees : revision 0, z 0, morceaux 0
+18h, 9 jours   seances avec signal  1240 | temperatures en ligne apres E0 remplacees :  21125 | decisions changees : revision 0, z 0, morceaux 0
+0h, 9 jours    seances avec signal  1240 | temperatures en ligne apres E0 remplacees :  11218 | decisions changees : revision 0, z 0, morceaux 0
+6h, 9 jours    seances avec signal  1243 | temperatures en ligne apres E0 remplacees :   1458 | decisions changees : revision 0, z 0, morceaux 0
+REUSSI

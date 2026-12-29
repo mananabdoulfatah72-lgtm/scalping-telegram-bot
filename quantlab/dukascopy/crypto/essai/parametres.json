@@ -1,0 +1,20 @@
+{
+ "version": 2,
+ "nom": "Batterie 1 : crypto et futures",
+ "periodes": {"general": {"decouverte": ["2018-01-02", "2023-12-29"], "validation": ["2024-01-02", "2026-12-23"]},
+              "carnet": {"decouverte": ["2023-01-03", "2024-12-31"], "validation": ["2025-01-02", "2026-12-23"]}},
+ "signal": {"seuil": 1.0, "memoire": 120, "part_minimale": 0.6, "attente": 5, "financement_part": 0.10, "financement_memoire": 180, "etroite": 7, "week_ends": 52, "seuil_week_end": 0.5, "repetition": 20, "volatilite_jours": 30, "memoire_carnet": 60, "memoire_volatilite": 60, "voix": 2, "remplissage": 0.95},
+ "mouvement_habituel": {"seances": 30, "minimum": 20},
+ "modele": {"debut_apprentissage": "2018-01-02", "premier_trade": "2020-01-02", "penalites": [10, 30, 100, 300, 1000, 3000, 10000, 30000], "blocs": 5, "borne": 3.0},
+ "frais_pb": {"BTC": 8.235294117647059, "ETH": 8.235294117647059, "QQQ": 0.5, "SPY": 1.15, "GLD": 0.96, "SLV": 2.07, "USO": 4.1, "UNG": 14.41, "TLT": 6.38},
+ "portage_severe_pb_an": 1000,
+ "frais_severes_pb": {"BTC": 17.647058823529413, "ETH": 17.647058823529413, "QQQ": 1.0, "SPY": 2.3, "GLD": 1.92, "SLV": 4.14, "USO": 8.2, "UNG": 28.82, "TLT": 12.76},
+ "contrats": {"BTC": "MBT", "QQQ": "MNQ", "SPY": "MES", "GLD": "MGC", "SLV": "SIL", "USO": "MCL", "UNG": "MNG", "TLT": "ZB"},
+ "reglement": {"GLD": "13:30", "SLV": "13:25", "USO": "14:30"},
+ "annonces": {"fonds": ["GLD", "TLT"], "emploi_exclu": ["2025-10-01", "2026-02-28"]},
+ "seuils": {"decouverte": 2.0, "validation": 2.0, "ensemble": 3.5, "tres_solide": 3.7, "hasard": 0.95, "annees_positives": [2, 3], "meilleurs_jours": 5, "voisins_part": 0.5},
+ "voisins": {"seuil": [0.5, 1.5], "memoire": [60, 250], "attente": [30], "financement_part": [0.05, 0.20], "etroite": [4, 10], "repetition": [10, 40], "voix": [1, 3], "seuil_week_end": [0.25, 1.0], "memoire_carnet": [40, 90], "memoire_volatilite": [40, 90]},
+ "statistique": {"retards_nw": 5, "bloc": 10, "tirages": 5000, "graine": 20261228, "decalage_minimum": 20, "sens_au_hasard": 5000},
+ "essais": {"premier": 5, "nombre": 62, "passes": 455},
+ "compte": {"valeur_mbt": 8500.0, "frais_mbt": 7.0, "risques": [300.0, 600.0], "horizon": 252, "bloc": 10, "annees": 20000, "graine": 20261230, "garde": 0.5, "sens_au_hasard": 500, "annees_hasard": 200, "graine_hasard": 20261231, "offres": ["Topstep 50K", "Phidias Fundamental 50K", "Bulenox option 2 50K"], "offres_sans_limite": ["Topstep 50K", "Phidias Fundamental 50K"]}
+}

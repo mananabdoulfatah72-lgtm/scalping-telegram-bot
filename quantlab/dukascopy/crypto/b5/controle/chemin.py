@@ -1,0 +1,6 @@
+"""Chemin complet (decouverte puis validation) sur un monde invente avec une derive cachee : le programme doit la trouver et la confirmer."""
+import sys, time, numpy as np, monde as K, bilan as B
+effet = float(sys.argv[1]); P = dict(K.P); P["statistique"] = dict(P["statistique"], tirages=300, tirages_familles=200, decalages=60); P["periodes"] = {"decouverte": ["2017-01-03", "2019-06-28"], "validation": ["2019-07-01", "2021-12-31"]}; P["choix"] = dict(P["choix"], annees_positives=2)
+rng = np.random.default_rng(int(sys.argv[2])); m = K.meteo(rng); c = K.cours(rng, m, effet=effet); coupe = lambda z: (lambda q: tuple(x[q] if len(x) == len(q) else x for x in m))(m[0] <= np.datetime64(z)); t0 = time.time()
+r, s = B.decouverte(P, meteo=coupe, cours=lambda z: c); print("candidates :", r["candidates"], "| surapprentissage", round(r["surapprentissage"], 2), "| seuil", round(r["seuil_familles"]["net"], 2), "|", round(time.time() - t0), "s"); t0 = time.time()
+v = B.validation(P, r, meteo=lambda z: m, cours=lambda z: c); print([(x["essai"], x["verdict"], round(x["validation"]["net"], 2), round(x["validation"]["t"], 2), round(x["ensemble"]["t"], 2), x["solidite"]) for x in v["verdicts"]], round(time.time() - t0), "s")

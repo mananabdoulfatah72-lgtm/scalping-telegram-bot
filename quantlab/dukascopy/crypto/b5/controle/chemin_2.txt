@@ -1,0 +1,2 @@
+candidates : ['18h+0h+6h | vente seule | +30 | séance | direct'] | surapprentissage 0.19 | seuil 3.58 | 16 s
+[('18h+0h+6h | vente seule | +30 | séance | direct', 'rejetée à la validation', -0.18, -1.57, 0.07, {'hasard': True, 'annees': False, 'meilleurs': False, 'voisins': False, 'severe': False})] 10 s

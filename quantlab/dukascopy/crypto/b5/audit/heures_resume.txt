@@ -1,0 +1,62 @@
+fichiers par jour prevu : {False: {'min': 6, 'median': 21.0, 'max': 21}, True: {'min': 1, 'median': 1.0, 'max': 1}}
+avant sept. 2020  passe de  0 h UTC : 754 passes ; complete a (heures apres la passe) mediane 5 h 22, 90 % 5 h 33, 99 % 5 h 00, maximum 6.8 ; en retard de plus d'une heure sur la mediane : 6
+avant sept. 2020  passe de  6 h UTC : 754 passes ; complete a (heures apres la passe) mediane 5 h 19, 90 % 5 h 31, 99 % 6 h 02, maximum 6.7 ; en retard de plus d'une heure sur la mediane : 6
+avant sept. 2020  passe de 12 h UTC : 753 passes ; complete a (heures apres la passe) mediane 5 h 20, 90 % 5 h 33, 99 % 6 h 36, maximum 10.0 ; en retard de plus d'une heure sur la mediane : 10
+avant sept. 2020  passe de 18 h UTC : 753 passes ; complete a (heures apres la passe) mediane 5 h 21, 90 % 5 h 28, 99 % 6 h 12, maximum 7.3 ; en retard de plus d'une heure sur la mediane : 5
+depuis sept. 2020 passe de  0 h UTC : 464 passes ; complete a (heures apres la passe) mediane 5 h 50, 90 % 5 h 53, 99 % 1520 h 20, maximum 4654.9 ; en retard de plus d'une heure sur la mediane : 20
+depuis sept. 2020 passe de  6 h UTC : 464 passes ; complete a (heures apres la passe) mediane 5 h 45, 90 % 5 h 48, 99 % 9 h 17, maximum 21424.5 ; en retard de plus d'une heure sur la mediane : 6
+depuis sept. 2020 passe de 12 h UTC : 465 passes ; complete a (heures apres la passe) mediane 5 h 42, 90 % 5 h 45, 99 % 945 h 14, maximum 3109.8 ; en retard de plus d'une heure sur la mediane : 18
+depuis sept. 2020 passe de 18 h UTC : 465 passes ; complete a (heures apres la passe) mediane 5 h 43, 90 % 5 h 46, 99 % 21319 h 36, maximum 21532.8 ; en retard de plus d'une heure sur la mediane : 13
+Heure (UTC) ou chaque jour prevu devient lisible, passe de 0 h, mediane :
+k          1       2       3       4       5       6       7       8       9       10      11      12
+neuf                                                                                                 
+False  4 h 45  4 h 47  4 h 51  4 h 55  4 h 58  5 h 02  5 h 05  5 h 09  5 h 13  5 h 17  5 h 20  5 h 22
+True   3 h 53  4 h 04  4 h 15  4 h 25  4 h 36  4 h 47  4 h 57  5 h 10  5 h 20  5 h 29  5 h 39  5 h 50
+Passe de 0 h, heure de New York : {'hiver': {'mediane': '0 h 31', '99 %': '1 h 44'}, 'ete': {'mediane': '1 h 27', '99 %': '1 h 56'}}
+passes completes plus de 9 h apres leur debut : 49
+              passe       retard
+2020-07-22 12:00:00    10.047500
+2020-09-24 00:00:00  4654.945278
+2020-09-24 06:00:00    39.616389
+2020-09-24 12:00:00    33.664167
+2020-09-24 18:00:00    27.726667
+2020-09-25 00:00:00    21.550556
+2020-09-25 06:00:00    15.482222
+2020-09-25 12:00:00     9.519722
+2020-11-12 06:00:00    15.160278
+2020-11-14 00:00:00  3433.279722
+2020-11-17 00:00:00  3361.582222
+2020-11-27 12:00:00  3109.782500
+2020-12-14 00:00:00  2714.220278
+2020-12-21 12:00:00  2534.359167
+2021-01-12 12:00:00  2006.709722
+2021-01-29 00:00:00  1610.994167
+2021-02-04 00:00:00  1467.094722
+2021-02-22 00:00:00  1035.400278
+2021-02-22 12:00:00  1023.466944
+2021-02-23 18:00:00 21532.821944
+2021-02-24 12:00:00   975.813611
+2021-02-25 00:00:00   963.916389
+2021-02-26 12:00:00   928.038889
+2021-02-26 18:00:00 21496.750278
+2021-02-27 12:00:00   904.123056
+2021-02-28 06:00:00 21424.512778
+2021-02-28 18:00:00 21413.258889
+2021-03-01 12:00:00   897.289167
+2021-03-03 18:00:00 21376.762222
+2021-03-04 00:00:00   501.349444
+2021-03-04 18:00:00 21314.425556
+2021-03-05 18:00:00 21328.783889
+2021-03-06 00:00:00    73.455556
+2021-03-06 18:00:00 21267.723889
+2021-03-08 00:00:00    25.403611
+2021-03-08 18:00:00    28.440000
+2021-03-09 12:00:00   706.090278
+2021-03-09 18:00:00 21194.884722
+2021-03-10 12:00:00   682.188889
+2021-03-12 00:00:00   646.251389
+2021-03-12 12:00:00    17.140000
+2021-03-13 00:00:00    25.528333
+2021-03-16 18:00:00 21065.207778
+2021-03-17 00:00:00    25.398333
+2021-03-18 12:0

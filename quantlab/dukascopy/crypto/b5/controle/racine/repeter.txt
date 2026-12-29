@@ -1,0 +1,8 @@
+sceau pose
+decouverte terminee ; ['0h, 9 jours | publication partielle | +0 | 30 | direct', '0h | deux sens | +0 | séance | direct', '0h | vente seule | +0 | séance | direct']
+--- deuxieme lancement (doit etre refuse)
+AssertionError: etape deja faite : son resultat ne se recalcule pas
+--- validation sans concordance (doit etre refusee)
+AssertionError: decouverte pas faite, ou deuxieme programme pas encore compare
+--- protocole modifie (doit etre refuse)
+AssertionError: protocole : different de ce qui a ete scelle

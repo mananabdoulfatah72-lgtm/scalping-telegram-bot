@@ -1,0 +1,4 @@
+toutes : (0.453, 't', 6.88, 'n', 317)
+nuits avec un fichier en ligne apres 9 h 35 : 18 dont jouees 5
+sans elles : (0.462, 't', 6.92, 'n', 312)
+heures connues et toutes en ligne a temps : (0.47, 't', 6.09, 'n', 235)

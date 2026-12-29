@@ -1,0 +1,19 @@
+{
+ "batterie": 5,
+ "demande": {"reference_fahrenheit": 65.0, "memoire": 60, "part_minimale": 0.6, "seuil": 1.0, "minutes_si_inconnue": {"12": 360, "9": 350}, "retard_maximal_minutes": 540},
+ "traitement": 5, "tolerance": 5, "debut_publication": 195, "pas": 0.001, "prochaine_seance": [9, 35],
+ "grille": {"signaux": ["18h", "0h", "6h", "18h+0h", "18h+0h+6h"], "delais": [0, 30, 60], "horizons": [15, 30, 60, 120, "séance"], "passes_seules": ["18h", "0h", "6h"], "horizons_correction": [60, 120, "séance"], "passes_reunies": ["18h+0h", "18h+0h+6h"], "publications_partielles": ["18h, 9 jours", "0h, 9 jours", "6h, 9 jours"]},
+ "premier_essai": 81, "reaction_minimale": 0.5, "attente_correction": 120,
+ "mouvement_habituel": {"seances": 30, "minimum": 20},
+ "contrats": {"NG": {"taille": 10000, "frais_dollars": 25.0}, "MNG": {"taille": 1000, "frais_dollars": 4.0}}, "frais_severes": 2.0, "heures_verifiees_depuis": "2018-09-04",
+ "voisins": {"seuil": [0.75, 1.25], "memoire": [40, 120], "jours": [{"12": 7, "9": 6}], "retard": [5, 15]},
+ "periodes": {"decouverte": ["2017-01-03", "2021-12-31"], "validation": ["2022-01-03", "2026-10-20"]},
+ "saisons": {"hiver": [11, 12, 1, 2, 3], "été": [6, 7, 8, 9], "intersaison": [4, 5, 10]}, "regime": {"seances": 250, "minimum": 60},
+ "statistique": {"retards_nw": 5, "bloc": 10, "tirages": 2000, "graine": 20261231, "decalage_minimum": 20, "decalages": 300, "tirages_familles": 2000, "tirages_pentes": 1000, "blocs_pbo": 16},
+ "seuils": {"meilleurs_jours": 5},
+ "choix": {"trades": 60, "t": 2.0, "voisines_positives": [2, 3], "annees_positives": 3, "maximum": 3},
+ "decision": {"t_validation": 2.0, "erreur_holm": 0.05, "t_ensemble": 4.7, "trades_minimum": 31, "annees_positives": [2, 3], "rang_hasard": 0.95, "voisins_part": 0.5},
+ "profil": {"pas": 5},
+ "vrai_contrat": {"fichier": "labo/donnees/heure/NG.csv.gz", "periode": ["2024-05-31", "2026-10-20"], "sorties": ["120", "séance"], "ecart_maximal": 0.03, "trades_minimum": 31, "correlation": 0.8},
+ "coffre": {"variable": "COFFRE_B5", "protocole": "crypto/PROTOCOLE_BATTERIE_5.md", "programmes": ["parametres.json", "meteo.py", "cours.py", "nuit.py", "bilan.py", "coffre.py", "lancer.py"], "donnees": ["crypto/b3/donnees/villes.csv", "labo/donnees/heure/NG.csv.gz"], "dossiers": ["crypto/b5/donnees/meteo", "crypto/b5/donnees/duka/mois"], "empruntes": ["crypto/essai/mesure.py", "crypto/essai/signaux.py", "crypto/essai/calcul.py", "crypto/essai/donnees.py", "crypto/essai/ensemble.py", "lab02/essai/calendrier.py"]}
+}

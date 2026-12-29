@@ -1,0 +1,55 @@
+variantes : famille, signal, delai et sortie identiques : True
+positions : 102983 contre 103945
+presentes d'un seul cote : 484 chez le premier seulement, 1446 chez le second seulement
+sur les positions communes : sens differents 0 | entree 55 | sortie 44 | prix (ecart relatif > 1e-6) 55 | mouvement habituel (> 1e-6) 17204
+famille                signal      
+achat seul             0h               68
+                       18h              71
+                       18h+0h           30
+                       18h+0h+6h        27
+                       6h               60
+après confirmation     0h               60
+                       18h              42
+                       6h               20
+deux sens              0h              292
+                       18h             342
+                       18h+0h          184
+                       18h+0h+6h        72
+                       6h              180
+passes d'accord        18h+0h           30
+                       18h+0h+6h         2
+publication partielle  0h, 9 jours      40
+                       18h, 9 jours     82
+                       6h, 9 jours      42
+sur correction         0h                4
+                       18h               3
+vente seule            0h               78
+                       18h             100
+                       18h+0h           62
+                       18h+0h+6h         9
+                       6h               30
+   numero      seance  position_1    entree_1    sortie_1    prix_1  habituel_1  position_2    entree_2    sortie_2    prix_2  habituel_2    famille signal
+0      81  2021-01-13         NaN         NaN         NaN       NaN         NaN         1.0  26841600.0  26841615.0  2.026337    0.001493  deux sens    18h
+1      81  2021-02-01         1.0  26868955.0  26868970.0  2.038241    0.001676         NaN         NaN         NaN       NaN         NaN  deux sens    18h
+2      81  2021-02-24         NaN         NaN         NaN       NaN         NaN        -1.0  26902080.0  26902095.0  2.059961    0.002095  deux sens    18h
+3      81  2021-02-25         NaN         NaN         NaN       NaN         NaN        -1.0  26903515.0  26903530.0  2.014698    0.002090  deux sens    18h
+4      81  2021-03-02         NaN         NaN         NaN       NaN         NaN        -1.0  26910730.0  26910745.0  1.835179    0.002120  deux sens    18h
+5      81  2021-03-05         NaN         NaN         NaN       NaN         NaN        -1.0  26915035.0  26915050.0  2.192962    0.001923  deux sens    18h
+6      81  2021-03-10         NaN         NaN         NaN       NaN         NaN        -1.0  26922265.0  26922280.0  2.340191    0.001850  deux sens    18h
+7      81  2021-03-18        -1.0  26933755.0  26933770.0  2.309673    0.001945         NaN         NaN         NaN       NaN         NaN  deux sens    18h
+                   position_1    entree_1    sortie_1    prix_1  habituel_1  position_2    entree_2    sortie_2    prix_2  habituel_2
+numero seance                                                                                                                        
+81     2018-12-06        -1.0  25734310.0  25734325.0  2.299828    0.001994        -1.0  25734250.0  25734265.0  2.297073    0.001994
+82     2018-12-06         1.0  25734310.0  25734325.0  2.299828    0.001994         1.0  25734250.0  25734265.0  2.297073    0.001994
+83     2018-12-06        -1.0  25734310.0  25734340.0  2.299828    0.002886        -1.0  25734250.0  25734280.0  2.297073    0.002886
+84     2018-12-06         1.0  25734310.0  25734340.0  2.299828    0.002886         1.0  25734250.0  25734280.0  2.297073    0.002886
+85     2018-12-06        -1.0  25734310.0  25734371.0  2.299828    0.003956        -1.0  25734250.0  25734310.0  2.297073    0.003956
+86     2018-12-06         1.0  25734310.0  25734371.0  2.299828    0.003956         1.0  25734250.0  25734310.0  2.297073    0.003956
+87     2018-12-06        -1.0  25734310.0  25734430.0  2.299828    0.005739        -1.0  25734250.0  25734371.0  2.297073    0.005739
+88     2018-12-06         1.0  25734310.0  25734430.0  2.299828    0.005739         1.0  25734250.0  25734371.0  2.297073    0.005739
+ecart le plus grand par chiffre : {'trades': 6.0, 'brut': 0.032, 'net': 0.032, 'net_mng': 0.032, 'net_severe': 0.032, 'net_cfd': 0.36, 'taux_reussite': 0.012, 'facteur_profit': 0.12, 't_net': 0.53, 't_mng': 0.57}
+  signal            fenetre     pente     n
+0    18h  premiere_reaction  0.054034  1192
+1    18h                 15 -0.002365  1188
+2    18h                 30 -0.010820  1184
+{'18h': [0.0564, -0.0077, -0.0113, 0.0125, 0.0231, -0.1224], '0h': [0.7158, 0.0684, 0.0675, 0.0823, 0.1435, 0.1747], '6h': [-0.0336, -0.0161, -0.0139, -0.0264, -0.0625, -0.0477], '18h+0h': [0.4256, 0.0395, 0.016, 0.0377, 0.097, 0.1113], '18h+0h+6h': [0.0461, -0.0093, 0.0128, 0.0094, 0.006, 0.0061], '18h, 9 jours': [0.0622, 0.0189, 0.0073, 0.0328, 0.0327, -0.0806], '0h, 9 jours': [0.5057, 0.4386, 0.4172, 0.34, 0.2938, 0.2016], '6h, 9 jours': [-0.0205, -0.017, -0.0137, -0.0037, -0.0442, -0.0444]}

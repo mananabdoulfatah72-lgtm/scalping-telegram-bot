@@ -1,0 +1,22 @@
+REUSSI sans cle : arret avant toute demande 
+REUSSI cle avec un retour a la ligne : arret, cle jamais montree 
+REUSSI devis : bons fichiers, absents reconnus, rien de telecharge 92 fichiers voulus : 88 dans le depot, 4 absents du depot (jours feries, jours sans cotation), 0 deja sur le disque, 88 a telecharger (0.7 Mo)
+REUSSI aucun autre instrument, aucun tick 
+REUSSI plafond de taille depasse : refus, rien de telecharge 
+REUSSI plafond de cout depasse : refus, rien de telecharge 
+REUSSI coupure au 21e fichier, puis reprise : seulement les manquants 20 puis 68
+REUSSI fichiers identiques au depot, en lecture seule, aucun morceau oublie 
+REUSSI second lancement : aucune demande 
+REUSSI chaque demande annonce que le demandeur paie 
+REUSSI controle du disque : tout est bon, puis un octet change est vu 
+REUSSI fichier different de l'annonce : refuse et pas garde 
+REUSSI commande acces acces ouvert ; annees presentes pour GASCMDUSD : 2020 a 2021
+REUSSI commande noms 2 dossiers ; ['GASCMDUSD']
+REUSSI commande devis 
+REUSSI commande devis, cotations une par une 
+REUSSI jours trop recents : refuses 
+REUSSI refus d'Amazon : arret a la premiere demande, cle jamais montree 
+REUSSI aucune cle dans le journal ni dans l'inventaire 
+REUSSI lecture par duka.py : minutes et prix du 5 janvier 2021 
+REUSSI sans plafond donne : refus de la ligne de commande 
+21 reussis sur 21

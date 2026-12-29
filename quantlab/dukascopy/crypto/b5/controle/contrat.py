@@ -1,0 +1,7 @@
+"""Le controle sur le vrai contrat, essaye sur un marche invente de 2017 a 2026 : contrat = CFD avec un petit bruit (doit etre accepte), puis contrat sans rapport (doit etre refuse)."""
+import os, numpy as np, pandas as pd, monde as K, nuit as X, bilan as B
+rng = np.random.default_rng(8); fin = "2026-10-20"; m = K.meteo(rng, coupe=fin); c = K.cours(rng, m, coupe=fin, effet=.35); P = dict(K.P); D = X.charger(P, "validation", meteo=lambda z: m, cours=lambda z: c); N, V = X.Nuit(D, P), {v["cle"]: v for v in X.variantes(P)}; d = os.path.dirname(os.path.abspath(__file__)) + "/contrat_essai"; os.makedirs(d, exist_ok=True)
+t = c.t0 + np.arange(c.n); i = np.flatnonzero((t % 60 == 0) & np.isfinite(c.milieu)); h = pd.DatetimeIndex(t[i].astype("datetime64[m]")).tz_localize("UTC").tz_convert("America/New_York").strftime("%Y-%m-%d %H:%M")
+for nom, o in (("lie", c.milieu[i] * np.exp(rng.normal(0, 3e-4, len(i)))), ("sans rapport", 3 * np.exp(np.cumsum(rng.normal(0, 3e-3, len(i)))))):
+    f = f"{d}/{nom.replace(' ', '_')}.csv.gz"; pd.DataFrame(dict(t=h, o=o)).to_csv(f, index=False); Q = dict(P, vrai_contrat=dict(P["vrai_contrat"], fichier=os.path.relpath(f, X.P_)))
+    for cle in ("0h | deux sens | +0 | séance | direct", "0h | deux sens | +0 | 120 | direct", "0h | deux sens | +0 | 60 | direct"): print(nom, "|", cle, "|", {a: round(b, 2) if isinstance(b, float) else b for a, b in B.vrai_contrat(N, V[cle], Q).items()})

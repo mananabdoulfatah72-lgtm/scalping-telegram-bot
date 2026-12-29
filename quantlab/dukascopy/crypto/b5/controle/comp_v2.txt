@@ -1,0 +1,10 @@
+variantes : famille, signal, delai et sortie identiques : True
+positions : 102923 contre 102923
+presentes d'un seul cote : 0 chez le premier seulement, 0 chez le second seulement
+sur les positions communes : sens differents 0 | entree 0 | sortie 0 | prix (ecart relatif > 1e-6) 0 | mouvement habituel (> 1e-6) 0
+ecart le plus grand par chiffre : {'trades': 0.0, 'brut': 8.3e-17, 'net': 4.4e-16, 'net_mng': 2.2e-16, 'net_severe': 2.2e-16, 'net_cfd': 0.35, 'taux_reussite': 0.0, 'facteur_profit': 4.4e-16, 't_net': 3.6e-15, 't_mng': 7.1e-15}
+  signal            fenetre     pente     n
+0    18h  premiere_reaction  0.056409  1177
+1    18h                 15 -0.007714  1173
+2    18h                 30 -0.011330  1171
+{'18h': [0.0564, -0.0077, -0.0113, 0.0125, 0.0231, -0.1224], '0h': [0.7158, 0.0684, 0.0675, 0.0823, 0.1435, 0.1747], '6h': [-0.0336, -0.0161, -0.0139, -0.0264, -0.0625, -0.0477], '18h+0h': [0.4256, 0.0395, 0.016, 0.0377, 0.097, 0.1113], '18h+0h+6h': [0.0461, -0.0093, 0.0128, 0.0094, 0.006, 0.0061], '18h, 9 jours': [0.0622, 0.0189, 0.0073, 0.0328, 0.0327, -0.0806], '0h, 9 jours': [0.5057, 0.4386, 0.4172, 0.34, 0.2938, 0.2016], '6h, 9 jours': [-0.0205, -0.017, -0.0137, -0.0037, -0.0442, -0.0444]}
