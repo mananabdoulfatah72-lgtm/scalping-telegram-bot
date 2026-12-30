@@ -1,12 +1,12 @@
 # Robot zone de bruit (MNQ) : tableau de bord (argent virtuel)
 
-Mis a jour le **2026-12-28**. Demarre le 2026-09-25. Aucun argent reel n'est engage.
+Mis a jour le **2026-12-29**. Demarre le 2026-09-25. Aucun argent reel n'est engage.
 
 Historique : rejeu de cette gestion avec les regles Phidias publiques d'octobre 2026, departs 2023-2024 suivis 24 mois (tournoi8/ et zone_deux/ sur la branche de recherche) : zone + RSI(2) environ +254 $ nets par an, rien recu dans 27 % des departs ; zone seule -22 $ par an, rien recu dans 79 %. Sur 12 mois, environ -115 $ par an dans les deux cas : le premier retrait arrive en general apres 12 mois. Une taille plus grande ne fait pas mieux (zone_deux/).
 
 **Compte finance virtuel : solde 51,096 $, marge avant la limite 2,380 $, recu en tout 0 $**
 
-Voyant VERT (fourchette normale) : +3,640 $ pour 1 MNQ apres 64 seance(s) ; le backtest attendait +736 $, alerte sous -1,929 $ (ligne des 5 %). Bilan des 60 seances (2026-12-21) : +3,760 $ contre -1,890 $ -> continuer, rien d'anormal. Prochain bilan a 120 seances.
+Voyant VERT (fourchette normale) : +3,640 $ pour 1 MNQ apres 65 seance(s) ; le backtest attendait +748 $, alerte sous -1,938 $ (ligne des 5 %). Bilan des 60 seances (2026-12-21) : +3,760 $ contre -1,890 $ -> continuer, rien d'anormal. Prochain bilan a 120 seances.
 
 | Mesure | Valeur |
 |---|---|
@@ -16,24 +16,24 @@ Voyant VERT (fourchette normale) : +3,640 $ pour 1 MNQ apres 64 seance(s) ; le b
 | RSI(2) (second moteur, dans le compte depuis le 1er octobre 2026) pour 1 MNQ | -1,032 $ |
 | Rebond (suivi a part, hors compte) pour 1 MNQ depuis le 1er octobre 2026 | -3,099 $ |
 
-## Pour la seance du 2026-12-29 (a utiliser en direct)
+## Pour la seance du 2026-12-30 (a utiliser en direct)
 
-Cloture de la veille (16 h New York) : **28,186.50**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
+Cloture de la veille (16 h New York) : **28,020.50**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
 
 | Controle (New York) | Heure de Paris | Mouvement moyen | Haut = x | Bas = x |
 |---|---|---|---|---|
-| 10h00 | 16h00 | 0.578% | 1.00578 | 0.99422 |
-| 10h30 | 16h30 | 0.556% | 1.00556 | 0.99444 |
-| 11h00 | 17h00 | 0.701% | 1.00701 | 0.99299 |
-| 11h30 | 17h30 | 0.821% | 1.00821 | 0.99179 |
-| 12h00 | 18h00 | 0.724% | 1.00724 | 0.99276 |
-| 12h30 | 18h30 | 0.878% | 1.00878 | 0.99122 |
-| 13h00 | 19h00 | 0.895% | 1.00895 | 0.99105 |
-| 13h30 | 19h30 | 0.913% | 1.00913 | 0.99087 |
-| 14h00 | 20h00 | 0.892% | 1.00892 | 0.99108 |
-| 14h30 | 20h30 | 0.867% | 1.00867 | 0.99133 |
-| 15h00 | 21h00 | 0.934% | 1.00934 | 0.99066 |
-| 15h30 | 21h30 | 0.929% | 1.00929 | 0.99071 |
+| 10h00 | 16h00 | 0.576% | 1.00576 | 0.99424 |
+| 10h30 | 16h30 | 0.569% | 1.00569 | 0.99431 |
+| 11h00 | 17h00 | 0.689% | 1.00689 | 0.99311 |
+| 11h30 | 17h30 | 0.788% | 1.00788 | 0.99212 |
+| 12h00 | 18h00 | 0.698% | 1.00698 | 0.99302 |
+| 12h30 | 18h30 | 0.839% | 1.00839 | 0.99161 |
+| 13h00 | 19h00 | 0.842% | 1.00842 | 0.99158 |
+| 13h30 | 19h30 | 0.895% | 1.00895 | 0.99105 |
+| 14h00 | 20h00 | 0.862% | 1.00862 | 0.99138 |
+| 14h30 | 20h30 | 0.849% | 1.00849 | 0.99151 |
+| 15h00 | 21h00 | 0.906% | 1.00906 | 0.99094 |
+| 15h30 | 21h30 | 0.906% | 1.00906 | 0.99094 |
 
 Taille : un jour normal = 409 $ de risque pour 1 MNQ. Sur un compte neuf : f = 0.15 -> Phidias (coussin 2 500 $) 1 MNQ, Topstep (coussin 2 000 $) 1 MNQ ; f = 0.25 -> Phidias (coussin 2 500 $) 1 MNQ, Topstep (coussin 2 000 $) 1 MNQ ; f = 0.35 -> Phidias (coussin 2 500 $) 2 MNQ, Topstep (coussin 2 000 $) 1 MNQ. **En cours de challenge : MNQ = f x (solde - limite de perte) / 409, arrondi en dessous, au moins 1 MNQ** (exemple : f = 0,25, coussin 1 500 $ -> 1 MNQ).
 
@@ -41,13 +41,13 @@ Le VWAP est celui de la seance americaine, calcule depuis 9 h 30 (pas depuis la 
 
 ## Second moteur dans le compte : RSI(2) sur le NQ (depuis le 1er octobre 2026)
 
-RSI(2) : pas de position. Pas d'achat possible le 2026-12-29 (il faudrait un prix au-dessus de 28,485.01, moyenne des 200, et un RSI(2) sous 10, soit un prix sous 27,283.48).
+RSI(2) : pas de position. Pas d'achat possible le 2026-12-30 (il faudrait un prix au-dessus de 28,501.83, moyenne des 200, et un RSI(2) sous 10, soit un prix sous 27,643.37).
 
 Regle (tournoi8/ sur la branche de recherche) : achat a 15 h 50 si la cloture de 15 h 49 est au-dessus de la moyenne des 200 clotures et si le RSI de Wilder sur 2 clotures est sous 10 ; vente a 15 h 50 quand la cloture depasse la moyenne des 5. Position gardee la nuit et le week-end. Taille : comme la zone, f x coussin / racine(2), au moins 1 MNQ. Seul survivant du tournoi des strategies de plusieurs jours ; independant de la zone.
 
 ## Bot 3 en 1 : zone filtree par le delta + RSI(2), 1 MNQ chacun (challenge 50K virtuel a part)
 
-**Bot 3 en 1 (zone filtree par le delta + RSI(2), 1 MNQ chacun, depuis le 2026-10-02) : challenge n°1, +0 $ sur +4 000 $, marge avant la limite 2,500 $ ; EN PAUSE : 59 seance(s) en attente du vrai delta (transactions Databento indisponibles ; le bot rattrapera tout seul quand elles reviendront).**
+**Bot 3 en 1 (zone filtree par le delta + RSI(2), 1 MNQ chacun, depuis le 2026-10-02) : challenge n°1, +0 $ sur +4 000 $, marge avant la limite 2,500 $ ; EN PAUSE : 60 seance(s) en attente du vrai delta (transactions Databento indisponibles ; le bot rattrapera tout seul quand elles reviendront).**
 
 Demande de l'utilisateur du 2 octobre 2026 : la zone de bruit ne garde que les trades dont le delta des 30 minutes va dans leur sens, plus le RSI(2), 1 MNQ chacun, taille fixe. Rejeu d'avril a septembre 2026 (mois ou le filtre a ete trouve, donc flatteur) : challenge reussi en 3 a 4 mois selon le mois de depart, marge la plus basse 50 $ le 29 juillet 2026 a 15 h 59 (rejeu minute par minute du 3 octobre 2026 ; le premier rejeu, a la journee, disait 414 $). Le bot n'utilise que le vrai delta (transactions Databento) : sans lui, il se met en pause et rattrape quand les donnees reviennent. Une approximation par le prix aurait fait perdre le challenge le 29 juillet.
 
@@ -63,12 +63,13 @@ Pas encore de trade de zone mesure depuis le 2026-10-01.
 
 ## Second moteur : rebond apres forte baisse (suivi a part, hors compte)
 
-Pas d'achat le 2026-12-29. Derniere seance complete : +0.36% (ouverture -> cloture) ; seuil des 10 % les plus bas : -1.25%. Ajoute le 1er octobre 2026 a la demande de l'utilisateur. Non valide statistiquement : ses gains passes viennent surtout de deux krachs (2020 et 2025) ; voir zone/README.md.
+Pas d'achat le 2026-12-30. Derniere seance complete : -0.25% (ouverture -> cloture) ; seuil des 10 % les plus bas : -1.25%. Ajoute le 1er octobre 2026 a la demande de l'utilisateur. Non valide statistiquement : ses gains passes viennent surtout de deux krachs (2020 et 2025) ; voir zone/README.md.
 
 ## Derniers jours
 
 | Date | Phase | MNQ zone | RSI(2) MNQ | Resultat du jour | Solde | Zone pour 1 MNQ | RSI(2) pour 1 MNQ | Rebond (a part, 1 MNQ) | Evenement |
 |---|---|---|---|---|---|---|---|---|---|
+| 2026-12-29 | finance n°2 | 1 | 0 | +0 $ | 51,096 $ | +0 $ | +0 $ | +0 $ |  |
 | 2026-12-28 | finance n°2 | 1 | 0 | +0 $ | 51,096 $ | +0 $ | +0 $ | +0 $ |  |
 | 2026-12-24 | finance n°2 | 1 | 0 | +0 $ | 51,096 $ | +0 $ | +0 $ | +0 $ |  |
 | 2026-12-23 | finance n°2 | 1 | 0 | +0 $ | 51,096 $ | +0 $ | +0 $ | +0 $ |  |
@@ -83,4 +84,3 @@ Pas d'achat le 2026-12-29. Derniere seance complete : +0.36% (ouverture -> clotu
 | 2026-12-10 | challenge n°2 | 1 | 0 | +658 $ | 54,085 $ | +658 $ | +0 $ | +0 $ | CHALLENGE REUSSI : passage au compte finance virtuel |
 | 2026-12-09 | challenge n°2 | 1 | 0 | -165 $ | 53,427 $ | -165 $ | +0 $ | +0 $ |  |
 | 2026-12-08 | challenge n°2 | 1 | 0 | +0 $ | 53,592 $ | +0 $ | +0 $ | +0 $ |  |
-| 2026-12-07 | challenge n°2 | 1 | 0 | +0 $ | 53,592 $ | +0 $ | +0 $ | +0 $ |  |
