@@ -1,80 +1,59 @@
 {
  "debut": "2026-09-28",
- "derniere_date": "2026-12-30",
- "solde": 40957.79066205429,
+ "derniere_date": "2026-12-31",
+ "solde": 40854.299020064725,
  "plus_haut": 51007.18833984882,
  "montants": {
-  "AAPL": 4023.0913211322,
-  "ACN": 4064.2119016556494,
-  "AMD": 4632.296291321638,
-  "CRM": 3319.4357819881798,
-  "MSFT": 3973.7838726462446
+  "AAPL": 4085.429902006473,
+  "ACN": 4085.429902006473,
+  "CRM": 4085.429902006473,
+  "MSFT": 4085.429902006473,
+  "TXN": 4085.429902006473
  },
- "liquidites": 20944.97149331038,
- "dernier_reequilibrage": "2026-11-30",
+ "liquidites": 20427.14951003236,
+ "dernier_reequilibrage": "2026-12-31",
  "ordres": [
   {
    "ticker": "AAPL",
    "sens": "Achat",
-   "montant": 4190.61,
-   "actions": 11.84,
-   "prix": 354.0
+   "montant": 94.18,
+   "actions": 0.28,
+   "prix": 337.33
   },
   {
    "ticker": "ACN",
-   "sens": "Achat",
-   "montant": 4190.61,
-   "actions": 17.58,
-   "prix": 238.35
-  },
-  {
-   "ticker": "AMAT",
    "sens": "Vente",
-   "montant": 3890.78,
-   "actions": 11.73,
-   "prix": 331.63
+   "montant": 27.33,
+   "actions": 0.12,
+   "prix": 234.04
   },
   {
    "ticker": "AMD",
-   "sens": "Achat",
-   "montant": 318.08,
-   "actions": 0.74,
-   "prix": 427.78
+   "sens": "Vente",
+   "montant": 4566.88,
+   "actions": 9.79,
+   "prix": 466.37
   },
   {
    "ticker": "CRM",
    "sens": "Achat",
-   "montant": 4190.61,
-   "actions": 21.65,
-   "prix": 193.56
-  },
-  {
-   "ticker": "LRCX",
-   "sens": "Vente",
-   "montant": 3785.62,
-   "actions": 19.11,
-   "prix": 198.08
+   "montant": 775.59,
+   "actions": 5.08,
+   "prix": 152.53
   },
   {
    "ticker": "MSFT",
    "sens": "Achat",
-   "montant": 4190.61,
-   "actions": 8.6,
-   "prix": 487.2
+   "montant": 153.92,
+   "actions": 0.34,
+   "prix": 457.31
   },
   {
-   "ticker": "MU",
-   "sens": "Vente",
-   "montant": 3566.29,
-   "actions": 5.17,
-   "prix": 690.46
-  },
-  {
-   "ticker": "NOW",
-   "sens": "Vente",
-   "montant": 3942.03,
-   "actions": 43.47,
-   "prix": 90.68
+   "ticker": "TXN",
+   "sens": "Achat",
+   "montant": 4085.92,
+   "actions": 14.41,
+   "prix": 283.62
   }
  ],
  "challenge": {
@@ -82,5 +61,5 @@
   "date": "2026-11-02",
   "depart": 49987.5
  },
- "frais_dernier_reequilibrage": 16.13
+ "frais_dernier_reequilibrage": 4.85
 }
