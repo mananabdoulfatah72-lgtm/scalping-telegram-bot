@@ -18,26 +18,26 @@ Voyant VERT (fourchette normale) : +3,614 $ pour 1 MNQ apres 67 seance(s) ; le b
 
 ## Trades du 2026-12-31
 
-- vente 10h30 a 27,538.00 -> sortie 15h30 a 27,505.25
+- vente 10h30 a 27,538.00 -> sortie 15h30 a 27,505.50
 
 ## Pour la seance du 2027-01-04 (a utiliser en direct)
 
-Cloture de la veille (16 h New York) : **27,491.25**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
+Cloture de la veille (16 h New York) : **27,490.25**. Apres l'ouverture de 9 h 30 : haut = max(ouverture, veille) x (1 + mouvement) ; bas = min(ouverture, veille) x (1 - mouvement). A chaque heure ci-dessous : cloture de la minute au-dessus du haut -> achat ; sous le bas -> vente ; en position, sortie si le prix repasse la limite ou le VWAP. Tout fermer a 15 h 59 (New York).
 
 | Controle (New York) | Heure de Paris | Mouvement moyen | Haut = x | Bas = x |
 |---|---|---|---|---|
-| 10h00 | 16h00 | 0.500% | 1.00500 | 0.99500 |
-| 10h30 | 16h30 | 0.569% | 1.00569 | 0.99431 |
-| 11h00 | 17h00 | 0.697% | 1.00697 | 0.99303 |
-| 11h30 | 17h30 | 0.851% | 1.00851 | 0.99149 |
+| 10h00 | 16h00 | 0.499% | 1.00499 | 0.99501 |
+| 10h30 | 16h30 | 0.568% | 1.00568 | 0.99432 |
+| 11h00 | 17h00 | 0.696% | 1.00696 | 0.99304 |
+| 11h30 | 17h30 | 0.850% | 1.00850 | 0.99150 |
 | 12h00 | 18h00 | 0.787% | 1.00787 | 0.99213 |
 | 12h30 | 18h30 | 0.941% | 1.00941 | 0.99059 |
 | 13h00 | 19h00 | 0.937% | 1.00937 | 0.99063 |
 | 13h30 | 19h30 | 0.991% | 1.00991 | 0.99009 |
 | 14h00 | 20h00 | 0.988% | 1.00988 | 0.99012 |
 | 14h30 | 20h30 | 1.000% | 1.01000 | 0.99000 |
-| 15h00 | 21h00 | 1.026% | 1.01026 | 0.98974 |
-| 15h30 | 21h30 | 0.983% | 1.00983 | 0.99017 |
+| 15h00 | 21h00 | 1.025% | 1.01025 | 0.98975 |
+| 15h30 | 21h30 | 0.982% | 1.00982 | 0.99018 |
 
 Taille : un jour normal = 409 $ de risque pour 1 MNQ. Sur un compte neuf : f = 0.15 -> Phidias (coussin 2 500 $) 1 MNQ, Topstep (coussin 2 000 $) 1 MNQ ; f = 0.25 -> Phidias (coussin 2 500 $) 1 MNQ, Topstep (coussin 2 000 $) 1 MNQ ; f = 0.35 -> Phidias (coussin 2 500 $) 2 MNQ, Topstep (coussin 2 000 $) 1 MNQ. **En cours de challenge : MNQ = f x (solde - limite de perte) / 409, arrondi en dessous, au moins 1 MNQ** (exemple : f = 0,25, coussin 1 500 $ -> 1 MNQ).
 
